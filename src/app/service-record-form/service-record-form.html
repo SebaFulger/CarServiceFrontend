@@ -17,12 +17,7 @@
     }
   </select>
 
-  <select [(ngModel)]="mechanicId">
-    <option value="">Selecteaza mecanic</option>
-    @for (mechanic of mechanics(); track mechanic.id) {
-      <option [value]="mechanic.id">{{ mechanic.name }}</option>
-    }
-  </select>
+
 
   <button (click)="saveServiceRecord()">Salveaza</button>
 </div>

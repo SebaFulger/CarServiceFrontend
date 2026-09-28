@@ -3,7 +3,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ServiceRecord } from '../service-record';
 import { Car } from '../car';
-import { Mechanic } from '../mechanic';
 
 @Component({
   selector: 'app-service-record-form',
@@ -17,16 +16,13 @@ export class ServiceRecordForm implements OnInit {
   km: number = 0;
   cost: number = 0;
   carId: string = '';
-  mechanicId: string = '';
   isEditMode: boolean = false;
 
   cars = signal<any[]>([]);
-  mechanics = signal<any[]>([]);
 
   constructor(
     private serviceRecordService: ServiceRecord,
     private carService: Car,
-    private mechanicService: Mechanic,
     private router: Router,
     private route: ActivatedRoute,
   ) {}
@@ -41,15 +37,6 @@ export class ServiceRecordForm implements OnInit {
       },
     });
 
-    this.mechanicService.getAllMechanics().subscribe({
-      next: (response: any) => {
-        this.mechanics.set(response);
-      },
-      error: (err) => {
-        console.error('Eroare la incarcarea mecanicilor:', err);
-      },
-    });
-
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.isEditMode = true;
@@ -60,7 +47,6 @@ export class ServiceRecordForm implements OnInit {
           this.km = response.km;
           this.cost = response.cost;
           this.carId = response.carId;
-          this.mechanicId = response.mechanicId;
         },
         error: (err) => {
           console.error('Eroare la incarcarea inregistrarii:', err);
@@ -76,7 +62,6 @@ export class ServiceRecordForm implements OnInit {
       km: this.km,
       cost: this.cost,
       carId: this.carId,
-      mechanicId: this.mechanicId,
     };
 
     const id = this.route.snapshot.paramMap.get('id');
