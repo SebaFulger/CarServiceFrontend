@@ -1,0 +1,190 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom, retry, throwError, timer } from 'rxjs';
+import { AuthApi } from '../api/auth-api';
+import { CurrentUser, LoginRequest, SessionResponse } from '../api/models';
+import { isConnectionProblem, Problem, toProblem } from '../api/problem';
+import { UsersApi } from '../api/users-api';
+import { AppRestart } from '../layout/app-restart';
+import { DeviceStorage } from '../storage/device-storage';
+import { EndReason, SessionTabs } from './session-tabs';
+
+type State =
+  | { readonly status: 'restoring'; readonly problem?: Problem }
+  | { readonly status: 'authenticated'; readonly accessToken: string; readonly user: CurrentUser }
+  | { readonly status: 'anonymous'; readonly reason?: EndReason };
+
+const RETRY_DELAY_MS = 1000;
+
+/** Who is signed in. The access token lives here, in memory, and nowhere else. */
+@Injectable({ providedIn: 'root' })
+export class Session {
+  private readonly authApi = inject(AuthApi);
+  private readonly usersApi = inject(UsersApi);
+  private readonly storage = inject(DeviceStorage);
+  private readonly tabs = inject(SessionTabs);
+  private readonly appRestart = inject(AppRestart);
+
+  private readonly state = signal<State>({ status: 'restoring' });
+  private renewal?: Promise<string>;
+  private settle!: () => void;
+
+  readonly status = computed(() => this.state().status);
+  readonly user = computed(() => {
+    const state = this.state();
+    return state.status === 'authenticated' ? state.user : undefined;
+  });
+  readonly shop = computed(() => this.user()?.shop);
+  readonly isOwner = computed(() => this.user()?.role === 'OWNER');
+  /** Owners and mechanics may add and change records. */
+  readonly canEdit = computed(() => this.isOwner() || this.user()?.role === 'MECHANIC');
+
+  /** Set while restoring, when the server could not be reached. The user may still be signed in. */
+  readonly restoreProblem = computed(() => {
+    const state = this.state();
+    return state.status === 'restoring' ? state.problem : undefined;
+  });
+  /** Set after a session is over, but not for someone who has yet to sign in. */
+  readonly endReason = computed(() => {
+    const state = this.state();
+    return state.status === 'anonymous' ? state.reason : undefined;
+  });
+
+  /** Resolves once it is known whether someone is signed in. */
+  readonly settled = new Promise<void>((resolve) => (this.settle = resolve));
+
+  constructor() {
+    this.tabs.messages.pipe(takeUntilDestroyed()).subscribe((message) => {
+      if (this.status() === 'anonymous') {
+        return;
+      }
+      if (message.type === 'renewed') {
+        this.adopt(message.session);
+      } else {
+        this.close(message.reason);
+      }
+    });
+  }
+
+  get accessToken(): string | undefined {
+    const state = this.state();
+    return state.status === 'authenticated' ? state.accessToken : undefined;
+  }
+
+  /** Picks up the session of an earlier visit. A visitor without one causes no failing request. */
+  async restore(): Promise<void> {
+    if (this.storage.read('session') === null) {
+      this.change({ status: 'anonymous' });
+      return;
+    }
+    this.change({ status: 'restoring' });
+    try {
+      await this.renew(undefined);
+    } catch (error) {
+      if (this.status() === 'restoring') {
+        this.change({ status: 'restoring', problem: toProblem(error) });
+      }
+    }
+  }
+
+  async signIn(credentials: LoginRequest): Promise<void> {
+    await this.tabs.exclusively(async () => {
+      this.adoptAndTell(await firstValueFrom(this.authApi.login(credentials)));
+    });
+  }
+
+  /** Fails when the server cannot be reached, because the session would still be alive there. */
+  async signOut(): Promise<void> {
+    await this.tabs.exclusively(async () => {
+      await firstValueFrom(this.authApi.logout());
+      this.closeAndTell('signed-out');
+    });
+  }
+
+  /**
+   * Returns a working access token in place of `stale`. All requests share one refresh, and so do all
+   * tabs: whoever waited for the lock finds the token that another tab has announced meanwhile.
+   */
+  renew(stale: string | undefined): Promise<string> {
+    const current = this.accessToken;
+    if (current !== undefined && current !== stale) {
+      return Promise.resolve(current);
+    }
+    this.renewal ??= this.tabs
+      .exclusively(() => this.refresh(stale))
+      .finally(() => (this.renewal = undefined));
+    return this.renewal;
+  }
+
+  /** The server no longer accepts this user, although a refresh just succeeded. */
+  end(): void {
+    this.closeAndTell('ended');
+  }
+
+  /** Role, name and shop may change while someone is signed in. */
+  async reloadUser(): Promise<void> {
+    const user = await firstValueFrom(this.usersApi.me());
+    this.state.update((state) => (state.status === 'authenticated' ? { ...state, user } : state));
+  }
+
+  private async refresh(stale: string | undefined): Promise<string> {
+    const current = this.accessToken;
+    if (current !== undefined && current !== stale) {
+      return current;
+    }
+    try {
+      const session = await firstValueFrom(
+        this.authApi.refresh().pipe(
+          // The answer may have been lost after the server rotated the token. The API accepts the same
+          // token again for 30 seconds, so one retry saves the session.
+          retry({
+            count: 1,
+            delay: (error: unknown) =>
+              isConnectionProblem(toProblem(error))
+                ? timer(RETRY_DELAY_MS)
+                : throwError(() => error),
+          }),
+        ),
+      );
+      this.adoptAndTell(session);
+      return session.accessToken;
+    } catch (error) {
+      if (toProblem(error).code === 'SESSION_ENDED') {
+        this.end();
+      }
+      throw error;
+    }
+  }
+
+  private adoptAndTell(session: SessionResponse): void {
+    this.adopt(session);
+    this.tabs.tell({ type: 'renewed', session });
+  }
+
+  private adopt({ accessToken, user }: SessionResponse): void {
+    const previous = this.user();
+    this.storage.write('session', 'open');
+    this.change({ status: 'authenticated', accessToken, user });
+    if (previous !== undefined && previous.id !== user.id) {
+      // Someone else signed in from another tab. Nothing this tab has loaded belongs to them.
+      this.appRestart.here();
+    }
+  }
+
+  private closeAndTell(reason: EndReason): void {
+    this.close(reason);
+    this.tabs.tell({ type: 'closed', reason });
+  }
+
+  private close(reason: EndReason): void {
+    this.storage.remove('session');
+    this.change({ status: 'anonymous', reason });
+  }
+
+  private change(state: State): void {
+    this.state.set(state);
+    if (state.status !== 'restoring') {
+      this.settle();
+    }
+  }
+}

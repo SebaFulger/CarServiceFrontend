@@ -1,0 +1,67 @@
+import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import {
+  ApiError,
+  CurrentUser,
+  ErrorCode,
+  FieldErrorCode,
+  Role,
+  SessionResponse,
+} from '../app/core/api/models';
+
+/** Waits until the app has sent this request and hands it over to be answered. */
+export function nextRequest(method: string, path: string): Promise<TestRequest> {
+  const http = TestBed.inject(HttpTestingController);
+  return vi.waitFor(
+    () => http.expectOne((request) => request.method === method && request.url === path),
+    { interval: 5, timeout: 3000 },
+  );
+}
+
+export function currentUser(role: Role = 'OWNER'): CurrentUser {
+  return {
+    id: 'user-ioana',
+    fullName: 'Ioana Șerban',
+    email: 'ioana@atelier-nord.test',
+    role,
+    shop: {
+      id: 'shop-nord',
+      name: 'Atelier Nord',
+      city: 'Cluj-Napoca',
+      currency: 'RON',
+      timeZone: 'Europe/Bucharest',
+    },
+  };
+}
+
+export function sessionOf(user: CurrentUser, accessToken = 'token-1'): SessionResponse {
+  return { accessToken, expiresInSeconds: 900, user };
+}
+
+/** Answers with the error body that every endpoint shares. */
+export function refuse(
+  request: TestRequest,
+  status: number,
+  code: ErrorCode | (string & {}),
+  {
+    fields = {},
+    headers = {},
+  }: { fields?: Record<string, FieldErrorCode>; headers?: Record<string, string> } = {},
+): void {
+  const body: ApiError = {
+    status,
+    code: code as ErrorCode,
+    message: 'For developers only',
+    fieldErrors: Object.entries(fields).map(([field, fieldCode]) => ({
+      field,
+      code: fieldCode,
+      message: 'For developers only',
+    })),
+    requestId: 'request-1',
+  };
+  request.flush(body, { status, statusText: 'Refused', headers });
+}
+
+export function loseConnection(request: TestRequest): void {
+  request.error(new ProgressEvent('error'));
+}

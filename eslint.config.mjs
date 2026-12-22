@@ -34,9 +34,15 @@ export default defineConfig([
       '@angular-eslint/no-developer-preview': 'error',
       '@angular-eslint/no-uncalled-signals': 'error',
       '@typescript-eslint/explicit-member-accessibility': ['error', { accessibility: 'no-public' }],
+      // `http.delete<void>()` is how Angular types a request without a response body.
+      '@typescript-eslint/no-invalid-void-type': 'off',
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
     },
+  },
+  {
+    files: ['src/**/*.spec.ts'],
+    rules: { '@angular-eslint/prefer-on-push-component-change-detection': 'off' },
   },
   {
     files: ['src/app/features/**/*.ts'],

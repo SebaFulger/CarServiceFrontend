@@ -1,0 +1,32 @@
+import { inject } from '@angular/core';
+import { CanActivateFn, RedirectCommand, Router } from '@angular/router';
+import { Role } from '../api/models';
+import { Session } from './session';
+
+export const signedInGuard: CanActivateFn = async (_route, state) => {
+  const session = inject(Session);
+  const router = inject(Router);
+  await session.settled;
+  return (
+    session.status() === 'authenticated' ||
+    router.createUrlTree(['/sign-in'], { queryParams: { returnUrl: state.url } })
+  );
+};
+
+export const signedOutGuard: CanActivateFn = async () => {
+  const session = inject(Session);
+  const router = inject(Router);
+  await session.settled;
+  return session.status() === 'anonymous' || router.createUrlTree(['/vehicles']);
+};
+
+/** Hiding a page is a courtesy, the server decides. The address stays, so the page explains itself. */
+export function roleGuard(...allowed: readonly Role[]): CanActivateFn {
+  return () => {
+    const role = inject(Session).user()?.role;
+    return (
+      (role !== undefined && allowed.includes(role)) ||
+      new RedirectCommand(inject(Router).parseUrl('/no-access'), { skipLocationChange: true })
+    );
+  };
+}

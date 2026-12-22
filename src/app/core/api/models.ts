@@ -1,0 +1,45 @@
+import type { components, operations } from './schema';
+
+type Schemas = components['schemas'];
+type Query<Operation extends keyof operations> = NonNullable<
+  operations[Operation]['parameters']['query']
+>;
+
+export type ApiError = Schemas['ApiError'];
+export type ErrorCode = Schemas['ErrorCode'];
+export type FieldError = Schemas['FieldError'];
+export type FieldErrorCode = Schemas['FieldErrorCode'];
+export type Role = Schemas['Role'];
+export type SortDirection = Schemas['SortDirection'];
+
+export type RegisterRequest = Schemas['RegisterRequest'];
+export type Registration = Schemas['Registration'];
+export type LoginRequest = Schemas['LoginRequest'];
+export type SessionResponse = Schemas['Session'];
+export type CurrentUser = Schemas['CurrentUser'];
+export type ShopSummary = Schemas['ShopSummary'];
+export type ChangePasswordRequest = Schemas['ChangePasswordRequest'];
+
+export type User = Schemas['User'];
+export type UserPage = Schemas['UserPage'];
+export type UserQuery = Query<'listUsers'>;
+export type CreateUserRequest = Schemas['CreateUserRequest'];
+export type UpdateUserRequest = Schemas['UpdateUserRequest'];
+
+export type Shop = Schemas['Shop'];
+export type UpdateShopRequest = Schemas['UpdateShopRequest'];
+
+export type Vehicle = Schemas['Vehicle'];
+export type VehicleSummary = Schemas['VehicleSummary'];
+export type VehiclePage = Schemas['VehiclePage'];
+export type VehicleQuery = Query<'listVehicles'>;
+export type VehicleSort = Schemas['VehicleSort'];
+export type CreateVehicleRequest = Schemas['CreateVehicleRequest'];
+export type UpdateVehicleRequest = Schemas['UpdateVehicleRequest'];
+
+export type ServiceRecord = Schemas['ServiceRecord'];
+export type ServiceRecordPage = Schemas['ServiceRecordPage'];
+export type ServiceRecordQuery = Query<'listServiceRecords'>;
+export type ServiceRecordSort = Schemas['ServiceRecordSort'];
+export type CreateServiceRecordRequest = Schemas['CreateServiceRecordRequest'];
+export type UpdateServiceRecordRequest = Schemas['UpdateServiceRecordRequest'];
