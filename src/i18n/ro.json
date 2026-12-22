@@ -19,7 +19,10 @@
   "role": {
     "owner": "Proprietar",
     "mechanic": "Mecanic",
-    "readOnly": "Doar vizualizare"
+    "readOnly": "Doar vizualizare",
+    "ownerAbout": "Vede și modifică tot, inclusiv echipa și datele service-ului.",
+    "mechanicAbout": "Adaugă și modifică mașini și lucrări.",
+    "readOnlyAbout": "Vede mașinile și lucrările, dar nu modifică nimic."
   },
   "language": {
     "label": "Limbă",
@@ -60,6 +63,11 @@
       "one": "{{ count }} caracter",
       "few": "{{ count }} caractere",
       "other": "{{ count }} de caractere"
+    },
+    "people": {
+      "one": "{{ count }} persoană",
+      "few": "{{ count }} persoane",
+      "other": "{{ count }} de persoane"
     }
   },
   "pager": {
@@ -87,6 +95,7 @@
     "incorrectPassword": "Parola actuală nu este corectă.",
     "email": "Scrie un email complet, de exemplu nume@exemplu.ro.",
     "emailTaken": "Există deja un cont cu acest email.",
+    "phone": "Scrie numărul cu cifre, de exemplu 0744 123 456.",
     "newPasswordHint": "Cel puțin 12 caractere. Trei-patru cuvinte alese la întâmplare sunt ușor de ținut minte.",
     "newPasswordTooShort": "Folosește cel puțin 12 caractere.",
     "newPasswordTooLong": "Parola este prea lungă. Scurteaz-o puțin."
@@ -118,7 +127,7 @@
     "plateTaken": "Ai deja o mașină cu acest număr.",
     "vinTaken": "Ai deja o mașină cu acest VIN.",
     "staleVersion": "Altcineva a salvat modificări între timp. Ce ai scris tu este încă aici.",
-    "lastOwner": "Service-ul trebuie să aibă cel puțin un proprietar activ.",
+    "lastOwner": "Service-ul trebuie să aibă cel puțin un proprietar activ. Fă întâi proprietar un alt coleg.",
     "tooLarge": "Textul este prea lung. Scurtează-l și încearcă din nou.",
     "tooManyAttempts": "Prea multe încercări cu parola greșită. Încearcă din nou peste {{ wait }}.",
     "rateLimited": "Prea multe cereri într-un timp scurt. Încearcă din nou peste {{ wait }}."
@@ -198,7 +207,6 @@
     "vinTaken": "Ai deja o mașină cu acest VIN.",
     "customerName": "Nume",
     "customerPhone": "Telefon",
-    "phoneFormat": "Scrie numărul cu cifre, de exemplu 0744 123 456.",
     "save": "Salvează mașina"
   },
   "work": {
@@ -266,6 +274,76 @@
     "found": "{{ vehicles }}. Alege cu săgețile.",
     "none": "Nicio mașină nu se potrivește. Adaug-o întâi din lista de mașini.",
     "change": "Schimbă"
+  },
+  "team": {
+    "title": "Echipă",
+    "add": "Coleg nou",
+    "name": "Nume",
+    "email": "Email",
+    "role": "Rol",
+    "state": "Stare",
+    "active": "Activ",
+    "inactive": "Dezactivat",
+    "added": "Adăugat",
+    "you": "{{ name }} (tu)",
+    "alone": "Deocamdată ești doar tu. Adaugă un coleg ca să-și poată trece singur lucrările."
+  },
+  "colleague": {
+    "createTitle": "Coleg nou",
+    "editTitle": "Coleg",
+    "person": "Date",
+    "name": "Nume",
+    "email": "Email",
+    "password": "Parola de început",
+    "passwordHint": "Cel puțin 12 caractere. I-o spui tu, iar colegul și-o poate schimba din pagina Cont.",
+    "role": "Rol",
+    "active": "Cont activ",
+    "activeAbout": "Fără bifă, colegul nu mai poate intra în cont. Lucrările lui rămân.",
+    "own": "Acesta este contul tău. Doar alt proprietar îl poate dezactiva sau scoate din echipă.",
+    "add": "Adaugă colegul",
+    "save": "Salvează modificările",
+    "added": "{{ name }} poate intra acum în cont.",
+    "saved": "Modificările au fost salvate.",
+    "remove": "Scoate din echipă",
+    "removeTitle": "Scoți din echipă: {{ name }}?",
+    "removeText": "Nu mai poate intra în cont. Numele rămâne pe lucrările făcute.",
+    "removed": "{{ name }} nu mai este în echipă."
+  },
+  "shop": {
+    "title": "Date service",
+    "edit": "Modifică datele",
+    "editTitle": "Modifică datele service-ului",
+    "shop": "Service-ul",
+    "place": "Adresa",
+    "name": "Numele service-ului",
+    "taxId": "CUI",
+    "phone": "Telefon",
+    "address": "Stradă și număr",
+    "city": "Localitate",
+    "currency": "Monedă",
+    "missing": "Necompletat",
+    "save": "Salvează datele",
+    "saved": "Datele service-ului au fost salvate."
+  },
+  "account": {
+    "title": "Cont",
+    "person": "Contul tău",
+    "name": "Nume",
+    "email": "Email",
+    "role": "Rol",
+    "device": "Pe acest dispozitiv",
+    "password": "Schimbă parola",
+    "shop": "Date service",
+    "signOut": "Ieși din cont",
+    "signingOut": "Se iese din cont…",
+    "stillSignedIn": "Ești încă în cont. {{ problem }}"
+  },
+  "password": {
+    "title": "Schimbă parola",
+    "current": "Parola actuală",
+    "next": "Parola nouă",
+    "save": "Schimbă parola",
+    "saved": "Parola este schimbată. Pe celelalte dispozitive intri din nou, cu parola nouă."
   },
   "notFound": {
     "title": "Pagina nu există",

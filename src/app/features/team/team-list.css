@@ -1,0 +1,74 @@
+app-pager {
+  margin-top: var(--space-3);
+}
+
+.name {
+  color: inherit;
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.inactive {
+  color: var(--color-warn);
+  font-weight: var(--weight-label);
+}
+
+/* The bar above it on a phone already ends in a line. */
+.rows {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 4.25rem;
+  padding-block: var(--space-2);
+  border-bottom: var(--rule);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.person {
+  overflow-wrap: anywhere;
+}
+
+.person strong {
+  display: block;
+  font-weight: var(--weight-strong);
+}
+
+.person span,
+.role {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.role {
+  text-align: end;
+}
+
+.role .inactive {
+  display: block;
+  color: var(--color-warn);
+}
+
+.alone {
+  max-width: var(--width-text);
+  margin-top: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 60rem) {
+  .rows {
+    margin-top: 0;
+    border: var(--rule);
+    background: var(--color-surface);
+  }
+
+  .row {
+    min-height: var(--size-row);
+    padding-inline: var(--space-4);
+  }
+}

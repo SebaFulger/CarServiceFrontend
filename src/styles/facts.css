@@ -1,0 +1,35 @@
+/* What is known about one thing, line by line: name on the left, value on the right. */
+.facts {
+  max-width: 45rem;
+  border-top: var(--rule-section);
+}
+
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding-block: var(--space-3);
+  border-bottom: var(--rule);
+}
+
+.facts dt {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+@media (min-width: 60rem) {
+  .facts > div {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+
+  .facts dd {
+    text-align: start;
+  }
+}

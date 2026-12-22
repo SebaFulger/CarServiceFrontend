@@ -3,8 +3,7 @@
     <app-item-actions
       pageActions
       [heading]="formats.day(record.serviceDate)"
-      [editText]="t('workSheet.edit')"
-      [editAddress]="'/service-records/' + record.id + '/edit'"
+      [edit]="{ text: t('workSheet.edit'), address: '/service-records/' + record.id + '/edit' }"
       [deleteText]="t('workSheet.delete')"
       [busy]="deletion.busy()"
       (delete)="delete(record)"
@@ -22,7 +21,7 @@
       <app-plate [number]="record.vehicle.licensePlate" />
       <span>{{ record.vehicle.brand }} {{ record.vehicle.model }}</span>
     </a>
-    <dl class="numeric">
+    <dl class="facts numeric">
       <div>
         <dt>{{ t('work.date') }}</dt>
         <dd>{{ formats.longDay(record.serviceDate) }}</dd>

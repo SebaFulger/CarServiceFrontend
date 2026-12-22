@@ -1,0 +1,51 @@
+.account {
+  display: grid;
+  gap: var(--space-8);
+}
+
+h2 {
+  padding-bottom: var(--space-2);
+  font-size: var(--font-size-section);
+}
+
+.ways {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.device {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.device h2 {
+  border-bottom: var(--rule-section);
+}
+
+.leave {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media (min-width: 60rem) {
+  .account {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-10) var(--space-14);
+    max-width: 60rem;
+  }
+
+  .ways {
+    display: flex;
+  }
+
+  .leave {
+    grid-column: 1 / -1;
+    justify-items: start;
+    padding-top: var(--space-5);
+    border-top: var(--rule);
+  }
+}

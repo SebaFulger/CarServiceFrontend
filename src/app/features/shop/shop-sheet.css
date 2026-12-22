@@ -1,0 +1,21 @@
+/* The bar above it on a phone already ends in a line. */
+.facts {
+  margin-top: calc(-1 * var(--space-2));
+  border-top: 0;
+}
+
+.missing {
+  color: var(--color-text-muted);
+}
+
+.skeleton {
+  width: 9rem;
+  height: 1lh;
+}
+
+@media (min-width: 60rem) {
+  .facts {
+    margin-top: 0;
+    border-top: var(--rule-section);
+  }
+}

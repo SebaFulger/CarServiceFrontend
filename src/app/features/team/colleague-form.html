@@ -1,0 +1,107 @@
+<app-page
+  [heading]="
+    colleague.data()?.fullName ?? t(id() ? 'colleague.editTitle' : 'colleague.createTitle')
+  "
+  [back]="back()"
+>
+  @if (removable(); as colleague) {
+    <app-item-actions
+      pageActions
+      [heading]="colleague.fullName"
+      [deleteText]="t('colleague.remove')"
+      [busy]="removal.busy()"
+      (delete)="remove(colleague)"
+    />
+  }
+
+  @if (removal.problem(); as problem) {
+    <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+  }
+
+  @if (colleague.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="colleague.reload()" />
+  } @else if (id() === undefined || colleague.data()) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset>
+        <legend>{{ t('colleague.person') }}</legend>
+        <app-field [label]="t('colleague.name')">
+          <input
+            class="control"
+            type="text"
+            formControlName="fullName"
+            appControl
+            autocomplete="off"
+            autocapitalize="words"
+          />
+        </app-field>
+        @if (colleague.data(); as colleague) {
+          <dl>
+            <dt>{{ t('colleague.email') }}</dt>
+            <dd>{{ colleague.email }}</dd>
+          </dl>
+        } @else {
+          <app-field [label]="t('colleague.email')" [messages]="emailMessages">
+            <input
+              class="control"
+              type="email"
+              formControlName="email"
+              appControl
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+          </app-field>
+          <app-field
+            [label]="t('colleague.password')"
+            [hint]="t('colleague.passwordHint')"
+            [messages]="passwordMessages"
+          >
+            <app-revealable>
+              <input
+                class="control"
+                type="password"
+                formControlName="password"
+                appControl
+                autocomplete="new-password"
+              />
+            </app-revealable>
+          </app-field>
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('colleague.role') }}</legend>
+        <div class="options">
+          @for (role of roles; track role.value) {
+            <label class="option">
+              <input type="radio" formControlName="role" [value]="role.value" />
+              <span>
+                <strong>{{ t(role.text) }}</strong>
+                <span>{{ t(role.about) }}</span>
+              </span>
+            </label>
+          }
+        </div>
+        @if (own()) {
+          <p class="own">{{ t('colleague.own') }}</p>
+        } @else if (id()) {
+          <label class="option">
+            <input type="checkbox" formControlName="active" />
+            <span>
+              <strong>{{ t('colleague.active') }}</strong>
+              <span>{{ t('colleague.activeAbout') }}</span>
+            </span>
+          </label>
+        }
+      </fieldset>
+
+      <app-form-actions
+        [label]="id() ? t('colleague.save') : t('colleague.add')"
+        [cancel]="back().address"
+        (reload)="colleague.reload()"
+      />
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

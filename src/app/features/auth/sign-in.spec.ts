@@ -1,6 +1,13 @@
 import { screen, waitFor } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
-import { currentUser, loseConnection, nextRequest, refuse, sessionOf } from '../../../testing/api';
+import {
+  bodyOf,
+  currentUser,
+  loseConnection,
+  nextRequest,
+  refuse,
+  sessionOf,
+} from '../../../testing/api';
 import { address, openApp, textOf } from '../../../testing/open-app';
 
 const LOGIN = '/api/v1/auth/login';
@@ -17,7 +24,7 @@ describe('SignIn', () => {
     await fillIn(user, ' ioana@atelier-nord.test ', 'correct horse battery');
 
     const login = await nextRequest('POST', LOGIN);
-    expect(login.request.body).toEqual({
+    expect(bodyOf(login)).toEqual({
       email: 'ioana@atelier-nord.test',
       password: 'correct horse battery',
     });

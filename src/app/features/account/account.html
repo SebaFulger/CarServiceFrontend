@@ -1,0 +1,58 @@
+<app-page [heading]="t('account.title')">
+  @if (session.user(); as user) {
+    <div class="account">
+      <section>
+        <h2>{{ t('account.person') }}</h2>
+        <dl class="facts">
+          <div>
+            <dt>{{ t('account.name') }}</dt>
+            <dd>{{ user.fullName }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('account.email') }}</dt>
+            <dd>{{ user.email }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('account.role') }}</dt>
+            <dd>{{ t(roleTexts[user.role]) }}</dd>
+          </div>
+        </dl>
+        <div class="ways">
+          <a class="button button-quiet" routerLink="/account/password">
+            {{ t('account.password') }}
+          </a>
+          @if (!wide()) {
+            <a class="button button-quiet" routerLink="/shop">{{ t('account.shop') }}</a>
+          }
+        </div>
+      </section>
+
+      <section class="device">
+        <h2>{{ t('account.device') }}</h2>
+        <app-language-switch />
+        <app-segmented
+          [legend]="t('theme.label')"
+          [options]="themes()"
+          [value]="theme.choice()"
+          (chosen)="theme.choose($event)"
+        />
+      </section>
+
+      <section class="leave">
+        @if (signingOut.problem(); as problem) {
+          <app-notice>
+            {{ t('account.stillSignedIn', { problem: problemTexts.describe(problem) }) }}
+          </app-notice>
+        }
+        <button
+          class="button button-quiet"
+          type="button"
+          [attr.aria-disabled]="signingOut.busy() || null"
+          (click)="signOut()"
+        >
+          {{ signingOut.busy() ? t('account.signingOut') : t('account.signOut') }}
+        </button>
+      </section>
+    </div>
+  }
+</app-page>

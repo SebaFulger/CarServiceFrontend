@@ -70,3 +70,8 @@ export function loseConnection(request: TestRequest): void {
 export function queryOf({ request }: TestRequest): Record<string, string | null> {
   return Object.fromEntries(request.params.keys().map((key) => [key, request.params.get(key)]));
 }
+
+/** The body of a request as the server would read it. */
+export function bodyOf({ request }: TestRequest): unknown {
+  return JSON.parse(request.serializeBody() as string);
+}

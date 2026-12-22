@@ -15,6 +15,8 @@ Element.prototype.scrollIntoView = () => undefined;
 
 afterEach(() => {
   vi.restoreAllMocks();
+  // Dialogs and short messages stand next to the app, so they outlive it.
+  document.body.replaceChildren();
   resetMedia();
   localStorage.clear();
   document.cookie = 'XSRF-TOKEN=; max-age=0; path=/';

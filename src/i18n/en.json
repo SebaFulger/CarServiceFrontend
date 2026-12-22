@@ -19,7 +19,10 @@
   "role": {
     "owner": "Owner",
     "mechanic": "Mechanic",
-    "readOnly": "View only"
+    "readOnly": "View only",
+    "ownerAbout": "Sees and changes everything, including the team and the shop details.",
+    "mechanicAbout": "Adds and changes vehicles and work orders.",
+    "readOnlyAbout": "Sees vehicles and work orders, but changes nothing."
   },
   "language": {
     "label": "Language",
@@ -60,6 +63,11 @@
       "one": "{{ count }} character",
       "few": "{{ count }} characters",
       "other": "{{ count }} characters"
+    },
+    "people": {
+      "one": "{{ count }} person",
+      "few": "{{ count }} people",
+      "other": "{{ count }} people"
     }
   },
   "pager": {
@@ -87,6 +95,7 @@
     "incorrectPassword": "The current password is not correct.",
     "email": "Enter a full email address, for example name@example.com.",
     "emailTaken": "There is already an account with this email.",
+    "phone": "Enter the number in digits, for example 0744 123 456.",
     "newPasswordHint": "At least 12 characters. Three or four random words are easy to remember.",
     "newPasswordTooShort": "Use at least 12 characters.",
     "newPasswordTooLong": "The password is too long. Shorten it a little."
@@ -118,7 +127,7 @@
     "plateTaken": "You already have a vehicle with this plate.",
     "vinTaken": "You already have a vehicle with this VIN.",
     "staleVersion": "Someone else saved changes in the meantime. What you typed is still here.",
-    "lastOwner": "The shop must keep at least one active owner.",
+    "lastOwner": "The shop must keep at least one active owner. Make a colleague an owner first.",
     "tooLarge": "The text is too long. Shorten it and try again.",
     "tooManyAttempts": "Too many attempts with a wrong password. Try again in {{ wait }}.",
     "rateLimited": "Too many requests in a short time. Try again in {{ wait }}."
@@ -198,7 +207,6 @@
     "vinTaken": "You already have a vehicle with this VIN.",
     "customerName": "Name",
     "customerPhone": "Phone",
-    "phoneFormat": "Enter the number in digits, for example 0744 123 456.",
     "save": "Save vehicle"
   },
   "work": {
@@ -266,6 +274,76 @@
     "found": "{{ vehicles }}. Use the arrow keys to choose.",
     "none": "No vehicle matches. Add it from the list of vehicles first.",
     "change": "Change"
+  },
+  "team": {
+    "title": "Team",
+    "add": "New colleague",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "state": "Status",
+    "active": "Active",
+    "inactive": "Deactivated",
+    "added": "Added",
+    "you": "{{ name }} (you)",
+    "alone": "It is just you for now. Add a colleague so that they can record their own work."
+  },
+  "colleague": {
+    "createTitle": "New colleague",
+    "editTitle": "Colleague",
+    "person": "Details",
+    "name": "Name",
+    "email": "Email",
+    "password": "First password",
+    "passwordHint": "At least 12 characters. You tell it to your colleague, who can change it on the Account page.",
+    "role": "Role",
+    "active": "Active account",
+    "activeAbout": "Untick it and this colleague can no longer sign in. Their work stays.",
+    "own": "This is your own account. Only another owner can deactivate it or remove it from the team.",
+    "add": "Add colleague",
+    "save": "Save changes",
+    "added": "{{ name }} can sign in now.",
+    "saved": "The changes were saved.",
+    "remove": "Remove from team",
+    "removeTitle": "Remove {{ name }} from the team?",
+    "removeText": "They can no longer sign in. Their name stays on the work they have done.",
+    "removed": "{{ name }} is no longer on the team."
+  },
+  "shop": {
+    "title": "Shop details",
+    "edit": "Edit details",
+    "editTitle": "Edit shop details",
+    "shop": "Shop",
+    "place": "Address",
+    "name": "Shop name",
+    "taxId": "Tax ID",
+    "phone": "Phone",
+    "address": "Street and number",
+    "city": "City",
+    "currency": "Currency",
+    "missing": "Not filled in",
+    "save": "Save details",
+    "saved": "The shop details were saved."
+  },
+  "account": {
+    "title": "Account",
+    "person": "Your account",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "device": "On this device",
+    "password": "Change password",
+    "shop": "Shop details",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "stillSignedIn": "You are still signed in. {{ problem }}"
+  },
+  "password": {
+    "title": "Change password",
+    "current": "Current password",
+    "next": "New password",
+    "save": "Change password",
+    "saved": "Your password is changed. On your other devices you sign in again with the new one."
   },
   "notFound": {
     "title": "Page not found",

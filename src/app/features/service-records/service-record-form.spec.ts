@@ -1,6 +1,6 @@
-import { TestRequest } from '@angular/common/http/testing';
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import {
+  bodyOf,
   currentUser,
   loseConnection,
   nextRequest,
@@ -36,10 +36,6 @@ describe('ServiceRecordForm', () => {
 
   function save(): HTMLElement {
     return screen.getByRole('button', { name: 'Salvează lucrarea' });
-  }
-
-  function bodyOf({ request }: TestRequest): unknown {
-    return JSON.parse(request.serializeBody() as string);
   }
 
   function pickDay(day: string): void {

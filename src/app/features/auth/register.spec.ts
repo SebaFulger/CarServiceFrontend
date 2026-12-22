@@ -1,6 +1,13 @@
 import { screen, waitFor } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
-import { currentUser, loseConnection, nextRequest, refuse, sessionOf } from '../../../testing/api';
+import {
+  bodyOf,
+  currentUser,
+  loseConnection,
+  nextRequest,
+  refuse,
+  sessionOf,
+} from '../../../testing/api';
 import { address, openApp, textOf } from '../../../testing/open-app';
 
 const REGISTER = '/api/v1/auth/register';
@@ -24,7 +31,7 @@ describe('Register', () => {
     await send(user);
 
     const register = await nextRequest('POST', REGISTER);
-    expect(register.request.body).toEqual({
+    expect(bodyOf(register)).toEqual({
       shopName: 'Atelier Nord',
       fullName: 'Ioana Șerban',
       email: 'ioana@atelier-nord.test',
@@ -32,7 +39,7 @@ describe('Register', () => {
     });
     register.flush({ shopId: 'shop-nord', userId: 'user-ioana' });
     const login = await nextRequest('POST', LOGIN);
-    expect(login.request.body).toEqual({
+    expect(bodyOf(login)).toEqual({
       email: 'ioana@atelier-nord.test',
       password: 'correct horse battery',
     });

@@ -57,9 +57,7 @@ export class VehicleForm {
     INVALID_FORMAT: 'vehicleForm.yearFormat',
     OUT_OF_RANGE: 'vehicleForm.yearRange',
   };
-  protected readonly phoneMessages: FieldMessages = {
-    INVALID_FORMAT: 'vehicleForm.phoneFormat',
-  };
+  protected readonly phoneMessages: FieldMessages = { INVALID_FORMAT: 'field.phone' };
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     licensePlate: ['', [required, maxLength(20), plateRule]],

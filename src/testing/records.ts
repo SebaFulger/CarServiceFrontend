@@ -1,6 +1,7 @@
 import {
   ServiceRecord,
   ServiceRecordPage,
+  Shop,
   User,
   UserPage,
   Vehicle,
@@ -63,15 +64,18 @@ export const VLAD: User = {
   active: true,
 };
 
+/** The user who is signed in, as the owner sees them in the team. */
+export const IOANA: User = {
+  ...COLLEAGUE,
+  id: 'user-ioana',
+  fullName: 'Ioana Șerban',
+  email: 'ioana@atelier-nord.test',
+  role: 'OWNER',
+  active: true,
+};
+
 export const TEAM: UserPage = pageOf<User>([
-  {
-    ...COLLEAGUE,
-    id: 'user-ioana',
-    fullName: 'Ioana Șerban',
-    email: 'ioana@atelier-nord.test',
-    role: 'OWNER',
-    active: true,
-  },
+  IOANA,
   {
     ...COLLEAGUE,
     id: 'user-mihai',
@@ -85,3 +89,15 @@ export const TEAM: UserPage = pageOf<User>([
 
 export const NO_VEHICLES: VehiclePage = pageOf<Vehicle>([]);
 export const NO_RECORDS: ServiceRecordPage = pageOf<ServiceRecord>([]);
+
+export const SHOP: Shop = {
+  id: 'shop-nord',
+  name: 'Atelier Nord',
+  taxId: 'RO 18452093',
+  phone: '0264 555 018',
+  city: 'Cluj-Napoca',
+  currency: 'RON',
+  timeZone: 'Europe/Bucharest',
+  updatedAt: '2026-03-02T08:00:00Z',
+  version: 5,
+};

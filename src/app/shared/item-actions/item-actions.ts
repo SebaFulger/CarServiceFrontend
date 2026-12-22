@@ -29,7 +29,9 @@ import { Session } from '../../core/session/session';
           {{ deleteText() }}
         </button>
       }
-      <a class="button button-quiet" [routerLink]="editAddress()">{{ editText() }}</a>
+      @if (edit(); as edit) {
+        <a class="button button-quiet" [routerLink]="edit.address">{{ edit.text }}</a>
+      }
     } @else {
       <button
         class="icon-button"
@@ -48,8 +50,8 @@ import { Session } from '../../core/session/session';
 export class ItemActions {
   /** What the menu is about, for example the plate. */
   readonly heading = input.required<string>();
-  readonly editText = input.required<string>();
-  readonly editAddress = input.required<string>();
+  /** Left out where the page itself is the form. */
+  readonly edit = input<{ readonly text: string; readonly address: string }>();
   readonly deleteText = input.required<string>();
   /** The deletion is under way. */
   readonly busy = input.required<boolean>();
@@ -66,9 +68,11 @@ export class ItemActions {
   }
 
   protected async openMenu(): Promise<void> {
-    const items: MenuItem<'edit' | 'delete'>[] = [
-      { id: 'edit', text: this.editText(), icon: 'create-outline' },
-    ];
+    const edit = this.edit();
+    const items: MenuItem<'edit' | 'delete'>[] = [];
+    if (edit !== undefined) {
+      items.push({ id: 'edit', text: edit.text, icon: 'create-outline' });
+    }
     if (this.session.isOwner()) {
       items.push({
         id: 'delete',
@@ -78,8 +82,8 @@ export class ItemActions {
       });
     }
     const choice = await this.overlays.choose(this.heading(), items);
-    if (choice === 'edit') {
-      await this.router.navigateByUrl(this.editAddress());
+    if (choice === 'edit' && edit !== undefined) {
+      await this.router.navigateByUrl(edit.address);
     } else if (choice === 'delete') {
       this.delete.emit();
     }

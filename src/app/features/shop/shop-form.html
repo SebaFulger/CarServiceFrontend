@@ -1,0 +1,70 @@
+<app-page [heading]="t('shop.editTitle')" [back]="back()">
+  @if (shop.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="shop.reload()" />
+  } @else if (shop.data()) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset>
+        <legend>{{ t('shop.shop') }}</legend>
+        <app-field [label]="t('shop.name')">
+          <input
+            class="control"
+            type="text"
+            formControlName="name"
+            appControl
+            autocomplete="organization"
+          />
+        </app-field>
+        <app-field [label]="t('shop.taxId')" [optional]="true">
+          <input
+            class="control numeric"
+            type="text"
+            formControlName="taxId"
+            appControl
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+          />
+        </app-field>
+        <app-field [label]="t('shop.phone')" [optional]="true" [messages]="phoneMessages">
+          <input
+            class="control numeric"
+            type="tel"
+            formControlName="phone"
+            appControl
+            autocomplete="tel"
+          />
+        </app-field>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('shop.place') }}</legend>
+        <app-field [label]="t('shop.address')" [optional]="true">
+          <input
+            class="control"
+            type="text"
+            formControlName="address"
+            appControl
+            autocomplete="street-address"
+          />
+        </app-field>
+        <app-field [label]="t('shop.city')" [optional]="true">
+          <input
+            class="control"
+            type="text"
+            formControlName="city"
+            appControl
+            autocomplete="address-level2"
+          />
+        </app-field>
+      </fieldset>
+
+      <app-form-actions
+        [label]="t('shop.save')"
+        [cancel]="back().address"
+        (reload)="shop.reload()"
+      />
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

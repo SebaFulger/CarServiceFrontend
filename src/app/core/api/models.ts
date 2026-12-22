@@ -21,6 +21,7 @@ export type ShopSummary = Schemas['ShopSummary'];
 export type ChangePasswordRequest = Schemas['ChangePasswordRequest'];
 
 export type User = Schemas['User'];
+export type UserSort = Schemas['UserSort'];
 export type UserPage = Schemas['UserPage'];
 export type UserQuery = Query<'listUsers'>;
 export type CreateUserRequest = Schemas['CreateUserRequest'];

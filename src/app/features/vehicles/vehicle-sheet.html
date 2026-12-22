@@ -13,8 +13,7 @@
     <app-item-actions
       pageActions
       [heading]="plate()"
-      [editText]="t('vehicle.edit')"
-      [editAddress]="'/vehicles/' + vehicle.id + '/edit'"
+      [edit]="{ text: t('vehicle.edit'), address: '/vehicles/' + vehicle.id + '/edit' }"
       [deleteText]="t('vehicle.delete')"
       [busy]="deletion.busy()"
       (delete)="delete(vehicle)"

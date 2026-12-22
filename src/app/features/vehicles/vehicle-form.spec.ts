@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
-import { loseConnection, nextRequest, refuse } from '../../../testing/api';
+import { bodyOf, loseConnection, nextRequest, refuse } from '../../../testing/api';
 import { address, openApp, textOf } from '../../../testing/open-app';
 import { NO_RECORDS, NO_VEHICLES, pageOf, RECORD, VEHICLE } from '../../../testing/records';
 
@@ -39,7 +39,7 @@ describe('VehicleForm', () => {
     await user.click(save());
 
     const create = await nextRequest('POST', VEHICLES);
-    expect(JSON.parse(create.request.serializeBody() as string)).toEqual({
+    expect(bodyOf(create)).toEqual({
       licensePlate: 'cj-12-stf',
       brand: 'Dacia',
       model: 'Logan MCV',
@@ -69,7 +69,7 @@ describe('VehicleForm', () => {
     await user.click(save());
 
     const update = await nextRequest('PUT', VEHICLE_URL);
-    expect(JSON.parse(update.request.serializeBody() as string)).toEqual({
+    expect(bodyOf(update)).toEqual({
       licensePlate: 'CJ 12 STF',
       brand: 'Dacia',
       model: 'Logan MCV',
@@ -109,7 +109,7 @@ describe('VehicleForm', () => {
     await user.type(input(/Telefon/), '+40 (744) 118.203');
     await user.click(save());
 
-    expect((await nextRequest('POST', VEHICLES)).request.body).toMatchObject({
+    expect(bodyOf(await nextRequest('POST', VEHICLES))).toMatchObject({
       licensePlate: 'M-ÜX 123',
       vin: 'uu1ksd0a-6581 23456',
       customerPhone: '+40 (744) 118.203',
@@ -150,7 +150,7 @@ describe('VehicleForm', () => {
     });
 
     await user.click(save());
-    expect((await nextRequest('PUT', VEHICLE_URL)).request.body).toMatchObject({ version: 4 });
+    expect(bodyOf(await nextRequest('PUT', VEHICLE_URL))).toMatchObject({ version: 4 });
   });
 
   it('keeps the form when the connection drops', async () => {
