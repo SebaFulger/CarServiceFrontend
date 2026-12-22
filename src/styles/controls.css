@@ -141,3 +141,8 @@ textarea.control {
   transform: rotate(45deg);
   pointer-events: none;
 }
+
+/* Room for the button that shows the password. */
+app-revealable > .control {
+  padding-inline-end: var(--size-control);
+}

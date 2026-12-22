@@ -1,0 +1,56 @@
+import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { FieldErrorCode } from '../../core/api/models';
+
+/**
+ * Errors carry the codes of the API, so one text explains a mistake whether the browser or the server
+ * finds it. The limits repeat the contract. The server checks everything again.
+ */
+type FieldErrors = Partial<Record<FieldErrorCode, true | { readonly limit: number }>>;
+
+/** A single line of text as it is sent: pasted tabs and unusual spaces become plain ones. */
+export function toLine(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+/** The API leaves out empty values and expects the same. */
+export function toOptionalLine(text: string): string | undefined {
+  return toLine(text) || undefined;
+}
+
+/** An empty field passes. Whether it may stay empty is up to `required`. */
+export function lineRule(rule: (line: string) => FieldErrors | null): ValidatorFn {
+  return ({ value }: AbstractControl<string>): ValidationErrors | null => {
+    const line = toLine(value);
+    return line === '' ? null : rule(line);
+  };
+}
+
+export const required: ValidatorFn = ({ value }: AbstractControl<string>) =>
+  value.trim() === '' ? ({ REQUIRED: true } satisfies FieldErrors) : null;
+
+export function maxLength(limit: number): ValidatorFn {
+  return lineRule((line) => (line.length > limit ? { TOO_LONG: { limit } } : null));
+}
+
+export const email = matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+export const phone = matches(/^[0-9+()./ -]{5,30}$/);
+
+const PASSWORD_MIN_LENGTH = 12;
+const PASSWORD_MAX_BYTES = 72;
+
+/** The limit is in bytes because that is where bcrypt stops reading. */
+export const newPassword: ValidatorFn = ({
+  value,
+}: AbstractControl<string>): FieldErrors | null => {
+  if (value === '') {
+    return null;
+  }
+  if (value.length < PASSWORD_MIN_LENGTH) {
+    return { TOO_SHORT: true };
+  }
+  return new TextEncoder().encode(value).length > PASSWORD_MAX_BYTES ? { TOO_LONG: true } : null;
+};
+
+function matches(pattern: RegExp): ValidatorFn {
+  return lineRule((line) => (pattern.test(line) ? null : { INVALID_FORMAT: true }));
+}

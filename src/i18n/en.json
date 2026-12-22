@@ -34,7 +34,8 @@
   },
   "action": {
     "retry": "Try again",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "saving": "Saving…"
   },
   "count": {
     "minutes": {
@@ -51,7 +52,33 @@
       "one": "{{ count }} work order",
       "few": "{{ count }} work orders",
       "other": "{{ count }} work orders"
+    },
+    "characters": {
+      "one": "{{ count }} character",
+      "few": "{{ count }} characters",
+      "other": "{{ count }} characters"
     }
+  },
+  "field": {
+    "optional": "(optional)",
+    "showPassword": "Show password",
+    "required": "Fill in this field.",
+    "tooShort": "The text is too short.",
+    "tooLong": "The text is too long.",
+    "tooLongFor": "Use at most {{ limit }}.",
+    "invalidFormat": "Check what you typed here.",
+    "invalidValue": "Choose one of the options.",
+    "outOfRange": "This value is not possible.",
+    "tooManyDecimals": "Use at most two decimals.",
+    "inFuture": "The date cannot be in the future.",
+    "taken": "This is already in use.",
+    "breachedPassword": "This password appears in lists of stolen passwords. Choose another one.",
+    "incorrectPassword": "The current password is not correct.",
+    "email": "Enter a full email address, for example name@example.com.",
+    "emailTaken": "There is already an account with this email.",
+    "newPasswordHint": "At least 12 characters. Three or four random words are easy to remember.",
+    "newPasswordTooShort": "Use at least 12 characters.",
+    "newPasswordTooLong": "The password is too long. Shorten it a little."
   },
   "problem": {
     "offline": "We cannot reach the server. Check your internet connection and try again.",
@@ -78,6 +105,22 @@
     "tooLarge": "The text is too long. Shorten it and try again.",
     "tooManyAttempts": "Too many attempts with a wrong password. Try again in {{ wait }}.",
     "rateLimited": "Too many requests in a short time. Try again in {{ wait }}."
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Checking…",
+    "noAccount": "No account yet?",
+    "toRegister": "Register your shop",
+    "ended": "Your session has ended. Sign in again.",
+    "registered": "Your account is ready. Sign in with the email and password you chose.",
+    "registerTitle": "Create an account for your shop",
+    "register": "Create account",
+    "registering": "Creating your account…",
+    "shopName": "Shop name",
+    "fullName": "Your name",
+    "haveAccount": "Already have an account?"
   },
   "notFound": {
     "title": "Page not found",

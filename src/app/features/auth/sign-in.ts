@@ -1,0 +1,57 @@
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { Texts } from '../../core/i18n/texts';
+import { PageHeading } from '../../core/layout/page-heading';
+import { safeReturnUrl } from '../../core/session/return-url';
+import { Session } from '../../core/session/session';
+import { Field } from '../../shared/forms/field';
+import { FieldControl } from '../../shared/forms/field-control';
+import { FormActions } from '../../shared/forms/form-actions';
+import { Revealable } from '../../shared/forms/revealable';
+import { SaveForm } from '../../shared/forms/save-form';
+import { required, toLine } from '../../shared/forms/validators';
+import { Notice } from '../../shared/notice/notice';
+import { PublicPage } from '../../shared/public-page/public-page';
+
+@Component({
+  selector: 'app-sign-in',
+  imports: [
+    Field,
+    FieldControl,
+    FormActions,
+    Notice,
+    PageHeading,
+    PublicPage,
+    ReactiveFormsModule,
+    Revealable,
+    RouterLink,
+    SaveForm,
+  ],
+  templateUrl: './sign-in.html',
+  styleUrl: './auth.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SignIn {
+  /** Bound to the address: the page that asked for a session. */
+  readonly returnUrl = input<string>();
+  /** Bound to the address: set after an account was created but could not be opened. */
+  readonly registered = input<string>();
+
+  protected readonly t = inject(Texts).t;
+  protected readonly session = inject(Session);
+  private readonly router = inject(Router);
+
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    email: ['', required],
+    password: ['', required],
+  });
+
+  protected readonly signIn = async (): Promise<void> => {
+    const { email, password } = this.form.getRawValue();
+    await this.session.signIn({ email: toLine(email), password });
+    await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()) ?? '/vehicles', {
+      replaceUrl: true,
+    });
+  };
+}

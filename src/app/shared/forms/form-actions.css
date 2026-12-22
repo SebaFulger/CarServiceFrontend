@@ -1,0 +1,13 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+:host(:not(.dock)) .button {
+  width: 100%;
+}
+
+app-notice {
+  flex: 1 0 100%;
+}

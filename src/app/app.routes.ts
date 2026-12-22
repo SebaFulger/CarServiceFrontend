@@ -1,8 +1,20 @@
 import { Routes } from '@angular/router';
 import { TextKey } from './core/i18n/text-key';
-import { signedInGuard } from './core/session/guards';
+import { signedInGuard, signedOutGuard } from './core/session/guards';
 
 export const routes: Routes = [
+  {
+    path: 'sign-in',
+    title: 'auth.signIn' satisfies TextKey,
+    canActivate: [signedOutGuard],
+    loadComponent: async () => (await import('./features/auth/sign-in')).SignIn,
+  },
+  {
+    path: 'register',
+    title: 'auth.registerTitle' satisfies TextKey,
+    canActivate: [signedOutGuard],
+    loadComponent: async () => (await import('./features/auth/register')).Register,
+  },
   {
     path: '',
     loadComponent: async () => (await import('./core/layout/shell/shell')).Shell,

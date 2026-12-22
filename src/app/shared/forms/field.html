@@ -1,0 +1,15 @@
+<label [for]="id">
+  {{ label() }}
+  @if (optional()) {
+    <span>{{ t('field.optional') }}</span>
+  }
+</label>
+
+<ng-content />
+
+@if (error(); as error) {
+  <p class="error" [id]="errorId">{{ error }}</p>
+}
+@if (hint(); as hint) {
+  <p [id]="hintId">{{ hint }}</p>
+}

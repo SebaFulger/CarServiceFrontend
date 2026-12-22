@@ -34,7 +34,8 @@
   },
   "action": {
     "retry": "Încearcă din nou",
-    "cancel": "Renunță"
+    "cancel": "Renunță",
+    "saving": "Se salvează…"
   },
   "count": {
     "minutes": {
@@ -51,7 +52,33 @@
       "one": "{{ count }} lucrare",
       "few": "{{ count }} lucrări",
       "other": "{{ count }} de lucrări"
+    },
+    "characters": {
+      "one": "{{ count }} caracter",
+      "few": "{{ count }} caractere",
+      "other": "{{ count }} de caractere"
     }
+  },
+  "field": {
+    "optional": "(opțional)",
+    "showPassword": "Arată parola",
+    "required": "Completează acest câmp.",
+    "tooShort": "Textul este prea scurt.",
+    "tooLong": "Textul este prea lung.",
+    "tooLongFor": "Scrie cel mult {{ limit }}.",
+    "invalidFormat": "Verifică ce ai scris aici.",
+    "invalidValue": "Alege una dintre variante.",
+    "outOfRange": "Valoarea nu este posibilă.",
+    "tooManyDecimals": "Scrie cel mult două zecimale.",
+    "inFuture": "Data nu poate fi în viitor.",
+    "taken": "Este deja folosit.",
+    "breachedPassword": "Parola aceasta apare în liste de parole furate. Alege alta.",
+    "incorrectPassword": "Parola actuală nu este corectă.",
+    "email": "Scrie un email complet, de exemplu nume@exemplu.ro.",
+    "emailTaken": "Există deja un cont cu acest email.",
+    "newPasswordHint": "Cel puțin 12 caractere. Trei-patru cuvinte alese la întâmplare sunt ușor de ținut minte.",
+    "newPasswordTooShort": "Folosește cel puțin 12 caractere.",
+    "newPasswordTooLong": "Parola este prea lungă. Scurteaz-o puțin."
   },
   "problem": {
     "offline": "Nu ajungem la server. Verifică internetul și încearcă din nou.",
@@ -78,6 +105,22 @@
     "tooLarge": "Textul este prea lung. Scurtează-l și încearcă din nou.",
     "tooManyAttempts": "Prea multe încercări cu parola greșită. Încearcă din nou peste {{ wait }}.",
     "rateLimited": "Prea multe cereri într-un timp scurt. Încearcă din nou peste {{ wait }}."
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Parolă",
+    "signIn": "Intră în cont",
+    "signingIn": "Se verifică…",
+    "noAccount": "Nu ai cont?",
+    "toRegister": "Înregistrează service-ul",
+    "ended": "Sesiunea s-a încheiat. Intră din nou în cont.",
+    "registered": "Contul este creat. Intră cu emailul și parola pe care le-ai ales.",
+    "registerTitle": "Creează cont pentru service",
+    "register": "Creează contul",
+    "registering": "Se creează contul…",
+    "shopName": "Numele service-ului",
+    "fullName": "Numele tău",
+    "haveAccount": "Ai deja cont?"
   },
   "notFound": {
     "title": "Pagina nu există",

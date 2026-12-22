@@ -1,0 +1,46 @@
+<app-public-page>
+  <form [formGroup]="form" [appSaveForm]="signIn">
+    <h1 appPageHeading>{{ t('auth.signIn') }}</h1>
+
+    @if (registered() !== undefined) {
+      <app-notice kind="info">{{ t('auth.registered') }}</app-notice>
+    } @else if (session.endReason() === 'ended') {
+      <app-notice kind="info">{{ t('auth.ended') }}</app-notice>
+    }
+
+    <app-field [label]="t('auth.email')">
+      <input
+        class="control"
+        type="email"
+        formControlName="email"
+        appControl
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+      />
+    </app-field>
+
+    <app-field [label]="t('auth.password')">
+      <app-revealable>
+        <input
+          class="control"
+          type="password"
+          formControlName="password"
+          appControl
+          autocomplete="current-password"
+        />
+      </app-revealable>
+    </app-field>
+
+    <app-form-actions
+      [docked]="false"
+      [label]="t('auth.signIn')"
+      [busyLabel]="t('auth.signingIn')"
+    />
+
+    <p class="other">
+      {{ t('auth.noAccount') }}
+      <a class="link" routerLink="/register">{{ t('auth.toRegister') }}</a>
+    </p>
+  </form>
+</app-public-page>

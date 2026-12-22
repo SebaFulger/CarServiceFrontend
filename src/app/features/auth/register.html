@@ -1,0 +1,64 @@
+<app-public-page>
+  <form [formGroup]="form" [appSaveForm]="register">
+    <h1 appPageHeading>{{ t('auth.registerTitle') }}</h1>
+
+    <app-field [label]="t('auth.shopName')">
+      <input
+        class="control"
+        type="text"
+        formControlName="shopName"
+        appControl
+        autocomplete="organization"
+      />
+    </app-field>
+
+    <app-field [label]="t('auth.fullName')">
+      <input
+        class="control"
+        type="text"
+        formControlName="fullName"
+        appControl
+        autocomplete="name"
+      />
+    </app-field>
+
+    <app-field [label]="t('auth.email')" [messages]="emailMessages">
+      <input
+        class="control"
+        type="email"
+        formControlName="email"
+        appControl
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+      />
+    </app-field>
+
+    <app-field
+      [label]="t('auth.password')"
+      [hint]="t('field.newPasswordHint')"
+      [messages]="passwordMessages"
+    >
+      <app-revealable>
+        <input
+          class="control"
+          type="password"
+          formControlName="password"
+          appControl
+          autocomplete="new-password"
+        />
+      </app-revealable>
+    </app-field>
+
+    <app-form-actions
+      [docked]="false"
+      [label]="t('auth.register')"
+      [busyLabel]="t('auth.registering')"
+    />
+
+    <p class="other">
+      {{ t('auth.haveAccount') }}
+      <a class="link" routerLink="/sign-in">{{ t('auth.signIn') }}</a>
+    </p>
+  </form>
+</app-public-page>

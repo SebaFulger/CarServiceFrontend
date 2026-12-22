@@ -1,0 +1,7 @@
+@if (problem(); as problem) {
+  <app-notice>{{ problem }}</app-notice>
+}
+<button class="button button-large" type="submit" [attr.aria-disabled]="form.busy() || null">
+  {{ form.busy() ? busyLabel() : label() }}
+</button>
+<ng-content />
