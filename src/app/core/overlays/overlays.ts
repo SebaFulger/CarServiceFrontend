@@ -4,7 +4,7 @@ import { ProblemTexts } from '../i18n/problem-texts';
 import { Texts } from '../i18n/texts';
 import { Viewport } from '../layout/viewport';
 
-export interface Question {
+interface Question {
   readonly title: string;
   readonly text: string;
   /** Says what happens, for example "Șterge mașina". */

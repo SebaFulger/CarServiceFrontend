@@ -9,7 +9,7 @@ const LOCK_WAIT_MS = 15_000;
 /** Why a tab has no session any more. */
 export type EndReason = 'signed-out' | 'ended';
 
-export type TabMessage =
+type TabMessage =
   | { readonly type: 'renewed'; readonly session: SessionResponse }
   | { readonly type: 'closed'; readonly reason: EndReason };
 

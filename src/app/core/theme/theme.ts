@@ -3,7 +3,7 @@ import { mediaQuery } from '../layout/media-query';
 import { DeviceStorage } from '../storage/device-storage';
 
 export const THEME_CHOICES = ['system', 'light', 'dark'] as const;
-export type ThemeChoice = (typeof THEME_CHOICES)[number];
+type ThemeChoice = (typeof THEME_CHOICES)[number];
 
 /** `public/theme.js` applies the same choice before the first paint. This keeps it up to date. */
 @Injectable({ providedIn: 'root' })

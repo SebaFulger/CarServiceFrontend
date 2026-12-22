@@ -7,7 +7,7 @@ import {
   viewChildren,
 } from '@angular/core';
 
-export interface SegmentedOption<Value extends string> {
+interface SegmentedOption<Value extends string> {
   readonly value: Value;
   readonly text: string;
   /** What screen readers say when the text is an abbreviation. */

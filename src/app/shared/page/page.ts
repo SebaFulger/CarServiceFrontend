@@ -8,7 +8,7 @@ import { PageHeading } from '../../core/layout/page-heading';
 import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
 
-export interface BackLink {
+interface BackLink {
   readonly address: string;
   readonly name: string;
 }

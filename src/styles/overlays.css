@@ -75,10 +75,20 @@ ion-alert.dialog .alert-button-role-confirm {
   color: var(--color-on-accent);
 }
 
+ion-alert.dialog .alert-button-role-confirm:hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
 ion-alert.dialog .alert-button-role-destructive {
   border-color: var(--color-danger);
   background: var(--color-danger);
   color: var(--color-on-danger);
+}
+
+ion-alert.dialog .alert-button-role-destructive:hover {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
 }
 
 ion-action-sheet.menu {
