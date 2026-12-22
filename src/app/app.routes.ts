@@ -5,6 +5,13 @@ import { roleGuard, signedInGuard, signedOutGuard } from './core/session/guards'
 
 export const routes: Routes = [
   {
+    path: '',
+    pathMatch: 'full',
+    title: 'landing.title' satisfies TextKey,
+    canActivate: [signedOutGuard],
+    loadComponent: async () => (await import('./features/landing/landing')).Landing,
+  },
+  {
     path: 'sign-in',
     title: 'auth.signIn' satisfies TextKey,
     canActivate: [signedOutGuard],

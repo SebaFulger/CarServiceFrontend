@@ -1,0 +1,38 @@
+<app-public-page>
+  <a class="link sign-in" headerLink routerLink="/sign-in">{{ t('auth.signIn') }}</a>
+
+  <div class="hero">
+    <div>
+      <h1 appPageHeading>{{ t('landing.heading') }}</h1>
+      <p class="lead">{{ t('landing.lead') }}</p>
+      <div class="ways">
+        <a class="button button-large" routerLink="/register">{{ t('landing.register') }}</a>
+        <a class="button button-large button-quiet" routerLink="/sign-in">
+          {{ t('auth.signIn') }}
+        </a>
+      </div>
+    </div>
+
+    <section class="example" aria-labelledby="example">
+      <div class="car">
+        <app-plate [number]="car.licensePlate" [large]="true" />
+        <p id="example">{{ t('landing.example') }}</p>
+      </div>
+      <h2>{{ car.name }}</h2>
+      <p class="about numeric">{{ car.year }} · {{ formats.kilometres(car.mileageKm) }}</p>
+      <h3>{{ t('vehicle.history') }}</h3>
+      @for (entry of history(); track entry.serviceDate) {
+        <app-history-entry [item]="entry" />
+      }
+    </section>
+  </div>
+
+  <ul class="benefits">
+    @for (benefit of benefits; track benefit.title) {
+      <li>
+        <h2>{{ t(benefit.title) }}</h2>
+        <p>{{ t(benefit.text) }}</p>
+      </li>
+    }
+  </ul>
+</app-public-page>

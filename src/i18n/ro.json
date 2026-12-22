@@ -132,6 +132,22 @@
     "tooManyAttempts": "Prea multe încercări cu parola greșită. Încearcă din nou peste {{ wait }}.",
     "rateLimited": "Prea multe cereri într-un timp scurt. Încearcă din nou peste {{ wait }}."
   },
+  "landing": {
+    "title": "Istoricul mașinilor din service",
+    "heading": "Tot istoricul mașinii, după numărul de înmatriculare",
+    "lead": "Cauți numărul și vezi ce s-a lucrat, când și la câți kilometri. Fără caiete, fără bonuri pierdute.",
+    "register": "Creează cont pentru service",
+    "example": "Exemplu",
+    "workOil": "Schimb ulei și filtre",
+    "workBrakes": "Discuri și plăcuțe față",
+    "workTiming": "Distribuție cu pompă de apă",
+    "phoneTitle": "Lângă mașină, pe telefon",
+    "phoneText": "Treci data, kilometrajul și ce ai lucrat, înainte să cobori mașina de pe elevator.",
+    "dataTitle": "Datele service-ului tău",
+    "dataText": "Clienții și lucrările tale se văd doar din conturile echipei tale.",
+    "teamTitle": "Pentru toată echipa",
+    "teamText": "Adaugi mecanicii și hotărăști cine poate modifica și cine doar vede."
+  },
   "auth": {
     "email": "Email",
     "password": "Parolă",

@@ -132,6 +132,22 @@
     "tooManyAttempts": "Too many attempts with a wrong password. Try again in {{ wait }}.",
     "rateLimited": "Too many requests in a short time. Try again in {{ wait }}."
   },
+  "landing": {
+    "title": "Vehicle history for repair shops",
+    "heading": "A car’s full history, from its plate number",
+    "lead": "Look up the plate and see what was done, when, and at what mileage. No notebooks, no lost receipts.",
+    "register": "Create an account for your shop",
+    "example": "Example",
+    "workOil": "Oil and filter change",
+    "workBrakes": "Front discs and pads",
+    "workTiming": "Timing belt and water pump",
+    "phoneTitle": "Next to the car, on your phone",
+    "phoneText": "Enter the date, the mileage and the work before the car comes off the lift.",
+    "dataTitle": "Your shop’s data",
+    "dataText": "Only the accounts of your team can see your customers and your work.",
+    "teamTitle": "For the whole team",
+    "teamText": "Add your mechanics and decide who can make changes and who can only look."
+  },
   "auth": {
     "email": "Email",
     "password": "Password",
@@ -266,7 +282,7 @@
     "totalRange": "The amount is too large.",
     "save": "Save work order",
     "saved": "The work order for {{ plate }} was saved.",
-    "maybeSaved": "The connection dropped before we got an answer. Check the vehicle's history first, and save again only if the work order is missing."
+    "maybeSaved": "The connection dropped before we got an answer. Check the vehicle’s history first, and save again only if the work order is missing."
   },
   "vehiclePicker": {
     "placeholder": "Plate, customer or phone",
