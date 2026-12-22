@@ -6,7 +6,7 @@ export { ActionSheetController, AlertController, ToastController } from '@ionic/
 
 /**
  * This file is its own chunk, loaded with the first dialog or right after sign-in.
- * `provideIonicAngular` does the same in the root and adds more than 200 kB to the first download.
+ * `provideIonicAngular` does the same in the root, but adds almost 300 kB to the initial bundle.
  */
 initialize({
   mode: 'md',
