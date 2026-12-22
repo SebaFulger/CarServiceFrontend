@@ -3,7 +3,7 @@ import { fromEvent, map, Observable } from 'rxjs';
 import { SessionResponse } from '../api/models';
 
 const NAME = 'carservice.session';
-/** Longer than any request, so only a tab that the phone has put to sleep holds the lock this long. */
+/** Longer than a request may take. By then the holder is most likely a tab that the phone has put to sleep. */
 const LOCK_WAIT_MS = 15_000;
 
 /** Why a tab has no session any more. */

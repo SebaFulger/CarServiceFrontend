@@ -1,0 +1,71 @@
+import { provideHttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { currentUser } from '../../../testing/api';
+import { ShopSummary } from '../api/models';
+import { Session } from '../session/session';
+import { Formats } from './formats';
+import { Language, LanguageCode } from './language';
+import { provideTexts } from './provide-texts';
+
+describe('Formats', () => {
+  const shop = signal<ShopSummary | undefined>(undefined);
+
+  async function formats(language: LanguageCode): Promise<Formats> {
+    shop.set(currentUser().shop);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideTexts(), { provide: Session, useValue: { shop } }],
+    });
+    await TestBed.inject(Language).choose(language);
+    return TestBed.inject(Formats);
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Intl separates units with a space that does not break. */
+  function plain(text: string): string {
+    return text.replace(/[\u00a0\u202f]/g, ' ');
+  }
+
+  it('writes money, kilometres and dates the Romanian way', async () => {
+    const romanian = await formats('ro');
+
+    expect(plain(romanian.money(1980))).toBe('1.980,00 lei');
+    expect(plain(romanian.money(875.5))).toBe('875,50 lei');
+    expect(romanian.currencyName()).toBe('lei');
+    expect(plain(romanian.kilometres(142380))).toBe('142.380 km');
+    expect(romanian.day('2026-12-18')).toBe('18 dec. 2026');
+    expect(romanian.longDay('2026-12-18')).toBe('vineri, 18 decembrie 2026');
+  });
+
+  it('writes them the English way', async () => {
+    const english = await formats('en');
+
+    expect(plain(english.money(1980))).toBe('RON 1,980.00');
+    expect(plain(english.kilometres(142380))).toBe('142,380 km');
+    expect(english.day('2026-12-18')).toBe('18 Dec 2026');
+  });
+
+  it('keeps every digit of the largest total', async () => {
+    expect(plain((await formats('ro')).money(9999999999.99))).toBe('9.999.999.999,99 lei');
+  });
+
+  it('uses the currency of the shop', async () => {
+    const romanian = await formats('ro');
+    shop.set({ ...currentUser().shop, currency: 'EUR' });
+
+    expect(plain(romanian.money(12.5))).toBe('12,50 €');
+  });
+
+  it('takes the day from the time zone of the shop', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-21T22:30:00Z') });
+    const romanian = await formats('ro');
+    expect(romanian.today()).toBe('2026-12-22');
+    expect(romanian.dayOf('2026-12-21T22:30:00Z')).toBe('22 dec. 2026');
+
+    shop.set({ ...currentUser().shop, timeZone: 'America/New_York' });
+    expect(romanian.today()).toBe('2026-12-21');
+  });
+});

@@ -1,0 +1,118 @@
+/*
+ * Ionic dialogs, sheets and toasts in our tokens. They are appended to the body, so they are fixed to
+ * the screen: Ionic expects a page that does not scroll. The selectors repeat the element name because
+ * Ionic adds its own styles later, with the same weight.
+ */
+:root {
+  --ion-font-family: var(--font-text);
+  --ion-background-color: var(--color-surface);
+  --ion-text-color: var(--color-text);
+  --ion-color-primary: var(--color-accent);
+  --ion-backdrop-color: var(--color-backdrop);
+  --ion-backdrop-opacity: 0.5;
+  --ion-safe-area-top: env(safe-area-inset-top, 0px);
+  --ion-safe-area-right: env(safe-area-inset-right, 0px);
+  --ion-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --ion-safe-area-left: env(safe-area-inset-left, 0px);
+}
+
+body.backdrop-no-scroll {
+  overflow: hidden;
+}
+
+ion-alert.dialog {
+  --min-width: min(100vw - var(--space-8), 20rem);
+  --max-width: min(100vw - var(--space-8), 27rem);
+  position: fixed;
+}
+
+ion-alert.dialog .alert-wrapper {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+}
+
+ion-alert.dialog .alert-head {
+  padding: var(--space-5) var(--space-5) var(--space-2);
+}
+
+ion-alert.dialog .alert-title {
+  font-size: var(--font-size-search);
+  font-weight: var(--weight-heading);
+}
+
+ion-alert.dialog .alert-message {
+  padding: 0 var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-control);
+  line-height: var(--leading-text);
+}
+
+ion-alert.dialog .alert-button-group {
+  gap: var(--space-2);
+  padding: var(--space-5);
+}
+
+ion-alert.dialog .alert-button {
+  flex: 1 1 auto;
+  min-height: var(--size-control);
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  border: var(--rule-strong);
+  border-radius: var(--radius);
+  font-size: var(--font-size-control);
+  font-weight: var(--weight-strong);
+  text-transform: none;
+  cursor: pointer;
+}
+
+ion-alert.dialog .alert-button-inner {
+  justify-content: center;
+}
+
+ion-alert.dialog .alert-button-role-confirm {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+ion-alert.dialog .alert-button-role-destructive {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+ion-action-sheet.menu {
+  --color: var(--color-text-muted);
+  --button-color: var(--color-text);
+  position: fixed;
+}
+
+ion-action-sheet.menu .action-sheet-button {
+  min-height: var(--size-row);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+ion-action-sheet.menu .action-sheet-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+ion-action-sheet.menu .action-sheet-destructive {
+  --color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+ion-toast {
+  --background: var(--color-toast);
+  --color: var(--color-on-toast);
+  --border-radius: var(--radius);
+  --box-shadow: var(--shadow-overlay);
+  --max-width: 30rem;
+  position: fixed;
+}
+
+ion-toast::part(message) {
+  font-size: var(--font-size-body);
+  font-weight: var(--weight-medium);
+}

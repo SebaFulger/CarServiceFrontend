@@ -1,0 +1,26 @@
+<header class="head">
+  @if (back(); as target) {
+    <a
+      class="icon-button"
+      [routerLink]="target.address"
+      [attr.aria-label]="t('shell.backTo', { page: target.name })"
+    >
+      <ion-icon name="chevron-back-outline" aria-hidden="true" />
+    </a>
+  }
+  <h1 appPageHeading>{{ heading() }}</h1>
+  <ng-content select="[pageActions]" />
+  @if (wide()) {
+    <ng-container [ngTemplateOutlet]="action() ?? null" />
+  }
+</header>
+
+<div class="content">
+  <ng-content />
+</div>
+
+@if (!wide() && action(); as template) {
+  <div class="dock" data-toast-above>
+    <ng-container [ngTemplateOutlet]="template" />
+  </div>
+}

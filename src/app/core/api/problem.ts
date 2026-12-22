@@ -35,6 +35,11 @@ export function toProblem(error: unknown): Problem {
   return { code: error.status >= 500 ? 'UNAVAILABLE' : 'UNEXPECTED', fieldErrors: [] };
 }
 
+/** A file of the app itself could not be downloaded. The browser does not say why. */
+export function downloadProblem(): Problem {
+  return { code: navigator.onLine ? 'UNAVAILABLE' : 'OFFLINE', fieldErrors: [] };
+}
+
 /** True when the answer never arrived, so the server may or may not have done the work. */
 export function isConnectionProblem(problem: Problem): boolean {
   return problem.code === 'OFFLINE' || problem.code === 'TIMEOUT';

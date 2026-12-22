@@ -1,0 +1,36 @@
+:host {
+  display: block;
+  max-width: var(--width-page);
+  margin-inline: auto;
+  padding: env(safe-area-inset-top, 0px) var(--space-4) var(--space-14);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--size-tabs);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  margin-inline-end: auto;
+  color: var(--color-text);
+  font-size: var(--font-size-lead);
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+  text-decoration: none;
+}
+
+@media (min-width: 60rem) {
+  :host {
+    padding-inline: var(--space-8);
+  }
+
+  header {
+    gap: var(--space-5);
+    min-height: var(--space-18);
+  }
+}

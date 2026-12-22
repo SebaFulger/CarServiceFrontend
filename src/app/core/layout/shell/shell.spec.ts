@@ -1,0 +1,67 @@
+import { screen, waitFor, within } from '@testing-library/dom';
+import { address, openApp } from '../../../../testing/open-app';
+import { Role } from '../../api/models';
+
+describe('Shell', () => {
+  async function menu(role: Role): Promise<string[]> {
+    await openApp('/no-access', { as: role });
+    const navigation = await screen.findByRole('navigation', { name: 'Meniu principal' });
+    return within(navigation)
+      .getAllByRole('link')
+      .map((link) => link.textContent.replace(/\s+/g, ' ').trim());
+  }
+
+  it('offers the team only to an owner', async () => {
+    expect(await menu('OWNER')).toEqual([
+      'Mașini',
+      'Lucrări',
+      'Echipă',
+      'Date service',
+      'Cont Ioana Șerban Proprietar',
+    ]);
+  });
+
+  it.each<[Role, string]>([
+    ['MECHANIC', 'Mecanic'],
+    ['READ_ONLY', 'Doar vizualizare'],
+  ])('leaves the team out for %s', async (role, name) => {
+    expect(await menu(role)).toEqual([
+      'Mașini',
+      'Lucrări',
+      'Date service',
+      `Cont Ioana Șerban ${name}`,
+    ]);
+  });
+
+  it('names the shop', async () => {
+    await openApp('/no-access', { as: 'OWNER' });
+
+    expect(await screen.findByText('Atelier Nord')).toBeTruthy();
+    expect(screen.getByText('Cluj-Napoca')).toBeTruthy();
+  });
+
+  it('lets a keyboard user skip the menu', async () => {
+    const user = await openApp('/no-access', { as: 'OWNER' });
+    const skip = await screen.findByRole('button', { name: 'Sari la conținut' });
+
+    await user.tab();
+    expect(document.activeElement).toBe(skip);
+    await user.keyboard('{Enter}');
+
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
+  it('leaves when another tab signs out', async () => {
+    await openApp('/no-access', { as: 'OWNER' });
+    await screen.findByRole('main');
+
+    new BroadcastChannel('carservice.session').postMessage({
+      type: 'closed',
+      reason: 'signed-out',
+    });
+
+    await waitFor(() => {
+      expect(address()).toBe('/sign-in');
+    });
+  });
+});

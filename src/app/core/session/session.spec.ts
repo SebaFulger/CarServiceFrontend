@@ -218,7 +218,7 @@ describe('Session', () => {
     const request = vi.fn((_name: string, _options: unknown, work: () => Promise<unknown>) =>
       work(),
     );
-    vi.stubGlobal('navigator', { locks: { request } });
+    vi.stubGlobal('navigator', { languages: ['ro'], locks: { request } });
 
     await signedIn();
 
@@ -231,6 +231,7 @@ describe('Session', () => {
     const timeout = AbortSignal.abort(new DOMException('Timed out', 'TimeoutError'));
     vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout);
     vi.stubGlobal('navigator', {
+      languages: ['ro'],
       locks: { request: () => Promise.reject(timeout.reason as Error) },
     });
 

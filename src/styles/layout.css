@@ -1,0 +1,48 @@
+/*
+ * The bar at the bottom of a phone with the one thing people came to do, within reach of the thumb.
+ * On a desktop the same buttons stand in the page.
+ */
+.dock {
+  position: sticky;
+  bottom: var(--size-tabs);
+  z-index: var(--layer-dock);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--rule);
+  background: var(--color-surface);
+}
+
+.dock .button {
+  width: 100%;
+  min-height: var(--size-action);
+  font-size: var(--font-size-control);
+}
+
+/* While someone fills in a form, saving takes the place of the navigation. */
+app-shell:has(form .dock) .tabs {
+  display: none;
+}
+
+form .dock {
+  bottom: 0;
+  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 60rem) {
+  form .dock {
+    position: static;
+    display: flex;
+    gap: var(--space-3);
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  form .dock .button {
+    width: auto;
+    padding-inline: var(--space-6);
+  }
+
+  app-shell:has(form .dock) .tabs {
+    display: flex;
+  }
+}

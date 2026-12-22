@@ -5,20 +5,45 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import {
+  provideRouter,
+  TitleStrategy,
+  withComponentInputBinding,
+  withNavigationErrorHandler,
+  withPreloading,
+  withRouterConfig,
+} from '@angular/router';
 import { routes } from './app.routes';
 import { timeoutInterceptor } from './core/api/timeout-interceptor';
+import { provideTexts } from './core/i18n/provide-texts';
+import { NavigationFailure } from './core/layout/navigation-failure';
+import { PageTitle } from './core/layout/page-title';
+import { PreloadWhenSignedIn } from './core/layout/preload-when-signed-in';
 import { Session } from './core/session/session';
 import { sessionInterceptor } from './core/session/session-interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      withPreloading(PreloadWhenSignedIn),
+      withNavigationErrorHandler((error) => {
+        inject(NavigationFailure).handle(error);
+      }),
+      withRouterConfig({
+        // Pressing "back" and then staying on an unsaved form must leave the history as it was.
+        canceledNavigationResolution: 'computed',
+        resolveNavigationPromiseOnError: true,
+      }),
+    ),
+    { provide: TitleStrategy, useExisting: PageTitle },
     provideHttpClient(
       withInterceptors([timeoutInterceptor, sessionInterceptor]),
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
     ),
+    provideTexts(),
     // The app starts without waiting for the answer. Guards wait for it.
     provideAppInitializer(() => void inject(Session).restore()),
   ],

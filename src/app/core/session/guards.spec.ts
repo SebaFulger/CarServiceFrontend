@@ -1,7 +1,7 @@
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
+import { ApplicationInitStatus, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { currentUser, nextRequest, refuse, sessionOf } from '../../../testing/api';
 import { appConfig } from '../../app.config';
@@ -18,27 +18,30 @@ class SignIn {}
 class NoAccess {}
 
 describe('route guards', () => {
-  beforeEach(() => {
+  function returningUser(): void {
+    localStorage.setItem('carservice.session', 'open');
+    document.cookie = 'XSRF-TOKEN=csrf-1; path=/';
+  }
+
+  async function start(): Promise<RouterTestingHarness> {
     TestBed.configureTestingModule({
-      providers: [
-        ...appConfig.providers,
-        provideHttpClientTesting(),
-        provideRouter([
-          { path: 'vehicles', component: Vehicles, canActivate: [signedInGuard] },
-          { path: 'team', component: Team, canActivate: [signedInGuard, roleGuard('OWNER')] },
-          { path: 'sign-in', component: SignIn, canActivate: [signedOutGuard] },
-          { path: 'no-access', component: NoAccess },
-        ]),
-      ],
+      providers: [...appConfig.providers, provideHttpClientTesting()],
     });
-  });
+    TestBed.inject(Router).resetConfig([
+      { path: 'vehicles', component: Vehicles, canActivate: [signedInGuard] },
+      { path: 'team', component: Team, canActivate: [signedInGuard, roleGuard('OWNER')] },
+      { path: 'sign-in', component: SignIn, canActivate: [signedOutGuard] },
+      { path: 'no-access', component: NoAccess },
+    ]);
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    return RouterTestingHarness.create();
+  }
 
   async function open(url: string, role?: Role): Promise<{ text: string; address: string }> {
     if (role !== undefined) {
-      localStorage.setItem('carservice.session', 'open');
-      document.cookie = 'XSRF-TOKEN=csrf-1; path=/';
+      returningUser();
     }
-    const harness = await RouterTestingHarness.create();
+    const harness = await start();
     const navigation = harness.navigateByUrl(url);
     if (role !== undefined) {
       (await nextRequest('POST', '/api/v1/auth/refresh')).flush(sessionOf(currentUser(role)));
@@ -77,9 +80,8 @@ describe('route guards', () => {
   );
 
   it('sends someone whose session has ended to sign in', async () => {
-    localStorage.setItem('carservice.session', 'open');
-    document.cookie = 'XSRF-TOKEN=csrf-1; path=/';
-    const harness = await RouterTestingHarness.create();
+    returningUser();
+    const harness = await start();
     const navigation = harness.navigateByUrl('/vehicles?page=2');
     refuse(await nextRequest('POST', '/api/v1/auth/refresh'), 401, 'SESSION_ENDED');
     await navigation;

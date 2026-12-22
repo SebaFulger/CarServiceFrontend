@@ -1,0 +1,82 @@
+import { computed, inject, Injectable } from '@angular/core';
+import { Session } from '../session/session';
+import { Language } from './language';
+
+/** Dates, numbers and money in the active language. Like `Texts`, safe to call from a template. */
+@Injectable({ providedIn: 'root' })
+export class Formats {
+  private readonly language = inject(Language);
+  private readonly session = inject(Session);
+
+  /** The shop decides the currency. Only the example on the landing page is shown without one. */
+  private readonly currency = computed(() => this.session.shop()?.currency ?? 'RON');
+  private readonly timeZone = computed(() => this.session.shop()?.timeZone ?? 'Europe/Bucharest');
+
+  // A calendar day has no time zone. It is parsed as midnight UTC, so it has to be shown in UTC.
+  private readonly dayFormat = computed(
+    () => new Intl.DateTimeFormat(this.language.locale(), { ...SHORT_DAY, timeZone: 'UTC' }),
+  );
+  private readonly longDayFormat = computed(
+    () => new Intl.DateTimeFormat(this.language.locale(), { ...LONG_DAY, timeZone: 'UTC' }),
+  );
+  private readonly momentFormat = computed(
+    () =>
+      new Intl.DateTimeFormat(this.language.locale(), { ...SHORT_DAY, timeZone: this.timeZone() }),
+  );
+  private readonly kilometreFormat = computed(
+    () => new Intl.NumberFormat(this.language.locale(), { style: 'unit', unit: 'kilometer' }),
+  );
+  private readonly moneyFormat = computed(
+    () =>
+      new Intl.NumberFormat(this.language.locale(), {
+        style: 'currency',
+        currency: this.currency(),
+        // "640,00 lei" is how Romanians write it, but "lei 640.00" is not English.
+        currencyDisplay: this.language.current() === 'ro' ? 'narrowSymbol' : 'symbol',
+      }),
+  );
+
+  /** A calendar day such as `2026-12-18`. */
+  day(day: string): string {
+    return this.dayFormat().format(new Date(day));
+  }
+
+  /** The same day with its weekday, to check a date at a glance. */
+  longDay(day: string): string {
+    return this.longDayFormat().format(new Date(day));
+  }
+
+  /** The day of a moment such as `createdAt`, in the time zone of the shop. */
+  dayOf(moment: string): string {
+    return this.momentFormat().format(new Date(moment));
+  }
+
+  /** Today in the shop. After midnight in Romania it is still yesterday in UTC. */
+  today(): string {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone: this.timeZone(),
+    }).formatToParts(new Date());
+    const part = (type: string) => parts.find((candidate) => candidate.type === type)?.value ?? '';
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  }
+
+  kilometres(value: number): string {
+    return this.kilometreFormat().format(value);
+  }
+
+  money(value: number): string {
+    return this.moneyFormat().format(value);
+  }
+
+  /** The currency as it appears next to an amount: lei, RON, €. */
+  currencyName(): string {
+    const parts = this.moneyFormat().formatToParts(0);
+    return parts.find((part) => part.type === 'currency')?.value ?? this.currency();
+  }
+}
+
+const SHORT_DAY = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+const LONG_DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;

@@ -23,6 +23,7 @@
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/archivo-narrow": "^5.3.1",
     "@ionic/angular": "^9.1.1",
+    "@ionic/core": "^9.1.1",
     "@jsverse/transloco": "^8.4.1",
     "ionicons": "^8.1.1",
     "rxjs": "~7.8.0",

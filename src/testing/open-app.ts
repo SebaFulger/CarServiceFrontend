@@ -1,0 +1,45 @@
+import { Location } from '@angular/common';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationInitStatus } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { userEvent, UserEvent } from '@testing-library/user-event';
+import { App } from '../app/app';
+import { appConfig } from '../app/app.config';
+import { Role } from '../app/core/api/models';
+import { LanguageCode } from '../app/core/i18n/language';
+import { currentUser, nextRequest, sessionOf } from './api';
+
+interface Visit {
+  /** Left out for a visitor who is not signed in. */
+  readonly as?: Role;
+  readonly language?: LanguageCode;
+}
+
+/** Opens the whole app at an address, with only the network faked. */
+export async function openApp(
+  address: string,
+  { as, language = 'ro' }: Visit = {},
+): Promise<UserEvent> {
+  localStorage.setItem('carservice.language', language);
+  if (as !== undefined) {
+    localStorage.setItem('carservice.session', 'open');
+    document.cookie = 'XSRF-TOKEN=csrf-1; path=/';
+  }
+  TestBed.configureTestingModule({
+    providers: [...appConfig.providers, provideHttpClientTesting()],
+  });
+  await TestBed.inject(ApplicationInitStatus).donePromise;
+  TestBed.inject(Location).go(address);
+  TestBed.createComponent(App);
+  TestBed.inject(Router).initialNavigation();
+  if (as !== undefined) {
+    (await nextRequest('POST', '/api/v1/auth/refresh')).flush(sessionOf(currentUser(as)));
+  }
+  return userEvent.setup({ delay: null });
+}
+
+/** The address bar. */
+export function address(): string {
+  return TestBed.inject(Location).path();
+}

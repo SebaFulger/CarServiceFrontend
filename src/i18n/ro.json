@@ -1,0 +1,92 @@
+{
+  "app": {
+    "name": "CarService",
+    "starting": "Se încarcă…",
+    "unreachable": "Nu ne putem conecta",
+    "notStarted": "Pagina nu s-a deschis",
+    "title": "{{ page }} · {{ app }}"
+  },
+  "shell": {
+    "skip": "Sari la conținut",
+    "navigation": "Meniu principal",
+    "backTo": "Înapoi la {{ page }}",
+    "vehicles": "Mașini",
+    "work": "Lucrări",
+    "team": "Echipă",
+    "shop": "Date service",
+    "account": "Cont"
+  },
+  "role": {
+    "owner": "Proprietar",
+    "mechanic": "Mecanic",
+    "readOnly": "Doar vizualizare"
+  },
+  "language": {
+    "label": "Limbă",
+    "ro": "Română",
+    "en": "English"
+  },
+  "theme": {
+    "label": "Aspect",
+    "system": "Ca pe dispozitiv",
+    "light": "Luminos",
+    "dark": "Întunecat"
+  },
+  "action": {
+    "retry": "Încearcă din nou",
+    "cancel": "Renunță"
+  },
+  "count": {
+    "minutes": {
+      "one": "{{ count }} minut",
+      "few": "{{ count }} minute",
+      "other": "{{ count }} de minute"
+    },
+    "vehicles": {
+      "one": "{{ count }} mașină",
+      "few": "{{ count }} mașini",
+      "other": "{{ count }} de mașini"
+    },
+    "jobs": {
+      "one": "{{ count }} lucrare",
+      "few": "{{ count }} lucrări",
+      "other": "{{ count }} de lucrări"
+    }
+  },
+  "problem": {
+    "offline": "Nu ajungem la server. Verifică internetul și încearcă din nou.",
+    "timeout": "Răspunsul întârzie prea mult. Verifică semnalul și încearcă din nou.",
+    "unavailable": "Serverul nu răspunde acum. Încearcă din nou în câteva minute.",
+    "unexpected": "Ceva nu a mers. Încearcă din nou.",
+    "unexpectedWithId": "Ceva nu a mers. Încearcă din nou. Cod eroare: {{ requestId }}",
+    "validation": "Datele nu au fost acceptate. Verifică ce ai completat.",
+    "signedOut": "Sesiunea s-a încheiat. Intră din nou în cont.",
+    "credentials": "Emailul sau parola nu sunt corecte.",
+    "forbidden": "Rolul tău nu îți permite asta. Vorbește cu proprietarul service-ului.",
+    "stalePage": "Pagina a stat deschisă prea mult. Reîncarc-o și încearcă din nou.",
+    "accountDisabled": "Contul tău este dezactivat. Vorbește cu proprietarul service-ului.",
+    "shopSuspended": "Accesul acestui service este suspendat.",
+    "notFound": "Nu am găsit ce ai căutat.",
+    "vehicleNotFound": "Mașina nu există sau a fost ștearsă.",
+    "serviceRecordNotFound": "Lucrarea nu există sau a fost ștearsă.",
+    "userNotFound": "Colegul nu mai este în echipă.",
+    "emailTaken": "Există deja un cont cu acest email.",
+    "plateTaken": "Ai deja o mașină cu acest număr.",
+    "vinTaken": "Ai deja o mașină cu acest VIN.",
+    "staleVersion": "Altcineva a salvat modificări între timp. Ce ai scris tu este încă aici.",
+    "lastOwner": "Service-ul trebuie să aibă cel puțin un proprietar activ.",
+    "tooLarge": "Textul este prea lung. Scurtează-l și încearcă din nou.",
+    "tooManyAttempts": "Prea multe încercări cu parola greșită. Încearcă din nou peste {{ wait }}.",
+    "rateLimited": "Prea multe cereri într-un timp scurt. Încearcă din nou peste {{ wait }}."
+  },
+  "notFound": {
+    "title": "Pagina nu există",
+    "text": "Adresa este greșită sau pagina a fost mutată.",
+    "home": "Mergi la prima pagină"
+  },
+  "noAccess": {
+    "title": "Nu ai acces aici",
+    "text": "Rolul tău ({{ role }}) nu include această pagină. Dacă ai nevoie de ea, vorbește cu proprietarul service-ului.",
+    "home": "Mergi la mașini"
+  }
+}

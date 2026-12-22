@@ -1,0 +1,33 @@
+import { inject, Injectable, signal } from '@angular/core';
+import { NavigationError, Router } from '@angular/router';
+import { downloadProblem, Problem } from '../api/problem';
+import { ProblemTexts } from '../i18n/problem-texts';
+import { Overlays } from '../overlays/overlays';
+import { AppRestart } from './app-restart';
+
+/**
+ * A page could not be downloaded, either because there is no signal or because a new version of the app
+ * has replaced the files of the one that is running.
+ */
+@Injectable({ providedIn: 'root' })
+export class NavigationFailure {
+  private readonly router = inject(Router);
+  private readonly overlays = inject(Overlays);
+  private readonly problemTexts = inject(ProblemTexts);
+  private readonly restart = inject(AppRestart);
+  private readonly problem = signal<Problem | undefined>(undefined);
+
+  /** Set when not even the first page has opened, so there is nothing to go back to. */
+  readonly atStart = this.problem.asReadonly();
+
+  handle({ url }: NavigationError): void {
+    const problem = downloadProblem();
+    if (!this.router.navigated) {
+      this.problem.set(problem);
+    } else if (problem.code === 'OFFLINE') {
+      void this.overlays.notify(this.problemTexts.describe(problem));
+    } else {
+      this.restart.at(url);
+    }
+  }
+}
