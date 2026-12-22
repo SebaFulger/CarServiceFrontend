@@ -8,10 +8,9 @@ const SHOP_URL = '/api/v1/shop';
 const ME = '/api/v1/users/me';
 
 describe('ShopSheet', () => {
-  function facts(): (readonly [string, string])[] {
-    return screen
-      .getAllByRole('term')
-      .map((term) => [textOf(term), textOf(term.nextElementSibling!)] as const);
+  function facts(): string[][] {
+    const values = screen.getAllByRole('definition').map(textOf);
+    return screen.getAllByRole('term').map((term, index) => [textOf(term), values[index]]);
   }
 
   it('shows everyone the details, and what is still missing', async () => {
