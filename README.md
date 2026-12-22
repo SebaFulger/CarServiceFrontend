@@ -1,59 +1,51 @@
-# CarServiceFrontend
+# CarService web app
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.24.
+The app that a small repair shop works in: its vehicles, their service history, the team and the shop details.
+It runs in the browser, on phones and on desktops, in Romanian and English.
 
-## Development server
+It is built with Angular 21 and uses Ionic for dialogs, menus and icons. All data comes from the API in the sibling
+folder `CarService l`.
 
-To start a local development server, run:
+## Run it
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+You need Node 24 (22.13 or newer also works) and the API on `http://localhost:8080`.
 
 ```bash
-ng generate component component-name
+npm ci
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Open `http://localhost:4200`. The dev server passes everything under `/api` on to the API, so the browser sees one
+origin and cookies behave as they do in production.
 
-```bash
-ng generate --help
+## Commands
+
+| Command                                | What it does                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------- |
+| `npm start`                            | Starts the dev server                                                  |
+| `npm test -- --watch=false`            | Runs the unit tests once                                               |
+| `npm test -- --watch=false --coverage` | The same, with a coverage report in `coverage/`                        |
+| `npm run lint`                         | Checks the code and the accessibility of the templates                 |
+| `npm run format`                       | Formats everything; `npm run format:check` only checks                 |
+| `npm run build`                        | Builds for production into `dist/`                                     |
+| `npm run api:types`                    | Regenerates the API types after `../CarService l/openapi.yaml` changes |
+
+## Structure
+
+```text
+public/        files that are served as they are
+src/
+  app/
+    core/      what exists once: API services, session, languages, theme, layout, dialogs
+    shared/    building blocks that several pages use
+    features/  the pages, one folder per area, each loaded when someone opens it
+  i18n/        every visible text, in ro.json and en.json
+  styles/      design tokens and the look of native elements
+  testing/     helpers for the specs: opening the app, answering its requests, sample records
 ```
 
-## Building
+## Conventions
 
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- Visible text lives only in `src/i18n/`. A test fails if the two languages do not have the same keys.
+- Colours, type and spacing come from `src/styles/tokens.css`.
+- `src/app/core/api/schema.d.ts` is generated. Change the contract instead.
