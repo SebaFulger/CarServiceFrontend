@@ -23,6 +23,14 @@ export class Formats {
     () =>
       new Intl.DateTimeFormat(this.language.locale(), { ...SHORT_DAY, timeZone: this.timeZone() }),
   );
+  private readonly wholeFormat = computed(() => new Intl.NumberFormat(this.language.locale()));
+  private readonly amountFormat = computed(
+    () =>
+      new Intl.NumberFormat(this.language.locale(), {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+  );
   private readonly kilometreFormat = computed(
     () => new Intl.NumberFormat(this.language.locale(), { style: 'unit', unit: 'kilometer' }),
   );
@@ -63,12 +71,27 @@ export class Formats {
     return `${part('year')}-${part('month')}-${part('day')}`;
   }
 
+  whole(value: number): string {
+    return this.wholeFormat().format(value);
+  }
+
+  /** What groups thousands: a dot in Romanian, a comma in English. */
+  groupMark(): string {
+    const parts = this.wholeFormat().formatToParts(1_000_000);
+    return parts.find((part) => part.type === 'group')?.value ?? '';
+  }
+
   kilometres(value: number): string {
     return this.kilometreFormat().format(value);
   }
 
   money(value: number): string {
     return this.moneyFormat().format(value);
+  }
+
+  /** Money without its currency, for a field that names the currency in its label. */
+  amount(value: number): string {
+    return this.amountFormat().format(value);
   }
 
   /** The currency as it appears next to an amount: lei, RON, €. */

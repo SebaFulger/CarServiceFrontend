@@ -1,0 +1,176 @@
+<ng-template #add>
+  <a class="button" routerLink="/service-records/new">
+    <ion-icon name="add-outline" aria-hidden="true" />{{ t('work.add') }}
+  </a>
+</ng-template>
+
+<ng-template #filters>
+  <div class="filters" id="work-filters">
+    <label>
+      <span>{{ t('work.from') }}</span>
+      <input
+        #firstDay
+        class="control numeric"
+        type="date"
+        min="1900-01-01"
+        max="9999-12-31"
+        [value]="days().from ?? ''"
+        (change)="chooseDay('from', firstDay)"
+      />
+    </label>
+    <label>
+      <span>{{ t('work.to') }}</span>
+      <input
+        #lastDay
+        class="control numeric"
+        type="date"
+        min="1900-01-01"
+        max="9999-12-31"
+        [value]="days().to ?? ''"
+        (change)="chooseDay('to', lastDay)"
+      />
+    </label>
+    @if (people().length > 0) {
+      <label class="who">
+        <span>{{ t('work.who') }}</span>
+        <span class="select">
+          <select
+            #who
+            class="control"
+            (change)="listAddress.show({ mechanicId: who.value || undefined })"
+          >
+            <option value="" [selected]="!mechanicId()">{{ t('work.everyone') }}</option>
+            @for (person of people(); track person.id) {
+              <option [value]="person.id" [selected]="person.id === mechanicId()">
+                {{ person.name }}
+              </option>
+            }
+          </select>
+        </span>
+      </label>
+    } @else if (team.problem()) {
+      <p class="who">
+        {{ t('work.teamFailed') }}
+        <button class="link" type="button" (click)="team.reload()">{{ t('action.retry') }}</button>
+      </p>
+    }
+  </div>
+</ng-template>
+
+<app-page [heading]="t('work.title')" [action]="session.canEdit() ? add : undefined">
+  <app-search-field
+    [label]="t('work.search')"
+    [value]="q() ?? ''"
+    (searched)="listAddress.show({ q: $event || undefined })"
+  />
+  @if (wide()) {
+    <ng-container [ngTemplateOutlet]="filters" />
+  } @else {
+    <div class="toolbar">
+      <button
+        class="button button-quiet"
+        type="button"
+        aria-controls="work-filters"
+        [attr.aria-expanded]="filtersOpen()"
+        (click)="filtersOpen.set(!filtersOpen())"
+      >
+        <ion-icon name="options-outline" aria-hidden="true" />
+        {{ filterCount() > 0 ? t('work.filtering', { count: filterCount() }) : t('work.filter') }}
+      </button>
+      <app-sort-select
+        [options]="sorts"
+        [current]="sorting()"
+        [labelHidden]="true"
+        (sorted)="sortBy($event)"
+      />
+    </div>
+    @if (filtersOpen()) {
+      <ng-container [ngTemplateOutlet]="filters" />
+    }
+  }
+  <app-result-count class="visually-hidden" [results]="records" noun="count.jobs" />
+
+  @if (records.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="records.reload()" />
+  } @else if (records.data(); as page) {
+    @if (page.totalItems > 0) {
+      <div [attr.aria-busy]="records.loading()">
+        @if (wide()) {
+          <table class="table">
+            <thead>
+              <tr>
+                <th appSortHeader="SERVICE_DATE" [current]="sorting()" (sorted)="sortBy($event)">
+                  {{ t('work.date') }}
+                </th>
+                <th scope="col">{{ t('work.plate') }}</th>
+                <th class="car" scope="col">{{ t('work.car') }}</th>
+                <th class="work" scope="col">{{ t('work.done') }}</th>
+                <th class="mechanic" scope="col">{{ t('work.mechanic') }}</th>
+                <th
+                  class="end"
+                  appSortHeader="MILEAGE_KM"
+                  [current]="sorting()"
+                  (sorted)="sortBy($event)"
+                >
+                  {{ t('work.mileage') }}
+                </th>
+                <th
+                  class="end"
+                  appSortHeader="TOTAL"
+                  [current]="sorting()"
+                  (sorted)="sortBy($event)"
+                >
+                  {{ t('work.total') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="numeric">
+              @for (record of page.items; track record.id) {
+                <tr appRowLink>
+                  <td class="fixed">{{ formats.day(record.serviceDate) }}</td>
+                  <td class="fixed"><app-plate [number]="record.vehicle.licensePlate" /></td>
+                  <td class="car">{{ record.vehicle.brand }} {{ record.vehicle.model }}</td>
+                  <td>
+                    <a class="done" [routerLink]="['/service-records', record.id]">{{
+                      record.description
+                    }}</a>
+                  </td>
+                  <td>{{ record.mechanic.fullName }}</td>
+                  <td class="end fixed">{{ formats.kilometres(record.mileageKm) }}</td>
+                  <td class="end fixed">{{ formats.money(record.total) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <ul class="rows">
+            @for (record of page.items; track record.id) {
+              <li>
+                <app-history-entry
+                  [item]="record"
+                  [vehicle]="record.vehicle"
+                  [link]="'/service-records/' + record.id"
+                />
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <app-pager [page]="page" noun="count.jobs" />
+    } @else if (narrowed()) {
+      <app-message [heading]="t('work.noMatchTitle')" [text]="t('work.noMatchText')">
+        <button class="button button-quiet" type="button" (click)="showAll()">
+          {{ t('work.clear') }}
+        </button>
+      </app-message>
+    } @else {
+      <app-message [heading]="t('work.emptyTitle')" [text]="t('work.emptyText')" />
+    }
+  } @else {
+    <ul class="rows waiting" aria-hidden="true">
+      @for (row of skeletonRows; track row) {
+        <li><span class="skeleton skeleton-plate"></span><span class="skeleton"></span></li>
+      }
+    </ul>
+  }
+</app-page>

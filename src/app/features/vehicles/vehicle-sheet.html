@@ -7,38 +7,18 @@
 <app-page
   [heading]="t('vehicle.title')"
   [back]="back()"
-  [action]="session.canEdit() && vehicle.data() ? addWork : undefined"
+  [action]="session.canEdit() && !vehicle.problem() ? addWork : undefined"
 >
   @if (vehicle.data(); as vehicle) {
-    <ng-container ngProjectAs="[pageActions]">
-      @if (session.canEdit()) {
-        @if (wide()) {
-          @if (session.isOwner()) {
-            <button
-              class="button button-danger"
-              type="button"
-              [attr.aria-disabled]="deletion.busy() || null"
-              (click)="delete(vehicle)"
-            >
-              {{ t('vehicle.delete') }}
-            </button>
-          }
-          <a class="button button-quiet" [routerLink]="['/vehicles', vehicle.id, 'edit']">
-            {{ t('vehicle.edit') }}
-          </a>
-        } @else {
-          <button
-            class="icon-button"
-            type="button"
-            aria-haspopup="dialog"
-            [attr.aria-label]="t('action.more')"
-            (click)="openMenu(vehicle)"
-          >
-            <ion-icon name="ellipsis-vertical-outline" aria-hidden="true" />
-          </button>
-        }
-      }
-    </ng-container>
+    <app-item-actions
+      pageActions
+      [heading]="plate()"
+      [editText]="t('vehicle.edit')"
+      [editAddress]="'/vehicles/' + vehicle.id + '/edit'"
+      [deleteText]="t('vehicle.delete')"
+      [busy]="deletion.busy()"
+      (delete)="delete(vehicle)"
+    />
   }
 
   @if (deletion.problem(); as problem) {

@@ -28,6 +28,11 @@ export class UsersApi {
     return this.http.get<UserPage>(apiUrl('/users'), { params: queryParams(query) });
   }
 
+  /** Everyone at once, for a menu. One page holds more people than a small shop ever has. */
+  wholeTeam(): Observable<UserPage> {
+    return this.list({ sort: 'FULL_NAME', direction: 'ASC', page: 0, size: 100 });
+  }
+
   get(id: string): Observable<User> {
     return this.http.get<User>(apiUrl('/users', id));
   }

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ServiceRecord } from '../../core/api/models';
+import { ServiceRecord, VehicleSummary } from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
+import { Plate } from '../plate/plate';
 
 export type HistoryItem = Pick<
   ServiceRecord,
@@ -11,9 +12,15 @@ export type HistoryItem = Pick<
 /** One piece of work in the history of a car. It adapts to the room it gets, not to the screen. */
 @Component({
   selector: 'app-history-entry',
-  imports: [RouterLink],
+  imports: [Plate, RouterLink],
   template: `
-    <div class="entry numeric">
+    <div class="entry numeric" [class.with-vehicle]="vehicle()">
+      @if (vehicle(); as vehicle) {
+        <p class="vehicle">
+          <app-plate [number]="vehicle.licensePlate" />
+          <span>{{ vehicle.brand }} {{ vehicle.model }}</span>
+        </p>
+      }
       <p class="when">
         <time [attr.datetime]="item().serviceDate">{{ formats.day(item().serviceDate) }}</time>
         <span>{{ formats.kilometres(item().mileageKm) }}</span>
@@ -34,6 +41,8 @@ export type HistoryItem = Pick<
 })
 export class HistoryEntry {
   readonly item = input.required<HistoryItem>();
+  /** Named where the entries belong to different cars. */
+  readonly vehicle = input<VehicleSummary>();
   /** Where to read all of it. The whole entry leads there. */
   readonly link = input<string>();
 

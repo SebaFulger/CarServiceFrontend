@@ -22,6 +22,7 @@ import { Plate } from '../../shared/plate/plate';
 import { SearchField } from '../../shared/search-field/search-field';
 import { RowLink } from '../../shared/table/row-link';
 import { SortHeader } from '../../shared/table/sort-header';
+import { SortSelect } from '../../shared/table/sort-select';
 import { nextSorting, readSorting, SortOptions } from '../../shared/table/sorting';
 
 const PAGE_SIZE = 20;
@@ -48,6 +49,7 @@ const SORTS: SortOptions<VehicleSort> = {
     RowLink,
     SearchField,
     SortHeader,
+    SortSelect,
   ],
   templateUrl: './vehicle-list.html',
   styleUrl: './vehicle-list.css',
@@ -68,10 +70,7 @@ export class VehicleList {
   private readonly listAddress = inject(ListAddress);
 
   protected readonly skeletonRows = Array.from({ length: 8 }, (_row, index) => index);
-  protected readonly sortOptions = Object.entries(SORTS).map(([value, { text }]) => ({
-    value: value as VehicleSort,
-    text,
-  }));
+  protected readonly sorts = SORTS;
 
   protected readonly sorting = computed(() =>
     readSorting(SORTS, 'CREATED_AT', this.sort(), this.direction()),

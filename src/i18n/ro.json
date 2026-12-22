@@ -67,6 +67,9 @@
     "previous": "Pagina anterioară",
     "next": "Pagina următoare"
   },
+  "sorting": {
+    "label": "Ordonează după"
+  },
   "field": {
     "optional": "(opțional)",
     "showPassword": "Arată parola",
@@ -146,7 +149,6 @@
     "customer": "Client",
     "phone": "Telefon",
     "added": "Adăugată",
-    "sortLabel": "Ordonează după",
     "sortAdded": "Cele mai noi",
     "sortPlate": "Număr",
     "sortBrand": "Marcă",
@@ -173,6 +175,7 @@
     "noWork": "Nicio lucrare încă. Prima lucrare salvată apare aici, cu data și kilometrajul.",
     "deleteTitle": "Ștergi mașina {{ plate }}?",
     "deleteText": "Ștergerea nu se poate anula.",
+    "deleteTextWithHistory": "Se șterge și istoricul ei. Ștergerea nu se poate anula.",
     "deleteTextWithWork": "Se șterge și istoricul ei, adică {{ work }}. Ștergerea nu se poate anula.",
     "deleted": "Mașina {{ plate }} a fost ștearsă."
   },
@@ -197,6 +200,72 @@
     "customerPhone": "Telefon",
     "phoneFormat": "Scrie numărul cu cifre, de exemplu 0744 123 456.",
     "save": "Salvează mașina"
+  },
+  "work": {
+    "title": "Lucrări",
+    "add": "Lucrare nouă",
+    "search": "Caută după mașină, client sau ce s-a lucrat",
+    "filter": "Filtrează",
+    "filtering": "Filtre ({{ count }})",
+    "from": "De la",
+    "to": "Până la",
+    "who": "Cine a lucrat",
+    "everyone": "Toată echipa",
+    "onlyMe": "Doar eu",
+    "teamFailed": "Nu am putut încărca lista de colegi.",
+    "someone": "Un fost coleg",
+    "inactive": "{{ name }} (dezactivat)",
+    "date": "Data",
+    "plate": "Număr",
+    "car": "Mașină",
+    "done": "Ce s-a lucrat",
+    "mechanic": "Mecanic",
+    "mileage": "Kilometraj",
+    "total": "Total",
+    "newest": "Cele mai noi",
+    "emptyTitle": "Nicio lucrare încă",
+    "emptyText": "Lucrările salvate pentru orice mașină apar aici, cele mai noi primele.",
+    "noMatchTitle": "Nicio lucrare nu se potrivește",
+    "noMatchText": "Schimbă textul căutat, perioada sau colegul ales.",
+    "clear": "Arată toate lucrările"
+  },
+  "workSheet": {
+    "title": "Lucrare",
+    "subject": "{{ plate }} · {{ date }}",
+    "edit": "Modifică lucrarea",
+    "delete": "Șterge lucrarea",
+    "deleteTitle": "Ștergi lucrarea din {{ date }}?",
+    "deleteText": "Dispare din istoricul mașinii {{ plate }}. Ștergerea nu se poate anula.",
+    "deleted": "Lucrarea din {{ date }} a fost ștearsă."
+  },
+  "workForm": {
+    "createTitle": "Lucrare nouă",
+    "editTitle": "Modifică lucrarea",
+    "when": "Mașina și data",
+    "what": "Lucrarea",
+    "vehicle": "Mașina",
+    "date": "Data",
+    "dateFormat": "Scrie o dată completă.",
+    "dateRange": "Verifică anul.",
+    "mileage": "Kilometraj",
+    "mileageFormat": "Scrie doar cifre.",
+    "mileageRange": "Scrie cel mult 9.999.999.",
+    "who": "Cine a lucrat",
+    "done": "Ce s-a lucrat",
+    "total": "Total ({{ currency }})",
+    "totalHint": "Manoperă și piese, cu TVA.",
+    "totalFormat": "Scrie doar suma, de exemplu 875,50.",
+    "totalRange": "Suma este prea mare.",
+    "save": "Salvează lucrarea",
+    "saved": "Lucrarea pentru {{ plate }} a fost salvată.",
+    "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Verifică în istoricul mașinii dacă lucrarea apare deja, apoi salvează din nou doar dacă lipsește."
+  },
+  "vehiclePicker": {
+    "placeholder": "Număr, client sau telefon",
+    "searching": "Se caută…",
+    "found": "{{ vehicles }}. Alege cu săgețile.",
+    "none": "Nicio mașină nu se potrivește. Adaug-o întâi din lista de mașini.",
+    "change": "Schimbă"
   },
   "notFound": {
     "title": "Pagina nu există",

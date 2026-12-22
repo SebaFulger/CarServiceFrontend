@@ -1,4 +1,11 @@
-import { ServiceRecord, ServiceRecordPage, Vehicle, VehiclePage } from '../app/core/api/models';
+import {
+  ServiceRecord,
+  ServiceRecordPage,
+  User,
+  UserPage,
+  Vehicle,
+  VehiclePage,
+} from '../app/core/api/models';
 
 export const VEHICLE: Vehicle = {
   id: 'vehicle-logan',
@@ -40,6 +47,41 @@ export function pageOf<Item>(
     totalPages: Math.ceil(totalItems / 20),
   };
 }
+
+const COLLEAGUE = {
+  createdAt: '2026-03-02T08:00:00Z',
+  updatedAt: '2026-03-02T08:00:00Z',
+  version: 2,
+};
+
+export const VLAD: User = {
+  ...COLLEAGUE,
+  id: 'user-vlad',
+  fullName: 'Vlad Stănescu',
+  email: 'vlad@atelier-nord.test',
+  role: 'MECHANIC',
+  active: true,
+};
+
+export const TEAM: UserPage = pageOf<User>([
+  {
+    ...COLLEAGUE,
+    id: 'user-ioana',
+    fullName: 'Ioana Șerban',
+    email: 'ioana@atelier-nord.test',
+    role: 'OWNER',
+    active: true,
+  },
+  {
+    ...COLLEAGUE,
+    id: 'user-mihai',
+    fullName: 'Mihai Rusu',
+    email: 'mihai@atelier-nord.test',
+    role: 'MECHANIC',
+    active: false,
+  },
+  VLAD,
+]);
 
 export const NO_VEHICLES: VehiclePage = pageOf<Vehicle>([]);
 export const NO_RECORDS: ServiceRecordPage = pageOf<ServiceRecord>([]);

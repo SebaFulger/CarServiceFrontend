@@ -1,5 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { ValidationErrors } from '@angular/forms';
+import {
+  AfterContentInit,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  contentChild,
+  DestroyRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormGroupDirective, NgControl, ValidationErrors } from '@angular/forms';
+import { merge } from 'rxjs';
 import { FieldErrorCode } from '../../core/api/models';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
@@ -22,14 +34,14 @@ const MESSAGES: Record<FieldErrorCode, TextKey> = {
 
 let instances = 0;
 
-/** A label, a control marked with `appControl`, and below it what is wrong or a hint. */
+/** A label, a control of the form, and below it what is wrong or a hint. */
 @Component({
   selector: 'app-field',
   templateUrl: './field.html',
   styleUrl: './field.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Field {
+export class Field implements AfterContentInit {
   readonly label = input.required<string>();
   readonly hint = input<string>();
   readonly optional = input(false);
@@ -39,11 +51,14 @@ export class Field {
   readonly id = `field-${instances++}`;
   protected readonly errorId = `${this.id}-error`;
   protected readonly hintId = `${this.id}-hint`;
-  /** Written by `FieldControl`, which decides when a mistake is worth showing. */
-  readonly errors = signal<ValidationErrors | null>(null);
 
   protected readonly t = inject(Texts).t;
   private readonly count = inject(Texts).count;
+  private readonly form = inject(FormGroupDirective);
+  private readonly control = contentChild.required(NgControl);
+  private readonly destroyRef = inject(DestroyRef);
+  /** Only the mistakes that are worth showing by now. */
+  private readonly errors = signal<ValidationErrors | null>(null);
 
   readonly error = computed(() => {
     const found = Object.entries(this.errors() ?? {}).at(0);
@@ -64,4 +79,17 @@ export class Field {
     const notes = [this.error() && this.errorId, this.hint() && this.hintId].filter(Boolean);
     return notes.join(' ') || null;
   });
+
+  ngAfterContentInit(): void {
+    const { control } = this.control();
+    if (control !== null) {
+      merge(control.events, this.form.ngSubmit)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => {
+          // Nobody is told off for a field they are still filling in or have not reached yet.
+          const finished = (control.touched && control.dirty) || this.form.submitted;
+          this.errors.set(finished ? control.errors : null);
+        });
+    }
+  }
 }

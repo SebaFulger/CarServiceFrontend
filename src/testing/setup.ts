@@ -8,9 +8,10 @@ configure({ asyncUtilTimeout: 4000 });
 Object.assign(globalThis, {
   BroadcastChannel: FakeBroadcastChannel,
   matchMedia: fakeMedia,
-  // jsdom has no layout and complains about every attempt to scroll.
+  // jsdom has no layout, so it cannot scroll.
   scrollTo: () => undefined,
 });
+Element.prototype.scrollIntoView = () => undefined;
 
 afterEach(() => {
   vi.restoreAllMocks();

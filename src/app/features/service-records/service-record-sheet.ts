@@ -1,0 +1,82 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { Attempt } from '../../core/api/attempt';
+import { loader } from '../../core/api/loader';
+import { ServiceRecord } from '../../core/api/models';
+import { ServiceRecordsApi } from '../../core/api/service-records-api';
+import { Formats } from '../../core/i18n/formats';
+import { ProblemTexts } from '../../core/i18n/problem-texts';
+import { Texts } from '../../core/i18n/texts';
+import { PageTitle } from '../../core/layout/page-title';
+import { Visits } from '../../core/layout/visits';
+import { Overlays } from '../../core/overlays/overlays';
+import { ItemActions } from '../../shared/item-actions/item-actions';
+import { ProblemMessage } from '../../shared/message/problem-message';
+import { Notice } from '../../shared/notice/notice';
+import { Page } from '../../shared/page/page';
+import { formatPlate } from '../../shared/plate/format-plate';
+import { Plate } from '../../shared/plate/plate';
+
+/** One work order in full: a list shows only the beginning of a long note. */
+@Component({
+  selector: 'app-service-record-sheet',
+  imports: [ItemActions, Notice, Page, Plate, ProblemMessage, RouterLink],
+  templateUrl: './service-record-sheet.html',
+  styleUrl: './service-record-sheet.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ServiceRecordSheet {
+  readonly id = input.required<string>();
+
+  protected readonly formats = inject(Formats);
+  protected readonly problemTexts = inject(ProblemTexts);
+  protected readonly t = inject(Texts).t;
+  private readonly recordsApi = inject(ServiceRecordsApi);
+  private readonly overlays = inject(Overlays);
+  private readonly visits = inject(Visits);
+
+  protected readonly record = loader(this.id, (id) => this.recordsApi.get(id));
+  protected readonly deletion = new Attempt();
+
+  /** Back to the car, for someone who came from there. */
+  protected readonly back = computed(() => {
+    const record = this.record.data();
+    const vehicleSheet = record && `/vehicles/${record.vehicle.id}`;
+    return vehicleSheet !== undefined && this.visits.isBehind(vehicleSheet)
+      ? { address: vehicleSheet, name: this.t('vehicle.title') }
+      : { address: this.visits.lastAddressOf('/service-records'), name: this.t('work.title') };
+  });
+
+  constructor() {
+    const title = inject(PageTitle);
+    effect(() => {
+      const record = this.record.data();
+      if (record !== undefined) {
+        title.showSubject(this.t('workSheet.subject', nameOf(record, this.formats)));
+      }
+    });
+  }
+
+  protected async delete(record: ServiceRecord): Promise<void> {
+    const name = nameOf(record, this.formats);
+    const confirmed = await this.overlays.confirm({
+      title: this.t('workSheet.deleteTitle', name),
+      text: this.t('workSheet.deleteText', name),
+      confirm: this.t('workSheet.delete'),
+      destructive: true,
+    });
+    if (confirmed) {
+      await this.deletion.run(async () => {
+        await firstValueFrom(this.recordsApi.delete(record.id));
+        await this.visits.returnTo(this.back().address, { replaceUrl: true });
+        await this.overlays.notify(this.t('workSheet.deleted', name));
+      });
+    }
+  }
+}
+
+/** A work order has no name of its own. People tell them apart by car and day. */
+function nameOf({ vehicle, serviceDate }: ServiceRecord, formats: Formats) {
+  return { plate: formatPlate(vehicle.licensePlate), date: formats.day(serviceDate) };
+}

@@ -1,0 +1,56 @@
+<app-page [heading]="t('workSheet.title')" [back]="back()">
+  @if (record.data(); as record) {
+    <app-item-actions
+      pageActions
+      [heading]="formats.day(record.serviceDate)"
+      [editText]="t('workSheet.edit')"
+      [editAddress]="'/service-records/' + record.id + '/edit'"
+      [deleteText]="t('workSheet.delete')"
+      [busy]="deletion.busy()"
+      (delete)="delete(record)"
+    />
+  }
+
+  @if (deletion.problem(); as problem) {
+    <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+  }
+
+  @if (record.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="record.reload()" />
+  } @else if (record.data(); as record) {
+    <a class="vehicle" [routerLink]="['/vehicles', record.vehicle.id]">
+      <app-plate [number]="record.vehicle.licensePlate" />
+      <span>{{ record.vehicle.brand }} {{ record.vehicle.model }}</span>
+    </a>
+    <dl class="numeric">
+      <div>
+        <dt>{{ t('work.date') }}</dt>
+        <dd>{{ formats.longDay(record.serviceDate) }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('work.mileage') }}</dt>
+        <dd>{{ formats.kilometres(record.mileageKm) }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('work.who') }}</dt>
+        <dd>{{ record.mechanic.fullName }}</dd>
+      </div>
+      <div class="done">
+        <dt>{{ t('work.done') }}</dt>
+        <dd>{{ record.description }}</dd>
+      </div>
+      <div class="total">
+        <dt>{{ t('work.total') }}</dt>
+        <dd>{{ formats.money(record.total) }}</dd>
+      </div>
+    </dl>
+  } @else {
+    <div class="waiting" aria-hidden="true">
+      <span class="skeleton skeleton-plate"></span>
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+    </div>
+    <p class="visually-hidden" role="status">{{ t('action.loading') }}</p>
+  }
+</app-page>

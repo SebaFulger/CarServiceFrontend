@@ -1,14 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  addOutline,
-  callOutline,
-  createOutline,
-  ellipsisVerticalOutline,
-  trashOutline,
-} from 'ionicons/icons';
+import { addOutline, callOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 import { Attempt } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
@@ -19,11 +13,11 @@ import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
 import { pageIndex } from '../../core/layout/list-address';
 import { PageTitle } from '../../core/layout/page-title';
-import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
-import { MenuItem, Overlays } from '../../core/overlays/overlays';
+import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { HistoryEntry } from '../../shared/history-entry/history-entry';
+import { ItemActions } from '../../shared/item-actions/item-actions';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
@@ -39,6 +33,7 @@ const PAGE_SIZE = 20;
   imports: [
     HistoryEntry,
     IonIcon,
+    ItemActions,
     Notice,
     Page,
     Pager,
@@ -57,14 +52,12 @@ export class VehicleSheet {
   readonly page = input<string>();
 
   protected readonly session = inject(Session);
-  protected readonly wide = inject(Viewport).wide;
   protected readonly problemTexts = inject(ProblemTexts);
   private readonly texts = inject(Texts);
   protected readonly t = this.texts.t;
   private readonly vehiclesApi = inject(VehiclesApi);
   private readonly recordsApi = inject(ServiceRecordsApi);
   private readonly overlays = inject(Overlays);
-  private readonly router = inject(Router);
   private readonly visits = inject(Visits);
 
   protected readonly vehicle = loader(this.id, (id) => this.vehiclesApi.get(id));
@@ -79,6 +72,7 @@ export class VehicleSheet {
     (query) => this.recordsApi.list(query),
     { keepPrevious: true },
   );
+  protected readonly plate = computed(() => formatPlate(this.vehicle.data()?.licensePlate ?? ''));
   protected readonly deletion = new Attempt();
 
   protected readonly back = computed(() => ({
@@ -87,18 +81,13 @@ export class VehicleSheet {
   }));
 
   constructor() {
-    addIcons({ addOutline, callOutline, createOutline, ellipsisVerticalOutline, trashOutline });
+    addIcons({ addOutline, callOutline });
     const title = inject(PageTitle);
     effect(() => {
       const vehicle = this.vehicle.data();
       if (vehicle !== undefined) {
-        const { licensePlate, brand, model } = vehicle;
-        title.showSubject(
-          this.t('vehicle.subject', {
-            plate: formatPlate(licensePlate),
-            car: `${brand} ${model}`,
-          }),
-        );
+        const car = `${vehicle.brand} ${vehicle.model}`;
+        title.showSubject(this.t('vehicle.subject', { plate: this.plate(), car }));
       }
     });
   }
@@ -107,35 +96,11 @@ export class VehicleSheet {
     return `tel:${phone.replace(/[^+\d]/g, '')}`;
   }
 
-  protected async openMenu(vehicle: Vehicle): Promise<void> {
-    const items: MenuItem<'edit' | 'delete'>[] = [
-      { id: 'edit', text: this.t('vehicle.edit'), icon: 'create-outline' },
-    ];
-    if (this.session.isOwner()) {
-      items.push({
-        id: 'delete',
-        text: this.t('vehicle.delete'),
-        icon: 'trash-outline',
-        destructive: true,
-      });
-    }
-    const choice = await this.overlays.choose(formatPlate(vehicle.licensePlate), items);
-    if (choice === 'edit') {
-      await this.router.navigate(['/vehicles', vehicle.id, 'edit']);
-    } else if (choice === 'delete') {
-      await this.delete(vehicle);
-    }
-  }
-
   protected async delete(vehicle: Vehicle): Promise<void> {
-    const plate = formatPlate(vehicle.licensePlate);
-    const work = this.history.data()?.totalItems ?? 0;
+    const plate = this.plate();
     const confirmed = await this.overlays.confirm({
       title: this.t('vehicle.deleteTitle', { plate }),
-      text:
-        work === 0
-          ? this.t('vehicle.deleteText')
-          : this.t('vehicle.deleteTextWithWork', { work: this.texts.count('count.jobs', work) }),
+      text: this.whatIsLost(),
       confirm: this.t('vehicle.delete'),
       destructive: true,
     });
@@ -146,5 +111,15 @@ export class VehicleSheet {
         await this.overlays.notify(this.t('vehicle.deleted', { plate }));
       });
     }
+  }
+
+  private whatIsLost(): string {
+    const work = this.history.data()?.totalItems;
+    if (work === undefined) {
+      return this.t('vehicle.deleteTextWithHistory');
+    }
+    return work === 0
+      ? this.t('vehicle.deleteText')
+      : this.t('vehicle.deleteTextWithWork', { work: this.texts.count('count.jobs', work) });
   }
 }

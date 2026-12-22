@@ -1,0 +1,33 @@
+.vehicle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-plate);
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  text-align: end;
+}
+
+.total {
+  font-size: var(--font-size-lead);
+  font-weight: var(--weight-strong);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+/* On a phone the few fields follow each other without headings. Screen readers still get them. */
+@media (max-width: 59.9375rem) {
+  legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

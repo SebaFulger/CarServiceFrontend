@@ -11,22 +11,6 @@ app-pager {
   border-radius: var(--radius);
 }
 
-.sort {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-meta);
-}
-
-.sort .control {
-  min-height: var(--size-touch);
-  border-color: transparent;
-  background: none;
-  color: var(--color-text);
-}
-
 .rows {
   border-top: var(--rule);
 }

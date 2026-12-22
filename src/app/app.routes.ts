@@ -46,6 +46,42 @@ export const routes: Routes = [
         loadComponent: async () => (await import('./features/vehicles/vehicle-form')).VehicleForm,
       },
       {
+        path: 'vehicles/:vehicleId/service-records/new',
+        title: 'workForm.createTitle' satisfies TextKey,
+        canActivate: [roleGuard('OWNER', 'MECHANIC')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/service-records/service-record-form')).ServiceRecordForm,
+      },
+      {
+        path: 'service-records',
+        title: 'work.title' satisfies TextKey,
+        loadComponent: async () =>
+          (await import('./features/service-records/service-record-list')).ServiceRecordList,
+      },
+      {
+        path: 'service-records/new',
+        title: 'workForm.createTitle' satisfies TextKey,
+        canActivate: [roleGuard('OWNER', 'MECHANIC')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/service-records/service-record-form')).ServiceRecordForm,
+      },
+      {
+        path: 'service-records/:id',
+        title: 'workSheet.title' satisfies TextKey,
+        loadComponent: async () =>
+          (await import('./features/service-records/service-record-sheet')).ServiceRecordSheet,
+      },
+      {
+        path: 'service-records/:id/edit',
+        title: 'workForm.editTitle' satisfies TextKey,
+        canActivate: [roleGuard('OWNER', 'MECHANIC')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/service-records/service-record-form')).ServiceRecordForm,
+      },
+      {
         path: 'no-access',
         title: 'noAccess.title' satisfies TextKey,
         loadComponent: async () => (await import('./features/no-access/no-access')).NoAccess,

@@ -67,6 +67,9 @@
     "previous": "Previous page",
     "next": "Next page"
   },
+  "sorting": {
+    "label": "Sort by"
+  },
   "field": {
     "optional": "(optional)",
     "showPassword": "Show password",
@@ -146,7 +149,6 @@
     "customer": "Customer",
     "phone": "Phone",
     "added": "Added",
-    "sortLabel": "Sort by",
     "sortAdded": "Newest first",
     "sortPlate": "Plate",
     "sortBrand": "Make",
@@ -173,6 +175,7 @@
     "noWork": "No work yet. The first work order you save appears here, with its date and mileage.",
     "deleteTitle": "Delete vehicle {{ plate }}?",
     "deleteText": "This cannot be undone.",
+    "deleteTextWithHistory": "Its history goes too. This cannot be undone.",
     "deleteTextWithWork": "Its history goes too, which is {{ work }}. This cannot be undone.",
     "deleted": "Vehicle {{ plate }} was deleted."
   },
@@ -197,6 +200,72 @@
     "customerPhone": "Phone",
     "phoneFormat": "Enter the number in digits, for example 0744 123 456.",
     "save": "Save vehicle"
+  },
+  "work": {
+    "title": "Work orders",
+    "add": "New work order",
+    "search": "Search by vehicle, customer or work done",
+    "filter": "Filter",
+    "filtering": "Filters ({{ count }})",
+    "from": "From",
+    "to": "To",
+    "who": "Done by",
+    "everyone": "Everyone",
+    "onlyMe": "Only me",
+    "teamFailed": "We could not load the list of colleagues.",
+    "someone": "A former colleague",
+    "inactive": "{{ name }} (deactivated)",
+    "date": "Date",
+    "plate": "Plate",
+    "car": "Vehicle",
+    "done": "Work done",
+    "mechanic": "Mechanic",
+    "mileage": "Mileage",
+    "total": "Total",
+    "newest": "Newest first",
+    "emptyTitle": "No work orders yet",
+    "emptyText": "Work saved for any vehicle shows up here, newest first.",
+    "noMatchTitle": "No work order matches",
+    "noMatchText": "Change the search text, the dates or the colleague.",
+    "clear": "Show all work orders"
+  },
+  "workSheet": {
+    "title": "Work order",
+    "subject": "{{ plate }} · {{ date }}",
+    "edit": "Edit work order",
+    "delete": "Delete work order",
+    "deleteTitle": "Delete the work order from {{ date }}?",
+    "deleteText": "It disappears from the history of {{ plate }}. This cannot be undone.",
+    "deleted": "The work order from {{ date }} was deleted."
+  },
+  "workForm": {
+    "createTitle": "New work order",
+    "editTitle": "Edit work order",
+    "when": "Vehicle and date",
+    "what": "Work",
+    "vehicle": "Vehicle",
+    "date": "Date",
+    "dateFormat": "Enter a full date.",
+    "dateRange": "Check the year.",
+    "mileage": "Mileage (km)",
+    "mileageFormat": "Use digits only.",
+    "mileageRange": "Enter at most 9,999,999.",
+    "who": "Done by",
+    "done": "Work done",
+    "total": "Total ({{ currency }})",
+    "totalHint": "Labour and parts, including VAT.",
+    "totalFormat": "Enter only the amount, for example 875.50.",
+    "totalRange": "The amount is too large.",
+    "save": "Save work order",
+    "saved": "The work order for {{ plate }} was saved.",
+    "maybeSaved": "The connection dropped before we got an answer. Check the vehicle's history first, and save again only if the work order is missing."
+  },
+  "vehiclePicker": {
+    "placeholder": "Plate, customer or phone",
+    "searching": "Searching…",
+    "found": "{{ vehicles }}. Use the arrow keys to choose.",
+    "none": "No vehicle matches. Add it from the list of vehicles first.",
+    "change": "Change"
   },
   "notFound": {
     "title": "Page not found",

@@ -1,4 +1,4 @@
-import { inject, Injectable, Injector } from '@angular/core';
+import { afterNextRender, inject, Injectable, Injector } from '@angular/core';
 import { downloadProblem } from '../api/problem';
 import { ProblemTexts } from '../i18n/problem-texts';
 import { Texts } from '../i18n/texts';
@@ -101,6 +101,17 @@ export class Overlays {
     } catch {
       return;
     }
+    // Often the page has only just opened. Its dock has to be there, or the message would cover it.
+    await new Promise<void>((drawn) => {
+      afterNextRender(
+        {
+          read: () => {
+            drawn();
+          },
+        },
+        { injector: this.injector },
+      );
+    });
     void this.toast?.dismiss();
     this.toast = await this.injector.get(ionic.ToastController).create({
       message,

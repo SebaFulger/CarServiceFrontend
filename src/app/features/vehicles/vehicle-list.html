@@ -67,22 +67,7 @@
             </tbody>
           </table>
         } @else {
-          <label class="sort">
-            <span>{{ t('vehicles.sortLabel') }}</span>
-            <span class="select">
-              <select
-                class="control"
-                #sorts
-                (change)="sortBy(sortOptions[sorts.selectedIndex].value)"
-              >
-                @for (option of sortOptions; track option.value) {
-                  <option [value]="option.value" [selected]="option.value === sorting().sort">
-                    {{ t(option.text) }}
-                  </option>
-                }
-              </select>
-            </span>
-          </label>
+          <app-sort-select [options]="sorts" [current]="sorting()" (sorted)="sortBy($event)" />
           <ul class="rows">
             @for (vehicle of page.items; track vehicle.id) {
               <li>

@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { effect, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 import { Session } from '../session/session';
 
@@ -14,18 +14,27 @@ export class Visits {
     filter((event) => event instanceof NavigationEnd),
   );
   private readonly addresses = new Map<string, string>();
+  /** What was behind each page in the history of the browser, by the id of the navigation. */
+  private readonly pagesBehind = new Map<number, string | undefined>();
+  /** The navigation that the back or forward button returns to. */
+  private returningTo?: number;
   private current?: string;
   private behind?: string;
 
   constructor() {
-    this.arrivals.pipe(takeUntilDestroyed()).subscribe(({ urlAfterRedirects }) => {
-      this.remember(urlAfterRedirects);
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        this.returningTo = event.restoredState?.navigationId;
+      } else if (event instanceof NavigationEnd) {
+        this.remember(event);
+      }
     });
     const session = inject(Session);
     effect(() => {
       // A search can contain a customer's name. The next person on this device must not see it.
       if (session.status() === 'anonymous') {
         this.addresses.clear();
+        this.pagesBehind.clear();
       }
     });
   }
@@ -51,19 +60,21 @@ export class Visits {
     }
   }
 
-  private remember(address: string): void {
+  private remember({ id, urlAfterRedirects }: NavigationEnd): void {
     const navigation = this.router.currentNavigation();
     if (navigation === null || navigation.extras.skipLocationChange) {
       return;
     }
     if (navigation.trigger !== 'imperative') {
-      // The back and forward buttons can lead anywhere, and the browser does not say what is behind.
-      this.behind = undefined;
+      // Unknown for a page from before the last reload.
+      this.behind =
+        this.returningTo === undefined ? undefined : this.pagesBehind.get(this.returningTo);
     } else if (!navigation.extras.replaceUrl) {
       this.behind = this.current;
     }
-    this.current = address;
-    this.addresses.set(pathOf(address), address);
+    this.pagesBehind.set(id, this.behind);
+    this.current = urlAfterRedirects;
+    this.addresses.set(pathOf(urlAfterRedirects), urlAfterRedirects);
   }
 }
 

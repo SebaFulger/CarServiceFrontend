@@ -32,6 +32,12 @@ export function maxLength(limit: number): ValidatorFn {
   return lineRule((line) => (line.length > limit ? { TOO_LONG: { limit } } : null));
 }
 
+/** For text with several lines, which is sent as it is apart from the space around it. */
+export function maxTextLength(limit: number): ValidatorFn {
+  return ({ value }: AbstractControl<string>): FieldErrors | null =>
+    value.trim().length > limit ? { TOO_LONG: { limit } } : null;
+}
+
 export const email = matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
 export const phone = matches(/^[0-9+()./ -]{5,30}$/);
 

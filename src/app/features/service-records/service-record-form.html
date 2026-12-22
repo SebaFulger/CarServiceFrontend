@@ -1,0 +1,99 @@
+<app-page
+  [heading]="id() === undefined ? t('workForm.createTitle') : t('workForm.editTitle')"
+  [back]="back()"
+>
+  @if (subject().problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="subject().reload()" />
+  } @else if (ready()) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset>
+        <legend>{{ t('workForm.when') }}</legend>
+        @if (fixedVehicle(); as vehicle) {
+          <p class="vehicle">
+            <app-plate [number]="vehicle.licensePlate" />
+            <span>{{ vehicle.brand }} {{ vehicle.model }}</span>
+          </p>
+        } @else {
+          <app-field [label]="t('workForm.vehicle')">
+            <app-vehicle-picker formControlName="vehicle" />
+          </app-field>
+        }
+        <div class="pair">
+          <app-field [label]="t('workForm.date')" [hint]="dayInWords()" [messages]="dateMessages">
+            <input
+              class="control numeric"
+              type="date"
+              formControlName="serviceDate"
+              appControl
+              [min]="firstDay"
+              [max]="formats.today()"
+            />
+          </app-field>
+          <app-field [label]="t('workForm.mileage')" [messages]="mileageMessages">
+            <input
+              class="control numeric amount"
+              type="text"
+              inputmode="numeric"
+              formControlName="mileageKm"
+              appControl
+              autocomplete="off"
+              (blur)="tidyMileage()"
+            />
+          </app-field>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('workForm.what') }}</legend>
+        @if (session.isOwner()) {
+          <div>
+            <app-field [label]="t('workForm.who')">
+              <span class="select">
+                <select class="control" formControlName="mechanicId" appControl>
+                  @for (colleague of colleagues(); track colleague.id) {
+                    <option [value]="colleague.id">{{ colleague.name }}</option>
+                  }
+                </select>
+              </span>
+            </app-field>
+            @if (team.problem()) {
+              <p class="note" role="status">
+                {{ t('work.teamFailed') }}
+                <button class="link" type="button" (click)="team.reload()">
+                  {{ t('action.retry') }}
+                </button>
+              </p>
+            }
+          </div>
+        }
+        <app-field [label]="t('workForm.done')">
+          <textarea class="control" rows="5" formControlName="description" appControl></textarea>
+        </app-field>
+        <app-field
+          [label]="t('workForm.total', { currency: formats.currencyName() })"
+          [hint]="t('workForm.totalHint')"
+          [messages]="totalMessages"
+        >
+          <input
+            class="control numeric amount total"
+            type="text"
+            inputmode="decimal"
+            formControlName="total"
+            appControl
+            autocomplete="off"
+            (blur)="tidyTotal()"
+          />
+        </app-field>
+      </fieldset>
+
+      <app-form-actions
+        [label]="t('workForm.save')"
+        [cancel]="back().address"
+        [problems]="problems()"
+        (reload)="record.reload()"
+      />
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>
