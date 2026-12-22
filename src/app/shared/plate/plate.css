@@ -1,0 +1,37 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  height: var(--size-plate);
+  padding-inline-end: var(--space-2);
+  border: 1.5px solid var(--plate-line);
+  border-radius: var(--radius);
+  background: var(--plate-bg);
+  color: var(--plate-text);
+  font-family: var(--font-plate);
+  font-size: var(--font-size-plate);
+  font-weight: var(--weight-plate);
+  letter-spacing: 0.045em;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+:host::before {
+  content: '';
+  align-self: stretch;
+  width: 0.5625rem;
+  margin-inline-end: var(--space-2);
+  background: var(--plate-band);
+}
+
+:host(.large) {
+  height: var(--size-plate-large);
+  padding-inline-end: var(--space-3);
+  border-width: 2px;
+  font-size: var(--font-size-plate-large);
+}
+
+:host(.large)::before {
+  width: 0.8125rem;
+  margin-inline-end: var(--space-3);
+}

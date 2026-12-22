@@ -1,0 +1,6 @@
+/dist
+/coverage
+/.angular
+/.idea
+package-lock.json
+src/app/core/api/schema.d.ts
