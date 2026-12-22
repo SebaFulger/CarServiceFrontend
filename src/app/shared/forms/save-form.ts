@@ -1,18 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import {
-  afterNextRender,
-  Directive,
-  ElementRef,
-  ErrorHandler,
-  inject,
-  Injector,
-  input,
-  signal,
-} from '@angular/core';
+import { afterNextRender, Directive, ElementRef, inject, Injector, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormGroup, FormGroupDirective } from '@angular/forms';
+import { Attempt } from '../../core/api/attempt';
 import { FieldError } from '../../core/api/models';
-import { Problem, toProblem } from '../../core/api/problem';
 
 /**
  * What happens when any form is sent: mistakes are shown and the first one gets the focus, a second tap
@@ -25,21 +15,19 @@ export class SaveForm {
 
   private readonly form = inject(FormGroupDirective);
   private readonly element = inject<ElementRef<HTMLFormElement>>(ElementRef).nativeElement;
-  private readonly errorHandler = inject(ErrorHandler);
   private readonly injector = inject(Injector);
-  private readonly saving = signal(false);
-  private readonly refusal = signal<Problem | undefined>(undefined);
+  private readonly attempt = new Attempt();
 
-  readonly busy = this.saving.asReadonly();
+  readonly busy = this.attempt.busy;
   /** What went wrong and does not belong to a field. */
-  readonly problem = this.refusal.asReadonly();
+  readonly problem = this.attempt.problem;
 
   constructor() {
     this.form.ngSubmit.pipe(takeUntilDestroyed()).subscribe(() => void this.submit());
   }
 
   private async submit(): Promise<void> {
-    if (this.saving()) {
+    if (this.busy()) {
       return;
     }
     const { control: form } = this.form;
@@ -47,42 +35,27 @@ export class SaveForm {
     Object.values(form.controls).forEach((control) => {
       control.updateValueAndValidity();
     });
-    this.refusal.set(undefined);
-    if (form.invalid) {
-      this.focusFirstMistake();
-      return;
+    this.attempt.forget();
+    if (form.valid) {
+      await this.attempt.run(this.appSaveForm());
+      this.placeFieldErrors(form);
     }
-    this.saving.set(true);
-    try {
-      await this.appSaveForm()();
-    } catch (error) {
-      this.explain(form, error);
-    } finally {
-      this.saving.set(false);
+    if (form.invalid) {
+      afterNextRender(
+        () => {
+          this.element.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        },
+        { injector: this.injector },
+      );
     }
   }
 
-  private explain(form: FormGroup, error: unknown): void {
-    if (!(error instanceof HttpErrorResponse)) {
-      this.errorHandler.handleError(error);
+  private placeFieldErrors(form: FormGroup): void {
+    const errors = this.problem()?.fieldErrors ?? [];
+    const unplaced = errors.filter((error) => !place(error, form));
+    if (errors.length > 0 && unplaced.length === 0) {
+      this.attempt.forget();
     }
-    const problem = toProblem(error);
-    const unplaced = problem.fieldErrors.filter((fieldError) => !place(fieldError, form));
-    if (problem.fieldErrors.length === 0 || unplaced.length > 0) {
-      this.refusal.set(problem);
-    }
-    if (form.invalid) {
-      this.focusFirstMistake();
-    }
-  }
-
-  private focusFirstMistake(): void {
-    afterNextRender(
-      () => {
-        this.element.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-      },
-      { injector: this.injector },
-    );
   }
 }
 

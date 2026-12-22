@@ -35,7 +35,10 @@
   "action": {
     "retry": "Încearcă din nou",
     "cancel": "Renunță",
-    "saving": "Se salvează…"
+    "saving": "Se salvează…",
+    "loading": "Se încarcă…",
+    "more": "Mai multe acțiuni",
+    "reload": "Încarcă varianta salvată"
   },
   "count": {
     "minutes": {
@@ -59,6 +62,11 @@
       "other": "{{ count }} de caractere"
     }
   },
+  "pager": {
+    "range": "{{ from }}–{{ to }} din {{ total }}",
+    "previous": "Pagina anterioară",
+    "next": "Pagina următoare"
+  },
   "field": {
     "optional": "(opțional)",
     "showPassword": "Arată parola",
@@ -79,6 +87,12 @@
     "newPasswordHint": "Cel puțin 12 caractere. Trei-patru cuvinte alese la întâmplare sunt ușor de ținut minte.",
     "newPasswordTooShort": "Folosește cel puțin 12 caractere.",
     "newPasswordTooLong": "Parola este prea lungă. Scurteaz-o puțin."
+  },
+  "unsaved": {
+    "title": "Pleci fără să salvezi?",
+    "text": "Ce ai scris pe această pagină se pierde.",
+    "leave": "Pleacă fără salvare",
+    "stay": "Rămâi pe pagină"
   },
   "problem": {
     "offline": "Nu ajungem la server. Verifică internetul și încearcă din nou.",
@@ -121,6 +135,68 @@
     "shopName": "Numele service-ului",
     "fullName": "Numele tău",
     "haveAccount": "Ai deja cont?"
+  },
+  "vehicles": {
+    "title": "Mașini",
+    "add": "Mașină nouă",
+    "search": "Caută după număr, VIN, client sau telefon",
+    "plate": "Număr",
+    "car": "Mașină",
+    "year": "An",
+    "customer": "Client",
+    "phone": "Telefon",
+    "added": "Adăugată",
+    "sortLabel": "Ordonează după",
+    "sortAdded": "Cele mai noi",
+    "sortPlate": "Număr",
+    "sortBrand": "Marcă",
+    "sortYear": "An",
+    "sortCustomer": "Client",
+    "emptyTitle": "Nicio mașină încă",
+    "emptyText": "Adaugă prima mașină. De aici încolo, tot ce lucrezi la ea rămâne în istoric.",
+    "emptyForReaders": "Aici apar mașinile pe care le adaugă colegii tăi.",
+    "noMatchTitle": "Nicio mașină nu se potrivește",
+    "noMatchText": "Nu am găsit nimic pentru „{{ search }}”. Verifică numărul sau caută după numele clientului.",
+    "addPlate": "Adaugă {{ plate }}",
+    "clearSearch": "Arată toate mașinile"
+  },
+  "vehicle": {
+    "title": "Fișa mașinii",
+    "subject": "{{ plate }} · {{ car }}",
+    "vin": "VIN",
+    "customer": "Client",
+    "phone": "Telefon",
+    "history": "Istoric service",
+    "addWork": "Lucrare nouă",
+    "edit": "Modifică mașina",
+    "delete": "Șterge mașina",
+    "noWork": "Nicio lucrare încă. Prima lucrare salvată apare aici, cu data și kilometrajul.",
+    "deleteTitle": "Ștergi mașina {{ plate }}?",
+    "deleteText": "Ștergerea nu se poate anula.",
+    "deleteTextWithWork": "Se șterge și istoricul ei, adică {{ work }}. Ștergerea nu se poate anula.",
+    "deleted": "Mașina {{ plate }} a fost ștearsă."
+  },
+  "vehicleForm": {
+    "createTitle": "Mașină nouă",
+    "editTitle": "Modifică mașina",
+    "car": "Mașina",
+    "customer": "Clientul",
+    "plate": "Număr de înmatriculare",
+    "plateFormat": "Scrie între 2 și 12 litere și cifre.",
+    "plateTaken": "Ai deja o mașină cu acest număr.",
+    "brand": "Marcă",
+    "model": "Model",
+    "year": "An de fabricație",
+    "yearFormat": "Scrie anul cu patru cifre.",
+    "yearRange": "Scrie un an între 1900 și anul viitor.",
+    "vin": "VIN (serie de șasiu)",
+    "vinHint": "17 caractere. În talon este la litera E.",
+    "vinFormat": "VIN-ul are 17 caractere, fără literele I, O și Q.",
+    "vinTaken": "Ai deja o mașină cu acest VIN.",
+    "customerName": "Nume",
+    "customerPhone": "Telefon",
+    "phoneFormat": "Scrie numărul cu cifre, de exemplu 0744 123 456.",
+    "save": "Salvează mașina"
   },
   "notFound": {
     "title": "Pagina nu există",

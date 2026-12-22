@@ -1,0 +1,133 @@
+<ng-template #add>
+  <a class="button" routerLink="/vehicles/new">
+    <ion-icon name="add-outline" aria-hidden="true" />{{ t('vehicles.add') }}
+  </a>
+</ng-template>
+
+<app-page [heading]="t('vehicles.title')" [action]="session.canEdit() ? add : undefined">
+  <app-search-field
+    [label]="t('vehicles.search')"
+    [value]="q() ?? ''"
+    (searched)="search($event)"
+  />
+  <app-result-count class="visually-hidden" [results]="vehicles" noun="count.vehicles" />
+
+  @if (vehicles.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="vehicles.reload()" />
+  } @else if (vehicles.data(); as page) {
+    @if (page.totalItems > 0) {
+      <div class="results" [attr.aria-busy]="vehicles.loading()">
+        @if (wide()) {
+          <table class="table">
+            <thead>
+              <tr>
+                <th appSortHeader="LICENSE_PLATE" [current]="sorting()" (sorted)="sortBy($event)">
+                  {{ t('vehicles.plate') }}
+                </th>
+                <th appSortHeader="BRAND" [current]="sorting()" (sorted)="sortBy($event)">
+                  {{ t('vehicles.car') }}
+                </th>
+                <th
+                  class="end"
+                  appSortHeader="YEAR"
+                  [current]="sorting()"
+                  (sorted)="sortBy($event)"
+                >
+                  {{ t('vehicles.year') }}
+                </th>
+                <th appSortHeader="CUSTOMER_NAME" [current]="sorting()" (sorted)="sortBy($event)">
+                  {{ t('vehicles.customer') }}
+                </th>
+                <th class="end" scope="col">{{ t('vehicles.phone') }}</th>
+                <th
+                  class="end added"
+                  appSortHeader="CREATED_AT"
+                  [current]="sorting()"
+                  (sorted)="sortBy($event)"
+                >
+                  {{ t('vehicles.added') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="numeric">
+              @for (vehicle of page.items; track vehicle.id) {
+                <tr appRowLink>
+                  <td class="fixed">
+                    <a class="plate-link" [routerLink]="['/vehicles', vehicle.id]">
+                      <app-plate [number]="vehicle.licensePlate" />
+                    </a>
+                  </td>
+                  <td>{{ vehicle.brand }} {{ vehicle.model }}</td>
+                  <td class="end fixed">{{ vehicle.year }}</td>
+                  <td>{{ vehicle.customerName }}</td>
+                  <td class="end fixed">{{ vehicle.customerPhone }}</td>
+                  <td class="end fixed added">{{ formats.dayOf(vehicle.createdAt) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <label class="sort">
+            <span>{{ t('vehicles.sortLabel') }}</span>
+            <span class="select">
+              <select
+                class="control"
+                #sorts
+                (change)="sortBy(sortOptions[sorts.selectedIndex].value)"
+              >
+                @for (option of sortOptions; track option.value) {
+                  <option [value]="option.value" [selected]="option.value === sorting().sort">
+                    {{ t(option.text) }}
+                  </option>
+                }
+              </select>
+            </span>
+          </label>
+          <ul class="rows">
+            @for (vehicle of page.items; track vehicle.id) {
+              <li>
+                <a class="row" [routerLink]="['/vehicles', vehicle.id]">
+                  <app-plate [number]="vehicle.licensePlate" />
+                  <span class="car">
+                    <strong>{{ vehicle.brand }} {{ vehicle.model }}</strong>
+                    <span>{{ vehicle.customerName }}</span>
+                  </span>
+                  <span class="year numeric">{{ vehicle.year }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <app-pager [page]="page" noun="count.vehicles" />
+    } @else if (q()?.trim()) {
+      <app-message
+        [heading]="t('vehicles.noMatchTitle')"
+        [text]="t('vehicles.noMatchText', { search: q() ?? '' })"
+      >
+        @if (newPlate(); as plate) {
+          <a class="button" routerLink="/vehicles/new" [queryParams]="{ plate }">
+            {{ t('vehicles.addPlate', { plate }) }}
+          </a>
+        }
+        <button class="button button-quiet" type="button" (click)="search('')">
+          {{ t('vehicles.clearSearch') }}
+        </button>
+      </app-message>
+    } @else {
+      <app-message
+        [heading]="t('vehicles.emptyTitle')"
+        [text]="session.canEdit() ? t('vehicles.emptyText') : t('vehicles.emptyForReaders')"
+      />
+    }
+  } @else {
+    <ul class="rows waiting" aria-hidden="true">
+      @for (row of skeletonRows; track row) {
+        <li class="row">
+          <span class="skeleton skeleton-plate"></span>
+          <span class="skeleton"></span>
+        </li>
+      }
+    </ul>
+  }
+</app-page>

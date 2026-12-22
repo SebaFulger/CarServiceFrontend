@@ -1,5 +1,7 @@
 /** jsdom has no `matchMedia`. Tests run on a desktop in light colours unless they say otherwise. */
 const WIDE = '(min-width: 60rem)';
+/** jsdom does not animate, so dialogs have to appear at once. */
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 const lists = new Map<string, FakeMediaQueryList>();
 
@@ -13,7 +15,8 @@ class FakeMediaQueryList extends EventTarget {
 }
 
 export function fakeMedia(media: string): MediaQueryList {
-  const list = lists.get(media) ?? new FakeMediaQueryList(media, media === WIDE);
+  const list =
+    lists.get(media) ?? new FakeMediaQueryList(media, media === WIDE || media === REDUCED_MOTION);
   lists.set(media, list);
   return list as unknown as MediaQueryList;
 }

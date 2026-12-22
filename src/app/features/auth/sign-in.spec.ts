@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { currentUser, loseConnection, nextRequest, refuse, sessionOf } from '../../../testing/api';
-import { address, openApp } from '../../../testing/open-app';
+import { address, openApp, textOf } from '../../../testing/open-app';
 
 const LOGIN = '/api/v1/auth/login';
 
@@ -62,7 +62,7 @@ describe('SignIn', () => {
 
     refuse(await nextRequest('POST', LOGIN), status, code);
 
-    expect((await screen.findByRole('alert')).textContent).toBe(text);
+    expect(textOf(await screen.findByRole('alert'))).toBe(text);
     expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('ioana@atelier-nord.test');
     expect(screen.getByLabelText<HTMLInputElement>('Parolă').value).toBe('wrong password');
   });
@@ -80,7 +80,7 @@ describe('SignIn', () => {
       headers: { 'Retry-After': seconds },
     });
 
-    expect((await screen.findByRole('alert')).textContent).toBe(
+    expect(textOf(await screen.findByRole('alert'))).toBe(
       `Prea multe încercări cu parola greșită. Încearcă din nou peste ${wait}.`,
     );
   });
@@ -89,7 +89,7 @@ describe('SignIn', () => {
     const user = await openApp('/sign-in');
     await fillIn(user, 'ioana@atelier-nord.test', 'correct horse battery');
     loseConnection(await nextRequest('POST', LOGIN));
-    expect((await screen.findByRole('alert')).textContent).toContain('Verifică internetul');
+    expect(textOf(await screen.findByRole('alert'))).toContain('Verifică internetul');
 
     await user.click(screen.getByRole('button', { name: 'Intră în cont' }));
     (await nextRequest('POST', LOGIN)).flush(sessionOf(currentUser()));
@@ -133,7 +133,8 @@ describe('SignIn', () => {
     await openApp('/no-access');
     refuse(await nextRequest('POST', '/api/v1/auth/refresh'), 401, 'SESSION_ENDED');
 
-    expect((await screen.findByRole('status')).textContent).toBe(
+    await screen.findByRole('heading', { name: 'Intră în cont' });
+    expect(textOf(screen.getByRole('status'))).toBe(
       'Sesiunea s-a încheiat. Intră din nou în cont.',
     );
   });

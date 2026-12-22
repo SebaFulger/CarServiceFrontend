@@ -65,3 +65,8 @@ export function refuse(
 export function loseConnection(request: TestRequest): void {
   request.error(new ProgressEvent('error'));
 }
+
+/** The query of a request, as the server would read it. */
+export function queryOf({ request }: TestRequest): Record<string, string | null> {
+  return Object.fromEntries(request.params.keys().map((key) => [key, request.params.get(key)]));
+}

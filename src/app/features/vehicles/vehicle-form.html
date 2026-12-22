@@ -1,0 +1,108 @@
+<app-page
+  [heading]="id() === undefined ? t('vehicleForm.createTitle') : t('vehicleForm.editTitle')"
+  [back]="back()"
+>
+  @if (vehicle.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="vehicle.reload()" />
+  } @else if (id() === undefined || vehicle.data()) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset>
+        <legend>{{ t('vehicleForm.car') }}</legend>
+        <app-field [label]="t('vehicleForm.plate')" [messages]="plateMessages">
+          <input
+            class="control capitals numeric"
+            type="text"
+            formControlName="licensePlate"
+            appControl
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+          />
+        </app-field>
+        <div class="pair">
+          <app-field [label]="t('vehicleForm.brand')">
+            <input
+              class="control"
+              type="text"
+              formControlName="brand"
+              appControl
+              autocomplete="off"
+              autocapitalize="words"
+            />
+          </app-field>
+          <app-field [label]="t('vehicleForm.model')">
+            <input
+              class="control"
+              type="text"
+              formControlName="model"
+              appControl
+              autocomplete="off"
+              autocapitalize="words"
+            />
+          </app-field>
+        </div>
+        <app-field [label]="t('vehicleForm.year')" [optional]="true" [messages]="yearMessages">
+          <input
+            class="control numeric"
+            type="text"
+            inputmode="numeric"
+            formControlName="year"
+            appControl
+            autocomplete="off"
+          />
+        </app-field>
+        <app-field
+          [label]="t('vehicleForm.vin')"
+          [optional]="true"
+          [hint]="t('vehicleForm.vinHint')"
+          [messages]="vinMessages"
+        >
+          <input
+            class="control capitals numeric"
+            type="text"
+            formControlName="vin"
+            appControl
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+          />
+        </app-field>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('vehicleForm.customer') }}</legend>
+        <app-field [label]="t('vehicleForm.customerName')" [optional]="true">
+          <input
+            class="control"
+            type="text"
+            formControlName="customerName"
+            appControl
+            autocomplete="off"
+            autocapitalize="words"
+          />
+        </app-field>
+        <app-field
+          [label]="t('vehicleForm.customerPhone')"
+          [optional]="true"
+          [messages]="phoneMessages"
+        >
+          <input
+            class="control numeric"
+            type="tel"
+            formControlName="customerPhone"
+            appControl
+            autocomplete="off"
+          />
+        </app-field>
+      </fieldset>
+
+      <app-form-actions
+        [label]="t('vehicleForm.save')"
+        [cancel]="back().address"
+        (reload)="vehicle.reload()"
+      />
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

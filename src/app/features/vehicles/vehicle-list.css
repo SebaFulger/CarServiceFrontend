@@ -1,0 +1,101 @@
+app-search-field {
+  margin-bottom: var(--space-3);
+}
+
+app-pager {
+  margin-top: var(--space-3);
+}
+
+.plate-link {
+  display: inline-block;
+  border-radius: var(--radius);
+}
+
+.sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.sort .control {
+  min-height: var(--size-touch);
+  border-color: transparent;
+  background: none;
+  color: var(--color-text);
+}
+
+.rows {
+  border-top: var(--rule);
+}
+
+.row {
+  display: grid;
+  /* Wide enough for every Romanian plate, so that the names stand below each other. */
+  grid-template-columns: minmax(7.75rem, auto) 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 4.25rem;
+  padding-block: var(--space-2);
+  border-bottom: var(--rule);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.row app-plate {
+  justify-self: start;
+}
+
+.car {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.car strong {
+  display: block;
+  font-weight: var(--weight-strong);
+}
+
+.car span,
+.year {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+/* Keeps the room of the table heading, or of the sort menu on a phone. */
+.waiting::before {
+  content: '';
+  display: block;
+  height: var(--size-touch);
+  border-bottom: var(--rule);
+}
+
+.waiting {
+  border-top: 0;
+}
+
+/* The date is the first column to go when there is little room. */
+.added {
+  display: none;
+}
+
+@media (min-width: 75rem) {
+  .added {
+    display: table-cell;
+  }
+}
+
+@media (min-width: 60rem) {
+  .waiting {
+    border: var(--rule);
+    background: var(--color-surface);
+  }
+
+  .waiting .row {
+    grid-template-columns: 9rem 1fr;
+    min-height: var(--size-row);
+    padding-inline: var(--space-4);
+  }
+}

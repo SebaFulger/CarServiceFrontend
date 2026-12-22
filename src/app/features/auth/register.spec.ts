@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { currentUser, loseConnection, nextRequest, refuse, sessionOf } from '../../../testing/api';
-import { address, openApp } from '../../../testing/open-app';
+import { address, openApp, textOf } from '../../../testing/open-app';
 
 const REGISTER = '/api/v1/auth/register';
 const LOGIN = '/api/v1/auth/login';
@@ -113,7 +113,7 @@ describe('Register', () => {
     (await nextRequest('POST', REGISTER)).flush({ shopId: 'shop-nord', userId: 'user-ioana' });
     loseConnection(await nextRequest('POST', LOGIN));
 
-    expect((await screen.findByRole('status')).textContent).toBe(
+    expect(textOf(await screen.findByRole('status'))).toBe(
       'Contul este creat. Intră cu emailul și parola pe care le-ai ales.',
     );
     expect(address()).toBe('/sign-in?registered=');

@@ -1,15 +1,15 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input, TemplateRef } from '@angular/core';
-import { RouterLink, UrlTree } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronBackOutline } from 'ionicons/icons';
 import { Texts } from '../../core/i18n/texts';
 import { PageHeading } from '../../core/layout/page-heading';
 import { Viewport } from '../../core/layout/viewport';
+import { Visits } from '../../core/layout/visits';
 
 export interface BackLink {
-  readonly address: string | UrlTree;
+  readonly address: string;
   readonly name: string;
 }
 
@@ -19,7 +19,7 @@ export interface BackLink {
  */
 @Component({
   selector: 'app-page',
-  imports: [IonIcon, NgTemplateOutlet, PageHeading, RouterLink],
+  imports: [IonIcon, NgTemplateOutlet, PageHeading],
   templateUrl: './page.html',
   styleUrl: './page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,8 +32,17 @@ export class Page {
 
   protected readonly wide = inject(Viewport).wide;
   protected readonly t = inject(Texts).t;
+  private readonly visits = inject(Visits);
 
   constructor() {
     addIcons({ chevronBackOutline });
+  }
+
+  protected goBack(event: MouseEvent, { address }: BackLink): void {
+    // With one of these keys the browser opens a new tab or window by itself.
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      void this.visits.returnTo(address);
+    }
   }
 }

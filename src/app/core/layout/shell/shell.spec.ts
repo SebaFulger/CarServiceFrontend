@@ -1,14 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/dom';
-import { address, openApp } from '../../../../testing/open-app';
+import { address, openApp, textOf } from '../../../../testing/open-app';
 import { Role } from '../../api/models';
 
 describe('Shell', () => {
   async function menu(role: Role): Promise<string[]> {
     await openApp('/no-access', { as: role });
     const navigation = await screen.findByRole('navigation', { name: 'Meniu principal' });
-    return within(navigation)
-      .getAllByRole('link')
-      .map((link) => link.textContent.replace(/\s+/g, ' ').trim());
+    return within(navigation).getAllByRole('link').map(textOf);
   }
 
   it('offers the team only to an owner', async () => {
@@ -53,7 +51,7 @@ describe('Shell', () => {
 
   it('leaves when another tab signs out', async () => {
     await openApp('/no-access', { as: 'OWNER' });
-    await screen.findByRole('main');
+    await screen.findByRole('heading', { name: 'Nu ai acces aici' });
 
     new BroadcastChannel('carservice.session').postMessage({
       type: 'closed',

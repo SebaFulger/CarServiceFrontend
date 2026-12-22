@@ -1,0 +1,22 @@
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-touch);
+  margin-inline: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+button:hover,
+:host([aria-sort]) button {
+  color: var(--color-text);
+}
+
+:host(.end) button {
+  flex-direction: row-reverse;
+}

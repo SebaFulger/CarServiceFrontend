@@ -35,7 +35,10 @@
   "action": {
     "retry": "Try again",
     "cancel": "Cancel",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "loading": "Loading…",
+    "more": "More actions",
+    "reload": "Load the saved version"
   },
   "count": {
     "minutes": {
@@ -59,6 +62,11 @@
       "other": "{{ count }} characters"
     }
   },
+  "pager": {
+    "range": "{{ from }}–{{ to }} of {{ total }}",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
   "field": {
     "optional": "(optional)",
     "showPassword": "Show password",
@@ -79,6 +87,12 @@
     "newPasswordHint": "At least 12 characters. Three or four random words are easy to remember.",
     "newPasswordTooShort": "Use at least 12 characters.",
     "newPasswordTooLong": "The password is too long. Shorten it a little."
+  },
+  "unsaved": {
+    "title": "Leave without saving?",
+    "text": "What you typed on this page will be lost.",
+    "leave": "Leave without saving",
+    "stay": "Stay on this page"
   },
   "problem": {
     "offline": "We cannot reach the server. Check your internet connection and try again.",
@@ -121,6 +135,68 @@
     "shopName": "Shop name",
     "fullName": "Your name",
     "haveAccount": "Already have an account?"
+  },
+  "vehicles": {
+    "title": "Vehicles",
+    "add": "New vehicle",
+    "search": "Search by plate, VIN, customer or phone",
+    "plate": "Plate",
+    "car": "Vehicle",
+    "year": "Year",
+    "customer": "Customer",
+    "phone": "Phone",
+    "added": "Added",
+    "sortLabel": "Sort by",
+    "sortAdded": "Newest first",
+    "sortPlate": "Plate",
+    "sortBrand": "Make",
+    "sortYear": "Year",
+    "sortCustomer": "Customer",
+    "emptyTitle": "No vehicles yet",
+    "emptyText": "Add the first vehicle. From then on, everything you do on it stays in its history.",
+    "emptyForReaders": "The vehicles your colleagues add appear here.",
+    "noMatchTitle": "No vehicle matches",
+    "noMatchText": "We found nothing for “{{ search }}”. Check the plate or search by customer name.",
+    "addPlate": "Add {{ plate }}",
+    "clearSearch": "Show all vehicles"
+  },
+  "vehicle": {
+    "title": "Vehicle",
+    "subject": "{{ plate }} · {{ car }}",
+    "vin": "VIN",
+    "customer": "Customer",
+    "phone": "Phone",
+    "history": "Service history",
+    "addWork": "New work order",
+    "edit": "Edit vehicle",
+    "delete": "Delete vehicle",
+    "noWork": "No work yet. The first work order you save appears here, with its date and mileage.",
+    "deleteTitle": "Delete vehicle {{ plate }}?",
+    "deleteText": "This cannot be undone.",
+    "deleteTextWithWork": "Its history goes too, which is {{ work }}. This cannot be undone.",
+    "deleted": "Vehicle {{ plate }} was deleted."
+  },
+  "vehicleForm": {
+    "createTitle": "New vehicle",
+    "editTitle": "Edit vehicle",
+    "car": "Vehicle",
+    "customer": "Customer",
+    "plate": "License plate",
+    "plateFormat": "Enter 2 to 12 letters and digits.",
+    "plateTaken": "You already have a vehicle with this plate.",
+    "brand": "Make",
+    "model": "Model",
+    "year": "Year",
+    "yearFormat": "Enter the year with four digits.",
+    "yearRange": "Enter a year between 1900 and next year.",
+    "vin": "VIN (chassis number)",
+    "vinHint": "17 characters. On the registration certificate it is next to the letter E.",
+    "vinFormat": "A VIN has 17 characters, without the letters I, O and Q.",
+    "vinTaken": "You already have a vehicle with this VIN.",
+    "customerName": "Name",
+    "customerPhone": "Phone",
+    "phoneFormat": "Enter the number in digits, for example 0744 123 456.",
+    "save": "Save vehicle"
   },
   "notFound": {
     "title": "Page not found",

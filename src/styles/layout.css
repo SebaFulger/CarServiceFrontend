@@ -1,3 +1,11 @@
+/* The page that the router has put into the shell fills the height, so that a dock can stand at its end. */
+app-shell main > router-outlet + * {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
 /*
  * The bar at the bottom of a phone with the one thing people came to do, within reach of the thumb.
  * On a desktop the same buttons stand in the page.

@@ -5,7 +5,12 @@ import { fakeMedia, resetMedia } from './media';
 // The first test of a file also loads the pages it opens.
 configure({ asyncUtilTimeout: 4000 });
 
-Object.assign(globalThis, { BroadcastChannel: FakeBroadcastChannel, matchMedia: fakeMedia });
+Object.assign(globalThis, {
+  BroadcastChannel: FakeBroadcastChannel,
+  matchMedia: fakeMedia,
+  // jsdom has no layout and complains about every attempt to scroll.
+  scrollTo: () => undefined,
+});
 
 afterEach(() => {
   vi.restoreAllMocks();

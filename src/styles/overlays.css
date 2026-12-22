@@ -65,7 +65,7 @@ ion-alert.dialog .alert-button {
   cursor: pointer;
 }
 
-ion-alert.dialog .alert-button-inner {
+ion-alert.dialog.md .alert-button-group .alert-button-inner {
   justify-content: center;
 }
 

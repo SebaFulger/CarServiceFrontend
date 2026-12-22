@@ -9,6 +9,7 @@ import {
   provideRouter,
   TitleStrategy,
   withComponentInputBinding,
+  withInMemoryScrolling,
   withNavigationErrorHandler,
   withPreloading,
   withRouterConfig,
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
       withPreloading(PreloadWhenSignedIn),
       withNavigationErrorHandler((error) => {
         inject(NavigationFailure).handle(error);

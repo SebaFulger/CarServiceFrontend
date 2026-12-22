@@ -1,8 +1,7 @@
 import { Location } from '@angular/common';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ApplicationInitStatus } from '@angular/core';
+import { ApplicationInitStatus, ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
 import { userEvent, UserEvent } from '@testing-library/user-event';
 import { App } from '../app/app';
 import { appConfig } from '../app/app.config';
@@ -31,8 +30,8 @@ export async function openApp(
   });
   await TestBed.inject(ApplicationInitStatus).donePromise;
   TestBed.inject(Location).go(address);
-  TestBed.createComponent(App);
-  TestBed.inject(Router).initialNavigation();
+  document.body.append(document.createElement('app-root'));
+  TestBed.inject(ApplicationRef).bootstrap(App);
   if (as !== undefined) {
     (await nextRequest('POST', '/api/v1/auth/refresh')).flush(sessionOf(currentUser(as)));
   }
@@ -42,4 +41,9 @@ export async function openApp(
 /** The address bar. */
 export function address(): string {
   return TestBed.inject(Location).path();
+}
+
+/** What an element says, without the line breaks of the template. */
+export function textOf(element: Element): string {
+  return element.textContent.replace(/\s+/g, ' ').trim();
 }

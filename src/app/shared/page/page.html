@@ -2,8 +2,9 @@
   @if (back(); as target) {
     <a
       class="icon-button"
-      [routerLink]="target.address"
+      [href]="target.address"
       [attr.aria-label]="t('shell.backTo', { page: target.name })"
+      (click)="goBack($event, target)"
     >
       <ion-icon name="chevron-back-outline" aria-hidden="true" />
     </a>

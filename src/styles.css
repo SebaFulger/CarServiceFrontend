@@ -4,4 +4,6 @@
 @import './styles/base.css';
 @import './styles/controls.css';
 @import './styles/layout.css';
+@import './styles/forms.css';
+@import './styles/table.css';
 @import './styles/overlays.css';

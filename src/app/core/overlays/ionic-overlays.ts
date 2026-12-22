@@ -1,4 +1,6 @@
 import { initialize } from '@ionic/core/components';
+import { addIcons } from 'ionicons';
+import { closeOutline } from 'ionicons/icons';
 
 export { ActionSheetController, AlertController, ToastController } from '@ionic/angular';
 
@@ -10,3 +12,5 @@ initialize({
   mode: 'md',
   animated: !matchMedia('(prefers-reduced-motion: reduce)').matches,
 });
+
+addIcons({ closeOutline });

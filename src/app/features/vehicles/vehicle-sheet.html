@@ -1,0 +1,121 @@
+<ng-template #addWork>
+  <a class="button" [routerLink]="['/vehicles', id(), 'service-records', 'new']">
+    <ion-icon name="add-outline" aria-hidden="true" />{{ t('vehicle.addWork') }}
+  </a>
+</ng-template>
+
+<app-page
+  [heading]="t('vehicle.title')"
+  [back]="back()"
+  [action]="session.canEdit() && vehicle.data() ? addWork : undefined"
+>
+  @if (vehicle.data(); as vehicle) {
+    <ng-container ngProjectAs="[pageActions]">
+      @if (session.canEdit()) {
+        @if (wide()) {
+          @if (session.isOwner()) {
+            <button
+              class="button button-danger"
+              type="button"
+              [attr.aria-disabled]="deletion.busy() || null"
+              (click)="delete(vehicle)"
+            >
+              {{ t('vehicle.delete') }}
+            </button>
+          }
+          <a class="button button-quiet" [routerLink]="['/vehicles', vehicle.id, 'edit']">
+            {{ t('vehicle.edit') }}
+          </a>
+        } @else {
+          <button
+            class="icon-button"
+            type="button"
+            aria-haspopup="dialog"
+            [attr.aria-label]="t('action.more')"
+            (click)="openMenu(vehicle)"
+          >
+            <ion-icon name="ellipsis-vertical-outline" aria-hidden="true" />
+          </button>
+        }
+      }
+    </ng-container>
+  }
+
+  @if (deletion.problem(); as problem) {
+    <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+  }
+
+  @if (vehicle.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="vehicle.reload()" />
+  } @else {
+    <div class="sheet">
+      @if (vehicle.data(); as vehicle) {
+        <section class="car">
+          <app-plate [number]="vehicle.licensePlate" [large]="true" />
+          <h2>{{ vehicle.brand }} {{ vehicle.model }}</h2>
+          <dl class="numeric">
+            @if (vehicle.year; as year) {
+              <div>
+                <dt>{{ t('vehicles.year') }}</dt>
+                <dd>{{ year }}</dd>
+              </div>
+            }
+            @if (vehicle.vin; as vin) {
+              <div>
+                <dt>{{ t('vehicle.vin') }}</dt>
+                <dd>{{ vin }}</dd>
+              </div>
+            }
+            @if (vehicle.customerName; as name) {
+              <div>
+                <dt>{{ t('vehicle.customer') }}</dt>
+                <dd>{{ name }}</dd>
+              </div>
+            }
+            @if (vehicle.customerPhone; as phone) {
+              <div>
+                <dt>{{ t('vehicle.phone') }}</dt>
+                <dd>
+                  <a class="link call" [href]="phoneLink(phone)">
+                    <ion-icon name="call-outline" aria-hidden="true" />{{ phone }}
+                  </a>
+                </dd>
+              </div>
+            }
+          </dl>
+        </section>
+      } @else {
+        <section class="car" aria-hidden="true">
+          <span class="skeleton skeleton-plate-large"></span>
+          <span class="skeleton"></span>
+          <span class="skeleton"></span>
+        </section>
+      }
+
+      <section class="history">
+        <header>
+          <h2>{{ t('vehicle.history') }}</h2>
+          <app-result-count [results]="history" noun="count.jobs" />
+        </header>
+        @if (history.problem(); as problem) {
+          <app-problem-message [problem]="problem" (retry)="history.reload()" />
+        } @else if (history.data(); as page) {
+          @for (record of page.items; track record.id) {
+            <app-history-entry [item]="record" [link]="'/service-records/' + record.id" />
+          } @empty {
+            <p class="none">{{ t('vehicle.noWork') }}</p>
+          }
+          @if (page.totalPages > 1) {
+            <app-pager [page]="page" noun="count.jobs" />
+          }
+        } @else {
+          <div class="waiting" aria-hidden="true">
+            <span class="skeleton"></span>
+            <span class="skeleton"></span>
+            <span class="skeleton"></span>
+          </div>
+        }
+      </section>
+    </div>
+  }
+</app-page>

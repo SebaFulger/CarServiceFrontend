@@ -1,4 +1,6 @@
 import { inject, Injectable, Injector } from '@angular/core';
+import { downloadProblem } from '../api/problem';
+import { ProblemTexts } from '../i18n/problem-texts';
 import { Texts } from '../i18n/texts';
 import { Viewport } from '../layout/viewport';
 
@@ -7,6 +9,8 @@ export interface Question {
   readonly text: string;
   /** Says what happens, for example "Șterge mașina". */
   readonly confirm: string;
+  /** Says what happens otherwise, where "Renunță" could be misread. */
+  readonly cancel?: string;
   /** Something is lost for good. */
   readonly destructive?: boolean;
 }
@@ -25,6 +29,7 @@ const TOAST_MS = 5000;
 export class Overlays {
   private readonly injector = inject(Injector);
   private readonly t = inject(Texts).t;
+  private readonly problemTexts = inject(ProblemTexts);
   private readonly wide = inject(Viewport).wide;
   private ionic?: Promise<typeof import('./ionic-overlays')>;
   private toast?: HTMLIonToastElement;
@@ -35,7 +40,7 @@ export class Overlays {
   }
 
   /** Resolves to true only if the user confirms. Escape and a tap outside mean no. */
-  async confirm({ title, text, confirm, destructive }: Question): Promise<boolean> {
+  async confirm({ title, text, confirm, cancel, destructive }: Question): Promise<boolean> {
     let ionic;
     try {
       ionic = await this.load();
@@ -48,7 +53,7 @@ export class Overlays {
       header: title,
       message: text,
       buttons: [
-        { text: this.t('action.cancel'), role: 'cancel' },
+        { text: cancel ?? this.t('action.cancel'), role: 'cancel' },
         { text: confirm, role: destructive ? 'destructive' : 'confirm' },
       ],
     });
@@ -63,8 +68,14 @@ export class Overlays {
     title: string,
     items: readonly MenuItem<Id>[],
   ): Promise<Id | undefined> {
-    const { ActionSheetController } = await this.load();
-    const sheet = await this.injector.get(ActionSheetController).create({
+    let ionic;
+    try {
+      ionic = await this.load();
+    } catch {
+      window.alert(this.problemTexts.describe(downloadProblem()));
+      return undefined;
+    }
+    const sheet = await this.injector.get(ionic.ActionSheetController).create({
       cssClass: 'menu',
       header: title,
       buttons: [
@@ -74,7 +85,7 @@ export class Overlays {
           data: id,
           role: destructive ? 'destructive' : 'selected',
         })),
-        { text: this.t('action.cancel'), role: 'cancel' },
+        { text: this.t('action.cancel'), role: 'cancel', icon: 'close-outline' },
       ],
     });
     await sheet.present();

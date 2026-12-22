@@ -1,0 +1,68 @@
+/* Tables for the desktop. On a phone the same data is a list. */
+.table {
+  width: 100%;
+  border: var(--rule);
+  border-collapse: collapse;
+  background: var(--color-surface);
+}
+
+.table th {
+  height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--color-line-strong);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--weight-label);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.table td {
+  height: var(--size-row);
+  padding: var(--space-1) var(--space-4);
+  border-bottom: var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .end {
+  text-align: end;
+}
+
+.table .fixed {
+  white-space: nowrap;
+}
+
+.table tr[appRowLink]:hover {
+  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-surface));
+  cursor: pointer;
+}
+
+/* The list is still the old one while a new search is on its way. */
+[aria-busy='true'] > .table tbody,
+[aria-busy='true'] > .rows {
+  opacity: 0.6;
+}
+
+.skeleton {
+  display: block;
+  width: 70%;
+  height: 0.875rem;
+  border-radius: var(--radius);
+  background: var(--color-surface-sunken);
+  animation: skeleton 1.2s ease-in-out infinite alternate;
+}
+
+.skeleton-plate {
+  width: 7rem;
+  height: var(--size-plate);
+}
+
+@keyframes skeleton {
+  to {
+    opacity: 0.5;
+  }
+}

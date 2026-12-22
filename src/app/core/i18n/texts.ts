@@ -16,13 +16,23 @@ export class Texts {
   private readonly plural = computed(() => new Intl.PluralRules(this.language.locale()));
   private readonly number = computed(() => new Intl.NumberFormat(this.language.locale()));
 
-  readonly t = (key: TextKey, params: Params = {}): string =>
-    this.transloco.translate(key, params, this.language.current());
+  /** Numbers are written the way the language writes them. */
+  readonly t = (key: TextKey, params: Params = {}): string => {
+    const written = Object.entries(params).map(([name, value]) => [
+      name,
+      typeof value === 'number' ? this.number().format(value) : value,
+    ]);
+    return this.transloco.translate(
+      key,
+      Object.fromEntries(written) as Record<string, string>,
+      this.language.current(),
+    );
+  };
 
   /** A number with its noun: 1 mașină, 7 mașini, 143 de mașini. */
   readonly count = (key: CountKey, count: number): string => {
     const rule = this.plural().select(count);
     const form = rule === 'one' || rule === 'few' ? rule : 'other';
-    return this.t(`${key}.${form}`, { count: this.number().format(count) });
+    return this.t(`${key}.${form}`, { count });
   };
 }

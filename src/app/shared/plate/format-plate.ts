@@ -6,3 +6,9 @@ const ROMANIAN_PLATE = new RegExp(`^(${COUNTIES})(\\d{2,3})([A-Z]{3})$`);
 export function formatPlate(plate: string): string {
   return plate.replace(ROMANIAN_PLATE, '$1 $2 $3');
 }
+
+/** Finds out whether a text that someone typed is a Romanian plate, however they spaced it. */
+export function readPlate(typed: string): string | undefined {
+  const plate = typed.toUpperCase().replace(/[\s.-]/g, '');
+  return ROMANIAN_PLATE.test(plate) ? formatPlate(plate) : undefined;
+}

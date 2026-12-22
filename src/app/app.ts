@@ -3,9 +3,10 @@ import { RouterOutlet } from '@angular/router';
 import { ProblemTexts } from './core/i18n/problem-texts';
 import { Texts } from './core/i18n/texts';
 import { AppRestart } from './core/layout/app-restart';
-import { LastVisited } from './core/layout/last-visited';
 import { NavigationFailure } from './core/layout/navigation-failure';
 import { PageFocus } from './core/layout/page-focus';
+import { ScrollReturn } from './core/layout/scroll-return';
+import { Visits } from './core/layout/visits';
 import { Session } from './core/session/session';
 import { Theme } from './core/theme/theme';
 import { Message } from './shared/message/message';
@@ -41,7 +42,8 @@ export class App {
     // These follow the app from its first page on.
     inject(Theme);
     inject(PageFocus);
-    inject(LastVisited);
+    inject(ScrollReturn);
+    inject(Visits);
   }
 
   protected retry(): void {
