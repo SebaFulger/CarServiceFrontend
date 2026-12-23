@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, from, switchMap, throwError } from 'rxjs';
+import { catchError, from, NEVER, switchMap, throwError } from 'rxjs';
 import { apiUrl } from '../api/api-url';
 import { toProblem } from '../api/problem';
 import { Session } from './session';
@@ -14,14 +14,17 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     return next(request);
   }
   const session = inject(Session);
+  // A page that belongs to someone else by now sends nothing more. It is about to be loaded again.
+  const send = (token: string | undefined) =>
+    session.replaced() ? NEVER : next(withToken(request, token));
   const token = session.accessToken;
-  return next(withToken(request, token)).pipe(
+  return send(token).pipe(
     catchError((error: unknown) => {
       if (!isUnauthenticated(error)) {
         return throwError(() => error);
       }
       return from(session.renew(token)).pipe(
-        switchMap((renewed) => next(withToken(request, renewed))),
+        switchMap((renewed) => send(renewed)),
         catchError((retryError: unknown) => {
           if (isUnauthenticated(retryError)) {
             session.end();

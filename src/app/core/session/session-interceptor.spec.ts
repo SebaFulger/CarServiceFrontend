@@ -5,6 +5,7 @@ import { waitFor } from '@testing-library/dom';
 import { firstValueFrom } from 'rxjs';
 import { currentUser, loseConnection, nextRequest, refuse, sessionOf } from '../../../testing/api';
 import { appConfig } from '../../app.config';
+import { AppRestart } from '../layout/app-restart';
 import { Session } from './session';
 
 const REFRESH = '/api/v1/auth/refresh';
@@ -49,6 +50,23 @@ describe('sessionInterceptor', () => {
     [ours, foreign, auth].forEach((request) => {
       request.flush({});
     });
+  });
+
+  it('does not repeat a request in the name of someone who has signed in since', async () => {
+    const restart = vi
+      .spyOn(TestBed.inject(AppRestart), 'here')
+      .mockImplementation(() => undefined);
+    void get('/api/v1/vehicles');
+    refuse(await nextRequest('GET', '/api/v1/vehicles'), 401, 'UNAUTHENTICATED');
+
+    const vlad = { ...currentUser(), id: 'user-vlad' };
+    (await nextRequest('POST', REFRESH)).flush(sessionOf(vlad, 'token-of-vlad'));
+
+    await waitFor(() => {
+      expect(restart).toHaveBeenCalledOnce();
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.inject(HttpTestingController).expectNone('/api/v1/vehicles');
   });
 
   it('refreshes once for several refused requests and repeats each of them', async () => {

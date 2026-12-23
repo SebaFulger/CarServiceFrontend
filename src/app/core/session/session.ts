@@ -26,6 +26,7 @@ export class Session {
   private readonly appRestart = inject(AppRestart);
 
   private readonly state = signal<State>({ status: 'restoring' });
+  private readonly takenOver = signal(false);
   private renewal?: Promise<string>;
   private settle!: () => void;
 
@@ -49,6 +50,12 @@ export class Session {
     const state = this.state();
     return state.status === 'anonymous' ? state.reason : undefined;
   });
+
+  /**
+   * Someone else has signed in from another tab, and the app is about to start again for them. Until the
+   * new page arrives this one stays usable, and what it sends must not count as theirs.
+   */
+  readonly replaced = this.takenOver.asReadonly();
 
   /** Resolves once it is known whether someone is signed in. */
   readonly settled = new Promise<void>((resolve) => (this.settle = resolve));
@@ -164,9 +171,10 @@ export class Session {
   private adopt({ accessToken, user }: SessionResponse): void {
     const previous = this.user();
     this.storage.write('session', 'open');
-    this.change({ status: 'authenticated', accessToken, user });
-    if (previous !== undefined && previous.id !== user.id) {
-      // Someone else signed in from another tab. Nothing this tab has loaded belongs to them.
+    if (previous === undefined || previous.id === user.id) {
+      this.change({ status: 'authenticated', accessToken, user });
+    } else {
+      this.takenOver.set(true);
       this.appRestart.here();
     }
   }

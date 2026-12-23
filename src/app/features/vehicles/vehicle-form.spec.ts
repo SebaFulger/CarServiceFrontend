@@ -1,9 +1,18 @@
 import { Location } from '@angular/common';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
-import { bodyOf, loseConnection, nextRequest, refuse } from '../../../testing/api';
+import {
+  bodyOf,
+  currentUser,
+  loseConnection,
+  nextRequest,
+  refuse,
+  sessionOf,
+} from '../../../testing/api';
 import { address, openApp, textOf } from '../../../testing/open-app';
 import { NO_RECORDS, NO_VEHICLES, pageOf, RECORD, VEHICLE } from '../../../testing/records';
+import { AppRestart } from '../../core/layout/app-restart';
 
 const VEHICLES = '/api/v1/vehicles';
 const VEHICLE_URL = `${VEHICLES}/vehicle-logan`;
@@ -29,6 +38,13 @@ describe('VehicleForm', () => {
 
   function save(): HTMLElement {
     return screen.getByRole('button', { name: 'Salvează mașina' });
+  }
+
+  /** True if the browser would ask before it closes or reloads the page. */
+  function browserAsks(): boolean {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
   }
 
   it('adds a vehicle and opens its sheet', async () => {
@@ -234,15 +250,31 @@ describe('VehicleForm', () => {
 
   it('lets the browser ask before the tab is closed', async () => {
     const user = await openEdit();
-    const close = () => {
-      const event = new Event('beforeunload', { cancelable: true });
-      window.dispatchEvent(event);
-      return event.defaultPrevented;
-    };
-    expect(close()).toBe(false);
+    expect(browserAsks()).toBe(false);
 
     await user.type(input('Model'), ' II');
 
-    expect(close()).toBe(true);
+    expect(browserAsks()).toBe(true);
+  });
+
+  it('sends nothing in the name of someone who has signed in from another tab', async () => {
+    const user = await openNew();
+    await user.type(input('Număr de înmatriculare'), 'cj 77 abc');
+    await user.type(input('Marcă'), 'Dacia');
+    await user.type(input('Model'), 'Logan');
+    const restart = vi
+      .spyOn(TestBed.inject(AppRestart), 'here')
+      .mockImplementation(() => undefined);
+
+    new BroadcastChannel('carservice.session').postMessage({
+      type: 'renewed',
+      session: sessionOf({ ...currentUser(), id: 'user-vlad' }, 'token-of-vlad'),
+    });
+
+    expect(restart).toHaveBeenCalledOnce();
+    expect(browserAsks()).toBe(false);
+    // On a slow network the old page can still be used until the new one arrives.
+    await user.click(save());
+    TestBed.inject(HttpTestingController).expectNone(VEHICLES);
   });
 });

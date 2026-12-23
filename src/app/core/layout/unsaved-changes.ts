@@ -51,7 +51,8 @@ export class UnsavedChanges {
 
   private exist(): boolean {
     // Once the session is over there is nowhere to save to, and the page must not stay open.
-    return this.form?.dirty === true && this.session.status() === 'authenticated';
+    const over = this.session.status() !== 'authenticated' || this.session.replaced();
+    return this.form?.dirty === true && !over;
   }
 }
 
