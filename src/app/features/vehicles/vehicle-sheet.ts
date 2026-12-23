@@ -28,6 +28,9 @@ import { Plate } from '../../shared/plate/plate';
 
 const PAGE_SIZE = 20;
 
+/** What stands before the slash in "0264/555018" is not a number of its own. */
+const AREA_CODE = /^((\+|00)40)?0?\d{2,3}$/;
+
 @Component({
   selector: 'app-vehicle-sheet',
   imports: [
@@ -92,8 +95,10 @@ export class VehicleSheet {
     });
   }
 
+  /** Calls the first number where two are noted, as in "0744 118 203 / 0264 555 018". */
   protected phoneLink(phone: string): string {
-    return `tel:${phone.replace(/[^+\d]/g, '')}`;
+    const [first, second = ''] = phone.split('/').map((part) => part.replace(/[^+\d]/g, ''));
+    return `tel:${AREA_CODE.test(first) ? first + second : first}`;
   }
 
   protected async delete(vehicle: Vehicle): Promise<void> {
