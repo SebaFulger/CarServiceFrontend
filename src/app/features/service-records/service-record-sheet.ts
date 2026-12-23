@@ -67,9 +67,11 @@ export class ServiceRecordSheet {
       destructive: true,
     });
     if (confirmed) {
-      await this.deletion.run(async () => {
+      await this.deletion.run(async (stillOpen) => {
         await firstValueFrom(this.recordsApi.delete(record.id));
-        await this.visits.returnTo(this.back().address, { replaceUrl: true });
+        if (stillOpen()) {
+          await this.visits.returnTo(this.back().address, { replaceUrl: true });
+        }
         await this.overlays.notify(this.t('workSheet.deleted', name));
       });
     }

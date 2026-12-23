@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { Work } from '../../core/api/attempt';
 import { UsersApi } from '../../core/api/users-api';
 import { Texts } from '../../core/i18n/texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
@@ -43,10 +44,12 @@ export class PasswordForm {
     inject(UnsavedChanges).watch(this.form);
   }
 
-  protected readonly save = async (): Promise<void> => {
+  protected readonly save: Work = async (stillOpen) => {
     await firstValueFrom(this.usersApi.changePassword(this.form.getRawValue()));
     this.form.markAsPristine();
-    await this.visits.returnTo('/account', { replaceUrl: true });
+    if (stillOpen()) {
+      await this.visits.returnTo('/account', { replaceUrl: true });
+    }
     await this.overlays.notify(this.t('password.saved'));
   };
 }

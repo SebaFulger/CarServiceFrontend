@@ -10,6 +10,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import { ServiceRecord, VehicleSummary } from '../../core/api/models';
 import { ProblemCode } from '../../core/api/problem';
@@ -177,7 +178,7 @@ export class ServiceRecordForm {
     });
   }
 
-  protected readonly save = async (): Promise<void> => {
+  protected readonly save: Work = async (stillOpen) => {
     const { vehicle, ...typed } = this.form.getRawValue();
     const work = {
       mechanicId: typed.mechanicId,
@@ -193,7 +194,9 @@ export class ServiceRecordForm {
         : this.recordsApi.update(record.id, { ...work, version: record.version }),
     );
     this.form.markAsPristine();
-    await this.visits.returnTo(this.back().address, { replaceUrl: true });
+    if (stillOpen()) {
+      await this.visits.returnTo(this.back().address, { replaceUrl: true });
+    }
     const plate = formatPlate(saved.vehicle.licensePlate);
     await this.overlays.notify(this.t('workForm.saved', { plate }));
   };

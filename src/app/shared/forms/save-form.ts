@@ -1,7 +1,7 @@
 import { afterNextRender, Directive, ElementRef, inject, Injector, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormGroup, FormGroupDirective } from '@angular/forms';
-import { Attempt } from '../../core/api/attempt';
+import { Attempt, Work } from '../../core/api/attempt';
 import { FieldError } from '../../core/api/models';
 
 /**
@@ -12,7 +12,7 @@ import { FieldError } from '../../core/api/models';
 @Directive({ selector: 'form[appSaveForm]' })
 export class SaveForm {
   /** Sends the form and leaves the page. Throws if the server refuses. */
-  readonly appSaveForm = input.required<() => Promise<void>>();
+  readonly appSaveForm = input.required<Work>();
 
   private readonly form = inject(FormGroupDirective);
   private readonly element = inject<ElementRef<HTMLFormElement>>(ElementRef).nativeElement;

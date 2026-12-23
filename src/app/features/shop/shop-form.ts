@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import { ShopApi } from '../../core/api/shop-api';
 import { Texts } from '../../core/i18n/texts';
@@ -64,7 +65,7 @@ export class ShopForm {
     });
   }
 
-  protected readonly save = async (): Promise<void> => {
+  protected readonly save: Work = async (stillOpen) => {
     const shop = this.shop.data();
     if (shop === undefined) {
       return;
@@ -83,7 +84,9 @@ export class ShopForm {
     // The menu shows the name and city. The change is saved even if they cannot be loaded right now.
     await this.session.reloadUser().catch(() => undefined);
     this.form.markAsPristine();
-    await this.visits.returnTo('/shop', { replaceUrl: true });
+    if (stillOpen()) {
+      await this.visits.returnTo('/shop', { replaceUrl: true });
+    }
     await this.overlays.notify(this.t('shop.saved'));
   };
 }

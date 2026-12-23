@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import { CreateVehicleRequest } from '../../core/api/models';
 import { VehiclesApi } from '../../core/api/vehicles-api';
@@ -94,7 +95,7 @@ export class VehicleForm {
     });
   }
 
-  protected readonly save = async (): Promise<void> => {
+  protected readonly save: Work = async (stillOpen) => {
     const vehicle = this.vehicle.data();
     const request = this.request();
     const saved = await firstValueFrom(
@@ -103,7 +104,9 @@ export class VehicleForm {
         : this.vehiclesApi.update(vehicle.id, { ...request, version: vehicle.version }),
     );
     this.form.markAsPristine();
-    await this.visits.returnTo(`/vehicles/${saved.id}`, { replaceUrl: true });
+    if (stillOpen()) {
+      await this.visits.returnTo(`/vehicles/${saved.id}`, { replaceUrl: true });
+    }
   };
 
   private request(): CreateVehicleRequest {

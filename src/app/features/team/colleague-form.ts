@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { Attempt } from '../../core/api/attempt';
+import { Attempt, Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import { Role, User } from '../../core/api/models';
 import { UsersApi } from '../../core/api/users-api';
@@ -116,13 +116,10 @@ export class ColleagueForm {
     });
   }
 
-  protected readonly save = async (): Promise<void> => {
+  protected readonly save: Work = async (stillOpen) => {
     const colleague = this.colleague.data();
-    if (colleague === undefined) {
-      await this.create();
-    } else {
-      await this.update(colleague);
-    }
+    const message = colleague === undefined ? await this.create() : await this.update(colleague);
+    await this.leave(message, stillOpen);
   };
 
   protected async remove({ id, fullName: name }: User): Promise<void> {
@@ -133,22 +130,23 @@ export class ColleagueForm {
       destructive: true,
     });
     if (confirmed) {
-      await this.removal.run(async () => {
+      await this.removal.run(async (stillOpen) => {
         await firstValueFrom(this.usersApi.delete(id));
-        await this.leave(this.t('colleague.removed', { name }));
+        await this.leave(this.t('colleague.removed', { name }), stillOpen);
       });
     }
   }
 
-  private async create(): Promise<void> {
+  /** Like `update`, returns what there is to say about it. */
+  private async create(): Promise<string> {
     const { fullName, email, password, role } = this.form.getRawValue();
     const colleague = await firstValueFrom(
       this.usersApi.create({ fullName: toLine(fullName), email: toLine(email), password, role }),
     );
-    await this.leave(this.t('colleague.added', { name: colleague.fullName }));
+    return this.t('colleague.added', { name: colleague.fullName });
   }
 
-  private async update({ id, version }: User): Promise<void> {
+  private async update({ id, version }: User): Promise<string> {
     const { fullName, role, active } = this.form.getRawValue();
     await firstValueFrom(
       this.usersApi.update(id, { fullName: toLine(fullName), role, active, version }),
@@ -157,14 +155,16 @@ export class ColleagueForm {
       // The change is saved either way. Without a connection it shows after the next refresh.
       await this.session.reloadUser().catch(() => undefined);
     }
-    await this.leave(this.t('colleague.saved'));
+    return this.t('colleague.saved');
   }
 
-  private async leave(message: string): Promise<void> {
+  private async leave(message: string, stillOpen: () => boolean): Promise<void> {
     this.form.markAsPristine();
-    // Owners who give up their role may no longer see the team.
-    const address = this.session.isOwner() ? this.back().address : '/vehicles';
-    await this.visits.returnTo(address, { replaceUrl: true });
+    if (stillOpen()) {
+      // Owners who give up their role may no longer see the team.
+      const address = this.session.isOwner() ? this.back().address : '/vehicles';
+      await this.visits.returnTo(address, { replaceUrl: true });
+    }
     await this.overlays.notify(message);
   }
 
