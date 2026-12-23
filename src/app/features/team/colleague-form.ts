@@ -76,7 +76,7 @@ export class ColleagueForm {
   protected readonly roles = ROLES;
   protected readonly emailMessages: FieldMessages = {
     INVALID_FORMAT: 'field.email',
-    TAKEN: 'field.emailTaken',
+    TAKEN: 'problem.emailTaken',
   };
   protected readonly passwordMessages = NEW_PASSWORD_MESSAGES;
 

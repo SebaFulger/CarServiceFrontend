@@ -48,11 +48,11 @@ export class VehicleForm {
 
   protected readonly plateMessages: FieldMessages = {
     INVALID_FORMAT: 'vehicleForm.plateFormat',
-    TAKEN: 'vehicleForm.plateTaken',
+    TAKEN: 'problem.plateTaken',
   };
   protected readonly vinMessages: FieldMessages = {
     INVALID_FORMAT: 'vehicleForm.vinFormat',
-    TAKEN: 'vehicleForm.vinTaken',
+    TAKEN: 'problem.vinTaken',
   };
   protected readonly yearMessages: FieldMessages = {
     INVALID_FORMAT: 'vehicleForm.yearFormat',

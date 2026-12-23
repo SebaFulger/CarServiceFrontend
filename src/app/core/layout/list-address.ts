@@ -22,6 +22,9 @@ export class ListAddress {
   }
 }
 
+/** How many entries of a list are shown at once. */
+export const PAGE_SIZE = 20;
+
 /** The API refuses a higher one. */
 const LAST_PAGE_INDEX = 10_000;
 

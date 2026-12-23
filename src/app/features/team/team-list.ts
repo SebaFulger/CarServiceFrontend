@@ -9,7 +9,7 @@ import { UsersApi } from '../../core/api/users-api';
 import { Formats } from '../../core/i18n/formats';
 import { ROLE_TEXTS } from '../../core/i18n/role-texts';
 import { Texts } from '../../core/i18n/texts';
-import { ListAddress, pageIndex } from '../../core/layout/list-address';
+import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { Viewport } from '../../core/layout/viewport';
 import { Session } from '../../core/session/session';
 import { ProblemMessage } from '../../shared/message/problem-message';
@@ -19,8 +19,6 @@ import { ResultCount } from '../../shared/pager/result-count';
 import { RowLink } from '../../shared/table/row-link';
 import { SortHeader } from '../../shared/table/sort-header';
 import { nextSorting, readSorting, SortOptions } from '../../shared/table/sorting';
-
-const PAGE_SIZE = 20;
 
 const SORTS: SortOptions<UserSort> = {
   FULL_NAME: { text: 'team.name', direction: 'ASC' },

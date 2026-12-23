@@ -10,7 +10,7 @@ import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { UsersApi } from '../../core/api/users-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
-import { ListAddress, pageIndex } from '../../core/layout/list-address';
+import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { Viewport } from '../../core/layout/viewport';
 import { Session } from '../../core/session/session';
 import { toOptionalLine } from '../../shared/forms/validators';
@@ -26,8 +26,7 @@ import { RowLink } from '../../shared/table/row-link';
 import { SortHeader } from '../../shared/table/sort-header';
 import { SortSelect } from '../../shared/table/sort-select';
 import { nextSorting, readSorting, SortOptions } from '../../shared/table/sorting';
-
-const PAGE_SIZE = 20;
+import { colleagueOptions } from './colleague-options';
 
 const SORTS: SortOptions<ServiceRecordSort> = {
   SERVICE_DATE: { text: 'work.date', direction: 'DESC' },
@@ -113,10 +112,7 @@ export class ServiceRecordList {
     const people =
       user?.role === 'MECHANIC'
         ? [{ id: user.id, name: this.t('work.onlyMe') }]
-        : (this.team.data()?.items ?? []).map(({ id, fullName, active }) => ({
-            id,
-            name: active ? fullName : this.t('work.inactive', { name: fullName }),
-          }));
+        : colleagueOptions(this.team.data(), this.t);
     const chosen = this.mechanicId();
     if (chosen && !people.some(({ id }) => id === chosen)) {
       const work = this.records.data()?.items.find(({ mechanic }) => mechanic.id === chosen);

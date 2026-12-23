@@ -34,6 +34,7 @@ import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
+import { colleagueOptions } from './colleague-options';
 import { amountRule, kilometresRule, readAmount, readKilometres, Reading } from './numbers';
 import { VehiclePicker } from './vehicle-picker';
 
@@ -134,10 +135,7 @@ export class ServiceRecordForm {
   );
   /** The team, and in any case whoever is chosen at first: that colleague may have left since. */
   protected readonly colleagues = computed(() => {
-    const people = (this.team.data()?.items ?? []).map(({ id, fullName, active }) => ({
-      id,
-      name: active ? fullName : this.t('work.inactive', { name: fullName }),
-    }));
+    const people = colleagueOptions(this.team.data(), this.t);
     const current = this.record.data()?.mechanic ?? this.session.user();
     return current === undefined || people.some(({ id }) => id === current.id)
       ? people

@@ -8,7 +8,7 @@ import { VehicleQuery, VehicleSort } from '../../core/api/models';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
-import { ListAddress, pageIndex } from '../../core/layout/list-address';
+import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { Viewport } from '../../core/layout/viewport';
 import { Session } from '../../core/session/session';
 import { toOptionalLine } from '../../shared/forms/validators';
@@ -24,8 +24,6 @@ import { RowLink } from '../../shared/table/row-link';
 import { SortHeader } from '../../shared/table/sort-header';
 import { SortSelect } from '../../shared/table/sort-select';
 import { nextSorting, readSorting, SortOptions } from '../../shared/table/sorting';
-
-const PAGE_SIZE = 20;
 
 const SORTS: SortOptions<VehicleSort> = {
   CREATED_AT: { text: 'vehicles.sortAdded', direction: 'DESC' },

@@ -4,10 +4,7 @@ import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { searchOutline } from 'ionicons/icons';
 import { map, of, Subject, switchMap, timer } from 'rxjs';
-
-const PAUSE_MS = 250;
-/** The API refuses a longer text. */
-const MAX_LENGTH = 100;
+import { MAX_SEARCH_LENGTH, SEARCH_PAUSE_MS } from './search-limits';
 
 /** Searches while the person types, after a short pause, or at once with Enter. */
 @Component({
@@ -39,7 +36,7 @@ export class SearchField {
   readonly value = input.required<string>();
   readonly searched = output<string>();
 
-  protected readonly maxLength = MAX_LENGTH;
+  protected readonly maxLength = MAX_SEARCH_LENGTH;
   protected readonly text = signal('');
   protected readonly typed = new Subject<{ readonly text: string; readonly now: boolean }>();
   private sent = '';
@@ -56,7 +53,9 @@ export class SearchField {
     });
     this.typed
       .pipe(
-        switchMap(({ text, now }) => (now ? of(text) : timer(PAUSE_MS).pipe(map(() => text)))),
+        switchMap(({ text, now }) =>
+          now ? of(text) : timer(SEARCH_PAUSE_MS).pipe(map(() => text)),
+        ),
         takeUntilDestroyed(),
       )
       .subscribe((text) => {

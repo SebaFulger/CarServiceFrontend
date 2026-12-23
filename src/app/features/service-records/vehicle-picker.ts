@@ -22,9 +22,8 @@ import { Field } from '../../shared/forms/field';
 import { FieldControl } from '../../shared/forms/field-control';
 import { toOptionalLine } from '../../shared/forms/validators';
 import { Plate } from '../../shared/plate/plate';
+import { MAX_SEARCH_LENGTH, SEARCH_PAUSE_MS } from '../../shared/search-field/search-limits';
 
-const PAUSE_MS = 250;
-const MAX_LENGTH = 100;
 const CHOICES = 8;
 
 /**
@@ -47,13 +46,13 @@ export class VehiclePicker implements ControlValueAccessor {
   private readonly vehiclesApi = inject(VehiclesApi);
   private readonly injector = inject(Injector);
 
-  protected readonly maxLength = MAX_LENGTH;
+  protected readonly maxLength = MAX_SEARCH_LENGTH;
   protected readonly listId = `${this.field.id}-list`;
   protected readonly chosen = signal<VehicleSummary | null>(null);
   protected readonly open = signal(false);
   protected readonly text = signal('');
 
-  private readonly search = toSignal(toObservable(this.text).pipe(debounceTime(PAUSE_MS)), {
+  private readonly search = toSignal(toObservable(this.text).pipe(debounceTime(SEARCH_PAUSE_MS)), {
     initialValue: '',
   });
   private readonly found = loader(

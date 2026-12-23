@@ -11,7 +11,7 @@ import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
-import { pageIndex } from '../../core/layout/list-address';
+import { PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { PageTitle } from '../../core/layout/page-title';
 import { Visits } from '../../core/layout/visits';
 import { Overlays } from '../../core/overlays/overlays';
@@ -25,8 +25,6 @@ import { Pager } from '../../shared/pager/pager';
 import { ResultCount } from '../../shared/pager/result-count';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
-
-const PAGE_SIZE = 20;
 
 /** What stands before the slash in "0264/555018" is not a number of its own. */
 const AREA_CODE = /^((\+|00)40)?0?\d{2,3}$/;
