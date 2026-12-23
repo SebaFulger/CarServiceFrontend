@@ -77,6 +77,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
+            "runnerConfig": "vitest-base.config.mjs",
             "setupFiles": ["src/testing/setup.ts"],
             "coverageInclude": ["src/app/**/*.ts"],
             "coverageExclude": ["**/*.spec.ts", "src/app/core/api/schema.d.ts"],

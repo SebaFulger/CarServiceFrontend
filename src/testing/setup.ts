@@ -2,10 +2,8 @@ import { configure } from '@testing-library/dom';
 import { FakeBroadcastChannel } from './fake-broadcast-channel';
 import { fakeMedia, resetMedia } from './media';
 
-// The first test of a file also loads the pages it opens, which takes seconds on a busy machine. The
-// limits only end a test that would fail anyway.
+// Below the limit for a whole test in vitest-base.config.mjs, so that a failure says what was missing.
 configure({ asyncUtilTimeout: 10_000 });
-vi.setConfig({ testTimeout: 30_000 });
 
 Object.assign(globalThis, {
   BroadcastChannel: FakeBroadcastChannel,
