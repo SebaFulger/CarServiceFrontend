@@ -4,6 +4,9 @@
     @if (stale()) {
       <button class="link" type="button" (click)="reload.emit()">{{ t('action.reload') }}</button>
     }
+    @if (uncertain()) {
+      <ng-content />
+    }
   </app-notice>
 }
 <button class="button button-large" type="submit" [attr.aria-disabled]="form.busy() || null">

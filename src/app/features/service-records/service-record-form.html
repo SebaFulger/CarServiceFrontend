@@ -14,7 +14,7 @@
             <span>{{ vehicle.brand }} {{ vehicle.model }}</span>
           </p>
         } @else {
-          <app-field [label]="t('workForm.vehicle')">
+          <app-field [label]="t('workForm.vehicle')" [messages]="vehicleMessages">
             <app-vehicle-picker formControlName="vehicle" />
           </app-field>
         }
@@ -89,9 +89,16 @@
       <app-form-actions
         [label]="t('workForm.save')"
         [cancel]="back().address"
-        [problems]="problems()"
+        [answerLost]="answerLost()"
         (reload)="record.reload()"
-      />
+      >
+        @if (car(); as car) {
+          <!-- In a new tab, because leaving this page would lose what was typed. -->
+          <a class="link" target="_blank" [routerLink]="['/vehicles', car.id]">
+            {{ t('workForm.openVehicle') }}
+          </a>
+        }
+      </app-form-actions>
     </form>
   } @else {
     <app-form-skeleton />

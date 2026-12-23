@@ -109,8 +109,8 @@ describe('ServiceRecordList', () => {
   it.each(['MECHANIC', 'READ_ONLY'] as const)(
     'says to a %s whose work a link has singled out',
     async (role) => {
-      await openApp('/service-records?mechanicId=user-vlad', { as: role });
-      (await nextRequest('GET', RECORDS)).flush(pageOf([RECORD]));
+      await open('?mechanicId=user-vlad', role);
+      (await nextSearch()).flush(pageOf([RECORD]));
       await screen.findByRole('table');
 
       const select = screen.getByLabelText<HTMLSelectElement>('Cine a lucrat');

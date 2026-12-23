@@ -9,11 +9,11 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import { ServiceRecord, VehicleSummary } from '../../core/api/models';
-import { ProblemCode } from '../../core/api/problem';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { UsersApi } from '../../core/api/users-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
@@ -55,6 +55,7 @@ const FIRST_DAY = '1950-01-01';
     Plate,
     ProblemMessage,
     ReactiveFormsModule,
+    RouterLink,
     SaveForm,
     VehiclePicker,
   ],
@@ -80,6 +81,7 @@ export class ServiceRecordForm {
   /** On a phone the few fields follow each other. Only screen readers still get the headings. */
   protected readonly wide = inject(Viewport).wide;
   protected readonly firstDay = FIRST_DAY;
+  protected readonly vehicleMessages: FieldMessages = { REQUIRED: 'workForm.vehicleMissing' };
   protected readonly dateMessages: FieldMessages = {
     INVALID_FORMAT: 'workForm.dateFormat',
     OUT_OF_RANGE: 'workForm.dateRange',
@@ -157,9 +159,12 @@ export class ServiceRecordForm {
    * New work has no plate or number that would stop a second copy. If the answer got lost, the first one
    * may well have been saved.
    */
-  protected readonly problems = computed((): Partial<Record<ProblemCode, string>> => {
-    const text = this.t('workForm.maybeSaved');
-    return this.id() === undefined ? { OFFLINE: text, TIMEOUT: text, UNAVAILABLE: text } : {};
+  protected readonly answerLost = computed(() =>
+    this.id() === undefined ? this.t('workForm.maybeSaved') : undefined,
+  );
+  /** Its history tells whether the work was saved. */
+  protected readonly car = toSignal(this.form.controls.vehicle.valueChanges, {
+    initialValue: null,
   });
 
   constructor() {

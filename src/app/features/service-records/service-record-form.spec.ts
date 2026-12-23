@@ -281,6 +281,11 @@ describe('ServiceRecordForm', () => {
     expect(textOf(await screen.findByRole('alert'))).toContain(
       'Verifică în istoricul mașinii dacă lucrarea apare deja',
     );
+    const history = screen.getByRole<HTMLAnchorElement>('link', {
+      name: 'Deschide mașina într-o filă nouă',
+    });
+    expect(history.getAttribute('href')).toBe('/vehicles/vehicle-logan');
+    expect(history.target).toBe('_blank');
     expect(input('Ce s-a lucrat').value).toBe('Schimb ulei');
   });
 
@@ -411,7 +416,7 @@ describe('ServiceRecordForm', () => {
 
       await user.type(box, 'golf{Enter}');
       expect(screen.getByRole('combobox', { name: 'Mașina' })).toBeTruthy();
-      expect(screen.queryByText('Completează acest câmp.')).toBeNull();
+      expect(screen.queryByText('Alege mașina din listă.')).toBeNull();
       (await nextRequest('GET', VEHICLES)).flush(pageOf([GOLF]));
       await screen.findByRole('option', { name: /B 123 KLM/ });
       await user.keyboard('{Enter}');
@@ -419,6 +424,20 @@ describe('ServiceRecordForm', () => {
       await waitFor(() => {
         expect(chosenCar().textContent).toContain('Volkswagen Golf');
       });
+    });
+
+    it('says that a car which was only typed has to be chosen', async () => {
+      const { user, box } = await openFromList();
+      await user.type(box, 'CJ 12 STF');
+      (await nextRequest('GET', VEHICLES)).flush(pageOf([VEHICLE, GOLF]));
+      await user.click(input('Kilometraj'));
+      await user.click(save());
+
+      const field = box.closest('app-field');
+      await waitFor(() => {
+        expect(field?.querySelector('.error')?.textContent).toBe('Alege mașina din listă.');
+      });
+      expect(box.value).toBe('CJ 12 STF');
     });
 
     it('says when nothing matches and when the search fails', async () => {
@@ -442,7 +461,7 @@ describe('ServiceRecordForm', () => {
       await waitFor(() => {
         expect(document.activeElement).toBe(box);
       });
-      expect(screen.getByText('Completează acest câmp.')).toBeTruthy();
+      expect(screen.getByText('Alege mașina din listă.')).toBeTruthy();
 
       await user.type(box, 'logan');
       (await nextRequest('GET', VEHICLES)).flush(pageOf([VEHICLE]));

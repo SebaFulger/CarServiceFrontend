@@ -19,3 +19,8 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-meta);
 }
+
+app-form-actions .link {
+  display: block;
+  min-height: var(--size-touch);
+}

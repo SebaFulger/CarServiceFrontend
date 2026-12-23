@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { ProblemCode } from '../../core/api/problem';
+import { isConnectionProblem } from '../../core/api/problem';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
 import { Viewport } from '../../core/layout/viewport';
@@ -23,8 +23,11 @@ export class FormActions {
   readonly docked = input(true);
   /** Where a desktop user goes without saving. A phone has the arrow in the header for that. */
   readonly cancel = input<string>();
-  /** Texts for this form where the general one would not say what to do. */
-  readonly problems = input<Partial<Record<ProblemCode, string>>>({});
+  /**
+   * What to do when the answer got lost, where the first attempt may have worked and a second one would do
+   * harm or mislead. The content of this element stands next to it.
+   */
+  readonly answerLost = input<string>();
   /** The person gives up their changes for the ones that someone else has saved. */
   readonly reload = output();
 
@@ -35,8 +38,14 @@ export class FormActions {
   private readonly problemTexts = inject(ProblemTexts);
 
   protected readonly stale = computed(() => this.form.problem()?.code === 'STALE_VERSION');
+  protected readonly uncertain = computed(() => {
+    const problem = this.form.problem();
+    // A proxy that answers in place of the API does not know either what became of the request.
+    const lost = problem && (isConnectionProblem(problem) || problem.code === 'UNAVAILABLE');
+    return lost ? this.answerLost() : undefined;
+  });
   protected readonly problem = computed(() => {
     const problem = this.form.problem();
-    return problem && (this.problems()[problem.code] ?? this.problemTexts.describe(problem));
+    return problem && (this.uncertain() ?? this.problemTexts.describe(problem));
   });
 }

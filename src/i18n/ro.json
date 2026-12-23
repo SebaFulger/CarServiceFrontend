@@ -268,6 +268,7 @@
     "when": "Mașina și data",
     "what": "Lucrarea",
     "vehicle": "Mașina",
+    "vehicleMissing": "Alege mașina din listă.",
     "date": "Data",
     "dateFormat": "Scrie o dată completă.",
     "dateRange": "Verifică anul.",
@@ -282,7 +283,8 @@
     "totalRange": "Suma este prea mare.",
     "save": "Salvează lucrarea",
     "saved": "Lucrarea pentru {{ plate }} a fost salvată.",
-    "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Verifică în istoricul mașinii dacă lucrarea apare deja, apoi salvează din nou doar dacă lipsește."
+    "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Verifică în istoricul mașinii dacă lucrarea apare deja, apoi salvează din nou doar dacă lipsește.",
+    "openVehicle": "Deschide mașina într-o filă nouă"
   },
   "vehiclePicker": {
     "placeholder": "Număr, client sau telefon",
