@@ -21,6 +21,14 @@ app-form-actions {
   color: var(--color-text-muted);
 }
 
+/* Easy to hit with a thumb, without pushing the lines of the sentence apart. */
+.other .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}
+
 @media (min-width: 60rem) {
   form {
     margin-top: var(--space-18);
