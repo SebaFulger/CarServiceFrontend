@@ -99,3 +99,18 @@ time {
     gap: var(--space-5);
   }
 }
+
+/* Enlarged text on a phone leaves no room for a column beside the date. */
+@container (max-width: 13rem) {
+  .entry {
+    grid-template: none / minmax(0, 1fr);
+  }
+
+  .entry > * {
+    grid-area: auto;
+  }
+
+  .total {
+    text-align: start;
+  }
+}

@@ -24,11 +24,14 @@
   background: var(--plate-band);
 }
 
+/* With enlarged text it may take two lines, like a square plate, rather than lose its end. */
 :host(.large) {
-  height: var(--size-plate-large);
+  height: auto;
+  min-height: var(--size-plate-large);
   padding-inline-end: var(--space-3);
   border-width: 2px;
   font-size: var(--font-size-plate-large);
+  white-space: normal;
 }
 
 :host(.large)::before {
