@@ -85,12 +85,14 @@ describe('Overlays', () => {
     await user.type(await screen.findByLabelText('Model'), ' II');
 
     TestBed.inject(Location).back();
-    await screen.findByRole('alertdialog');
+    const first = await screen.findByRole('alertdialog');
     TestBed.inject(Location).back();
 
     await waitFor(() => {
-      expect(dialogs()).toHaveLength(1);
+      expect(first.isConnected).toBe(false);
     });
+    await screen.findByRole('alertdialog');
+    expect(dialogs()).toHaveLength(1);
     await user.click(await screen.findByRole('button', { name: 'Rămâi pe pagină' }));
     await waitFor(() => {
       expect(dialogs()).toHaveLength(0);
