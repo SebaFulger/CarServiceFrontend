@@ -99,6 +99,7 @@
       <app-form-actions
         [label]="t('vehicleForm.save')"
         [cancel]="back().address"
+        [answerLost]="id() === undefined ? t('vehicleForm.maybeSaved') : undefined"
         (reload)="vehicle.reload()"
       />
     </form>

@@ -98,6 +98,7 @@
       <app-form-actions
         [label]="id() ? t('colleague.save') : t('colleague.add')"
         [cancel]="back().address"
+        [answerLost]="id() === undefined ? t('colleague.maybeAdded') : undefined"
         (reload)="colleague.reload()"
       />
     </form>

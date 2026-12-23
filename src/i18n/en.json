@@ -223,7 +223,8 @@
     "vinTaken": "You already have a vehicle with this VIN.",
     "customerName": "Name",
     "customerPhone": "Phone",
-    "save": "Save vehicle"
+    "save": "Save vehicle",
+    "maybeSaved": "The connection dropped before we got an answer. Save again. If it says that you already have a vehicle with this plate, the first attempt worked."
   },
   "work": {
     "title": "Work orders",
@@ -321,6 +322,7 @@
     "add": "Add colleague",
     "save": "Save changes",
     "added": "{{ name }} can sign in now.",
+    "maybeAdded": "The connection dropped before we got an answer. Try again. If it says that there is already an account with this email, look for your colleague in the team: the first attempt may have worked.",
     "saved": "The changes were saved.",
     "remove": "Remove from team",
     "removeTitle": "Remove {{ name }} from the team?",

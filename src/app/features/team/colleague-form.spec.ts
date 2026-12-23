@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/dom';
-import { bodyOf, currentUser, nextRequest, refuse } from '../../../testing/api';
+import { bodyOf, currentUser, loseConnection, nextRequest, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
 import { IOANA, TEAM, VLAD } from '../../../testing/records';
@@ -86,6 +86,20 @@ describe('ColleagueForm', () => {
         expect(document.activeElement).toBe(input('Email'));
       });
       expect(input('Parola de început').value).toBe('scurta dar mai lunga');
+    });
+
+    it('says what a second attempt will show if the first one has worked', async () => {
+      const user = await openNew();
+      await user.type(input('Nume'), 'Elena Pop');
+      await user.type(input('Email'), 'elena@atelier-nord.test');
+      await user.type(input('Parola de început'), 'corect cal baterie');
+      await user.click(screen.getByRole('button', { name: 'Adaugă colegul' }));
+
+      loseConnection(await nextRequest('POST', USERS));
+
+      expect(textOf(await screen.findByRole('alert'))).toContain(
+        'Dacă vezi că există deja un cont cu acest email, caută colegul în echipă',
+      );
     });
   });
 

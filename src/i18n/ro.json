@@ -223,7 +223,8 @@
     "vinTaken": "Ai deja o mașină cu acest VIN.",
     "customerName": "Nume",
     "customerPhone": "Telefon",
-    "save": "Salvează mașina"
+    "save": "Salvează mașina",
+    "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Salvează din nou. Dacă vezi că ai deja o mașină cu acest număr, s-a salvat de prima dată."
   },
   "work": {
     "title": "Lucrări",
@@ -321,6 +322,7 @@
     "add": "Adaugă colegul",
     "save": "Salvează modificările",
     "added": "{{ name }} poate intra acum în cont.",
+    "maybeAdded": "Legătura s-a întrerupt înainte de răspuns. Încearcă din nou. Dacă vezi că există deja un cont cu acest email, caută colegul în echipă: poate a fost adăugat de prima dată.",
     "saved": "Modificările au fost salvate.",
     "remove": "Scoate din echipă",
     "removeTitle": "Scoți din echipă: {{ name }}?",

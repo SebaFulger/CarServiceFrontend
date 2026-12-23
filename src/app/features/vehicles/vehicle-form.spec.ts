@@ -229,6 +229,20 @@ describe('VehicleForm', () => {
     expect(back).toHaveBeenCalledOnce();
   });
 
+  it('says what a second attempt will show if the first one has worked', async () => {
+    const user = await openNew();
+    await user.type(input('Număr de înmatriculare'), 'cj 12 stf');
+    await user.type(input('Marcă'), 'Dacia');
+    await user.type(input('Model'), 'Logan');
+    await user.click(save());
+
+    loseConnection(await nextRequest('POST', VEHICLES));
+
+    expect(textOf(await screen.findByRole('alert'))).toContain(
+      'Dacă vezi că ai deja o mașină cu acest număr, s-a salvat de prima dată.',
+    );
+  });
+
   it('is closed to someone who may only look', async () => {
     await openApp('/vehicles/new', { as: 'READ_ONLY' });
 
