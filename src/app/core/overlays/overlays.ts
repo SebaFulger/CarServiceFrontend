@@ -1,4 +1,8 @@
 import { afterNextRender, inject, Injectable, Injector } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router } from '@angular/router';
+import type { OverlayEventDetail } from '@ionic/core';
+import { filter } from 'rxjs';
 import { downloadProblem } from '../api/problem';
 import { ProblemTexts } from '../i18n/problem-texts';
 import { Texts } from '../i18n/texts';
@@ -22,6 +26,9 @@ export interface MenuItem<Id extends string> {
   readonly destructive?: boolean;
 }
 
+type Ionic = typeof import('./ionic-overlays');
+type Overlay = HTMLIonAlertElement | HTMLIonActionSheetElement;
+
 const TOAST_MS = 5000;
 
 /** Dialogs, menus and short messages. Ionic is loaded on first use, or ahead of it by `preload`. */
@@ -31,36 +38,49 @@ export class Overlays {
   private readonly t = inject(Texts).t;
   private readonly problemTexts = inject(ProblemTexts);
   private readonly wide = inject(Viewport).wide;
-  private ionic?: Promise<typeof import('./ionic-overlays')>;
+  private ionic?: Promise<Ionic>;
+  /** The dialog or menu that is open or on its way. */
+  private current?: Promise<Overlay>;
   private toast?: HTMLIonToastElement;
+
+  constructor() {
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationStart),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        // What was asked belongs to the page that is being left. On a phone, "back" even means "no".
+        const { current } = this;
+        this.current = undefined;
+        current?.then((overlay) => overlay.dismiss()).catch(() => undefined);
+      });
+  }
 
   /** A phone that loses its signal later can still ask and tell. */
   preload(): void {
     this.load().catch(() => undefined);
   }
 
-  /** Resolves to true only if the user confirms. Escape and a tap outside mean no. */
+  /** Resolves to true only if the user confirms. Escape, a tap outside and leaving the page mean no. */
   async confirm({ title, text, confirm, cancel, destructive }: Question): Promise<boolean> {
-    let ionic;
     try {
-      ionic = await this.load();
+      const { role } = await this.show(({ AlertController }) =>
+        this.injector.get(AlertController).create({
+          cssClass: 'dialog',
+          header: title,
+          message: text,
+          buttons: [
+            { text: cancel ?? this.t('action.cancel'), role: 'cancel' },
+            { text: confirm, role: destructive ? 'destructive' : 'confirm' },
+          ],
+        }),
+      );
+      return role === 'confirm' || role === 'destructive';
     } catch {
       // The question must be asked even if our own dialog could not be downloaded.
       return window.confirm(`${title}\n\n${text}`);
     }
-    const alert = await this.injector.get(ionic.AlertController).create({
-      cssClass: 'dialog',
-      header: title,
-      message: text,
-      buttons: [
-        { text: cancel ?? this.t('action.cancel'), role: 'cancel' },
-        { text: confirm, role: destructive ? 'destructive' : 'confirm' },
-      ],
-    });
-    await alert.present();
-    alert.querySelector<HTMLElement>('.alert-button-role-cancel')?.focus();
-    const { role } = await alert.onDidDismiss();
-    return role === 'confirm' || role === 'destructive';
   }
 
   /** A sheet at the bottom of the screen, where the thumb is. */
@@ -68,29 +88,27 @@ export class Overlays {
     title: string,
     items: readonly MenuItem<Id>[],
   ): Promise<Id | undefined> {
-    let ionic;
     try {
-      ionic = await this.load();
+      const { data } = await this.show<Id>(({ ActionSheetController }) =>
+        this.injector.get(ActionSheetController).create({
+          cssClass: 'menu',
+          header: title,
+          buttons: [
+            ...items.map(({ id, text, icon, destructive }) => ({
+              text,
+              icon,
+              data: id,
+              role: destructive ? 'destructive' : 'selected',
+            })),
+            { text: this.t('action.cancel'), role: 'cancel', icon: 'close-outline' },
+          ],
+        }),
+      );
+      return data;
     } catch {
       window.alert(this.problemTexts.describe(downloadProblem()));
       return undefined;
     }
-    const sheet = await this.injector.get(ionic.ActionSheetController).create({
-      cssClass: 'menu',
-      header: title,
-      buttons: [
-        ...items.map(({ id, text, icon, destructive }) => ({
-          text,
-          icon,
-          data: id,
-          role: destructive ? 'destructive' : 'selected',
-        })),
-        { text: this.t('action.cancel'), role: 'cancel', icon: 'close-outline' },
-      ],
-    });
-    await sheet.present();
-    const { data } = await sheet.onDidDismiss<Id>();
-    return data;
   }
 
   /** Says briefly that something has happened. Never the only place for something important. */
@@ -123,7 +141,34 @@ export class Overlays {
     await this.toast.present();
   }
 
-  private load(): Promise<typeof import('./ionic-overlays')> {
+  /** Shows one dialog or menu at a time. The second tap of a double tap opens nothing and means "no". */
+  private async show<Data>(
+    create: (ionic: Ionic) => Promise<Overlay>,
+  ): Promise<OverlayEventDetail<Data>> {
+    if (this.current !== undefined) {
+      return {};
+    }
+    const mine = this.load().then(create);
+    this.current = mine;
+    try {
+      const overlay = await mine;
+      if (this.current !== mine) {
+        // The page has been left before the question could appear.
+        overlay.remove();
+        return {};
+      }
+      await overlay.present();
+      // Enter on a question must not do harm.
+      overlay.querySelector<HTMLElement>('.alert-button-role-cancel')?.focus();
+      return await overlay.onDidDismiss<Data>();
+    } finally {
+      if (this.current === mine) {
+        this.current = undefined;
+      }
+    }
+  }
+
+  private load(): Promise<Ionic> {
     this.ionic ??= import('./ionic-overlays').catch((error: unknown) => {
       this.ionic = undefined;
       throw error;
