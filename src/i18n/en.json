@@ -119,7 +119,7 @@
     "credentials": "The email or password is not correct.",
     "forbidden": "Your role does not allow this. Talk to the shop owner.",
     "stalePage": "This page has been open for too long. Reload it and try again.",
-    "accountDisabled": "Your account is disabled. Talk to the shop owner.",
+    "accountDisabled": "Your account is deactivated. Talk to the shop owner.",
     "shopSuspended": "Access for this shop is suspended.",
     "notFound": "We could not find what you were looking for.",
     "vehicleNotFound": "This vehicle does not exist or has been deleted.",
@@ -136,7 +136,7 @@
   },
   "landing": {
     "title": "Vehicle history for repair shops",
-    "heading": "A car’s full history, from its plate number",
+    "heading": "A car’s full history, from its number plate",
     "lead": "Look up the plate and see what was done, when, and at what mileage.",
     "register": "Create an account for your shop",
     "example": "Example",
@@ -211,7 +211,7 @@
     "editTitle": "Edit vehicle",
     "car": "Vehicle",
     "customer": "Customer",
-    "plate": "License plate",
+    "plate": "Number plate",
     "plateFormat": "Enter 2 to 12 letters and digits.",
     "plateTaken": "You already have a vehicle with this plate.",
     "brand": "Make",
@@ -246,7 +246,6 @@
     "plate": "Plate",
     "car": "Vehicle",
     "done": "Work done",
-    "mechanic": "Mechanic",
     "mileage": "Mileage",
     "total": "Total",
     "emptyTitle": "No work orders yet",
@@ -314,7 +313,7 @@
     "person": "Details",
     "name": "Name",
     "email": "Email",
-    "password": "First password",
+    "password": "Initial password",
     "passwordHint": "At least 12 characters. You tell it to your colleague, who can change it on the Account page.",
     "role": "Role",
     "active": "Active account",
@@ -369,7 +368,7 @@
   "notFound": {
     "title": "Page not found",
     "text": "The address is wrong or the page has moved.",
-    "home": "Go to the first page"
+    "home": "Go to the home page"
   },
   "noAccess": {
     "title": "You cannot open this page",

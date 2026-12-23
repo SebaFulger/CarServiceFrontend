@@ -42,7 +42,7 @@ const ROLES: readonly { readonly value: Role; readonly text: TextKey; readonly a
     { value: 'READ_ONLY', text: ROLE_TEXTS.READ_ONLY, about: 'role.readOnlyAbout' },
   ];
 
-/** Adds a colleague with a first password, or changes and removes one. */
+/** Adds a colleague with an initial password, or changes and removes one. */
 @Component({
   selector: 'app-colleague-form',
   imports: [

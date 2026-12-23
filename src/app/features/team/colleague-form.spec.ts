@@ -43,7 +43,7 @@ describe('ColleagueForm', () => {
   }
 
   describe('for a new colleague', () => {
-    it('adds them with a first password and says how they get it', async () => {
+    it('adds them with an initial password and says how they get it', async () => {
       const user = await openNew();
       expect(screen.getByText(/I-o spui tu/)).toBeTruthy();
       expect(role(/^Mecanic/).checked).toBe(true);
@@ -51,7 +51,7 @@ describe('ColleagueForm', () => {
 
       await user.type(input('Nume'), ' Elena  Pop');
       await user.type(input('Email'), 'elena@atelier-nord.test ');
-      await user.type(input('Parola de început'), 'corect cal baterie');
+      await user.type(input('Parola inițială'), 'corect cal baterie');
       await user.click(role(/^Doar vizualizare/));
       await user.click(screen.getByRole('button', { name: 'Adaugă colegul' }));
 
@@ -73,11 +73,11 @@ describe('ColleagueForm', () => {
       const user = await openNew();
       await user.type(input('Nume'), 'Elena Pop');
       await user.type(input('Email'), 'vlad@atelier-nord.test');
-      await user.type(input('Parola de început'), 'scurta');
+      await user.type(input('Parola inițială'), 'scurta');
       await user.click(screen.getByRole('button', { name: 'Adaugă colegul' }));
       expect(await screen.findByText('Folosește cel puțin 12 caractere.')).toBeTruthy();
 
-      await user.type(input('Parola de început'), ' dar mai lunga');
+      await user.type(input('Parola inițială'), ' dar mai lunga');
       await user.click(screen.getByRole('button', { name: 'Adaugă colegul' }));
       refuse(await nextRequest('POST', USERS), 409, 'EMAIL_TAKEN', { fields: { email: 'TAKEN' } });
 
@@ -85,14 +85,14 @@ describe('ColleagueForm', () => {
       await waitFor(() => {
         expect(document.activeElement).toBe(input('Email'));
       });
-      expect(input('Parola de început').value).toBe('scurta dar mai lunga');
+      expect(input('Parola inițială').value).toBe('scurta dar mai lunga');
     });
 
     it('says what a second attempt will show if the first one has worked', async () => {
       const user = await openNew();
       await user.type(input('Nume'), 'Elena Pop');
       await user.type(input('Email'), 'elena@atelier-nord.test');
-      await user.type(input('Parola de început'), 'corect cal baterie');
+      await user.type(input('Parola inițială'), 'corect cal baterie');
       await user.click(screen.getByRole('button', { name: 'Adaugă colegul' }));
 
       loseConnection(await nextRequest('POST', USERS));
@@ -108,7 +108,7 @@ describe('ColleagueForm', () => {
       const user = await openColleague(VLAD);
       expect(screen.getByText('vlad@atelier-nord.test')).toBeTruthy();
       expect(screen.queryByLabelText('Email')).toBeNull();
-      expect(screen.queryByLabelText('Parola de început')).toBeNull();
+      expect(screen.queryByLabelText('Parola inițială')).toBeNull();
 
       await user.clear(input('Nume'));
       await user.type(input('Nume'), 'Vlad Stănescu-Pop');
@@ -227,7 +227,7 @@ describe('ColleagueForm', () => {
       refuse(await nextRequest('PUT', IOANA_URL), 409, 'LAST_OWNER');
 
       expect(textOf(await screen.findByRole('alert'))).toBe(
-        'Service-ul trebuie să aibă cel puțin un proprietar activ. Fă întâi proprietar un alt coleg.',
+        'Service-ul trebuie să aibă cel puțin un proprietar activ. Dă întâi rolul de proprietar altui coleg.',
       );
     });
 
