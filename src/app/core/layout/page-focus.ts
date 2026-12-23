@@ -1,16 +1,19 @@
-import { inject, Injectable } from '@angular/core';
+import { afterEveryRender, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
+import { fromEvent } from 'rxjs';
 
 /**
  * Moves the focus to the heading of a new page, as a browser would start reading a new document.
  * A change of search text or page number is not a new page, and the first page of a visit is left alone.
+ * The heading also takes over from a button that disappears when it is pressed, such as "try again".
  */
 @Injectable({ providedIn: 'root' })
 export class PageFocus {
   private heading?: HTMLElement;
   private path?: string;
   private due = false;
+  private focused?: EventTarget | null;
 
   constructor() {
     inject(Router)
@@ -23,6 +26,16 @@ export class PageFocus {
           this.move();
         }
       });
+    fromEvent(document, 'focusin')
+      .pipe(takeUntilDestroyed())
+      .subscribe(({ target }) => {
+        this.focused = target;
+      });
+    afterEveryRender({
+      read: () => {
+        this.takeOver();
+      },
+    });
   }
 
   /** A page announces its heading when it appears, before or after the navigation has ended. */
@@ -34,6 +47,16 @@ export class PageFocus {
   headingLeft(heading: HTMLElement): void {
     if (this.heading === heading) {
       this.heading = undefined;
+    }
+  }
+
+  /** Without this the keyboard would start again at the top of the document. */
+  private takeOver(): void {
+    if (this.focused instanceof HTMLElement && !this.focused.isConnected) {
+      this.focused = undefined;
+      if (document.activeElement === document.body) {
+        this.heading?.focus({ preventScroll: true });
+      }
     }
   }
 
