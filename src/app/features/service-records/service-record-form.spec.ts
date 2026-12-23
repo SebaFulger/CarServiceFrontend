@@ -191,6 +191,29 @@ describe('ServiceRecordForm', () => {
     });
   });
 
+  it('takes no corrections while the work is being saved, and any after that fails', async () => {
+    const user = await openEdit('MECHANIC');
+    await user.clear(input('Total (lei)'));
+    await user.type(input('Total (lei)'), '450');
+    await user.click(save());
+    const update = await nextRequest('PUT', RECORD_URL);
+    expect(bodyOf(update)).toMatchObject({ total: 450 });
+
+    await user.type(input('Total (lei)'), '9');
+    await user.type(input('Ce s-a lucrat'), ' și aer');
+    expect(input('Total (lei)').value).toBe('450,00');
+    expect(input('Ce s-a lucrat').value).toBe('Schimb ulei și filtre');
+
+    loseConnection(update);
+    await screen.findByRole('alert');
+    await user.type(input('Ce s-a lucrat'), ' și aer');
+    await user.click(save());
+    expect(bodyOf(await nextRequest('PUT', RECORD_URL))).toMatchObject({
+      total: 450,
+      description: 'Schimb ulei și filtre și aer',
+    });
+  });
+
   it('corrects a colleague’s work without taking it over', async () => {
     const user = await openEdit('MECHANIC');
     expect(input('Kilometraj').value).toBe('142.380');

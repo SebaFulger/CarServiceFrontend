@@ -6,7 +6,8 @@ import { FieldError } from '../../core/api/models';
 
 /**
  * What happens when any form is sent: mistakes are shown and the first one gets the focus, a second tap
- * is ignored while the first is under way, and what the server refuses lands next to its field.
+ * is ignored and the fieldsets take no input while the first is under way, and what the server refuses
+ * lands next to its field.
  */
 @Directive({ selector: 'form[appSaveForm]' })
 export class SaveForm {
@@ -37,7 +38,7 @@ export class SaveForm {
     });
     this.attempt.forget();
     if (form.valid) {
-      await this.attempt.run(this.appSaveForm());
+      await this.send();
       this.placeFieldErrors(form);
     }
     if (form.invalid) {
@@ -47,6 +48,19 @@ export class SaveForm {
         },
         { injector: this.injector },
       );
+    }
+  }
+
+  /** A correction typed by now would miss the request, and the app would still say that it is saved. */
+  private async send(): Promise<void> {
+    const fieldsets = this.element.querySelectorAll('fieldset');
+    const focused = document.activeElement;
+    fieldsets.forEach((fieldset) => (fieldset.disabled = true));
+    await this.attempt.run(this.appSaveForm());
+    fieldsets.forEach((fieldset) => (fieldset.disabled = false));
+    // The browser takes the focus from a field that is disabled, as after Enter.
+    if (document.activeElement === document.body && focused instanceof HTMLElement) {
+      focused.focus();
     }
   }
 

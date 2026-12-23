@@ -111,6 +111,12 @@
   border: 2px solid var(--color-danger);
 }
 
+/* Only while the form is being saved. What was typed stays easy to read. */
+.control:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
 textarea.control {
   min-height: 7rem;
   padding-block: var(--space-3);
