@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { waitFor } from '@testing-library/dom';
 import { firstValueFrom } from 'rxjs';
 import { currentUser, loseConnection, nextRequest, refuse, sessionOf } from '../../../testing/api';
 import { appConfig } from '../../app.config';
@@ -127,7 +128,7 @@ describe('sessionInterceptor', () => {
     (await nextRequest('GET', '/api/v1/users/me')).flush(currentUser('READ_ONLY'));
 
     await expect(answer).rejects.toMatchObject({ status: 403 });
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(session.canEdit()).toBe(false);
     });
   });

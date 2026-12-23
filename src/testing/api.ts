@@ -1,5 +1,6 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { getConfig } from '@testing-library/dom';
 import {
   ApiError,
   CurrentUser,
@@ -14,7 +15,7 @@ export function nextRequest(method: string, path: string): Promise<TestRequest> 
   const http = TestBed.inject(HttpTestingController);
   return vi.waitFor(
     () => http.expectOne((request) => request.method === method && request.url === path),
-    { interval: 5, timeout: 3000 },
+    { interval: 5, timeout: getConfig().asyncUtilTimeout },
   );
 }
 

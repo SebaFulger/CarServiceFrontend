@@ -15,7 +15,7 @@ describe('App', () => {
     loseConnection(await nextRequest('POST', REFRESH));
     loseConnection(await nextRequest('POST', REFRESH));
 
-    await screen.findByRole('heading', { name: 'Nu ne putem conecta' }, { timeout: 3000 });
+    await screen.findByRole('heading', { name: 'Nu ne putem conecta' });
     expect(screen.getByRole('alert').textContent).toContain('Verifică internetul');
     expect(address()).toBe('/no-access');
 
