@@ -104,19 +104,23 @@ export class ServiceRecordList {
     () => this.usersApi.wholeTeam(),
   );
 
-  /** Whose work can be singled out: anyone's for an owner, their own for a mechanic. */
+  /**
+   * Whose work can be singled out: anyone's for an owner, their own for a mechanic. Whoever the address
+   * names is always there, or a part of the work would look like all of it.
+   */
   protected readonly people = computed(() => {
     const user = this.session.user();
-    if (user?.role === 'MECHANIC') {
-      return [{ id: user.id, name: this.t('work.onlyMe') }];
-    }
-    const people = (this.team.data()?.items ?? []).map(({ id, fullName, active }) => ({
-      id,
-      name: active ? fullName : this.t('work.inactive', { name: fullName }),
-    }));
+    const people =
+      user?.role === 'MECHANIC'
+        ? [{ id: user.id, name: this.t('work.onlyMe') }]
+        : (this.team.data()?.items ?? []).map(({ id, fullName, active }) => ({
+            id,
+            name: active ? fullName : this.t('work.inactive', { name: fullName }),
+          }));
     const chosen = this.mechanicId();
-    if (this.team.data() !== undefined && chosen && !people.some(({ id }) => id === chosen)) {
-      people.push({ id: chosen, name: this.t('work.someone') });
+    if (chosen && !people.some(({ id }) => id === chosen)) {
+      const work = this.records.data()?.items.find(({ mechanic }) => mechanic.id === chosen);
+      people.push({ id: chosen, name: work?.mechanic.fullName ?? this.t('work.someone') });
     }
     return people;
   });

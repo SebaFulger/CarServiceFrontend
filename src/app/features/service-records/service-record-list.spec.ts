@@ -106,12 +106,24 @@ describe('ServiceRecordList', () => {
     expect(await screen.findByRole('option', { name: 'Mihai Rusu (dezactivat)' })).toBeTruthy();
   });
 
+  it.each(['MECHANIC', 'READ_ONLY'] as const)(
+    'says to a %s whose work a link has singled out',
+    async (role) => {
+      await openApp('/service-records?mechanicId=user-vlad', { as: role });
+      (await nextRequest('GET', RECORDS)).flush(pageOf([RECORD]));
+      await screen.findByRole('table');
+
+      const select = screen.getByLabelText<HTMLSelectElement>('Cine a lucrat');
+      expect(select.selectedOptions[0].textContent.trim()).toBe('Vlad Stănescu');
+    },
+  );
+
   it('still names the filter when the colleague has left the team', async () => {
     await open('?mechanicId=user-gone');
 
     const select = await screen.findByLabelText<HTMLSelectElement>('Cine a lucrat');
     await waitFor(() => {
-      expect(select.selectedOptions[0].textContent.trim()).toBe('Un fost coleg');
+      expect(select.selectedOptions[0].textContent.trim()).toBe('Un coleg');
     });
   });
 

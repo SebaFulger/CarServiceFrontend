@@ -48,7 +48,8 @@
           </select>
         </span>
       </label>
-    } @else if (team.problem()) {
+    }
+    @if (team.problem()) {
       <p class="who">
         {{ t('work.teamFailed') }}
         <button class="link" type="button" (click)="team.reload()">{{ t('action.retry') }}</button>
