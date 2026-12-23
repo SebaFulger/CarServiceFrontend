@@ -72,14 +72,20 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * Only for screen readers. An element also carries the styles it has when it is shown, and most of them
+ * are more specific than one class. A hidden heading with its full width made a page scroll sideways.
+ */
 .visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  border: 0 !important;
+  white-space: nowrap !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

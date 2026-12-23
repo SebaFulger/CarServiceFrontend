@@ -7,7 +7,7 @@
   } @else if (ready()) {
     <form class="form" [formGroup]="form" [appSaveForm]="save">
       <fieldset>
-        <legend>{{ t('workForm.when') }}</legend>
+        <legend [class.visually-hidden]="!wide()">{{ t('workForm.when') }}</legend>
         @if (fixedVehicle(); as vehicle) {
           <p class="vehicle">
             <app-plate [number]="vehicle.licensePlate" />
@@ -44,7 +44,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>{{ t('workForm.what') }}</legend>
+        <legend [class.visually-hidden]="!wide()">{{ t('workForm.what') }}</legend>
         @if (session.isOwner()) {
           <div>
             <app-field [label]="t('workForm.who')">

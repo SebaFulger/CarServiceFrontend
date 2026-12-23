@@ -19,6 +19,7 @@ import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
+import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
@@ -75,6 +76,8 @@ export class ServiceRecordForm {
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
 
+  /** On a phone the few fields follow each other. Only screen readers still get the headings. */
+  protected readonly wide = inject(Viewport).wide;
   protected readonly firstDay = FIRST_DAY;
   protected readonly dateMessages: FieldMessages = {
     INVALID_FORMAT: 'workForm.dateFormat',
