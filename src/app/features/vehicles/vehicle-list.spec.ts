@@ -123,6 +123,19 @@ describe('VehicleList', () => {
     expect(queryOf(await nextSearch())).toMatchObject({ sort: 'CUSTOMER_NAME', direction: 'DESC' });
   });
 
+  it('turns the order around on a phone', async () => {
+    usePhone();
+    const user = await openApp('/vehicles', { as: 'MECHANIC' });
+    (await nextSearch()).flush(pageOf([VEHICLE]));
+
+    await user.click(await screen.findByRole('button', { name: 'Ordine descrescătoare' }));
+
+    const search = await nextSearch();
+    expect(queryOf(search)).toMatchObject({ sort: 'CREATED_AT', direction: 'ASC' });
+    search.flush(pageOf([VEHICLE]));
+    expect(await screen.findByRole('button', { name: 'Ordine crescătoare' })).toBeTruthy();
+  });
+
   it('sorts from a menu on a phone', async () => {
     usePhone();
     const user = await openApp('/vehicles', { as: 'OWNER' });

@@ -76,7 +76,9 @@
     "next": "Pagina următoare"
   },
   "sorting": {
-    "label": "Ordonează după"
+    "label": "Ordonează după",
+    "ascending": "Ordine crescătoare",
+    "descending": "Ordine descrescătoare"
   },
   "field": {
     "optional": "(opțional)",
@@ -174,7 +176,7 @@
     "customer": "Client",
     "phone": "Telefon",
     "added": "Adăugată",
-    "sortAdded": "Cele mai noi",
+    "sortAdded": "Data adăugării",
     "sortPlate": "Număr",
     "sortBrand": "Marcă",
     "sortYear": "An",
@@ -247,7 +249,6 @@
     "mechanic": "Mecanic",
     "mileage": "Kilometraj",
     "total": "Total",
-    "newest": "Cele mai noi",
     "emptyTitle": "Nicio lucrare încă",
     "emptyText": "Lucrările salvate pentru orice mașină apar aici, cele mai noi primele.",
     "noMatchTitle": "Nicio lucrare nu se potrivește",

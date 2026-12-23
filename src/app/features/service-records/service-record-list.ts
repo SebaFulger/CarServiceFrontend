@@ -30,7 +30,7 @@ import { nextSorting, readSorting, SortOptions } from '../../shared/table/sortin
 const PAGE_SIZE = 20;
 
 const SORTS: SortOptions<ServiceRecordSort> = {
-  SERVICE_DATE: { text: 'work.newest', direction: 'DESC' },
+  SERVICE_DATE: { text: 'work.date', direction: 'DESC' },
   MILEAGE_KM: { text: 'work.mileage', direction: 'DESC' },
   TOTAL: { text: 'work.total', direction: 'DESC' },
 };

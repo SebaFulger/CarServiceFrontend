@@ -76,7 +76,9 @@
     "next": "Next page"
   },
   "sorting": {
-    "label": "Sort by"
+    "label": "Sort by",
+    "ascending": "Ascending order",
+    "descending": "Descending order"
   },
   "field": {
     "optional": "(optional)",
@@ -174,7 +176,7 @@
     "customer": "Customer",
     "phone": "Phone",
     "added": "Added",
-    "sortAdded": "Newest first",
+    "sortAdded": "Date added",
     "sortPlate": "Plate",
     "sortBrand": "Make",
     "sortYear": "Year",
@@ -247,7 +249,6 @@
     "mechanic": "Mechanic",
     "mileage": "Mileage",
     "total": "Total",
-    "newest": "Newest first",
     "emptyTitle": "No work orders yet",
     "emptyText": "Work saved for any vehicle shows up here, newest first.",
     "noMatchTitle": "No work order matches",
