@@ -1,4 +1,4 @@
-import { Location } from '@angular/common';
+import { Location, PlatformLocation } from '@angular/common';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationInitStatus, ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -28,14 +28,33 @@ export async function openApp(
   TestBed.configureTestingModule({
     providers: [...appConfig.providers, provideHttpClientTesting()],
   });
-  await TestBed.inject(ApplicationInitStatus).donePromise;
   TestBed.inject(Location).go(address);
+  await start(as);
+  return userEvent.setup({ delay: null });
+}
+
+/** Loads the page again. Only what the browser keeps survives: its history, the storage and the cookies. */
+export async function reloadApp(as: Role): Promise<void> {
+  const history = TestBed.inject(PlatformLocation);
+  TestBed.resetTestingModule();
+  document.body.replaceChildren();
+  TestBed.configureTestingModule({
+    providers: [
+      ...appConfig.providers,
+      provideHttpClientTesting(),
+      { provide: PlatformLocation, useValue: history },
+    ],
+  });
+  await start(as);
+}
+
+async function start(as: Role | undefined): Promise<void> {
+  await TestBed.inject(ApplicationInitStatus).donePromise;
   document.body.append(document.createElement('app-root'));
   TestBed.inject(ApplicationRef).bootstrap(App);
   if (as !== undefined) {
     (await nextRequest('POST', '/api/v1/auth/refresh')).flush(sessionOf(currentUser(as)));
   }
-  return userEvent.setup({ delay: null });
 }
 
 /** The address bar. */
