@@ -2,12 +2,14 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  /* A phone on its side has the notch there. */
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
 .skip {
   position: fixed;
   top: var(--space-2);
-  left: var(--space-2);
+  left: calc(var(--space-2) + env(safe-area-inset-left, 0px));
   z-index: var(--layer-skip);
 }
 

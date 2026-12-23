@@ -2,7 +2,8 @@
   display: block;
   max-width: var(--width-page);
   margin-inline: auto;
-  padding: env(safe-area-inset-top, 0px) var(--space-4) var(--space-14);
+  padding: env(safe-area-inset-top, 0px) calc(var(--space-4) + env(safe-area-inset-right, 0px))
+    var(--space-14) calc(var(--space-4) + env(safe-area-inset-left, 0px));
 }
 
 header {
