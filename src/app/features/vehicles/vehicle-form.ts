@@ -5,6 +5,7 @@ import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import { CreateVehicleRequest } from '../../core/api/models';
 import { VehiclesApi } from '../../core/api/vehicles-api';
+import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { Visits } from '../../core/layout/visits';
@@ -45,6 +46,7 @@ export class VehicleForm {
   protected readonly t = inject(Texts).t;
   private readonly vehiclesApi = inject(VehiclesApi);
   private readonly visits = inject(Visits);
+  private readonly formats = inject(Formats);
 
   protected readonly plateMessages: FieldMessages = {
     INVALID_FORMAT: 'vehicleForm.plateFormat',
@@ -64,7 +66,7 @@ export class VehicleForm {
     licensePlate: ['', [required, maxLength(20), plateRule]],
     brand: ['', [required, maxLength(60)]],
     model: ['', [required, maxLength(60)]],
-    year: ['', yearRule],
+    year: ['', yearRule(() => this.formats.today())],
     vin: ['', [maxLength(25), vinRule]],
     customerName: ['', maxLength(120)],
     customerPhone: ['', phone],

@@ -14,11 +14,13 @@ export const vinRule = lineRule((line) =>
   /^[A-HJ-NPR-Z0-9]{17}$/i.test(line.replace(/[\s-]/g, '')) ? null : { INVALID_FORMAT: true },
 );
 
-export const yearRule = lineRule((line) => {
-  if (!/^\d{4}$/.test(line)) {
-    return { INVALID_FORMAT: true };
-  }
-  const year = Number(line);
-  const nextYear = new Date().getFullYear() + 1;
-  return year < FIRST_YEAR || year > nextYear ? { OUT_OF_RANGE: true } : null;
-});
+/** Next year's models are sold this year. Which year it is depends on the shop, not on the device. */
+export const yearRule = (today: () => string) =>
+  lineRule((line) => {
+    if (!/^\d{4}$/.test(line)) {
+      return { INVALID_FORMAT: true };
+    }
+    const year = Number(line);
+    const nextYear = Number.parseInt(today(), 10) + 1;
+    return year < FIRST_YEAR || year > nextYear ? { OUT_OF_RANGE: true } : null;
+  });
