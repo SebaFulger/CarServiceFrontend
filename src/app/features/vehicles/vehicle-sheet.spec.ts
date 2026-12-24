@@ -69,6 +69,18 @@ describe('VehicleSheet', () => {
     expect(screen.getByRole('heading', { name: 'Dacia Logan MCV' })).toBeTruthy();
   });
 
+  it('goes back a page after the only work order on the last one was deleted', async () => {
+    await openApp('/vehicles/vehicle-logan?page=2', { as: 'OWNER' });
+    (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+    (await nextRequest('GET', RECORDS)).flush(pageOf([], { page: 1, totalItems: 20 }));
+
+    const first = await nextRequest('GET', RECORDS);
+    expect(queryOf(first)).toMatchObject({ page: '0' });
+    first.flush(pageOf([RECORD], { totalItems: 20 }));
+    expect(await screen.findByRole('link', { name: 'Schimb ulei și filtre' })).toBeTruthy();
+    expect(address()).toBe('/vehicles/vehicle-logan');
+  });
+
   it('keeps the car on the screen when only the history fails to load', async () => {
     const user = await openApp('/vehicles/vehicle-logan', { as: 'OWNER' });
     (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
