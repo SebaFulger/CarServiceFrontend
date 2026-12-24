@@ -52,9 +52,12 @@ export const kilometresRule = lineRule((line) => mistake(readKilometres(line)));
 export const amountRule = (groupMark: () => string) =>
   lineRule((line) => mistake(readAmount(line, groupMark())));
 
-/** The digits of a whole number, if its thousands are grouped properly or not at all. */
+/**
+ * The digits of a whole number, if its thousands are grouped properly or not at all. Nobody groups after a
+ * zero: 0.500 is a half.
+ */
 function readWhole(text: string): string | undefined {
-  return /^(?:\d+|\d{1,3}([., ])\d{3}(?:\1\d{3})*)$/.test(text)
+  return /^(?:\d+|[1-9]\d{0,2}([., ])\d{3}(?:\1\d{3})*)$/.test(text)
     ? text.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
     : undefined;
 }
