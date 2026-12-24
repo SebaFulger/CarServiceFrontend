@@ -4,6 +4,7 @@ import { screen, waitFor } from '@testing-library/dom';
 import { currentUser, nextRequest, sessionOf } from '../../../testing/api';
 import { address, openApp, reloadApp } from '../../../testing/open-app';
 import { pageOf, RECORD, VEHICLE } from '../../../testing/records';
+import { routes } from '../../app.routes';
 
 const RECORD_URL = '/api/v1/service-records/record-oil';
 const VEHICLES = '/api/v1/vehicles';
@@ -56,6 +57,35 @@ describe('Visits', () => {
     await waitFor(() => {
       expect(address()).toBe('/vehicles');
     });
+  });
+
+  it('gives the form back when the page behind it cannot be fetched after a save', async () => {
+    const user = await openApp('/vehicles/vehicle-logan', { as: 'MECHANIC' });
+    (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+    await user.click(await screen.findByRole('link', { name: 'Modifică mașina' }));
+    (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+    await screen.findByLabelText('Model');
+
+    const sheet = routes
+      .flatMap(({ children = [] }) => children)
+      .find(({ path }) => path === 'vehicles/:id');
+    vi.spyOn(sheet as { loadComponent: () => Promise<unknown> }, 'loadComponent').mockRejectedValue(
+      new TypeError('Failed to fetch'),
+    );
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await reloadApp('MECHANIC');
+    (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+    const model = await screen.findByLabelText<HTMLInputElement>('Model');
+    await user.type(model, ' II');
+    await user.click(screen.getByRole('button', { name: 'Salvează mașina' }));
+    (await nextRequest('PUT', VEHICLE_URL)).flush(VEHICLE);
+
+    await waitFor(() => {
+      expect(model.matches(':disabled')).toBe(false);
+    });
+    expect(await screen.findByRole('button', { name: 'Salvează mașina' })).toBeTruthy();
+    expect(address()).toBe('/vehicles/vehicle-logan/edit');
   });
 
   it('does not show the last search to the next person who signs in', async () => {

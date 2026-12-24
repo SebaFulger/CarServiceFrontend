@@ -1,7 +1,13 @@
 import { Location } from '@angular/common';
 import { effect, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, NavigationStart, Router } from '@angular/router';
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationStart,
+  Router,
+} from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 import { Session } from '../session/session';
 
@@ -15,8 +21,14 @@ interface Trace {
 export class Visits {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
-  private readonly arrivals = this.router.events.pipe(
-    filter((event) => event instanceof NavigationEnd),
+  /** Not every navigation arrives. Without a signal the page behind may not be there to be shown. */
+  private readonly outcomes = this.router.events.pipe(
+    filter(
+      (event) =>
+        event instanceof NavigationEnd ||
+        event instanceof NavigationError ||
+        event instanceof NavigationCancel,
+    ),
   );
   private readonly addresses = new Map<string, string>();
   /** The state of the history entry that "back", "forward" or a reload leads to. */
@@ -54,9 +66,9 @@ export class Visits {
   /** Goes back if the page is right behind this one, so that the history does not fill up. */
   async returnTo(address: string, options?: { readonly replaceUrl: boolean }): Promise<void> {
     if (this.isBehind(pathOf(address))) {
-      const arrival = firstValueFrom(this.arrivals);
+      const outcome = firstValueFrom(this.outcomes);
       this.location.back();
-      await arrival;
+      await outcome;
     } else {
       await this.router.navigateByUrl(address, options);
     }
