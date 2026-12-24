@@ -100,6 +100,17 @@ describe('ServiceRecordList', () => {
     });
   });
 
+  it.each([
+    ['?from=2026-02-31', 'a day that does not exist'],
+    ['?from=2026-12-10&to=2026-12-01', 'a period that ends before it starts'],
+  ])('does not ask the API for %s, %s', async (query) => {
+    await open(query);
+
+    const { from, to } = queryOf(await nextSearch());
+    expect(from).not.toBe('2026-02-31');
+    expect(Boolean(from && to)).toBe(false);
+  });
+
   it('says that a colleague is deactivated', async () => {
     await open();
 
