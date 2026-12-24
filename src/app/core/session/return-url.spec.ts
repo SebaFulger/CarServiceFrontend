@@ -16,6 +16,7 @@ describe('safeReturnUrl', () => {
     'javascript:alert(1)',
     'vehicles',
     '//',
+    '/x/..//evil.test',
     '/',
     '',
     null,
