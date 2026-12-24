@@ -155,9 +155,7 @@ describe('SignIn', () => {
   });
 
   it('explains why someone was sent here', async () => {
-    localStorage.setItem('carservice.session', 'open');
-    document.cookie = 'XSRF-TOKEN=csrf-1; path=/';
-    await openApp('/no-access');
+    await openApp('/no-access', { returning: true });
     refuse(await nextRequest('POST', '/api/v1/auth/refresh'), 401, 'SESSION_ENDED');
 
     await screen.findByRole('heading', { name: 'Intră în cont' });

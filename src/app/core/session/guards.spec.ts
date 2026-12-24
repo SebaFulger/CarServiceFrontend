@@ -1,91 +1,28 @@
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ApplicationInitStatus, Component } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
+import { screen, waitFor } from '@testing-library/dom';
 import { currentUser, nextRequest, refuse, sessionOf } from '../../../testing/api';
-import { appConfig } from '../../app.config';
-import { Role } from '../api/models';
-import { roleGuard, signedInGuard, signedOutGuard } from './guards';
+import { address, openApp } from '../../../testing/open-app';
 
-@Component({ selector: 'app-test-vehicles', template: 'Vehicles' })
-class Vehicles {}
-@Component({ selector: 'app-test-team', template: 'Team' })
-class Team {}
-@Component({ selector: 'app-test-sign-in', template: 'Sign in' })
-class SignIn {}
-@Component({ selector: 'app-test-no-access', template: 'No access' })
-class NoAccess {}
+const REFRESH = '/api/v1/auth/refresh';
 
+/** Which page is open to whom is checked for every route in `app.routes.spec.ts`. */
 describe('route guards', () => {
-  function returningUser(): void {
-    localStorage.setItem('carservice.session', 'open');
-    document.cookie = 'XSRF-TOKEN=csrf-1; path=/';
-  }
+  it('wait for the session to be restored before they decide', async () => {
+    await openApp('/service-records', { returning: true });
+    const refresh = await nextRequest('POST', REFRESH);
+    // Long enough for a guard that does not wait. It would send them to sign in, and from there to the vehicles.
+    await new Promise((decided) => setTimeout(decided, 50));
+    refresh.flush(sessionOf(currentUser('READ_ONLY')));
 
-  async function start(): Promise<RouterTestingHarness> {
-    TestBed.configureTestingModule({
-      providers: [...appConfig.providers, provideHttpClientTesting()],
+    await screen.findByRole('heading', { name: 'Lucrări' });
+    expect(address()).toBe('/service-records');
+  });
+
+  it('send someone whose session has ended to sign in', async () => {
+    await openApp('/vehicles?page=2', { returning: true });
+    refuse(await nextRequest('POST', REFRESH), 401, 'SESSION_ENDED');
+
+    await waitFor(() => {
+      expect(address()).toBe('/sign-in?returnUrl=%2Fvehicles%3Fpage%3D2');
     });
-    TestBed.inject(Router).resetConfig([
-      { path: 'vehicles', component: Vehicles, canActivate: [signedInGuard] },
-      { path: 'team', component: Team, canActivate: [signedInGuard, roleGuard('OWNER')] },
-      { path: 'sign-in', component: SignIn, canActivate: [signedOutGuard] },
-      { path: 'no-access', component: NoAccess },
-    ]);
-    await TestBed.inject(ApplicationInitStatus).donePromise;
-    return RouterTestingHarness.create();
-  }
-
-  async function open(url: string, role?: Role): Promise<{ text: string; address: string }> {
-    if (role !== undefined) {
-      returningUser();
-    }
-    const harness = await start();
-    const navigation = harness.navigateByUrl(url);
-    if (role !== undefined) {
-      (await nextRequest('POST', '/api/v1/auth/refresh')).flush(sessionOf(currentUser(role)));
-    }
-    await navigation;
-    return {
-      text: harness.routeNativeElement?.textContent ?? '',
-      address: TestBed.inject(Router).url,
-    };
-  }
-
-  it('sends a visitor to sign in and remembers the page', async () => {
-    expect(await open('/vehicles?q=golf')).toEqual({
-      text: 'Sign in',
-      address: '/sign-in?returnUrl=%2Fvehicles%3Fq%3Dgolf',
-    });
-  });
-
-  it('waits for the session to be restored before it decides', async () => {
-    expect((await open('/vehicles', 'READ_ONLY')).text).toBe('Vehicles');
-  });
-
-  it('keeps someone who is signed in away from the sign-in page', async () => {
-    expect((await open('/sign-in', 'MECHANIC')).address).toBe('/vehicles');
-  });
-
-  it('opens the team page for an owner', async () => {
-    expect((await open('/team', 'OWNER')).text).toBe('Team');
-  });
-
-  it.each<Role>(['MECHANIC', 'READ_ONLY'])(
-    'tells a %s that the page is not theirs',
-    async (role) => {
-      expect((await open('/team', role)).text).toBe('No access');
-    },
-  );
-
-  it('sends someone whose session has ended to sign in', async () => {
-    returningUser();
-    const harness = await start();
-    const navigation = harness.navigateByUrl('/vehicles?page=2');
-    refuse(await nextRequest('POST', '/api/v1/auth/refresh'), 401, 'SESSION_ENDED');
-    await navigation;
-
-    expect(TestBed.inject(Router).url).toBe('/sign-in?returnUrl=%2Fvehicles%3Fpage%3D2');
   });
 });

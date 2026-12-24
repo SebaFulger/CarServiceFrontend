@@ -12,16 +12,18 @@ import { currentUser, nextRequest, sessionOf } from './api';
 interface Visit {
   /** Left out for a visitor who is not signed in. */
   readonly as?: Role;
+  /** Has signed in here before. The test answers the refresh. */
+  readonly returning?: boolean;
   readonly language?: LanguageCode;
 }
 
 /** Opens the whole app at an address, with only the network faked. */
 export async function openApp(
   address: string,
-  { as, language = 'ro' }: Visit = {},
+  { as, returning = as !== undefined, language = 'ro' }: Visit = {},
 ): Promise<UserEvent> {
   localStorage.setItem('carservice.language', language);
-  if (as !== undefined) {
+  if (returning) {
     localStorage.setItem('carservice.session', 'open');
     document.cookie = 'XSRF-TOKEN=csrf-1; path=/';
   }

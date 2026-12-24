@@ -79,9 +79,7 @@ describe('a session that cannot be renewed', () => {
   });
 
   it.each(FAILURES)('holds back the sign-in page after $failure', async ({ fail, text }) => {
-    localStorage.setItem('carservice.session', 'open');
-    document.cookie = 'XSRF-TOKEN=csrf-1; path=/';
-    const user = await openApp('/sign-in');
+    const user = await openApp('/sign-in', { returning: true });
     expect(textOf(screen.getByRole('status'))).toBe('Se încarcă…');
     await fail();
     expect(textOf(await screen.findByRole('alert'))).toContain(text);

@@ -67,23 +67,6 @@ describe('sessionInterceptor', () => {
     TestBed.inject(HttpTestingController).expectNone('/api/v1/vehicles');
   });
 
-  it('does not repeat a request for the next person who signs in on the same page', async () => {
-    void get('/api/v1/vehicles').catch(() => undefined);
-    const slow = await nextRequest('GET', '/api/v1/vehicles');
-    const leaving = session.signOut();
-    (await nextRequest('POST', '/api/v1/auth/logout')).flush(null);
-    await leaving;
-    const arriving = session.signIn({ email: 'vlad@alt-atelier.test', password: 'parola' });
-    const vlad = { ...currentUser(), id: 'user-vlad' };
-    (await nextRequest('POST', '/api/v1/auth/login')).flush(sessionOf(vlad, 'token-of-vlad'));
-    await arriving;
-
-    refuse(slow, 401, 'UNAUTHENTICATED');
-
-    await new Promise((resolve) => setTimeout(resolve));
-    TestBed.inject(HttpTestingController).expectNone('/api/v1/vehicles');
-  });
-
   describe('after a change of person on the same page', () => {
     async function signOut(): Promise<void> {
       const leaving = session.signOut();
@@ -102,6 +85,18 @@ describe('sessionInterceptor', () => {
     function settle(): Promise<void> {
       return new Promise((resolve) => setTimeout(resolve));
     }
+
+    it('does not repeat a request that is refused only then', async () => {
+      void get('/api/v1/vehicles').catch(() => undefined);
+      const slow = await nextRequest('GET', '/api/v1/vehicles');
+      await signOut();
+      await signInAsVlad();
+
+      refuse(slow, 401, 'UNAUTHENTICATED');
+
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone('/api/v1/vehicles');
+    });
 
     it('gives up a refresh, and with it the requests that wait for it', async () => {
       const answered = vi.fn();

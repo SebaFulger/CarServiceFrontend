@@ -5,13 +5,8 @@ import { address, openApp } from '../testing/open-app';
 const REFRESH = '/api/v1/auth/refresh';
 
 describe('App', () => {
-  beforeEach(() => {
-    localStorage.setItem('carservice.session', 'open');
-    document.cookie = 'XSRF-TOKEN=csrf-1; path=/';
-  });
-
   it('says that the server cannot be reached and goes on once it can', async () => {
-    const user = await openApp('/no-access');
+    const user = await openApp('/no-access', { returning: true });
     loseConnection(await nextRequest('POST', REFRESH));
     loseConnection(await nextRequest('POST', REFRESH));
 
@@ -26,7 +21,6 @@ describe('App', () => {
   });
 
   it('shows nobody a page that was not found without a way out', async () => {
-    localStorage.clear();
     await openApp('/vehicle/42');
 
     await screen.findByRole('heading', { name: 'Pagina nu există' });
@@ -34,7 +28,7 @@ describe('App', () => {
   });
 
   it('sends a person whose session has ended to sign in', async () => {
-    await openApp('/no-access');
+    await openApp('/no-access', { returning: true });
     refuse(await nextRequest('POST', REFRESH), 401, 'SESSION_ENDED');
 
     await waitFor(() => {
