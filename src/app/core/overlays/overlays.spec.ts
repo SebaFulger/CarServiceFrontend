@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { screen, waitFor } from '@testing-library/dom';
+import { screen, waitFor, within } from '@testing-library/dom';
 import { nextRequest } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp } from '../../../testing/open-app';
@@ -39,6 +39,20 @@ describe('Overlays', () => {
 
     await screen.findByRole('alertdialog');
     expect(dialogs()).toHaveLength(1);
+  });
+
+  it('does not ask again while the question is open, so one "no" is enough', async () => {
+    const { user, remove } = await openRecord();
+    await user.click(remove);
+    const question = await screen.findByRole('alertdialog');
+
+    await user.click(remove);
+    await user.click(within(question).getByRole('button', { name: 'Renunță' }));
+
+    await waitFor(() => {
+      expect(dialogs()).toHaveLength(0);
+    });
+    TestBed.inject(HttpTestingController).expectNone(RECORD_URL);
   });
 
   it('opens one menu on a double tap', async () => {
