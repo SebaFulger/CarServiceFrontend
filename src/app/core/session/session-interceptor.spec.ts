@@ -167,4 +167,12 @@ describe('sessionInterceptor', () => {
       expect(session.canEdit()).toBe(false);
     });
   });
+
+  it('does not ask for the role over and over when that is refused too', async () => {
+    const answer = get('/api/v1/users/me');
+    refuse(await nextRequest('GET', '/api/v1/users/me'), 403, 'FORBIDDEN');
+
+    await expect(answer).rejects.toMatchObject({ status: 403 });
+    TestBed.inject(HttpTestingController).expectNone('/api/v1/users/me');
+  });
 });
