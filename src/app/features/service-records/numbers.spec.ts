@@ -49,6 +49,10 @@ describe('readAmount', () => {
     expect(readAmount('1.980', ',')).toEqual({ error: 'TOO_MANY_DECIMALS' });
   });
 
+  it('does not take half a leu for five hundred', () => {
+    expect(readAmount('0.500', '.')).toHaveProperty('error');
+  });
+
   it('sends every amount exactly as it was typed', () => {
     for (const typed of ['0,1', '0,29', '1,15', '4,35', '1234567890,12', '9999999999,99']) {
       const reading = readAmount(typed, '.');
