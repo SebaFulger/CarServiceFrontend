@@ -25,6 +25,9 @@ export class Attempt {
   readonly busy = this.running.asReadonly();
   readonly problem = this.failure.asReadonly();
 
+  /** @param endsWithPage Whoever leaves the page gives it up, so its failure is no news to them. */
+  constructor(private readonly options: { readonly endsWithPage?: boolean } = {}) {}
+
   async run(work: Work): Promise<void> {
     if (this.running()) {
       return;
@@ -39,7 +42,7 @@ export class Attempt {
       }
       const problem = toProblem(error);
       this.failure.set(problem);
-      if (this.page.destroyed) {
+      if (this.page.destroyed && !this.options.endsWithPage) {
         void this.overlays.notify(this.problemTexts.describe(problem));
       }
     } finally {

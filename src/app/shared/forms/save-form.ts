@@ -27,7 +27,8 @@ export class SaveForm {
   private readonly fields = contentChildren(Field, { descendants: true });
   private readonly element = inject<ElementRef<HTMLFormElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  private readonly attempt = new Attempt();
+  /** Leaving a form means agreeing that its text is lost. */
+  private readonly attempt = new Attempt({ endsWithPage: true });
 
   readonly busy = this.attempt.busy;
   /** What went wrong and does not belong to a field. */
