@@ -34,6 +34,7 @@ export interface paths {
         /**
          * Set the readable XSRF-TOKEN cookie
          * @description Web only. Needed before the first refresh or logout when the cookie is missing.
+         *     The cookie has `Path=/`, so that a page can read it.
          */
         get: operations["issueCsrfToken"];
         put?: never;
@@ -674,7 +675,7 @@ export interface components {
             mechanicId: string;
             /**
              * Format: date
-             * @description Not after today in the shop's time zone.
+             * @description From 1950-01-01 to today in the shop's time zone.
              */
             serviceDate: string;
             /** Format: int32 */
@@ -687,7 +688,10 @@ export interface components {
         UpdateServiceRecordRequest: {
             /** Format: uuid */
             mechanicId: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description From 1950-01-01 to today in the shop's time zone.
+             */
             serviceDate: string;
             /** Format: int32 */
             mileageKm: number;
