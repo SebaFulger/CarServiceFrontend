@@ -13,6 +13,7 @@ app-pager {
 
 .rows {
   border-top: var(--rule);
+  container-type: inline-size;
 }
 
 .row {
@@ -46,6 +47,14 @@ app-pager {
 .year {
   color: var(--color-text-muted);
   font-size: var(--font-size-meta);
+}
+
+/* Enlarged text on a phone leaves no room for a column beside the plate. */
+@container (max-width: 17rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
 }
 
 /* Keeps the room of the table heading, or of the sort menu on a phone. */

@@ -4,9 +4,10 @@ app-notice {
 
 .vehicle {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   align-self: start;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   min-height: var(--size-touch);
   border-radius: var(--radius);
   color: var(--color-text);
@@ -14,6 +15,11 @@ app-notice {
   font-weight: var(--weight-strong);
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+/* Beside the plate as long as a name has room to be read, below it with enlarged text. */
+.vehicle span {
+  flex: 1 1 6rem;
 }
 
 .vehicle:hover {

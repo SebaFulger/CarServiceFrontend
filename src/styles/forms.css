@@ -24,9 +24,10 @@
   font-weight: var(--weight-heading);
 }
 
+/* Side by side as long as both have room for what is typed into them. */
 .form .pair {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   align-items: start;
   gap: var(--space-3);
 }

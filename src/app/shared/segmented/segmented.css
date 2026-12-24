@@ -4,27 +4,30 @@ legend {
   font-weight: var(--weight-label);
 }
 
+/* The lines between the options are gaps, so they stay in place when enlarged text makes the options wrap. */
 .options {
   display: inline-flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  overflow: hidden;
   border: var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-line);
 }
 
 label {
   position: relative;
   display: grid;
+  flex: auto;
   place-items: center;
   min-width: var(--size-touch);
   min-height: var(--size-touch);
   padding-inline: var(--space-3);
+  background: var(--color-surface);
   color: var(--color-text-muted);
   font-weight: var(--weight-strong);
+  text-align: center;
   cursor: pointer;
-}
-
-label + label {
-  border-inline-start: var(--rule);
 }
 
 label:hover {
@@ -38,7 +41,7 @@ label:has(:checked) {
 
 label:has(:focus-visible) {
   outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 input {

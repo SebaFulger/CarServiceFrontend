@@ -2,6 +2,7 @@
 .facts {
   max-width: 45rem;
   border-top: var(--rule-section);
+  container-type: inline-size;
 }
 
 .facts > div {
@@ -21,6 +22,18 @@
   min-width: 0;
   overflow-wrap: anywhere;
   text-align: end;
+}
+
+/* Enlarged text on a phone leaves no room for a value beside its name. */
+@container (max-width: 17rem) {
+  .facts > div {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .facts dd {
+    text-align: start;
+  }
 }
 
 @media (min-width: 60rem) {

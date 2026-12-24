@@ -16,6 +16,7 @@ app-notice {
 dl {
   display: grid;
   gap: var(--space-1);
+  container-type: inline-size;
 }
 
 dl > div {
@@ -33,6 +34,18 @@ dd {
   min-width: 0;
   overflow-wrap: anywhere;
   text-align: end;
+}
+
+/* Enlarged text on a phone leaves no room for a value beside its name. */
+@container (max-width: 17rem) {
+  dl > div {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  dd {
+    text-align: start;
+  }
 }
 
 .call {
