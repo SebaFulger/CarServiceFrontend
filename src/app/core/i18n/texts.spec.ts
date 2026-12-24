@@ -63,7 +63,11 @@ describe('Texts', () => {
     [2, '2 mașini'],
     [19, '19 mașini'],
     [20, '20 de mașini'],
+    [21, '21 de mașini'],
+    [100, '100 de mașini'],
     [101, '101 mașini'],
+    [119, '119 mașini'],
+    [120, '120 de mașini'],
     [143, '143 de mașini'],
     [1240, '1.240 de mașini'],
   ])('counts %i vehicles in Romanian', (count, text) => {

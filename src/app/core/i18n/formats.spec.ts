@@ -22,6 +22,7 @@ describe('Formats', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
   });
 
   /** Intl separates units with a space that does not break. */
@@ -68,4 +69,24 @@ describe('Formats', () => {
     shop.set({ ...currentUser().shop, timeZone: 'America/New_York' });
     expect(romanian.today()).toBe('2026-12-21');
   });
+
+  it.each(['Pacific/Auckland', 'America/Los_Angeles', 'UTC'])(
+    'follows the calendar of the shop on a device that is set to %s',
+    async (timeZone) => {
+      vi.stubEnv('TZ', timeZone);
+      const romanian = await formats('ro');
+      const todayAt = (moment: string) => {
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date(moment) });
+        return romanian.today();
+      };
+
+      // The last minute and the first one of a year, and of a month in summer time.
+      expect(todayAt('2026-12-31T21:59:00Z')).toBe('2026-12-31');
+      expect(todayAt('2026-12-31T22:00:00Z')).toBe('2027-01-01');
+      expect(todayAt('2026-06-30T20:59:00Z')).toBe('2026-06-30');
+      expect(todayAt('2026-06-30T21:00:00Z')).toBe('2026-07-01');
+      expect(romanian.day('2026-12-18')).toBe('18 dec. 2026');
+      expect(romanian.dayOf('2026-12-31T22:00:00Z')).toBe('1 ian. 2027');
+    },
+  );
 });
