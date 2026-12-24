@@ -81,10 +81,10 @@
         } @else if (history.data(); as page) {
           @for (record of page.items; track record.id) {
             <app-history-entry [item]="record" [link]="'/service-records/' + record.id" />
-          } @empty {
-            <p class="none">{{ t('vehicle.noWork') }}</p>
           }
-          @if (page.totalPages > 1) {
+          @if (page.totalItems === 0) {
+            <p class="none">{{ t('vehicle.noWork') }}</p>
+          } @else if (page.totalItems > page.items.length) {
             <app-pager [page]="page" noun="count.jobs" />
           }
         } @else {
