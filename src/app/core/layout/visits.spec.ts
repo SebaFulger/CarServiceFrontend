@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { screen, waitFor } from '@testing-library/dom';
-import { nextRequest } from '../../../testing/api';
+import { currentUser, nextRequest, sessionOf } from '../../../testing/api';
 import { address, openApp, reloadApp } from '../../../testing/open-app';
 import { pageOf, RECORD, VEHICLE } from '../../../testing/records';
 
@@ -56,5 +56,24 @@ describe('Visits', () => {
     await waitFor(() => {
       expect(address()).toBe('/vehicles');
     });
+  });
+
+  it('does not show the last search to the next person who signs in', async () => {
+    const user = await openApp('/service-records?q=turcanu', { as: 'MECHANIC' });
+    (await nextRequest('GET', '/api/v1/service-records')).flush(pageOf([RECORD]));
+    await user.click(await screen.findByRole('link', { name: 'Schimb ulei și filtre' }));
+    (await nextRequest('GET', RECORD_URL)).flush(RECORD);
+    const back = { name: 'Înapoi la Lucrări' };
+    expect((await screen.findByRole('link', back)).getAttribute('href')).toContain('turcanu');
+
+    new BroadcastChannel('carservice.session').postMessage({ type: 'closed', reason: 'ended' });
+    await user.type(await screen.findByLabelText('Email'), 'vlad@atelier-nord.test');
+    await user.type(screen.getByLabelText('Parolă'), 'parola{Enter}');
+    (await nextRequest('POST', '/api/v1/auth/login')).flush(
+      sessionOf({ ...currentUser('MECHANIC'), id: 'user-vlad' }),
+    );
+    (await nextRequest('GET', RECORD_URL)).flush(RECORD);
+
+    expect((await screen.findByRole('link', back)).getAttribute('href')).toBe('/service-records');
   });
 });
