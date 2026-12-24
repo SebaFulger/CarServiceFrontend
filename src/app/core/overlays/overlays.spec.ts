@@ -1,11 +1,13 @@
 import { Location } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ActionSheetController, AlertController } from '@ionic/angular';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { nextRequest } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp } from '../../../testing/open-app';
 import { NO_RECORDS, pageOf, RECORD, VEHICLE } from '../../../testing/records';
+import { Overlays } from './overlays';
 
 const RECORDS = '/api/v1/service-records';
 const RECORD_URL = `${RECORDS}/record-oil`;
@@ -87,6 +89,62 @@ describe('Overlays', () => {
     await goBackToList();
 
     expect(dialogs()).toHaveLength(0);
+  });
+
+  describe('when our own dialog cannot be downloaded', () => {
+    /** Returns what lets the download fail. */
+    function holdDownload(): () => void {
+      let fail!: (error: Error) => void;
+      const download = new Promise((_resolve, reject) => (fail = reject));
+      vi.spyOn(Overlays.prototype as unknown as { load(): unknown }, 'load').mockReturnValue(
+        download,
+      );
+      return () => {
+        fail(new TypeError('Failed to fetch'));
+      };
+    }
+
+    it('asks in the words of the browser', async () => {
+      const { user, remove } = await openRecord();
+      const failDownload = holdDownload();
+      const ask = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+      await user.click(remove);
+      failDownload();
+
+      (await nextRequest('DELETE', RECORD_URL)).flush(null);
+      expect(ask).toHaveBeenCalledOnce();
+    });
+
+    it('does not ask on the next page, where yes would still delete', async () => {
+      const { user, remove } = await openRecord();
+      const failDownload = holdDownload();
+      const ask = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+      await user.click(remove);
+      await goBackToList();
+      failDownload();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(ask).not.toHaveBeenCalled();
+      TestBed.inject(HttpTestingController).expectNone(RECORD_URL);
+    });
+  });
+
+  it('does not hide a bug of our own behind a question of the browser', async () => {
+    await openRecord();
+    const bug = new Error('a bug in our dialog');
+    vi.spyOn(TestBed.inject(AlertController), 'create').mockRejectedValue(bug);
+    vi.spyOn(TestBed.inject(ActionSheetController), 'create').mockRejectedValue(bug);
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const tell = vi.spyOn(window, 'alert').mockReturnValue();
+    const overlays = TestBed.inject(Overlays);
+
+    const question = overlays.confirm({ title: 'Ștergi?', text: '', confirm: 'Șterge' });
+    await expect(question).rejects.toBe(bug);
+    await expect(overlays.choose('CJ 12 STF', [])).rejects.toBe(bug);
+    expect(ask).not.toHaveBeenCalled();
+    expect(tell).not.toHaveBeenCalled();
   });
 
   it('asks about unsaved changes once when "back" is pressed twice', async () => {

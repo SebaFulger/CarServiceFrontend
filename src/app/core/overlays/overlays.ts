@@ -40,7 +40,7 @@ export class Overlays {
   private readonly wide = inject(Viewport).wide;
   private ionic?: Promise<Ionic>;
   /** The dialog or menu that is open or on its way. */
-  private current?: Promise<Overlay>;
+  private current?: { overlay?: Overlay };
   private toast?: HTMLIonToastElement;
 
   constructor() {
@@ -51,9 +51,8 @@ export class Overlays {
       )
       .subscribe(() => {
         // What was asked belongs to the page that is being left. On a phone, "back" even means "no".
-        const { current } = this;
+        void this.current?.overlay?.dismiss();
         this.current = undefined;
-        current?.then((overlay) => overlay.dismiss()).catch(() => undefined);
       });
   }
 
@@ -64,8 +63,8 @@ export class Overlays {
 
   /** Resolves to true only if the user confirms. Escape, a tap outside and leaving the page mean no. */
   async confirm({ title, text, confirm, cancel, destructive }: Question): Promise<boolean> {
-    try {
-      const { role } = await this.show(({ AlertController }) =>
+    const { role } = await this.show(
+      ({ AlertController }) =>
         this.injector.get(AlertController).create({
           cssClass: 'dialog',
           header: title,
@@ -75,12 +74,10 @@ export class Overlays {
             { text: confirm, role: destructive ? 'destructive' : 'confirm' },
           ],
         }),
-      );
-      return role === 'confirm' || role === 'destructive';
-    } catch {
       // The question must be asked even if our own dialog could not be downloaded.
-      return window.confirm(`${title}\n\n${text}`);
-    }
+      () => ({ role: window.confirm(`${title}\n\n${text}`) ? 'confirm' : 'cancel' }),
+    );
+    return role === 'confirm' || role === 'destructive';
   }
 
   /** A sheet at the bottom of the screen, where the thumb is. */
@@ -88,8 +85,8 @@ export class Overlays {
     title: string,
     items: readonly MenuItem<Id>[],
   ): Promise<Id | undefined> {
-    try {
-      const { data } = await this.show<Id>(({ ActionSheetController }) =>
+    const { data } = await this.show<Id>(
+      ({ ActionSheetController }) =>
         this.injector.get(ActionSheetController).create({
           cssClass: 'menu',
           header: title,
@@ -103,12 +100,12 @@ export class Overlays {
             { text: this.t('action.cancel'), role: 'cancel', icon: 'close-outline' },
           ],
         }),
-      );
-      return data;
-    } catch {
-      window.alert(this.problemTexts.describe(downloadProblem()));
-      return undefined;
-    }
+      () => {
+        window.alert(this.problemTexts.describe(downloadProblem()));
+        return {};
+      },
+    );
+    return data;
   }
 
   /** Says briefly that something has happened. Never the only place for something important. */
@@ -144,19 +141,25 @@ export class Overlays {
   /** Shows one dialog or menu at a time. The second tap of a double tap opens nothing and means "no". */
   private async show<Data>(
     create: (ionic: Ionic) => Promise<Overlay>,
+    withoutIonic: () => OverlayEventDetail<Data>,
   ): Promise<OverlayEventDetail<Data>> {
     if (this.current !== undefined) {
       return {};
     }
-    const mine = this.load().then(create);
+    const mine: { overlay?: Overlay } = {};
     this.current = mine;
     try {
-      const overlay = await mine;
+      const ionic = await this.load().catch(() => undefined);
+      const overlay = ionic && (await create(ionic));
       if (this.current !== mine) {
         // The page has been left before the question could appear.
-        overlay.remove();
+        overlay?.remove();
         return {};
       }
+      if (overlay === undefined) {
+        return withoutIonic();
+      }
+      mine.overlay = overlay;
       await overlay.present();
       // Enter on a question must not do harm.
       overlay.querySelector<HTMLElement>('.alert-button-role-cancel')?.focus();
