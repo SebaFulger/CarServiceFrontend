@@ -100,6 +100,25 @@ describe('Register', () => {
     },
   );
 
+  it('takes no corrections while the account is being created, and any after that fails', async () => {
+    const user = await openApp('/register');
+    await fillIn(user);
+    await send(user);
+    const register = await nextRequest('POST', REGISTER);
+
+    const email = screen.getByLabelText<HTMLInputElement>('Email');
+    await user.type(email, 'x');
+    expect(email.value).toBe('ioana@atelier-nord.test');
+
+    loseConnection(register);
+    await screen.findByRole('alert');
+    await user.type(email, 'x');
+    await send(user);
+    expect(bodyOf(await nextRequest('POST', REGISTER))).toMatchObject({
+      email: 'ioana@atelier-nord.testx',
+    });
+  });
+
   it('asks the server again even if a refused value has not changed', async () => {
     const user = await openApp('/register');
     await fillIn(user);

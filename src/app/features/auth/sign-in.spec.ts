@@ -122,6 +122,21 @@ describe('SignIn', () => {
     (await nextRequest('POST', LOGIN)).flush(sessionOf(currentUser()));
   });
 
+  it('takes no input while it is being checked', async () => {
+    const user = await openApp('/sign-in');
+    await fillIn(user, 'ioana@atelier-nord.test', 'wrong password');
+    const login = await nextRequest('POST', LOGIN);
+
+    const password = screen.getByLabelText<HTMLInputElement>('Parolă');
+    await user.type(password, '!');
+    expect(password.value).toBe('wrong password');
+
+    refuse(login, 401, 'INVALID_CREDENTIALS');
+    await screen.findByRole('alert');
+    await user.type(password, '!');
+    expect(password.value).toBe('wrong password!');
+  });
+
   it('shows and hides the password', async () => {
     const user = await openApp('/sign-in');
     const password = await screen.findByLabelText<HTMLInputElement>('Parolă');

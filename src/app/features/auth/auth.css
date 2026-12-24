@@ -1,6 +1,11 @@
-form {
+form,
+fieldset {
   display: grid;
   gap: var(--space-4);
+  min-width: 0;
+}
+
+form {
   max-width: var(--width-form);
   margin: var(--space-7) auto 0;
 }

@@ -2,53 +2,57 @@
   <form [formGroup]="form" [appSaveForm]="register">
     <h1 appPageHeading>{{ t('auth.registerTitle') }}</h1>
 
-    <app-field [label]="t('auth.shopName')">
-      <input
-        class="control"
-        type="text"
-        formControlName="shopName"
-        appControl
-        autocomplete="organization"
-      />
-    </app-field>
+    <fieldset>
+      <legend class="visually-hidden">{{ t('auth.registerTitle') }}</legend>
 
-    <app-field [label]="t('auth.fullName')">
-      <input
-        class="control"
-        type="text"
-        formControlName="fullName"
-        appControl
-        autocomplete="name"
-      />
-    </app-field>
-
-    <app-field [label]="t('auth.email')" [messages]="emailMessages">
-      <input
-        class="control"
-        type="email"
-        formControlName="email"
-        appControl
-        autocomplete="username"
-        autocapitalize="none"
-        spellcheck="false"
-      />
-    </app-field>
-
-    <app-field
-      [label]="t('auth.password')"
-      [hint]="t('field.newPasswordHint')"
-      [messages]="passwordMessages"
-    >
-      <app-revealable>
+      <app-field [label]="t('auth.shopName')">
         <input
           class="control"
-          type="password"
-          formControlName="password"
+          type="text"
+          formControlName="shopName"
           appControl
-          autocomplete="new-password"
+          autocomplete="organization"
         />
-      </app-revealable>
-    </app-field>
+      </app-field>
+
+      <app-field [label]="t('auth.fullName')">
+        <input
+          class="control"
+          type="text"
+          formControlName="fullName"
+          appControl
+          autocomplete="name"
+        />
+      </app-field>
+
+      <app-field [label]="t('auth.email')" [messages]="emailMessages">
+        <input
+          class="control"
+          type="email"
+          formControlName="email"
+          appControl
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+      </app-field>
+
+      <app-field
+        [label]="t('auth.password')"
+        [hint]="t('field.newPasswordHint')"
+        [messages]="passwordMessages"
+      >
+        <app-revealable>
+          <input
+            class="control"
+            type="password"
+            formControlName="password"
+            appControl
+            autocomplete="new-password"
+          />
+        </app-revealable>
+      </app-field>
+    </fieldset>
 
     <app-form-actions
       [docked]="false"

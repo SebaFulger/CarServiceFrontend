@@ -8,29 +8,33 @@
       <app-notice kind="info">{{ t('problem.signedOut') }}</app-notice>
     }
 
-    <app-field [label]="t('auth.email')">
-      <input
-        class="control"
-        type="email"
-        formControlName="email"
-        appControl
-        autocomplete="username"
-        autocapitalize="none"
-        spellcheck="false"
-      />
-    </app-field>
+    <fieldset>
+      <legend class="visually-hidden">{{ t('auth.signIn') }}</legend>
 
-    <app-field [label]="t('auth.password')">
-      <app-revealable>
+      <app-field [label]="t('auth.email')">
         <input
           class="control"
-          type="password"
-          formControlName="password"
+          type="email"
+          formControlName="email"
           appControl
-          autocomplete="current-password"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
         />
-      </app-revealable>
-    </app-field>
+      </app-field>
+
+      <app-field [label]="t('auth.password')">
+        <app-revealable>
+          <input
+            class="control"
+            type="password"
+            formControlName="password"
+            appControl
+            autocomplete="current-password"
+          />
+        </app-revealable>
+      </app-field>
+    </fieldset>
 
     <app-form-actions
       [docked]="false"
