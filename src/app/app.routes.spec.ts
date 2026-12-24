@@ -1,0 +1,95 @@
+import { TestBed } from '@angular/core/testing';
+import { Router, Routes } from '@angular/router';
+import { screen, waitFor } from '@testing-library/dom';
+import { address, openApp } from '../testing/open-app';
+import { routes } from './app.routes';
+import { Role } from './core/api/models';
+
+const EVERYONE: readonly Role[] = ['OWNER', 'MECHANIC', 'READ_ONLY'];
+const EDITORS: readonly Role[] = ['OWNER', 'MECHANIC'];
+const OWNERS: readonly Role[] = ['OWNER'];
+
+/** Who may do what the page is for, from the table of roles in `docs/architecture.md`. */
+const PAGES: Record<string, { readonly heading: string; readonly roles: readonly Role[] }> = {
+  vehicles: { heading: 'Mașini', roles: EVERYONE },
+  'vehicles/new': { heading: 'Mașină nouă', roles: EDITORS },
+  'vehicles/:id': { heading: 'Fișa mașinii', roles: EVERYONE },
+  'vehicles/:id/edit': { heading: 'Modifică mașina', roles: EDITORS },
+  'vehicles/:vehicleId/service-records/new': { heading: 'Lucrare nouă', roles: EDITORS },
+  'service-records': { heading: 'Lucrări', roles: EVERYONE },
+  'service-records/new': { heading: 'Lucrare nouă', roles: EDITORS },
+  'service-records/:id': { heading: 'Lucrare', roles: EVERYONE },
+  'service-records/:id/edit': { heading: 'Modifică lucrarea', roles: EDITORS },
+  team: { heading: 'Echipă', roles: OWNERS },
+  'team/new': { heading: 'Coleg nou', roles: OWNERS },
+  'team/:id': { heading: 'Coleg', roles: OWNERS },
+  shop: { heading: 'Date service', roles: EVERYONE },
+  'shop/edit': { heading: 'Modifică datele service-ului', roles: OWNERS },
+  account: { heading: 'Cont', roles: EVERYONE },
+  'account/password': { heading: 'Schimbă parola', roles: EVERYONE },
+  'no-access': { heading: 'Nu ai acces aici', roles: EVERYONE },
+};
+/** For people without an account. Everyone else is taken to their vehicles. */
+const PUBLIC_PAGES: Record<string, string> = {
+  '': 'Tot istoricul mașinii, după numărul de înmatriculare',
+  'sign-in': 'Intră în cont',
+  register: 'Creează cont pentru service',
+};
+
+function pathsOf(tree: Routes): string[] {
+  return tree.flatMap(({ path = '', children }) => (children ? pathsOf(children) : [path]));
+}
+
+function addressOf(path: string): string {
+  return `/${path.replace(/:\w+/g, '4f6c1f9e-0a4b-4c53-9d38-7f6f3c1f2a10')}`;
+}
+
+describe('routes', () => {
+  async function goTo(path: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(addressOf(path));
+  }
+
+  /** The heading names the page, and a screen reader starts to read there. */
+  async function expectPage(heading: string): Promise<void> {
+    await waitFor(() => {
+      const [first, ...others] = screen.getAllByRole('heading', { level: 1 });
+      expect(first.textContent.trim()).toBe(heading);
+      expect(others).toEqual([]);
+      expect(document.activeElement).toBe(first);
+    });
+  }
+
+  it('are all covered here', () => {
+    expect(pathsOf(routes).sort()).toEqual(
+      [...Object.keys(PAGES), ...Object.keys(PUBLIC_PAGES), '**'].sort(),
+    );
+  });
+
+  it.each(EVERYONE)('open for %s what the role allows, and start at the heading', async (role) => {
+    await openApp('/account', { as: role });
+    await screen.findByRole('heading', { level: 1, name: 'Cont' });
+
+    for (const [path, { heading, roles }] of Object.entries(PAGES).reverse()) {
+      await goTo(path);
+      await expectPage(roles.includes(role) ? heading : 'Nu ai acces aici');
+    }
+    for (const path of Object.keys(PUBLIC_PAGES)) {
+      await goTo(path);
+      expect(address()).toBe('/vehicles');
+    }
+  });
+
+  it('send a visitor to sign in, and remember where they wanted to go', async () => {
+    await openApp('/register');
+    await screen.findByRole('heading', { level: 1 });
+
+    for (const path of Object.keys(PAGES)) {
+      await goTo(path);
+      expect(address()).toBe(`/sign-in?returnUrl=${encodeURIComponent(addressOf(path))}`);
+    }
+    for (const [path, heading] of Object.entries(PUBLIC_PAGES)) {
+      await goTo(path);
+      await expectPage(heading);
+    }
+  });
+});
