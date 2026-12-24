@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { screen, waitFor } from '@testing-library/dom';
 import { nextRequest, refuse } from '../../../testing/api';
-import { valuesOf } from '../../../testing/contract';
+import { valuesOf } from '../../../testing/files';
 import { mistakeIn, openApp } from '../../../testing/open-app';
 import { FieldErrorCode } from '../api/models';
 import { ProblemCode } from '../api/problem';
