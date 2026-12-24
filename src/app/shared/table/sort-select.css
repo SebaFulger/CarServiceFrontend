@@ -6,9 +6,11 @@
 label {
   display: flex;
   flex: 1;
+  /* The smallest phones have no room for the words beside a long name. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 0 var(--space-3);
   color: var(--color-text-muted);
   font-size: var(--font-size-meta);
 }
