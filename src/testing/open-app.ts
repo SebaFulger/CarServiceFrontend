@@ -66,3 +66,10 @@ export function address(): string {
 export function textOf(element: Element): string {
   return element.textContent.replace(/\s+/g, ' ').trim();
 }
+
+/** What a screen reader says is wrong with a field, or nothing if it is fine. */
+export function mistakeIn(field: Element): string | undefined {
+  const [error] = (field.getAttribute('aria-describedby') ?? '').split(' ');
+  const note = document.getElementById(error);
+  return field.getAttribute('aria-invalid') === 'true' && note ? textOf(note) : undefined;
+}
