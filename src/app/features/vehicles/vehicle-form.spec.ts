@@ -116,6 +116,24 @@ describe('VehicleForm', () => {
     expect(await screen.findByText(text)).toBeTruthy();
   });
 
+  it('counts the next year in the calendar of the shop', async () => {
+    // Half past midnight on New Year's Day in Romania.
+    vi.stubEnv('TZ', 'UTC');
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T22:30:00Z') });
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+      vi.useRealTimers();
+    });
+    const user = await openNew();
+    await user.type(input('Număr de înmatriculare'), 'cj 12 stf');
+    await user.type(input('Marcă'), 'Dacia');
+    await user.type(input('Model'), 'Logan');
+    await user.type(input(/An de fabricație/), '2028');
+    await user.click(save());
+
+    expect(bodyOf(await nextRequest('POST', VEHICLES))).toMatchObject({ year: 2028 });
+  });
+
   it('accepts what people really write', async () => {
     const user = await openNew();
     await user.type(input('Număr de înmatriculare'), 'M-ÜX 123');
