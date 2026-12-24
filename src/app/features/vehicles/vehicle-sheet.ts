@@ -26,8 +26,10 @@ import { ResultCount } from '../../shared/pager/result-count';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
 
-/** What stands before the slash in "0264/555018" is not a number of its own. */
-const AREA_CODE = /^((\+|00)40)?0?\d{2,3}$/;
+/** A shorter one is only a part, as before the slash in "0264/555018". */
+const SHORTEST_NUMBER = 9;
+/** The zero in "+40 (0)744 118 203" is for calls within the country. */
+const ZERO_AFTER_COUNTRY_CODE = /^([\s(]*(?:\+|00)[\d\s().-]*?)\(0\)/;
 
 @Component({
   selector: 'app-vehicle-sheet',
@@ -95,8 +97,13 @@ export class VehicleSheet {
 
   /** Calls the first number where two are noted, as in "0744 118 203 / 0264 555 018". */
   protected phoneLink(phone: string): string {
-    const [first, second = ''] = phone.split('/').map((part) => part.replace(/[^+\d]/g, ''));
-    return `tel:${AREA_CODE.test(first) ? first + second : first}`;
+    let number = '';
+    for (const part of phone.replace(ZERO_AFTER_COUNTRY_CODE, '$1').split('/')) {
+      if (number.replace('+', '').length < SHORTEST_NUMBER) {
+        number += part.replace(/[^+\d]/g, '');
+      }
+    }
+    return `tel:${number}`;
   }
 
   protected async delete(vehicle: Vehicle): Promise<void> {
