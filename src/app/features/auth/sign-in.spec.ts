@@ -1,3 +1,5 @@
+import { Location } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
 import { screen, waitFor } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import {
@@ -21,7 +23,6 @@ describe('SignIn', () => {
 
   it('signs in and returns to the page that asked for it', async () => {
     const user = await openApp('/sign-in?returnUrl=%2Fno-access%3Fpage%3D2');
-    const steps = history.length;
     await fillIn(user, ' ioana@atelier-nord.test ', 'correct horse battery');
 
     const login = await nextRequest('POST', LOGIN);
@@ -34,7 +35,8 @@ describe('SignIn', () => {
     await screen.findByRole('navigation', { name: 'Meniu principal' });
     expect(address()).toBe('/no-access?page=2');
     // "Back" leads to where they came from, not to a form that sends them here again.
-    expect(history.length).toBe(steps);
+    TestBed.inject(Location).back();
+    expect(address()).toBe('');
   });
 
   it('does not follow a return address to another site', async () => {

@@ -17,13 +17,13 @@ describe('Pager', () => {
     ['/vehicles/vehicle-logan?x=1', RECORDS],
   ])('leads from a page of %s that is gone to the last one', async (list, url) => {
     await openApp(`${list}&page=5`, { as: 'OWNER' });
-    const steps = history.length;
     (await nextRequest('GET', url)).flush(pageOf([], { page: 4, totalItems: 41 }));
 
     expect(queryOf(await nextRequest('GET', url))).toMatchObject({ page: '2' });
     expect(address()).toBe(`${list}&page=3`);
     // "Back" would otherwise lead to the page that is gone, and from there here again.
-    expect(history.length).toBe(steps);
+    TestBed.inject(Location).back();
+    expect(address()).toBe('');
   });
 
   it('asks for no page beyond the last one that the API accepts', async () => {
