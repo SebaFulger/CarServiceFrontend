@@ -82,7 +82,12 @@ export class ServiceRecordList {
   protected readonly sorting = computed(() =>
     readSorting(SORTS, 'SERVICE_DATE', this.sort(), this.direction()),
   );
-  protected readonly days = computed(() => ({ from: day(this.from()), to: day(this.to()) }));
+  protected readonly days = computed(() => {
+    const from = day(this.from());
+    const to = day(this.to());
+    // The API refuses a period that ends before it starts.
+    return from !== undefined && to !== undefined && from > to ? { from } : { from, to };
+  });
 
   protected readonly records = loader(
     (): ServiceRecordQuery => ({
@@ -162,8 +167,8 @@ export class ServiceRecordList {
 }
 
 /** Reads a day from the address, which anyone may have edited. */
-function day(text: string | undefined): string | undefined {
-  return text !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))
-    ? text
-    : undefined;
+function day(text = ''): string | undefined {
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(text) ? text : NaN);
+  // The 31st of February is read as the 3rd of March.
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text) ? text : undefined;
 }
