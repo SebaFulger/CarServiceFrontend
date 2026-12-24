@@ -48,9 +48,18 @@ export class Shell {
       const reason = this.session.endReason();
       if (reason !== undefined) {
         // Whoever was thrown out may want to return to this page. Whoever left by choice does not.
-        const queryParams = reason === 'ended' ? { returnUrl: this.router.url } : {};
+        const queryParams = reason === 'ended' ? { returnUrl: this.addressWithoutSearch() } : {};
         void this.router.navigate(['/sign-in'], { queryParams });
       }
     });
+  }
+
+  /** A search can contain a customer's name, and someone else may sign in next. */
+  private addressWithoutSearch(): string {
+    const address = this.router.createUrlTree([], {
+      queryParams: { q: undefined, page: undefined },
+      queryParamsHandling: 'merge',
+    });
+    return this.router.serializeUrl(address);
   }
 }

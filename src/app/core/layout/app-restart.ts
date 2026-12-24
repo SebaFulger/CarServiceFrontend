@@ -9,7 +9,11 @@ export class AppRestart {
     this.location.reload();
   }
 
-  at(url: string): void {
-    this.location.assign(url);
+  at(url: string, { replaceUrl } = { replaceUrl: false }): void {
+    if (replaceUrl) {
+      this.location.replace(url);
+    } else {
+      this.location.assign(url);
+    }
   }
 }

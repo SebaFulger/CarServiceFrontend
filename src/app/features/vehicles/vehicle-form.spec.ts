@@ -294,9 +294,7 @@ describe('VehicleForm', () => {
     await user.type(input('Număr de înmatriculare'), 'cj 77 abc');
     await user.type(input('Marcă'), 'Dacia');
     await user.type(input('Model'), 'Logan');
-    const restart = vi
-      .spyOn(TestBed.inject(AppRestart), 'here')
-      .mockImplementation(() => undefined);
+    const restart = vi.spyOn(TestBed.inject(AppRestart), 'at').mockImplementation(() => undefined);
 
     new BroadcastChannel('carservice.session').postMessage({
       type: 'renewed',

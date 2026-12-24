@@ -53,9 +53,7 @@ describe('sessionInterceptor', () => {
   });
 
   it('does not repeat a request in the name of someone who has signed in since', async () => {
-    const restart = vi
-      .spyOn(TestBed.inject(AppRestart), 'here')
-      .mockImplementation(() => undefined);
+    const restart = vi.spyOn(TestBed.inject(AppRestart), 'at').mockImplementation(() => undefined);
     void get('/api/v1/vehicles');
     refuse(await nextRequest('GET', '/api/v1/vehicles'), 401, 'UNAUTHENTICATED');
 
@@ -84,6 +82,96 @@ describe('sessionInterceptor', () => {
 
     await new Promise((resolve) => setTimeout(resolve));
     TestBed.inject(HttpTestingController).expectNone('/api/v1/vehicles');
+  });
+
+  describe('after a change of person on the same page', () => {
+    async function signOut(): Promise<void> {
+      const leaving = session.signOut();
+      (await nextRequest('POST', '/api/v1/auth/logout')).flush(null);
+      await leaving;
+    }
+
+    async function signInAsVlad(): Promise<void> {
+      const arriving = session.signIn({ email: 'vlad@alt-atelier.test', password: 'parola' });
+      const vlad = { ...currentUser(), id: 'user-vlad', fullName: 'Vlad Rusu' };
+      (await nextRequest('POST', '/api/v1/auth/login')).flush(sessionOf(vlad, 'token-of-vlad'));
+      await arriving;
+    }
+
+    /** Long enough for everything that needs no further answer. */
+    function settle(): Promise<void> {
+      return new Promise((resolve) => setTimeout(resolve));
+    }
+
+    it('gives up a refresh, and with it the requests that wait for it', async () => {
+      const answered = vi.fn();
+      get('/api/v1/vehicles').then(answered, answered);
+      get('/api/v1/shop').then(answered, answered);
+      refuse(await nextRequest('GET', '/api/v1/vehicles'), 401, 'UNAUTHENTICATED');
+      refuse(await nextRequest('GET', '/api/v1/shop'), 401, 'UNAUTHENTICATED');
+      const refresh = await nextRequest('POST', REFRESH);
+
+      await signOut();
+      await signInAsVlad();
+
+      // Its answer would bring the first person back, and a refusal would sign the next one out.
+      expect(refresh.cancelled).toBe(true);
+      await settle();
+      TestBed.inject(HttpTestingController).verify();
+      expect(answered).not.toHaveBeenCalled();
+      expect(session.user()?.fullName).toBe('Vlad Rusu');
+      expect(session.accessToken).toBe('token-of-vlad');
+    });
+
+    it('starts a refresh of its own for the next person', async () => {
+      void get('/api/v1/vehicles').catch(() => undefined);
+      refuse(await nextRequest('GET', '/api/v1/vehicles'), 401, 'UNAUTHENTICATED');
+      await nextRequest('POST', REFRESH);
+      await signOut();
+      await signInAsVlad();
+
+      const answer = get('/api/v1/shop');
+      refuse(await nextRequest('GET', '/api/v1/shop'), 401, 'UNAUTHENTICATED');
+      const vlad = { ...currentUser(), id: 'user-vlad' };
+      (await nextRequest('POST', REFRESH)).flush(sessionOf(vlad, 'token-2-of-vlad'));
+
+      const repeated = await nextRequest('GET', '/api/v1/shop');
+      expect(repeated.request.headers.get('Authorization')).toBe('Bearer token-2-of-vlad');
+      repeated.flush('shop');
+      expect(await answer).toBe('shop');
+    });
+
+    it('drops an answer that was meant for the person before', async () => {
+      const answered = vi.fn();
+      get('/api/v1/vehicles').then(answered, answered);
+      get('/api/v1/service-records').then(answered, answered);
+      session.reloadUser().then(answered, answered);
+      const list = await nextRequest('GET', '/api/v1/vehicles');
+      const records = await nextRequest('GET', '/api/v1/service-records');
+      const me = await nextRequest('GET', '/api/v1/users/me');
+
+      await signOut();
+      await signInAsVlad();
+      list.flush('list');
+      refuse(records, 403, 'FORBIDDEN');
+      me.flush(currentUser());
+
+      await settle();
+      expect(answered).not.toHaveBeenCalled();
+      expect(session.user()?.fullName).toBe('Vlad Rusu');
+      TestBed.inject(HttpTestingController).expectNone('/api/v1/users/me');
+    });
+
+    it('does not renew a session for a request that nobody has sent', async () => {
+      await signOut();
+      const answer = get('/api/v1/vehicles');
+
+      refuse(await nextRequest('GET', '/api/v1/vehicles'), 401, 'UNAUTHENTICATED');
+
+      await expect(answer).rejects.toMatchObject({ status: 401 });
+      TestBed.inject(HttpTestingController).expectNone(REFRESH);
+      expect(session.endReason()).toBe('signed-out');
+    });
   });
 
   it('refreshes once for several refused requests and repeats each of them', async () => {

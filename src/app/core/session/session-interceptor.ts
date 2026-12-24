@@ -1,6 +1,16 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, from, NEVER, switchMap, throwError } from 'rxjs';
+import {
+  catchError,
+  concatMap,
+  defer,
+  from,
+  NEVER,
+  Observable,
+  of,
+  switchMap,
+  throwError,
+} from 'rxjs';
 import { apiUrl } from '../api/api-url';
 import { toProblem } from '../api/problem';
 import { Session } from './session';
@@ -8,19 +18,21 @@ import { Session } from './session';
 /**
  * Adds the access token to requests for our API, and to nothing else. The auth endpoints ignore it and
  * must not get it: an expired one could block sign-in or refresh.
+ *
+ * A request and its answer belong to the person who was signed in when it was sent. Once that is over the
+ * request is not sent, not repeated and not answered, whoever is signed in by then.
  */
 export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith(apiUrl('/')) || request.url.startsWith(apiUrl('/auth/'))) {
     return next(request);
   }
   const session = inject(Session);
-  // A page that belongs to someone else by now sends nothing more. It is about to be loaded again.
+  const { sitting, accessToken: token } = session;
   const send = (token: string | undefined) =>
-    session.replaced() ? NEVER : next(withToken(request, token));
-  const token = session.accessToken;
+    during(sitting, () => next(withToken(request, token)));
   return send(token).pipe(
     catchError((error: unknown) => {
-      if (!isUnauthenticated(error)) {
+      if (token === undefined || !isUnauthenticated(error)) {
         return throwError(() => error);
       }
       return from(session.renew(token)).pipe(
@@ -42,6 +54,18 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     }),
   );
 };
+
+/**
+ * Falls silent for good when the sitting ends. An error would not do: the code that waits would then go on
+ * for a page that is closing, and could show the next person what the last one was doing.
+ */
+function during<T>(sitting: AbortSignal, start: () => Observable<T>): Observable<T> {
+  const unlessOver = (result: () => Observable<T>) => (sitting.aborted ? NEVER : result());
+  return defer(() => unlessOver(start)).pipe(
+    concatMap((answer) => unlessOver(() => of(answer))),
+    catchError((error: unknown) => unlessOver(() => throwError(() => error))),
+  );
+}
 
 function withToken(request: HttpRequest<unknown>, token: string | undefined): HttpRequest<unknown> {
   return token === undefined

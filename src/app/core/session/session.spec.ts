@@ -213,10 +213,33 @@ describe('Session', () => {
     });
 
     expect(await session.renew('token-1')).toBe('token-2');
-    expect(restart.here).not.toHaveBeenCalled();
+    expect(restart.at).not.toHaveBeenCalled();
   });
 
-  it('starts over when someone else has signed in from another tab', async () => {
+  it('leaves the session alone when someone else has signed in while signing out waited', async () => {
+    const session = await signedIn();
+    let release!: () => void;
+    const lock = new Promise<void>((resolve) => (release = resolve));
+    vi.stubGlobal('navigator', {
+      languages: ['ro'],
+      locks: {
+        request: (_name: string, _options: unknown, work: () => unknown) => lock.then(work),
+      },
+    });
+    const leaving = session.signOut();
+
+    otherTab().channel.postMessage({
+      type: 'renewed',
+      session: sessionOf({ ...currentUser(), id: 'user-vlad' }, 'token-9'),
+    });
+    release();
+    await leaving;
+
+    // The cookie belongs to the other person by now, so this would sign them out.
+    TestBed.inject(HttpTestingController).expectNone('/api/v1/auth/logout');
+  });
+
+  it('starts over without the last search when someone else has signed in from another tab', async () => {
     await signedIn();
 
     otherTab().channel.postMessage({
@@ -224,7 +247,7 @@ describe('Session', () => {
       session: sessionOf({ ...currentUser(), id: 'user-vlad' }, 'token-9'),
     });
 
-    expect(restart.here).toHaveBeenCalledOnce();
+    expect(restart.at).toHaveBeenCalledExactlyOnceWith('/vehicles', { replaceUrl: true });
   });
 
   it('refreshes under a lock that all tabs share', async () => {

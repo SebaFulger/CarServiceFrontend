@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom, retry, throwError, timer } from 'rxjs';
+import { firstValueFrom, fromEvent, retry, takeUntil, throwError, timer } from 'rxjs';
 import { AuthApi } from '../api/auth-api';
 import { CurrentUser, LoginRequest, SessionResponse } from '../api/models';
 import { isConnectionProblem, Problem, toProblem } from '../api/problem';
@@ -26,8 +26,8 @@ export class Session {
   private readonly appRestart = inject(AppRestart);
 
   private readonly state = signal<State>({ status: 'restoring' });
-  private readonly takenOver = signal(false);
-  private renewal?: Promise<string>;
+  private sittingEnd = new AbortController();
+  private renewal?: Promise<string | undefined>;
   private settle!: () => void;
 
   readonly status = computed(() => this.state().status);
@@ -51,12 +51,6 @@ export class Session {
     return state.status === 'anonymous' ? state.reason : undefined;
   });
 
-  /**
-   * Someone else has signed in from another tab, and the app is about to start again for them. Until the
-   * new page arrives this one stays usable, and what it sends must not count as theirs.
-   */
-  readonly replaced = this.takenOver.asReadonly();
-
   /** Resolves once it is known whether someone is signed in. */
   readonly settled = new Promise<void>((resolve) => (this.settle = resolve));
 
@@ -71,6 +65,15 @@ export class Session {
         this.close(message.reason);
       }
     });
+  }
+
+  /**
+   * Lasts while the same person is signed in, and is aborted when that ends. Whatever is asked for belongs
+   * to it, so that nothing is sent, repeated or answered for whoever comes next. It stays aborted once
+   * someone else has signed in from another tab: this page can still be used until the new one arrives.
+   */
+  get sitting(): AbortSignal {
+    return this.sittingEnd.signal;
   }
 
   get accessToken(): string | undefined {
@@ -102,7 +105,12 @@ export class Session {
 
   /** Fails when the server cannot be reached, because the session would still be alive there. */
   async signOut(): Promise<void> {
+    const { sitting } = this;
     await this.tabs.exclusively(async () => {
+      if (sitting.aborted) {
+        // The session cookie is the next person's by now.
+        return;
+      }
       await firstValueFrom(this.authApi.logout());
       this.closeAndTell('signed-out');
     });
@@ -110,15 +118,17 @@ export class Session {
 
   /**
    * Returns a working access token in place of `stale`. All requests share one refresh, and so do all
-   * tabs: whoever waited for the lock finds the token that another tab has announced meanwhile.
+   * tabs: whoever waited for the lock finds the token that another tab has announced meanwhile. There is
+   * none if the sitting has ended by then.
    */
-  renew(stale: string | undefined): Promise<string> {
+  renew(stale: string | undefined): Promise<string | undefined> {
     const current = this.accessToken;
     if (current !== undefined && current !== stale) {
       return Promise.resolve(current);
     }
+    const { sitting } = this;
     this.renewal ??= this.tabs
-      .exclusively(() => this.refresh(stale))
+      .exclusively(() => this.refresh(stale, sitting))
       .finally(() => (this.renewal = undefined));
     return this.renewal;
   }
@@ -134,7 +144,13 @@ export class Session {
     this.state.update((state) => (state.status === 'authenticated' ? { ...state, user } : state));
   }
 
-  private async refresh(stale: string | undefined): Promise<string> {
+  private async refresh(
+    stale: string | undefined,
+    sitting: AbortSignal,
+  ): Promise<string | undefined> {
+    if (sitting.aborted) {
+      return undefined;
+    }
     const current = this.accessToken;
     if (current !== undefined && current !== stale) {
       return current;
@@ -151,10 +167,15 @@ export class Session {
                 ? timer(RETRY_DELAY_MS)
                 : throwError(() => error),
           }),
+          // A late answer would bring this person back, and a late refusal would sign out the next one.
+          takeUntil(fromEvent(sitting, 'abort')),
         ),
+        { defaultValue: undefined },
       );
-      this.adoptAndTell(session);
-      return session.accessToken;
+      if (session !== undefined) {
+        this.adoptAndTell(session);
+      }
+      return session?.accessToken;
     } catch (error) {
       if (toProblem(error).code === 'SESSION_ENDED') {
         this.end();
@@ -174,8 +195,9 @@ export class Session {
     if (previous === undefined || previous.id === user.id) {
       this.change({ status: 'authenticated', accessToken, user });
     } else {
-      this.takenOver.set(true);
-      this.appRestart.here();
+      this.sittingEnd.abort();
+      // The address may hold a search, and with it the name of a customer.
+      this.appRestart.at('/vehicles', { replaceUrl: true });
     }
   }
 
@@ -190,7 +212,12 @@ export class Session {
   }
 
   private change(state: State): void {
+    const goesOn = state.status === this.status();
     this.state.set(state);
+    if (!goesOn) {
+      this.sittingEnd.abort();
+      this.sittingEnd = new AbortController();
+    }
     if (state.status !== 'restoring') {
       this.settle();
     }
