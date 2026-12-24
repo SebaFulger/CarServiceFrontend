@@ -8,6 +8,7 @@ import {
 import {
   provideRouter,
   TitleStrategy,
+  UrlSerializer,
   withComponentInputBinding,
   withInMemoryScrolling,
   withNavigationErrorHandler,
@@ -17,6 +18,7 @@ import {
 import { routes } from './app.routes';
 import { timeoutInterceptor } from './core/api/timeout-interceptor';
 import { provideTexts } from './core/i18n/provide-texts';
+import { AddressReader } from './core/layout/address-reader';
 import { NavigationFailure } from './core/layout/navigation-failure';
 import { PageTitle } from './core/layout/page-title';
 import { PreloadWhenSignedIn } from './core/layout/preload-when-signed-in';
@@ -41,6 +43,7 @@ export const appConfig: ApplicationConfig = {
       }),
     ),
     { provide: TitleStrategy, useExisting: PageTitle },
+    { provide: UrlSerializer, useExisting: AddressReader },
     provideHttpClient(
       withInterceptors([timeoutInterceptor, sessionInterceptor]),
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
