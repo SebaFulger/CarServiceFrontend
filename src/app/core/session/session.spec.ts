@@ -156,6 +156,18 @@ describe('Session', () => {
     expect(session.status()).toBe('anonymous');
   });
 
+  it('hands a new session to the other tabs, so that none of them refreshes for itself', async () => {
+    const session = await signedIn();
+    const { received } = otherTab();
+
+    const renewed = session.renew('token-1');
+    const fresh = sessionOf(currentUser(), 'token-2');
+    (await nextRequest('POST', REFRESH)).flush(fresh);
+
+    expect(await renewed).toBe('token-2');
+    expect(received).toEqual([{ type: 'renewed', session: fresh }]);
+  });
+
   it('signs out here and in the other tabs', async () => {
     const session = await signedIn();
     const { received } = otherTab();

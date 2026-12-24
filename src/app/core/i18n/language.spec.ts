@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
+import { TranslocoService } from '@jsverse/transloco';
 import { screen } from '@testing-library/dom';
+import { throwError } from 'rxjs';
 import { openApp } from '../../../testing/open-app';
 import { Language } from './language';
 import { provideTexts } from './provide-texts';
@@ -31,6 +33,15 @@ describe('Language', () => {
   it('remembers a choice over what the browser speaks', async () => {
     browserSpeaks('en-GB');
     localStorage.setItem('carservice.language', 'ro');
+
+    expect((await start()).current()).toBe('ro');
+  });
+
+  it('speaks Romanian when the other texts cannot be downloaded', async () => {
+    browserSpeaks('en-GB');
+    vi.spyOn(TranslocoService.prototype, 'load').mockReturnValueOnce(
+      throwError(() => new TypeError('Failed to fetch')),
+    );
 
     expect((await start()).current()).toBe('ro');
   });
