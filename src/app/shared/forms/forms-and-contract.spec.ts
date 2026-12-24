@@ -2,7 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { bodyOf, nextRequest, refuse } from '../../../testing/api';
-import { mistakeIn, openApp } from '../../../testing/open-app';
+import { mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { RECORD, SHOP, VEHICLE, VLAD } from '../../../testing/records';
 import {
   ChangePasswordRequest,
@@ -223,6 +223,8 @@ describe.each(Object.entries<Form<object>>(FORMS))('the form for %s', (_name, fo
   const properties = Object.entries<Typed | Given>(form.body);
   const typed = properties.filter((entry): entry is [string, Typed] => 'label' in entry[1]);
 
+  const given = properties.filter(([, entry]) => !('label' in entry));
+
   beforeEach(() => {
     // Half past midnight in Romania, and still the day before in UTC.
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T22:30:00Z') });
@@ -304,6 +306,26 @@ describe.each(Object.entries<Form<object>>(FORMS))('the form for %s', (_name, fo
         expect(document.activeElement).toBe(field(entry));
       });
       expect(screen.queryByRole('alert')).toBeNull();
+    }
+  });
+
+  if (given.length === 0) {
+    return;
+  }
+
+  it('says so when the server refuses what is not typed here', async () => {
+    await openFilled();
+    await new Promise((drawn) => setTimeout(drawn));
+    const before = textOf(document.body);
+
+    for (const [name] of given) {
+      save();
+      const request = await nextRequest(...form.send);
+      await screen.findByRole('button', { name: 'Se salvează…' });
+      refuse(request, 400, 'VALIDATION_FAILED', { fields: { [name]: 'INVALID_VALUE' } });
+
+      await screen.findByRole('button', { name: form.button });
+      expect(textOf(document.body), `after ${name} was refused`).not.toBe(before);
     }
   });
 });
