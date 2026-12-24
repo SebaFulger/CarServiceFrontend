@@ -1,3 +1,4 @@
+import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { TranslocoService } from '@jsverse/transloco';
@@ -6,6 +7,7 @@ import { throwError } from 'rxjs';
 import { openApp } from '../../../testing/open-app';
 import { Language } from './language';
 import { provideTexts } from './provide-texts';
+import { Texts } from './texts';
 
 describe('Language', () => {
   function browserSpeaks(...languages: string[]): void {
@@ -42,8 +44,10 @@ describe('Language', () => {
     vi.spyOn(TranslocoService.prototype, 'load').mockReturnValueOnce(
       throwError(() => new TypeError('Failed to fetch')),
     );
+    TestBed.configureTestingModule({ providers: [provideTexts()] });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
 
-    expect((await start()).current()).toBe('ro');
+    expect(TestBed.inject(Texts).t('action.cancel')).toBe('Renunță');
   });
 
   it('changes the page, its title and the language of the document at once', async () => {

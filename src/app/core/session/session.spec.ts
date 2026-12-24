@@ -156,16 +156,17 @@ describe('Session', () => {
     expect(session.status()).toBe('anonymous');
   });
 
-  it('hands a new session to the other tabs, so that none of them refreshes for itself', async () => {
-    const session = await signedIn();
+  it('tells the other tabs who has signed in', async () => {
+    const session = TestBed.inject(Session);
+    await session.settled;
     const { received } = otherTab();
+    const signedInNow = sessionOf(currentUser());
 
-    const renewed = session.renew('token-1');
-    const fresh = sessionOf(currentUser(), 'token-2');
-    (await nextRequest('POST', REFRESH)).flush(fresh);
+    const done = session.signIn({ email: 'ioana@atelier-nord.test', password: 'parola' });
+    (await nextRequest('POST', '/api/v1/auth/login')).flush(signedInNow);
+    await done;
 
-    expect(await renewed).toBe('token-2');
-    expect(received).toEqual([{ type: 'renewed', session: fresh }]);
+    expect(received).toEqual([{ type: 'renewed', session: signedInNow }]);
   });
 
   it('signs out here and in the other tabs', async () => {
