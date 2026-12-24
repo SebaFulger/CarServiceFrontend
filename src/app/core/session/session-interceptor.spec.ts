@@ -69,6 +69,23 @@ describe('sessionInterceptor', () => {
     TestBed.inject(HttpTestingController).expectNone('/api/v1/vehicles');
   });
 
+  it('does not repeat a request for the next person who signs in on the same page', async () => {
+    void get('/api/v1/vehicles').catch(() => undefined);
+    const slow = await nextRequest('GET', '/api/v1/vehicles');
+    const leaving = session.signOut();
+    (await nextRequest('POST', '/api/v1/auth/logout')).flush(null);
+    await leaving;
+    const arriving = session.signIn({ email: 'vlad@alt-atelier.test', password: 'parola' });
+    const vlad = { ...currentUser(), id: 'user-vlad' };
+    (await nextRequest('POST', '/api/v1/auth/login')).flush(sessionOf(vlad, 'token-of-vlad'));
+    await arriving;
+
+    refuse(slow, 401, 'UNAUTHENTICATED');
+
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.inject(HttpTestingController).expectNone('/api/v1/vehicles');
+  });
+
   it('refreshes once for several refused requests and repeats each of them', async () => {
     const answers = [get('/api/v1/vehicles'), get('/api/v1/shop'), get('/api/v1/service-records')];
     refuse(await nextRequest('GET', '/api/v1/vehicles'), 401, 'UNAUTHENTICATED');
