@@ -1,0 +1,92 @@
+import { screen, waitFor, within } from '@testing-library/dom';
+import { nextRequest } from '../testing/api';
+import { usePhone } from '../testing/media';
+import { openApp, textOf } from '../testing/open-app';
+import { pageOf, RECORD, SHOP, VEHICLE, VLAD } from '../testing/records';
+
+/** Markup, quotes, an entity, a placeholder, an emoji, text from right to left and its control character. */
+const ODD = `<img src=x onerror="alert(1)"> O'Neill &amp; {{ 7 * 7 }} $& 🚗 שלום \u202e`;
+const SHOWN = ODD.trim();
+
+const VEHICLES = '/api/v1/vehicles';
+const RECORDS = '/api/v1/service-records';
+const oddVehicle = { ...VEHICLE, brand: ODD, model: ODD, customerName: ODD };
+const oddRecord = {
+  ...RECORD,
+  vehicle: { ...RECORD.vehicle, brand: ODD, model: ODD },
+  mechanic: { id: 'user-vlad', fullName: ODD },
+  description: ODD,
+};
+const oddColleague = { ...VLAD, fullName: ODD };
+
+describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) => {
+  beforeEach(() => {
+    if (device === 'phone') {
+      usePhone();
+    }
+  });
+
+  function times(): number {
+    return textOf(document.body).split(SHOWN).length - 1;
+  }
+
+  /** Nothing of it may become an element, in the page or in the shadow of a dialog. */
+  function images(): Element[] {
+    return [...document.querySelectorAll('*')].flatMap((element) => [
+      ...(element.shadowRoot?.querySelectorAll('img, [onerror]') ?? []),
+      ...(element.matches('img, [onerror]') ? [element] : []),
+    ]);
+  }
+
+  it.each([
+    { page: '/vehicles', data: [[VEHICLES, pageOf([oddVehicle])]], shown: 3 },
+    {
+      page: '/vehicles/vehicle-logan',
+      data: [
+        [`${VEHICLES}/vehicle-logan`, oddVehicle],
+        [RECORDS, pageOf([oddRecord])],
+      ],
+      shown: 5,
+    },
+    { page: '/service-records', data: [[RECORDS, pageOf([oddRecord])]], shown: 4 },
+    { page: '/service-records/record-oil', data: [[`${RECORDS}/record-oil`, oddRecord]], shown: 4 },
+    { page: '/team', data: [['/api/v1/users', pageOf([oddColleague, VLAD])]], shown: 1 },
+    { page: '/team/user-vlad', data: [['/api/v1/users/user-vlad', oddColleague]], shown: 1 },
+    { page: '/shop', data: [['/api/v1/shop', { ...SHOP, name: ODD, address: ODD }]], shown: 2 },
+  ] as const)('is shown as it is on $page', async ({ page, data, shown }) => {
+    await openApp(page, { as: 'OWNER' });
+    for (const [url, answer] of data) {
+      (await nextRequest('GET', url)).flush(answer);
+    }
+
+    await waitFor(() => {
+      expect(times()).toBe(shown);
+    });
+    expect(images()).toEqual([]);
+  });
+
+  it('is shown as it is in a question and in a short message', async () => {
+    const user = await openApp('/team/user-vlad', { as: 'OWNER' });
+    (await nextRequest('GET', '/api/v1/users/user-vlad')).flush(oddColleague);
+    if (device === 'phone') {
+      await user.click(await screen.findByRole('button', { name: 'Mai multe acțiuni' }));
+    }
+    await user.click(await screen.findByRole('button', { name: 'Scoate din echipă' }));
+
+    const question = await screen.findByRole('alertdialog');
+    expect(textOf(question)).toContain(`Scoți din echipă: ${SHOWN}?`);
+    expect(images()).toEqual([]);
+    await user.click(within(question).getByRole('button', { name: 'Scoate din echipă' }));
+    (await nextRequest('DELETE', '/api/v1/users/user-vlad')).flush(null);
+
+    const message = await waitFor(() => {
+      const toast = document.querySelector('ion-toast');
+      expect(toast?.message).toContain(SHOWN);
+      return toast;
+    });
+    expect(textOf(message?.shadowRoot?.querySelector('.toast-message') ?? document.head)).toContain(
+      SHOWN,
+    );
+    expect(images()).toEqual([]);
+  });
+});
