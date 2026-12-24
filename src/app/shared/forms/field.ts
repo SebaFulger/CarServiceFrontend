@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormGroupDirective, NgControl, ValidationErrors } from '@angular/forms';
+import { AbstractControl, FormGroupDirective, NgControl, ValidationErrors } from '@angular/forms';
 import { merge } from 'rxjs';
 import { FieldErrorCode } from '../../core/api/models';
 import { TextKey } from '../../core/i18n/text-key';
@@ -79,6 +79,10 @@ export class Field implements AfterContentInit {
     const notes = [this.error() && this.errorId, this.hint() && this.hintId].filter(Boolean);
     return notes.join(' ') || null;
   });
+
+  isFor(control: AbstractControl | undefined): boolean {
+    return control !== undefined && this.control().control === control;
+  }
 
   ngAfterContentInit(): void {
     const { control } = this.control();

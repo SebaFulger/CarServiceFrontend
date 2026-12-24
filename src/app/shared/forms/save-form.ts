@@ -1,8 +1,17 @@
-import { afterNextRender, Directive, ElementRef, inject, Injector, input } from '@angular/core';
+import {
+  afterNextRender,
+  contentChildren,
+  Directive,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormGroup, FormGroupDirective } from '@angular/forms';
 import { Attempt, Work } from '../../core/api/attempt';
 import { FieldError } from '../../core/api/models';
+import { Field } from './field';
 
 /**
  * What happens when any form is sent: mistakes are shown and the first one gets the focus, a second tap
@@ -15,6 +24,7 @@ export class SaveForm {
   readonly appSaveForm = input.required<Work>();
 
   private readonly form = inject(FormGroupDirective);
+  private readonly fields = contentChildren(Field, { descendants: true });
   private readonly element = inject<ElementRef<HTMLFormElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly attempt = new Attempt();
@@ -66,15 +76,19 @@ export class SaveForm {
 
   private placeFieldErrors(form: FormGroup): void {
     const errors = this.problem()?.fieldErrors ?? [];
-    const unplaced = errors.filter((error) => !place(error, form));
+    const unplaced = errors.filter((error) => !this.place(error, form));
     if (errors.length > 0 && unplaced.length === 0) {
       this.attempt.forget();
     }
   }
-}
 
-function place({ field, code }: FieldError, form: FormGroup): boolean {
-  const control = (form.controls as Partial<Record<string, AbstractControl>>)[field];
-  control?.setErrors({ [code]: true });
-  return control !== undefined;
+  /** Not everything that is sent has a field that could say what is wrong with it. */
+  private place({ field, code }: FieldError, form: FormGroup): boolean {
+    const control = (form.controls as Partial<Record<string, AbstractControl>>)[field];
+    const shown = this.fields().some((candidate) => candidate.isFor(control));
+    if (shown) {
+      control?.setErrors({ [code]: true });
+    }
+    return shown;
+  }
 }
