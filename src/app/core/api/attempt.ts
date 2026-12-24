@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, ErrorHandler, inject, signal } from '@angular/core';
+import { ProblemTexts } from '../i18n/problem-texts';
+import { Overlays } from '../overlays/overlays';
 import { Problem, toProblem } from './problem';
 
 /**
@@ -15,6 +17,8 @@ export type Work = (stillOpen: () => boolean) => Promise<void>;
 export class Attempt {
   private readonly page = inject(DestroyRef);
   private readonly errorHandler = inject(ErrorHandler);
+  private readonly overlays = inject(Overlays);
+  private readonly problemTexts = inject(ProblemTexts);
   private readonly running = signal(false);
   private readonly failure = signal<Problem | undefined>(undefined);
 
@@ -33,7 +37,11 @@ export class Attempt {
       if (!(error instanceof HttpErrorResponse)) {
         this.errorHandler.handleError(error);
       }
-      this.failure.set(toProblem(error));
+      const problem = toProblem(error);
+      this.failure.set(problem);
+      if (this.page.destroyed) {
+        void this.overlays.notify(this.problemTexts.describe(problem));
+      }
     } finally {
       this.running.set(false);
     }

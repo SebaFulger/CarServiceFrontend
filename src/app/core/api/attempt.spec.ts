@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { screen, waitFor, within } from '@testing-library/dom';
-import { currentUser, nextRequest } from '../../../testing/api';
+import { currentUser, loseConnection, nextRequest } from '../../../testing/api';
 import { address, openApp } from '../../../testing/open-app';
 import { RECORD, SHOP, VEHICLE, VLAD } from '../../../testing/records';
 
@@ -62,6 +62,25 @@ describe('Attempt', () => {
       expect(document.querySelector('ion-toast')).not.toBeNull();
     });
     expect(address()).toBe('/vehicles');
+  });
+
+  it('says that a deletion has failed to someone who has left the page', async () => {
+    const user = await openApp('/service-records/record-oil', { as: 'OWNER' });
+    (await nextRequest('GET', RECORD_URL)).flush(RECORD);
+    await user.click(await screen.findByRole('button', { name: 'Șterge lucrarea' }));
+    const question = await screen.findByRole('alertdialog');
+    await user.click(within(question).getByRole('button', { name: 'Șterge lucrarea' }));
+    const deletion = await nextRequest('DELETE', RECORD_URL);
+    await user.click(screen.getByRole('link', { name: /^Cont/ }));
+    await screen.findByRole('heading', { level: 1, name: 'Cont' });
+
+    loseConnection(deletion);
+
+    await waitFor(() => {
+      expect(document.querySelector('ion-toast')?.message).toBe(
+        'Nu ajungem la server. Verifică internetul și încearcă din nou.',
+      );
+    });
   });
 
   it.each([
