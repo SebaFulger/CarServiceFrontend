@@ -8,17 +8,17 @@
   position: relative;
   display: grid;
   grid-template:
-    'when work work'
-    'when who total' / 5.75rem 1fr auto;
+    'when work'
+    'when end' / 5.75rem minmax(0, 1fr);
   gap: var(--space-1) var(--space-3);
   padding-block: var(--space-3);
 }
 
 .with-vehicle {
   grid-template:
-    'vehicle vehicle vehicle'
-    'when work work'
-    'when who total' / 5.75rem 1fr auto;
+    'vehicle vehicle'
+    'when work'
+    'when end' / 5.75rem minmax(0, 1fr);
 }
 
 .vehicle {
@@ -81,14 +81,22 @@ time {
   background: color-mix(in srgb, var(--color-accent) 5%, transparent);
 }
 
+/* Side by side as long as a name has room to be read. A large total then goes below it. */
+.end {
+  grid-area: end;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+
 .who {
-  grid-area: who;
+  flex: 1 1 5rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .total {
-  grid-area: total;
+  margin-inline-start: auto;
   font-weight: var(--weight-strong);
   text-align: end;
 }
@@ -97,6 +105,18 @@ time {
   .entry {
     grid-template: 'when work who total' / 6.25rem 1fr 8rem 7rem;
     gap: var(--space-5);
+  }
+
+  .end {
+    display: contents;
+  }
+
+  .who {
+    grid-area: who;
+  }
+
+  .total {
+    grid-area: total;
   }
 }
 
@@ -110,7 +130,11 @@ time {
     grid-area: auto;
   }
 
+  .vehicle {
+    flex-wrap: wrap;
+  }
+
   .total {
-    text-align: start;
+    margin-inline-start: 0;
   }
 }

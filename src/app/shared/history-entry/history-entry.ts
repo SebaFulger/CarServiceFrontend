@@ -32,8 +32,10 @@ export type HistoryItem = Pick<
           {{ item().description }}
         }
       </p>
-      <p class="who">{{ item().mechanic.fullName }}</p>
-      <p class="total">{{ formats.money(item().total) }}</p>
+      <div class="end">
+        <p class="who">{{ item().mechanic.fullName }}</p>
+        <p class="total">{{ formats.money(item().total) }}</p>
+      </div>
     </div>
   `,
   styleUrl: './history-entry.css',
