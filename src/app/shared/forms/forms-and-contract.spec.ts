@@ -1,0 +1,309 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
+import { bodyOf, nextRequest, refuse } from '../../../testing/api';
+import { mistakeIn, openApp } from '../../../testing/open-app';
+import { RECORD, SHOP, VEHICLE, VLAD } from '../../../testing/records';
+import {
+  ChangePasswordRequest,
+  CreateServiceRecordRequest,
+  CreateUserRequest,
+  CreateVehicleRequest,
+  LoginRequest,
+  RegisterRequest,
+  Role,
+  UpdateServiceRecordRequest,
+  UpdateShopRequest,
+  UpdateUserRequest,
+  UpdateVehicleRequest,
+} from '../../core/api/models';
+
+interface Typed {
+  readonly label: string | RegExp;
+  /** The longest, largest or oddest text that the contract allows. */
+  readonly allowed: string;
+  /** What is sent for it, if not the same text. */
+  readonly sent?: unknown;
+  /** The first that it does not allow. Left out where the client leaves the limit to the server. */
+  readonly refused: readonly string[];
+}
+/** Chosen, or known to the app, so there is nothing to get wrong. */
+interface Given {
+  readonly sent: unknown;
+}
+
+interface Form<Body> {
+  readonly page: string;
+  readonly as?: Role;
+  /** What the page loads before it shows the form. */
+  readonly data?: readonly [url: string, answer: object];
+  readonly button: string;
+  readonly send: readonly [method: string, url: string];
+  /** One entry for every property of the request body in the contract. */
+  readonly body: Record<keyof Body, Typed | Given>;
+}
+
+const x = (length: number) => 'x'.repeat(length);
+
+function text(label: string | RegExp, max: number, optional = false): Typed {
+  return { label, allowed: x(max), refused: [x(max + 1), ...(optional ? [] : ['', ' '])] };
+}
+
+function phone(label: string | RegExp): Typed {
+  const allowed = '+40 (744) 118.203 / 0264-55501';
+  return { label, allowed, refused: [`${allowed}8`, '0744', '0744 118 203 int. 4'] };
+}
+
+/** 254 characters, within the limits for each part of an address. */
+const LONGEST_EMAIL = `${x(64)}@${x(63)}.${x(63)}.${x(58)}.ro`;
+const email: Typed = {
+  label: 'Email',
+  allowed: LONGEST_EMAIL,
+  refused: [LONGEST_EMAIL.replace('.ro', '.com'), 'ioana', 'ioana@', 'io ana@nord.test', ''],
+};
+/** 72 bytes, sent with the spaces around it. */
+const LONGEST_PASSWORD = ` ${'ș'.repeat(35)} `;
+const newPassword = (label: string): Typed => ({
+  label,
+  allowed: LONGEST_PASSWORD,
+  refused: [`${LONGEST_PASSWORD}a`, 'parola-de-1', ''],
+});
+
+const vehicle: Record<keyof CreateVehicleRequest, Typed> = {
+  licensePlate: {
+    label: 'Număr de înmatriculare',
+    allowed: 'Ü-B-C-D-E-F-G-H 1234',
+    refused: ['Ü-B-C-D-E-F-G-H--1234', 'ABCDEFGHI1234', 'A', '- -', ''],
+  },
+  vin: {
+    label: /VIN/,
+    allowed: 'u-u-1-k-s-d-0-a-658123456',
+    refused: ['u-u-1-k-s-d-0-a-65812-3456', 'UU1KSD0A65812345', 'UU1KSD0A65812345I'],
+  },
+  brand: text('Marcă', 60),
+  model: text('Model', 60),
+  year: {
+    label: /An de fabricație/,
+    allowed: '2027',
+    sent: 2027,
+    refused: ['2028', '1899', '17', '20I7', '2017.5'],
+  },
+  customerName: text('Nume (opțional)', 120, true),
+  customerPhone: phone('Telefon (opțional)'),
+};
+
+const work: Record<keyof Omit<UpdateServiceRecordRequest, 'version'>, Typed | Given> = {
+  mechanicId: { sent: 'user-ioana' },
+  serviceDate: {
+    label: 'Data',
+    allowed: '1950-01-01',
+    refused: ['1949-12-31', '2026-12-23', ''],
+  },
+  mileageKm: {
+    label: 'Kilometraj',
+    allowed: '9.999.999',
+    sent: 9_999_999,
+    refused: ['10.000.000', '-1', '142380,5', 'mult', ''],
+  },
+  description: text('Ce s-a lucrat', 4000),
+  total: {
+    label: 'Total (lei)',
+    allowed: '9.999.999.999,99',
+    sent: 9_999_999_999.99,
+    refused: ['10.000.000.000', '640,505', '-1', 'gratis', ''],
+  },
+};
+
+/** Every request body of the contract that the web app sends. */
+const FORMS = {
+  RegisterRequest: {
+    page: '/register',
+    button: 'Creează contul',
+    send: ['POST', '/api/v1/auth/register'],
+    body: {
+      shopName: text('Numele service-ului', 120),
+      fullName: text('Numele tău', 120),
+      email,
+      password: newPassword('Parolă'),
+    },
+  } satisfies Form<RegisterRequest>,
+  LoginRequest: {
+    page: '/sign-in',
+    button: 'Intră în cont',
+    send: ['POST', '/api/v1/auth/login'],
+    body: {
+      email: { ...email, refused: [''] },
+      password: { label: 'Parolă', allowed: x(200), refused: [''] },
+    },
+  } satisfies Form<LoginRequest>,
+  ChangePasswordRequest: {
+    page: '/account/password',
+    as: 'READ_ONLY',
+    button: 'Schimbă parola',
+    send: ['PUT', '/api/v1/users/me/password'],
+    body: {
+      currentPassword: { label: 'Parola actuală', allowed: x(200), refused: [''] },
+      newPassword: newPassword('Parola nouă'),
+    },
+  } satisfies Form<ChangePasswordRequest>,
+  CreateUserRequest: {
+    page: '/team/new',
+    as: 'OWNER',
+    button: 'Adaugă colegul',
+    send: ['POST', '/api/v1/users'],
+    body: {
+      fullName: text('Nume', 120),
+      email,
+      password: newPassword('Parola inițială'),
+      role: { sent: 'MECHANIC' },
+    },
+  } satisfies Form<CreateUserRequest>,
+  UpdateUserRequest: {
+    page: '/team/user-vlad',
+    as: 'OWNER',
+    data: ['/api/v1/users/user-vlad', VLAD],
+    button: 'Salvează modificările',
+    send: ['PUT', '/api/v1/users/user-vlad'],
+    body: {
+      fullName: text('Nume', 120),
+      role: { sent: 'MECHANIC' },
+      active: { sent: true },
+      version: { sent: 2 },
+    },
+  } satisfies Form<UpdateUserRequest>,
+  UpdateShopRequest: {
+    page: '/shop/edit',
+    as: 'OWNER',
+    data: ['/api/v1/shop', SHOP],
+    button: 'Salvează datele',
+    send: ['PUT', '/api/v1/shop'],
+    body: {
+      name: text('Numele service-ului', 120),
+      taxId: text(/CUI/, 20, true),
+      phone: phone(/Telefon/),
+      address: text(/Stradă și număr/, 200, true),
+      city: text(/Localitate/, 80, true),
+      version: { sent: 5 },
+    },
+  } satisfies Form<UpdateShopRequest>,
+  CreateVehicleRequest: {
+    page: '/vehicles/new',
+    as: 'MECHANIC',
+    button: 'Salvează mașina',
+    send: ['POST', '/api/v1/vehicles'],
+    body: vehicle,
+  } satisfies Form<CreateVehicleRequest>,
+  UpdateVehicleRequest: {
+    page: '/vehicles/vehicle-logan/edit',
+    as: 'MECHANIC',
+    data: ['/api/v1/vehicles/vehicle-logan', VEHICLE],
+    button: 'Salvează mașina',
+    send: ['PUT', '/api/v1/vehicles/vehicle-logan'],
+    body: { ...vehicle, version: { sent: 3 } },
+  } satisfies Form<UpdateVehicleRequest>,
+  CreateServiceRecordRequest: {
+    page: '/vehicles/vehicle-logan/service-records/new',
+    as: 'MECHANIC',
+    data: ['/api/v1/vehicles/vehicle-logan', VEHICLE],
+    button: 'Salvează lucrarea',
+    send: ['POST', '/api/v1/service-records'],
+    body: { ...work, vehicleId: { sent: 'vehicle-logan' } },
+  } satisfies Form<CreateServiceRecordRequest>,
+  UpdateServiceRecordRequest: {
+    page: '/service-records/record-oil/edit',
+    as: 'MECHANIC',
+    data: ['/api/v1/service-records/record-oil', RECORD],
+    button: 'Salvează lucrarea',
+    send: ['PUT', '/api/v1/service-records/record-oil'],
+    body: { ...work, mechanicId: { sent: 'user-vlad' }, version: { sent: 1 } },
+  } satisfies Form<UpdateServiceRecordRequest>,
+};
+
+describe.each(Object.entries<Form<object>>(FORMS))('the form for %s', (_name, form) => {
+  const properties = Object.entries<Typed | Given>(form.body);
+  const typed = properties.filter((entry): entry is [string, Typed] => 'label' in entry[1]);
+
+  beforeEach(() => {
+    // Half past midnight in Romania, and still the day before in UTC.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T22:30:00Z') });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function field({ label }: Typed): HTMLElement {
+    return screen.getByLabelText(label);
+  }
+
+  function fill(entry: Typed, value: string): void {
+    fireEvent.input(field(entry), { target: { value } });
+    fireEvent.blur(field(entry));
+  }
+
+  function save(): void {
+    fireEvent.click(screen.getByRole('button', { name: form.button }));
+  }
+
+  /** Opens the form with the longest text that is allowed in every field. */
+  async function openFilled(): Promise<void> {
+    await openApp(form.page, { as: form.as });
+    if (form.data !== undefined) {
+      (await nextRequest('GET', form.data[0])).flush(form.data[1]);
+    }
+    await screen.findByRole('button', { name: form.button });
+    typed.forEach(([, entry]) => {
+      fill(entry, entry.allowed);
+    });
+  }
+
+  it('sends whatever the contract allows, and nothing else', async () => {
+    await openFilled();
+    save();
+
+    expect(bodyOf(await nextRequest(...form.send))).toEqual(
+      Object.fromEntries(
+        properties.map(([name, entry]) => [
+          name,
+          entry.sent ?? ('allowed' in entry ? entry.allowed : undefined),
+        ]),
+      ),
+    );
+  });
+
+  it('stops the first thing the contract does not allow', async () => {
+    await openFilled();
+
+    for (const [, entry] of typed) {
+      for (const value of entry.refused) {
+        fill(entry, value);
+        await waitFor(() => {
+          expect(mistakeIn(field(entry)), `"${value}" in ${String(entry.label)}`).toBeTruthy();
+        });
+        save();
+        TestBed.inject(HttpTestingController).expectNone(form.send[1]);
+      }
+      fill(entry, entry.allowed);
+      await waitFor(() => {
+        expect(mistakeIn(field(entry))).toBeUndefined();
+      });
+    }
+  });
+
+  it('puts what the server refuses next to its field', async () => {
+    await openFilled();
+
+    for (const [name, entry] of typed) {
+      save();
+      refuse(await nextRequest(...form.send), 400, 'VALIDATION_FAILED', {
+        fields: { [name]: 'INVALID_FORMAT' },
+      });
+      await waitFor(() => {
+        const mistaken = typed.filter(([, other]) => mistakeIn(field(other)));
+        expect(mistaken.map(([other]) => other)).toEqual([name]);
+        expect(document.activeElement).toBe(field(entry));
+      });
+      expect(screen.queryByRole('alert')).toBeNull();
+    }
+  });
+});
