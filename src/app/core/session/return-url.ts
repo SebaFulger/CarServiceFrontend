@@ -8,7 +8,8 @@ export function safeReturnUrl(candidate: string | null | undefined): string | un
   }
   // The URL parser also sees through "//host", "/\host" and hidden tabs or line breaks.
   const url = parse(candidate);
-  if (url?.origin !== location.origin || url.pathname === '/') {
+  // Without its dots, "/x/..//host" begins with two slashes as well.
+  if (url?.origin !== location.origin || url.pathname === '/' || url.pathname.startsWith('//')) {
     return undefined;
   }
   return url.pathname + url.search + url.hash;
