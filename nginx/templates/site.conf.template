@@ -1,0 +1,11 @@
+# A Sentry DSN is https://<key>@<host>/<project>. The browser has to be allowed to send reports to its host.
+map "${WEB_SENTRY_DSN}" $error_reports_origin {
+    "~^(?<report_scheme>https?://)[^@/]+@(?<report_host>[^/]+)/" " $report_scheme$report_host";
+    default "";
+}
+map $scheme $hsts {
+    https "max-age=31536000";
+    default "";
+}
+
+include /etc/nginx/site/listen-${SITE_SCHEME}.conf;

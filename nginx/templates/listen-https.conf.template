@@ -1,0 +1,42 @@
+acme_issuer site {
+    uri ${ACME_DIRECTORY};
+    contact ${ACME_EMAIL};
+    state_path /var/lib/acme;
+    accept_terms_of_service;
+}
+acme_shared_zone zone=acme:1M;
+ssl_session_cache shared:tls:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+
+# Requests for any other name or for the bare address get no answer.
+server {
+    listen 8080 default_server;
+    return 444;
+}
+server {
+    listen 8443 ssl default_server;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 8080;
+    server_name ${SITE_DOMAIN};
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name ${SITE_DOMAIN};
+
+    acme_certificate site;
+    ssl_certificate $acme_certificate;
+    ssl_certificate_key $acme_certificate_key;
+    # The certificate comes from a variable, which nginx would read again for every connection.
+    ssl_certificate_cache max=2;
+
+    include /etc/nginx/app.conf;
+}
