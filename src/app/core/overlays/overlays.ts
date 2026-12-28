@@ -114,6 +114,8 @@ export class Overlays {
     try {
       ionic = await this.load();
     } catch {
+      // Without a word it would look as if nothing had been pressed.
+      window.alert(message);
       return;
     }
     // Often the page has only just opened. Its dock has to be there, or the message would cover it.

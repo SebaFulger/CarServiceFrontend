@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ApiError, ErrorCode, FieldError } from './models';
 
 /** Failures that happen before the API can answer with a code of its own. */
-type TransportCode = 'OFFLINE' | 'TIMEOUT' | 'UNAVAILABLE' | 'UNEXPECTED';
+type TransportCode = 'OFFLINE' | 'TIMEOUT' | 'UNAVAILABLE' | 'UNEXPECTED' | 'OUTDATED';
 
 export type ProblemCode = ErrorCode | TransportCode;
 
@@ -35,9 +35,12 @@ export function toProblem(error: unknown): Problem {
   return { code: error.status >= 500 ? 'UNAVAILABLE' : 'UNEXPECTED', fieldErrors: [] };
 }
 
-/** A file of the app itself could not be downloaded. The browser does not say why. */
-export function downloadProblem(): Problem {
-  return { code: navigator.onLine ? 'UNAVAILABLE' : 'OFFLINE', fieldErrors: [] };
+/**
+ * A file of the app itself could not be downloaded, and the browser does not say why. A page that has been
+ * open for a while most likely asked for a file of a version that is gone, unless there is no signal.
+ */
+export function downloadProblem(online: 'OUTDATED' | 'UNAVAILABLE' = 'OUTDATED'): Problem {
+  return { code: navigator.onLine ? online : 'OFFLINE', fieldErrors: [] };
 }
 
 /** True when the answer never arrived, so the server may or may not have done the work. */

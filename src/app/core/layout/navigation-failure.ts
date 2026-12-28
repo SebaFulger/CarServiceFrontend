@@ -24,13 +24,13 @@ export class NavigationFailure {
   handle({ url, error }: NavigationError): void {
     // A bug in the page ends up here as well, and nobody would look for it behind "no connection".
     this.errorHandler.handleError(error);
-    const problem = downloadProblem();
     if (!this.router.navigated) {
-      this.problem.set(problem);
-    } else if (problem.code === 'OFFLINE') {
-      void this.overlays.notify(this.problemTexts.describe(problem));
-    } else {
+      // The page has only just come from the server, so it is not an old one.
+      this.problem.set(downloadProblem('UNAVAILABLE'));
+    } else if (navigator.onLine) {
       this.restart.at(url);
+    } else {
+      void this.overlays.notify(this.problemTexts.describe(downloadProblem()));
     }
   }
 }

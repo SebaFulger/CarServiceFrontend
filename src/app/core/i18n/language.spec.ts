@@ -2,9 +2,10 @@ import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { TranslocoService } from '@jsverse/transloco';
-import { screen } from '@testing-library/dom';
+import { screen, waitFor } from '@testing-library/dom';
 import { throwError } from 'rxjs';
 import { openApp } from '../../../testing/open-app';
+import { Overlays } from '../overlays/overlays';
 import { Language } from './language';
 import { provideTexts } from './provide-texts';
 import { Texts } from './texts';
@@ -48,6 +49,26 @@ describe('Language', () => {
     await TestBed.inject(ApplicationInitStatus).donePromise;
 
     expect(TestBed.inject(Texts).t('action.cancel')).toBe('Renunță');
+  });
+
+  it('asks for a reload when a new version has replaced the texts, and keeps what was typed', async () => {
+    const user = await openApp('/register');
+    const name = await screen.findByLabelText('Numele service-ului');
+    await user.type(name, 'Atelier Nord');
+    const gone = new TypeError('Failed to fetch');
+    vi.spyOn(TranslocoService.prototype, 'load').mockReturnValue(throwError(() => gone));
+    vi.spyOn(Overlays.prototype as unknown as { load(): unknown }, 'load').mockRejectedValue(gone);
+    const tell = vi.spyOn(window, 'alert').mockReturnValue();
+
+    await user.click(screen.getByRole('radio', { name: 'English' }));
+
+    await waitFor(() => {
+      expect(tell).toHaveBeenCalledExactlyOnceWith(
+        'Pagina a stat deschisă prea mult. Reîncarc-o și încearcă din nou.',
+      );
+    });
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Română' }).checked).toBe(true);
+    expect((name as HTMLInputElement).value).toBe('Atelier Nord');
   });
 
   it('changes the page, its title and the language of the document at once', async () => {

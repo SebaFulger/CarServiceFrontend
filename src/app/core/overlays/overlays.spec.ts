@@ -116,6 +116,23 @@ describe('Overlays', () => {
       expect(ask).toHaveBeenCalledOnce();
     });
 
+    it('says how to get the menu of a phone back', async () => {
+      usePhone();
+      const user = await openApp('/service-records/record-oil', { as: 'OWNER' });
+      (await nextRequest('GET', RECORD_URL)).flush(RECORD);
+      const failDownload = holdDownload();
+      const tell = vi.spyOn(window, 'alert').mockReturnValue();
+
+      await user.click(await screen.findByRole('button', { name: 'Mai multe acțiuni' }));
+      failDownload();
+
+      await waitFor(() => {
+        expect(tell).toHaveBeenCalledExactlyOnceWith(
+          'Pagina a stat deschisă prea mult. Reîncarc-o și încearcă din nou.',
+        );
+      });
+    });
+
     it('does not ask on the next page, where yes would still delete', async () => {
       const { user, remove } = await openRecord();
       const failDownload = holdDownload();

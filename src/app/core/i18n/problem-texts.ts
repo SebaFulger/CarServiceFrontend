@@ -8,6 +8,7 @@ const TEXTS: Partial<Record<ProblemCode, TextKey>> = {
   OFFLINE: 'problem.offline',
   TIMEOUT: 'problem.timeout',
   UNAVAILABLE: 'problem.unavailable',
+  OUTDATED: 'problem.stalePage',
   VALIDATION_FAILED: 'problem.validation',
   UNAUTHENTICATED: 'problem.signedOut',
   SESSION_ENDED: 'problem.signedOut',
