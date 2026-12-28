@@ -21,6 +21,12 @@ export async function valuesOf(schema: string): Promise<string[]> {
   return values;
 }
 
+/** The page that nginx fills in and serves. */
+export async function indexPage(): Promise<Document> {
+  const html = (await fileSystem()).readFileSync('src/index.html', 'utf8');
+  return new DOMParser().parseFromString(html, 'text/html');
+}
+
 /** The code and the templates of the app, without its tests. */
 export async function sources(): Promise<{ path: string; content: string }[]> {
   const { readdirSync, readFileSync } = await fileSystem();

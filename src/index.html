@@ -6,12 +6,14 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
+    <!-- nginx fills in the names in capitals. Ionic reads its nonce here, Angular in the body. -->
+    <meta name="csp-nonce" content="__CSP_NONCE__" />
     <script src="theme.js"></script>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="favicon.ico" sizes="32x32" />
   </head>
   <body>
     <!-- Ionic hides the element with this id from screen readers while a dialog is open. -->
-    <app-root id="ion-view-container-root"></app-root>
+    <app-root id="ion-view-container-root" ngCspNonce="__CSP_NONCE__"></app-root>
   </body>
 </html>
