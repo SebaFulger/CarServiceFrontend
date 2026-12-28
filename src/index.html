@@ -8,6 +8,12 @@
     <meta name="theme-color" content="#ffffff" />
     <!-- nginx fills in the names in capitals. Ionic reads its nonce here, Angular in the body. -->
     <meta name="csp-nonce" content="__CSP_NONCE__" />
+    <meta
+      name="error-reports"
+      content="__SENTRY_DSN__"
+      data-environment="__SENTRY_ENVIRONMENT__"
+      data-release="__RELEASE__"
+    />
     <script src="theme.js"></script>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="favicon.ico" sizes="32x32" />

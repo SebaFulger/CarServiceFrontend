@@ -10,4 +10,12 @@ describe('index.html', () => {
     const angular = page.querySelector('app-root')?.getAttribute('ngCspNonce');
     expect([ionic, angular]).toEqual(['__CSP_NONCE__', '__CSP_NONCE__']);
   });
+
+  it('has a place for the settings of error reports', async () => {
+    const settings = (await indexPage()).querySelector('meta[name="error-reports"]');
+
+    expect(settings?.getAttribute('content')).toBe('__SENTRY_DSN__');
+    expect(settings?.getAttribute('data-environment')).toBe('__SENTRY_ENVIRONMENT__');
+    expect(settings?.getAttribute('data-release')).toBe('__RELEASE__');
+  });
 });

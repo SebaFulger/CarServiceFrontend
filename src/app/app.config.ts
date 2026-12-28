@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
 import {
   ApplicationConfig,
+  ErrorHandler,
   inject,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
@@ -17,6 +18,7 @@ import {
 } from '@angular/router';
 import { routes } from './app.routes';
 import { timeoutInterceptor } from './core/api/timeout-interceptor';
+import { ErrorReports } from './core/errors/error-reports';
 import { provideTexts } from './core/i18n/provide-texts';
 import { AddressReader } from './core/layout/address-reader';
 import { NavigationFailure } from './core/layout/navigation-failure';
@@ -28,6 +30,7 @@ import { sessionInterceptor } from './core/session/session-interceptor';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    { provide: ErrorHandler, useClass: ErrorReports },
     provideRouter(
       routes,
       withComponentInputBinding(),
