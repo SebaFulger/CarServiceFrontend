@@ -528,7 +528,7 @@
     "until": "Works until {{ day }}",
     "expired": "Expired on {{ day }}",
     "sendAgain": "Send again",
-    "sendAgainTo": "Send the invitation for {{ email }} again",
+    "sendAgainTo": "Send again the invitation for {{ email }}",
     "sentAgain": "The invitation is on its way to {{ email }} again. Only the new link works.",
     "withdraw": "Withdraw",
     "withdrawFrom": "Withdraw the invitation for {{ email }}",
