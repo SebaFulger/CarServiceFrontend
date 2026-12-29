@@ -118,6 +118,16 @@ export class Formats {
     return this.kilometreFormat().format(value);
   }
 
+  /** The size of a file: 640 kB, 1,4 MB. */
+  fileSize(bytes: number): string {
+    const large = bytes >= 1_000_000;
+    return new Intl.NumberFormat(this.language.locale(), {
+      style: 'unit',
+      unit: large ? 'megabyte' : 'kilobyte',
+      maximumFractionDigits: large ? 1 : 0,
+    }).format(large ? bytes / 1_000_000 : Math.max(1, bytes / 1000));
+  }
+
   money(value: number): string {
     return this.moneyFormat().format(value);
   }

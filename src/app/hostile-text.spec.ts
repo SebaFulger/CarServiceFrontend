@@ -7,6 +7,7 @@ import {
   INVITATION,
   LOG_ENTRY,
   pageOf,
+  PHOTO,
   RECORD,
   SHOP,
   TEMPLATE,
@@ -39,6 +40,12 @@ const oddRecord = {
   lines: [{ ...RECORD.lines[0], description: ODD }],
 };
 const oddTemplate = { ...TEMPLATE, name: ODD, lines: oddRecord.lines };
+const oddFile = {
+  ...PHOTO,
+  fileName: ODD,
+  contentType: 'application/pdf',
+  uploadedBy: { id: 'user-vlad', fullName: ODD },
+};
 const oddColleague = { ...VLAD, fullName: ODD };
 
 interface Shown {
@@ -76,8 +83,9 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
       data: [
         [`${VEHICLES}/vehicle-logan`, oddVehicle],
         [RECORDS, pageOf([oddRecord])],
+        ['/api/v1/attachments', pageOf([oddFile])],
       ],
-      shown: 10,
+      shown: 12,
     },
     {
       page: '/customers',
@@ -99,7 +107,14 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
       shown: 4,
       onPhone: 5,
     },
-    { page: '/service-records/record-oil', data: [[`${RECORDS}/record-oil`, oddRecord]], shown: 6 },
+    {
+      page: '/service-records/record-oil',
+      data: [
+        [`${RECORDS}/record-oil`, oddRecord],
+        ['/api/v1/attachments', pageOf([oddFile])],
+      ],
+      shown: 8,
+    },
     { page: '/job-templates', data: [['/api/v1/job-templates', pageOf([oddTemplate])]], shown: 2 },
     {
       page: '/audit-log',

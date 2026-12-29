@@ -1,4 +1,5 @@
 import {
+  Attachment,
   AuditEntry,
   Customer,
   InvitationPreview,
@@ -68,6 +69,20 @@ export const RECORD: ServiceRecord = {
   createdAt: '2026-12-18T10:00:00Z',
   updatedAt: '2026-12-18T10:00:00Z',
   version: 1,
+};
+
+/** A photo of the work above, which its mechanic has added. */
+export const PHOTO: Attachment = {
+  id: 'photo-pads',
+  vehicleId: 'vehicle-logan',
+  serviceRecordId: 'record-oil',
+  kind: 'BEFORE',
+  fileName: 'image.jpg',
+  contentType: 'image/jpeg',
+  sizeBytes: 640_000,
+  uploadedBy: { id: 'user-vlad', fullName: 'Vlad Stănescu' },
+  createdAt: '2026-12-18T10:00:00Z',
+  url: 'http://storage.test/photo-pads?signature=1',
 };
 
 export const TEMPLATE: JobTemplate = {

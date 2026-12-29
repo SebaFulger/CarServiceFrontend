@@ -15,11 +15,17 @@ type State =
       readonly status: 'authenticated';
       readonly sessionId: string;
       readonly accessToken: string;
+      readonly expiresAt: number;
       readonly user: CurrentUser;
     }
   | { readonly status: 'anonymous'; readonly reason?: EndReason };
 
 const RETRY_DELAY_MS = 1000;
+/**
+ * The API looks at the token again once a file has arrived in full, so it has to outlast the sending. Safari
+ * reports a refusal on the way as a broken connection, and nobody could tell the two apart then.
+ */
+const LONG_ENOUGH_MS = 5 * 60_000;
 
 /** Who is signed in. The access token lives here, in memory, and nowhere else. */
 @Injectable({ providedIn: 'root' })
@@ -73,7 +79,7 @@ export class Session {
         return;
       }
       if (message.type === 'renewed') {
-        this.adopt(message.session);
+        this.adopt(message.session, message.expiresAt);
       } else if (message.sessionId === this.sessionId) {
         this.close(message.reason);
       }
@@ -169,6 +175,15 @@ export class Session {
     return this.renewal.token;
   }
 
+  /** Call it before something that takes long to send. It fails like any request if there is no signal. */
+  async freshen(): Promise<void> {
+    const state = this.state();
+    if (state.status !== 'authenticated' || state.expiresAt - Date.now() > LONG_ENOUGH_MS) {
+      return;
+    }
+    await this.renew(state.accessToken);
+  }
+
   /** The server no longer accepts this user, although a refresh just succeeded. */
   end(): void {
     this.closeAndTell('ended', this.sessionId);
@@ -221,16 +236,17 @@ export class Session {
   }
 
   private adoptAndTell(session: SessionResponse): void {
-    this.adopt(session);
-    this.tabs.tell({ type: 'renewed', session });
+    const expiresAt = Date.now() + session.expiresInSeconds * 1000;
+    this.adopt(session, expiresAt);
+    this.tabs.tell({ type: 'renewed', session, expiresAt });
   }
 
-  private adopt({ sessionId, accessToken, user }: SessionResponse): void {
+  private adopt({ sessionId, accessToken, user }: SessionResponse, expiresAt: number): void {
     const previous = this.user();
     this.storage.write('session', sessionId);
     this.mark = this.storage.read('session');
     if (previous === undefined || previous.id === user.id) {
-      this.change({ status: 'authenticated', sessionId, accessToken, user });
+      this.change({ status: 'authenticated', sessionId, accessToken, expiresAt, user });
     } else {
       this.sittingEnd.abort();
       // The address says what the last person was looking at.

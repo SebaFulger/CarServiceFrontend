@@ -516,6 +516,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shop/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove the logo
+         * @description Roles: OWNER. Succeeds even if there is none.
+         */
+        delete: operations["deleteShopLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers": {
         parameters: {
             query?: never;
@@ -842,6 +862,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/uploads/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a photo or a document to a vehicle or a job
+         * @description Roles: OWNER, MECHANIC. The body is the file itself, at most 10 MB. Its first bytes have to match the content
+         *     type. The API checks and scans the file before it stores it.
+         *
+         *     - 400 `FILE_NOT_ACCEPTED`: not a real JPEG, PNG or PDF, or the scan found something.
+         *     - 404 `VEHICLE_NOT_FOUND`, or `SERVICE_RECORD_NOT_FOUND` also if the job belongs to another vehicle.
+         *     - 409 `STORAGE_FULL`: the shop has used its 5 GB.
+         *     - 503 `UPLOADS_UNAVAILABLE`: the storage or the scanner does not answer, or is not configured.
+         *
+         *     Renew the access token first if it has less than a minute left. nginx refuses an expired one while the file is
+         *     still being sent, and Safari then reports a network error instead of the 401.
+         */
+        post: operations["uploadAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/uploads/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the shop's logo
+         * @description Roles: OWNER. Replaces the one before. At most 1 MB (413) and 2000 by 2000 pixels, otherwise 400
+         *     `FILE_NOT_ACCEPTED`. The other rules and answers are those of `uploadAttachment`.
+         */
+        put: operations["uploadShopLogo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Files of a vehicle or a job
+         * @description Roles: any. Newest first. An id that does not exist in the shop gives an empty page. Each `url` works for five
+         *     minutes, for anyone who has it: ask again instead of keeping it.
+         */
+        get: operations["listAttachments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a file
+         * @description Roles: OWNER, MECHANIC. A mechanic may delete only what they uploaded, and gets 403 otherwise.
+         */
+        delete: operations["deleteAttachment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/search": {
         parameters: {
             query?: never;
@@ -899,7 +1012,7 @@ export interface components {
             requestId: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR";
+        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "ATTACHMENT_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "STORAGE_FULL" | "FILE_NOT_ACCEPTED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR" | "UPLOADS_UNAVAILABLE";
         FieldError: {
             /** @description JSON property, query parameter or path parameter, spelled as the client sent it. */
             field: string;
@@ -1098,6 +1211,8 @@ export interface components {
             language: components["schemas"]["Language"];
             labourRate?: number;
             reportFooter?: string;
+            /** @description Works for five minutes. */
+            logoUrl?: string;
             /** Format: date-time */
             updatedAt: string;
             /** Format: int32 */
@@ -1553,6 +1668,37 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        /** @enum {string} */
+        AttachmentKind: "BEFORE" | "AFTER" | "OTHER";
+        Attachment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vehicleId: string;
+            /** Format: uuid */
+            serviceRecordId?: string;
+            kind: components["schemas"]["AttachmentKind"];
+            fileName: string;
+            contentType: string;
+            /** Format: int32 */
+            sizeBytes: number;
+            uploadedBy: components["schemas"]["MechanicSummary"];
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Signed address in the storage. Works for five minutes. */
+            url: string;
+        };
+        AttachmentPage: {
+            items: components["schemas"]["Attachment"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
         SearchResults: {
             customers: components["schemas"]["CustomerSummary"][];
             vehicles: components["schemas"]["FoundVehicle"][];
@@ -1652,8 +1798,8 @@ export interface components {
         };
         /**
          * @description `EMAIL_TAKEN`, `LICENSE_PLATE_TAKEN`, `VIN_TAKEN` and `TEMPLATE_NAME_TAKEN` name the field in `fieldErrors` with
-         *     code `TAKEN`, `MILEAGE_CONFLICT` with code `OUT_OF_ORDER`. `STALE_VERSION`, `LAST_OWNER` and `CURRENCY_LOCKED`
-         *     concern the whole resource.
+         *     code `TAKEN`, `MILEAGE_CONFLICT` with code `OUT_OF_ORDER`. `STALE_VERSION`, `LAST_OWNER`, `CURRENCY_LOCKED` and
+         *     `STORAGE_FULL` concern the whole resource.
          */
         Conflict: {
             headers: {
@@ -1665,6 +1811,15 @@ export interface components {
         };
         /** @description `TOO_MANY_ATTEMPTS` after repeated wrong passwords, `RATE_LIMITED` otherwise */
         TooManyRequests: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description `UPLOADS_UNAVAILABLE` */
+        Unavailable: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2378,6 +2533,25 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    deleteShopLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No logo */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listCustomers: {
         parameters: {
             query?: {
@@ -2985,6 +3159,118 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Template deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    uploadAttachment: {
+        parameters: {
+            query: {
+                vehicleId: string;
+                serviceRecordId?: string;
+                kind?: components["schemas"]["AttachmentKind"];
+                fileName: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description File stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["Unavailable"];
+            default: components["responses"]["Error"];
+        };
+    };
+    uploadShopLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Shop with the new logo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shop"];
+                };
+            };
+            503: components["responses"]["Unavailable"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listAttachments: {
+        parameters: {
+            query: {
+                /** @description Includes the files of the vehicle's jobs. */
+                vehicleId: string;
+                serviceRecordId?: string;
+                /** @description Zero-based. A page past the end is empty, not an error. */
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of files */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentPage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description File deleted */
             204: {
                 headers: {
                     [name: string]: unknown;

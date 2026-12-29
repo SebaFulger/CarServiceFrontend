@@ -171,7 +171,9 @@ describe('VehicleSheet', () => {
 
     await user.click(screen.getByRole('button', { name: 'Șterge mașina' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Ștergi mașina CJ 12 STF?' });
-    expect(dialog.textContent).toContain('Se șterge și istoricul ei, adică 21 de lucrări.');
+    expect(dialog.textContent).toContain(
+      'Se șterg și istoricul ei, adică 21 de lucrări, și toate pozele și documentele.',
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Șterge mașina' }));
 
     (await nextRequest('DELETE', VEHICLE_URL)).flush(null);

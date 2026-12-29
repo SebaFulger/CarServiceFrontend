@@ -10,7 +10,12 @@ const LOCK_WAIT_MS = 15_000;
 export type EndReason = 'signed-out' | 'ended';
 
 type TabMessage =
-  | { readonly type: 'renewed'; readonly session: SessionResponse }
+  | {
+      readonly type: 'renewed';
+      readonly session: SessionResponse;
+      /** On the clock of this device. A phone hands out the message when it wakes up, long after it was sent. */
+      readonly expiresAt: number;
+    }
   | {
       readonly type: 'closed';
       readonly reason: EndReason;

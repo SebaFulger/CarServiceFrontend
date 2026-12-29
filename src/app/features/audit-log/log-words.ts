@@ -11,6 +11,7 @@ import { ROLE_TEXTS } from '../../core/i18n/role-texts';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { STATUS_TEXTS } from '../../core/i18n/work-texts';
+import { FILE_KIND_TEXTS } from '../../shared/attachments/file-kind-texts';
 
 /** What someone did, where the action alone would not say what it was about. */
 const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
@@ -33,6 +34,8 @@ const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
   'CREATED JOB_TEMPLATE': 'log.did.createdTemplate',
   'UPDATED JOB_TEMPLATE': 'log.did.updatedTemplate',
   'DELETED JOB_TEMPLATE': 'log.did.deletedTemplate',
+  'CREATED ATTACHMENT': 'log.did.addedFile',
+  'DELETED ATTACHMENT': 'log.did.deletedFile',
 };
 
 /** Everything that the API of today can log. A newer one may know more. */
@@ -110,6 +113,12 @@ const FIELDS: Partial<Record<string, TextKey>> = {
 /** Their values are ids, which say nothing to anyone. A colleague is an id too, but has a name here. */
 const IDS: readonly AuditField[] = ['customerId', 'serviceRecordId', 'vehicleId'];
 
+const FILE_TYPES = {
+  'image/jpeg': 'log.fileType.photo',
+  'image/png': 'log.fileType.photo',
+  'application/pdf': 'log.fileType.pdf',
+} as const satisfies Record<string, TextKey>;
+
 const OWNER_CHANGES: readonly AuditAction[] = ['CUSTOMER_CHANGED', 'CUSTOMER_CORRECTED'];
 
 /** What was there before matters as well. Whatever is new or gone has one value for each field. */
@@ -182,10 +191,16 @@ export class LogWords {
     switch (field) {
       case 'active':
         return this.t(value === 'true' ? 'team.active' : 'team.inactive');
+      case 'contentType':
+        return this.t(
+          (FILE_TYPES as Partial<Record<string, TextKey>>)[value] ?? 'log.fileType.other',
+        );
       case 'emailConsent':
       case 'marketingConsent':
       case 'smsConsent':
         return this.t(value === 'true' ? 'log.yes' : 'log.no');
+      case 'kind':
+        return this.t((FILE_KIND_TEXTS as Partial<Record<string, TextKey>>)[value] ?? 'log.empty');
       case 'labourRate':
       case 'total':
         return this.formats.money(Number(value));
@@ -197,6 +212,8 @@ export class LogWords {
         return this.formats.kilometres(Number(value));
       case 'role':
         return this.t((ROLE_TEXTS as Partial<Record<string, TextKey>>)[value] ?? 'log.empty');
+      case 'sizeBytes':
+        return this.formats.fileSize(Number(value));
       case 'status':
         return this.t((STATUS_TEXTS as Partial<Record<string, TextKey>>)[value] ?? 'log.empty');
       case 'inspectionExpiresOn':

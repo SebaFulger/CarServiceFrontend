@@ -9,11 +9,12 @@ import { Viewport } from '../../core/layout/viewport';
 import { Session } from '../../core/session/session';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
+import { ShopLogo } from './shop-logo';
 import { CURRENCY_TEXTS, LANGUAGE_TEXTS } from './shop-texts';
 
 @Component({
   selector: 'app-shop-sheet',
-  imports: [Page, ProblemMessage, RouterLink],
+  imports: [Page, ProblemMessage, RouterLink, ShopLogo],
   template: `
     <ng-template #edit>
       <a class="button" routerLink="/shop/edit">{{ t('shop.edit') }}</a>
@@ -41,6 +42,12 @@ import { CURRENCY_TEXTS, LANGUAGE_TEXTS } from './shop-texts';
               }
             </div>
           }
+          @if (shop.data(); as shop) {
+            <div class="logo">
+              <dt>{{ t('shop.logo') }}</dt>
+              <dd><app-shop-logo [shop]="shop" (changed)="reload()" /></dd>
+            </div>
+          }
         </dl>
       }
     </app-page>
@@ -55,9 +62,11 @@ export class ShopSheet {
   private readonly shopApi = inject(ShopApi);
   private readonly wide = inject(Viewport).wide;
 
+  /** What is known stays while it is asked for again, because only the logo has changed. */
   protected readonly shop = loader(
     () => 'shop',
     () => this.shopApi.get(),
+    () => true,
   );
   protected readonly facts = computed((): { name: TextKey; value: string | undefined }[] => {
     const shop = this.shop.data();
@@ -76,6 +85,10 @@ export class ShopSheet {
       { name: 'shop.reportFooter', value: shop?.reportFooter },
     ];
   });
+  protected reload(): void {
+    this.shop.reload();
+  }
+
   /** Phones have no room for it in the menu, so there it opens from the account page. */
   protected readonly back = computed(() =>
     this.wide() ? undefined : { address: '/account', name: this.t('account.title') },

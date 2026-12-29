@@ -182,6 +182,34 @@ describe('AuditLog', () => {
       { action: 'UPDATED', subject: 'JOB_TEMPLATE' },
     ],
     ['Vlad Stănescu a șters o lucrare obișnuită', { action: 'DELETED', subject: 'JOB_TEMPLATE' }],
+    [
+      'Vlad Stănescu a adăugat un fișier tipul: Înainte felul fișierului: poză mărimea: 640 kB',
+      {
+        action: 'CREATED',
+        subject: 'ATTACHMENT',
+        subjectId: 'photo-pads',
+        changes: [
+          { field: 'vehicleId', after: 'vehicle-logan' },
+          { field: 'serviceRecordId', after: 'record-oil' },
+          { field: 'kind', after: 'BEFORE' },
+          { field: 'fileName' },
+          { field: 'contentType', after: 'image/jpeg' },
+          { field: 'sizeBytes', after: '640000' },
+        ],
+      },
+    ],
+    [
+      'Vlad Stănescu a șters un fișier felul fișierului: PDF',
+      {
+        action: 'DELETED',
+        subject: 'ATTACHMENT',
+        changes: [{ field: 'contentType', before: 'application/pdf' }],
+      },
+    ],
+    [
+      'Vlad Stănescu a modificat datele service-ului s-au schimbat: sigla',
+      { subject: 'SHOP', changes: [{ field: 'logo' }] },
+    ],
     // What only a newer API sends.
     [
       'Vlad Stănescu a modificat ceva',
@@ -220,6 +248,34 @@ describe('AuditLog', () => {
     const added = await screen.findByRole('link', { name: 'a adăugat o mașină' });
     expect(added.getAttribute('href')).toBe('/vehicles/vehicle-logan');
     expect(screen.getByText('a șters o mașină').closest('a')).toBeNull();
+  });
+
+  it('leads from a file to the job or the vehicle that it is, or was, with', async () => {
+    const file = { subject: 'ATTACHMENT', subjectId: 'photo-pads' } as const;
+    const vehicleId = 'vehicle-logan';
+    await open([
+      {
+        ...LOG_ENTRY,
+        ...file,
+        action: 'DELETED',
+        changes: [
+          { field: 'vehicleId', before: vehicleId },
+          { field: 'serviceRecordId', before: 'record-oil' },
+        ],
+      },
+      {
+        ...LOG_ENTRY,
+        ...file,
+        id: 'entry-2',
+        action: 'CREATED',
+        changes: [{ field: 'vehicleId', after: vehicleId }],
+      },
+    ]);
+
+    const deleted = await screen.findByRole('link', { name: 'a șters un fișier' });
+    expect(deleted.getAttribute('href')).toBe('/service-records/record-oil');
+    const added = screen.getByRole('link', { name: 'a adăugat un fișier' });
+    expect(added.getAttribute('href')).toBe('/vehicles/vehicle-logan');
   });
 
   it('does not lead from what people do to their own account', async () => {

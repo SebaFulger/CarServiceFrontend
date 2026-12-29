@@ -6,5 +6,6 @@ import { HttpInterceptorFn } from '@angular/common/http';
  */
 const TIMEOUT_MS = 12_000;
 
+/** A file takes longer than anything else, so whoever sends or fetches one says how long. */
 export const timeoutInterceptor: HttpInterceptorFn = (request, next) =>
-  next(request.clone({ timeout: TIMEOUT_MS }));
+  next(request.timeout === undefined ? request.clone({ timeout: TIMEOUT_MS }) : request);

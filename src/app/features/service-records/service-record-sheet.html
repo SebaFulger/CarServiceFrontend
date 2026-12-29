@@ -109,6 +109,9 @@
         <strong>{{ formats.money(record.total) }}</strong>
       </p>
     </section>
+    @if (place(); as place) {
+      <app-attachments [place]="place" />
+    }
   } @else {
     <div class="waiting" aria-hidden="true">
       <span class="skeleton skeleton-plate"></span>

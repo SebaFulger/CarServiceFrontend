@@ -3,7 +3,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { AuditLogApi } from '../../core/api/audit-log-api';
 import { listLoader, loader } from '../../core/api/loader';
-import { AuditAction, AuditEntry, AuditQuery, AuditSubject } from '../../core/api/models';
+import {
+  AuditAction,
+  AuditChange,
+  AuditEntry,
+  AuditField,
+  AuditQuery,
+  AuditSubject,
+} from '../../core/api/models';
 import { UsersApi } from '../../core/api/users-api';
 import { Formats } from '../../core/i18n/formats';
 import { TextKey } from '../../core/i18n/text-key';
@@ -140,10 +147,24 @@ export class AuditLog {
     this.t('work.someone');
 
   /** Where to see it, unless this very entry says that it is gone. Signing in leads nowhere. */
-  protected linkTo({ action, subject, subjectId, user }: AuditEntry): string | undefined {
+  protected linkTo({ action, subject, subjectId, user, changes }: AuditEntry): string | undefined {
+    if (subject === 'ATTACHMENT') {
+      return this.linkToPlace(changes);
+    }
     const page = PAGES[subject];
     const nothingToSee = action === 'DELETED' || subjectId === user?.id;
     return page === undefined || nothingToSee ? undefined : `${page.path}/${subjectId}`;
+  }
+
+  /** A file has no page of its own. It is, or was, with a job or a vehicle. */
+  private linkToPlace(changes: readonly AuditChange[]): string | undefined {
+    const idOf = (field: AuditField) => {
+      const change = changes.find((candidate) => candidate.field === field);
+      return change?.after ?? change?.before;
+    };
+    const work = idOf('serviceRecordId');
+    const vehicle = idOf('vehicleId');
+    return work ? `/service-records/${work}` : vehicle && `/vehicles/${vehicle}`;
   }
 
   protected showAll(): void {

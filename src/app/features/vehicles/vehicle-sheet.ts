@@ -18,6 +18,8 @@ import { PageTitle } from '../../core/layout/page-title';
 import { Visits } from '../../core/layout/visits';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
+import { Attachments } from '../../shared/attachments/attachments';
+import { Place } from '../../shared/attachments/uploads';
 import { HistoryEntry } from '../../shared/history-entry/history-entry';
 import { ItemActions } from '../../shared/item-actions/item-actions';
 import { ProblemMessage } from '../../shared/message/problem-message';
@@ -33,6 +35,7 @@ import { FUEL_TEXTS } from './fuel-texts';
 @Component({
   selector: 'app-vehicle-sheet',
   imports: [
+    Attachments,
     HistoryEntry,
     IonIcon,
     ItemActions,
@@ -90,6 +93,16 @@ export class VehicleSheet {
     return parts;
   });
   protected readonly plate = computed(() => formatPlate(this.vehicle.data()?.licensePlate ?? ''));
+  protected readonly place = computed((): Place | undefined => {
+    const vehicle = this.vehicle.data();
+    return (
+      vehicle && {
+        vehicleId: vehicle.id,
+        plate: this.plate(),
+        address: `/vehicles/${vehicle.id}`,
+      }
+    );
+  });
   protected readonly deletion = new Attempt();
 
   protected readonly back = computed(() => ({

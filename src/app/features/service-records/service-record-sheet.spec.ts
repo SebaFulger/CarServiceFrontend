@@ -94,7 +94,9 @@ describe('ServiceRecordSheet', () => {
     const dialog = await screen.findByRole('alertdialog', {
       name: 'Ștergi lucrarea din 18 dec. 2026?',
     });
-    expect(dialog.textContent).toContain('Dispare din istoricul mașinii CJ 12 STF.');
+    expect(dialog.textContent).toContain(
+      'Dispare din istoricul mașinii CJ 12 STF, împreună cu pozele și documentele lucrării.',
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Șterge lucrarea' }));
 
     (await nextRequest('DELETE', RECORD_URL)).flush(null);

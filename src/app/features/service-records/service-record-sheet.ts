@@ -14,6 +14,8 @@ import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
+import { Attachments } from '../../shared/attachments/attachments';
+import { Place } from '../../shared/attachments/uploads';
 import { ItemActions } from '../../shared/item-actions/item-actions';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Notice } from '../../shared/notice/notice';
@@ -25,7 +27,7 @@ import { WorkStatus } from '../../shared/work-status/work-status';
 /** One work order in full: a list shows only the beginning of a long note. */
 @Component({
   selector: 'app-service-record-sheet',
-  imports: [ItemActions, Notice, Page, Plate, ProblemMessage, RouterLink, WorkStatus],
+  imports: [Attachments, ItemActions, Notice, Page, Plate, ProblemMessage, RouterLink, WorkStatus],
   templateUrl: './service-record-sheet.html',
   styleUrl: './service-record-sheet.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +46,17 @@ export class ServiceRecordSheet {
   private readonly visits = inject(Visits);
 
   protected readonly record = loader(this.id, (id) => this.recordsApi.get(id));
+  protected readonly place = computed((): Place | undefined => {
+    const record = this.record.data();
+    return (
+      record && {
+        vehicleId: record.vehicle.id,
+        serviceRecordId: record.id,
+        plate: formatPlate(record.vehicle.licensePlate),
+        address: `/service-records/${record.id}`,
+      }
+    );
+  });
   protected readonly deletion = new Attempt();
   /** Once work is invoiced, a mechanic can only look at it. Nobody expects to change it who never could. */
   protected readonly locked = computed(

@@ -101,6 +101,11 @@
       "one": "{{ count }} result",
       "few": "{{ count }} results",
       "other": "{{ count }} results"
+    },
+    "files": {
+      "one": "{{ count }} file",
+      "few": "{{ count }} files",
+      "other": "{{ count }} files"
     }
   },
   "pager": {
@@ -182,7 +187,11 @@
     "linkNotValid": "This link no longer works.",
     "currencyLocked": "The currency cannot be changed any more, because you already have prices in the old one.",
     "templateNameTaken": "You already have a usual job with this name.",
-    "jobTemplateNotFound": "This usual job does not exist or has been deleted."
+    "jobTemplateNotFound": "This usual job does not exist or has been deleted.",
+    "fileNotAccepted": "The server did not accept the file. Only photos and PDFs that open normally work.",
+    "storageFull": "The space for files is full. Delete what you no longer need. If you have already deleted a lot, the space is freed within 30 days.",
+    "uploadsUnavailable": "Photos and documents are not available right now. The rest of the app works as usual.",
+    "attachmentNotFound": "The file no longer exists. Someone else may have deleted it."
   },
   "landing": {
     "title": "Vehicle history for repair shops",
@@ -323,9 +332,9 @@
     "delete": "Delete vehicle",
     "noWork": "No work yet. The first work order you save appears here, with its date and mileage.",
     "deleteTitle": "Delete vehicle {{ plate }}?",
-    "deleteText": "This cannot be undone.",
-    "deleteTextWithHistory": "Its history goes too. This cannot be undone.",
-    "deleteTextWithWork": "Its history goes too, which is {{ work }}. This cannot be undone.",
+    "deleteText": "Its photos and documents are deleted too. This cannot be undone.",
+    "deleteTextWithHistory": "Its history, photos and documents are deleted too. This cannot be undone.",
+    "deleteTextWithWork": "Its history of {{ work }} is deleted too, and so are all photos and documents. This cannot be undone.",
     "deleted": "Vehicle {{ plate }} was deleted."
   },
   "vehicleForm": {
@@ -524,7 +533,7 @@
     "edit": "Edit work order",
     "delete": "Delete work order",
     "deleteTitle": "Delete the work order from {{ date }}?",
-    "deleteText": "It disappears from the history of {{ plate }}. This cannot be undone.",
+    "deleteText": "It disappears from the history of {{ plate }}, together with its photos and documents. This cannot be undone.",
     "deleted": "The work order from {{ date }} was deleted."
   },
   "workForm": {
@@ -730,7 +739,19 @@
     "language": "Language",
     "languageHint": "For the emails from the app and for reports.",
     "reportFooter": "Text below reports",
-    "reportFooterHint": "Printed at the end of every report, such as your warranty terms."
+    "reportFooterHint": "Printed at the end of every report, such as your warranty terms.",
+    "logo": "Logo",
+    "logoOf": "Logo of {{ shop }}",
+    "logoAdd": "Add a logo",
+    "logoReplace": "Change the logo",
+    "logoDelete": "Delete the logo",
+    "logoSaving": "Saving…",
+    "logoHint": "It appears on reports and on the pages you send to customers. A PNG without a background looks best.",
+    "logoUnreadable": "The picture could not be opened. Choose a PNG or JPEG file.",
+    "logoSaved": "The logo was saved.",
+    "logoDeleted": "The logo was deleted.",
+    "logoDeleteTitle": "Delete the logo?",
+    "logoDeleteText": "New reports will only have the name of the shop."
   },
   "account": {
     "title": "Account",
@@ -745,7 +766,9 @@
     "signingOut": "Signing out…",
     "stillSignedIn": "You are still signed in. {{ problem }}",
     "changeName": "Change name",
-    "changeEmail": "Change email"
+    "changeEmail": "Change email",
+    "unsentTitle": "Sign out before everything is saved?",
+    "unsentText": "Not saved yet: {{ files }}. If you sign out now, they are lost."
   },
   "ownName": {
     "title": "Change name",
@@ -840,7 +863,9 @@
       "correctedOwner": "corrected the owner of a vehicle",
       "createdTemplate": "added a usual job",
       "updatedTemplate": "changed a usual job",
-      "deletedTemplate": "deleted a usual job"
+      "deletedTemplate": "deleted a usual job",
+      "addedFile": "added a file",
+      "deletedFile": "deleted a file"
     },
     "field": {
       "active": "account",
@@ -890,6 +915,11 @@
       "status": "status",
       "vehicle": "vehicle",
       "warranty": "warranty"
+    },
+    "fileType": {
+      "photo": "photo",
+      "pdf": "PDF",
+      "other": "another kind"
     }
   },
   "notFound": {
@@ -901,5 +931,54 @@
     "title": "You cannot open this page",
     "text": "Your role ({{ role }}) does not include this page. If you need it, talk to the shop owner.",
     "home": "Go to vehicles"
+  },
+  "files": {
+    "title": "Photos and documents",
+    "none": "No photos or documents yet.",
+    "kind": "What you are adding",
+    "before": "Before",
+    "after": "After",
+    "other": "Other",
+    "takePhoto": "Take a photo",
+    "choose": "Choose files",
+    "hint": "Photos and PDFs, each PDF up to 10 MB.",
+    "notSaved": "Files not saved yet",
+    "nth": "{{ number }}. {{ name }}",
+    "preparing": "Getting ready…",
+    "waiting": "Waiting, not saved yet",
+    "sending": "Sending, {{ progress }}%",
+    "checking": "Being checked…",
+    "savedSoFar": "Saved so far: {{ saved }} of {{ chosen }}.",
+    "allSaved": "Saved: {{ files }}.",
+    "noSignal": "We cannot reach the server. The files below are waiting and will be sent by themselves once there is a signal. Keep this page open.",
+    "tryNow": "Try now",
+    "notArrived": "The file did not reach the server, although everything else works. Try again, perhaps on another network.",
+    "tooLarge": "The file is too large. A PDF can have up to 10 MB.",
+    "wrongType": "Only photos and PDFs work here.",
+    "unreadable": "We could not read the file. Choose it again.",
+    "damagedPhoto": "The photo could not be opened here. It may be damaged or too large. Try another one.",
+    "heic": "The photo is in the HEIC format, which this browser cannot open. Add it from an iPhone, or save it as JPEG first.",
+    "giveUp": "Discard the file",
+    "giveUpNamed": "Discard file {{ number }}",
+    "giveUpTitle": "Discard “{{ number }}. {{ name }}”?",
+    "giveUpText": "It is not saved yet. A photo taken from here is not kept on the phone either.",
+    "photo": "Photo {{ number }}: {{ kind }}, {{ day }}, {{ who }}",
+    "notShown": "The photo did not load",
+    "notOpened": "The file did not open. Check the internet connection and try again.",
+    "fromWork": "See the job",
+    "delete": "Delete the file",
+    "deleteNamed": "Delete: {{ name }}",
+    "deletePhotoTitle": "Delete the photo?",
+    "deleteTitle": "Delete “{{ name }}”?",
+    "deleteText": "It disappears for the whole team. This cannot be undone.",
+    "deleted": "The file was deleted.",
+    "newer": "Newer",
+    "older": "Older",
+    "lost": "The page was closed before everything was saved. There may be {{ files }} missing. Check below and add what is missing again.",
+    "lostSeen": "Understood",
+    "lostElsewhere": "The page was closed before everything was saved. There may be {{ files }} missing.",
+    "unsentElsewhere": "Not saved yet for {{ plate }}: {{ files }}.",
+    "see": "See where",
+    "keep": "Keep it"
   }
 }

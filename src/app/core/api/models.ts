@@ -92,3 +92,10 @@ export type CreateJobTemplateRequest = Schemas['CreateJobTemplateRequest'];
 export type UpdateJobTemplateRequest = Schemas['UpdateJobTemplateRequest'];
 
 export type SearchResults = Schemas['SearchResults'];
+
+export type Attachment = Schemas['Attachment'];
+export type AttachmentKind = Schemas['AttachmentKind'];
+export type AttachmentPage = Schemas['AttachmentPage'];
+export type AttachmentQuery = Query<'listAttachments'>;
+/** What is said about a file when it is sent. */
+export type NewAttachment = Query<'uploadAttachment'>;

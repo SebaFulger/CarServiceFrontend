@@ -142,7 +142,13 @@ app-pager {
     gap: var(--space-10);
   }
 
+  /* The files stand below the history, beside the car like it. */
+  app-attachments {
+    grid-column: 2;
+  }
+
   .car {
+    grid-row: 1 / span 2;
     position: sticky;
     top: var(--space-7);
   }

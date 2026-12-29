@@ -176,7 +176,38 @@ describe('Session', () => {
     (await nextRequest('POST', '/api/v1/auth/login')).flush(signedInNow);
     await done;
 
-    expect(received).toEqual([{ type: 'renewed', session: signedInNow }]);
+    expect(received).toEqual([
+      { type: 'renewed', session: signedInNow, expiresAt: expect.any(Number) as number },
+    ]);
+  });
+
+  it('renews a token that would not outlast a large file, and no other', async () => {
+    const session = await signedIn();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    await session.freshen();
+    vi.setSystemTime(Date.now() + 11 * 60_000);
+
+    const done = session.freshen();
+    (await nextRequest('POST', REFRESH)).flush(sessionOf(currentUser(), 'token-2'));
+    await done;
+
+    expect(session.accessToken).toBe('token-2');
+    await session.freshen();
+  });
+
+  it('knows how old a token is that another tab has renewed while the phone was locked', async () => {
+    const session = await signedIn();
+    otherTab().channel.postMessage({
+      type: 'renewed',
+      session: sessionOf(currentUser(), 'token-2'),
+      expiresAt: Date.now() - 60_000,
+    });
+
+    const done = session.freshen();
+    (await nextRequest('POST', REFRESH)).flush(sessionOf(currentUser(), 'token-3'));
+    await done;
+
+    expect(session.accessToken).toBe('token-3');
   });
 
   it('signs out here and in the other tabs', async () => {

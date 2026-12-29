@@ -13,6 +13,16 @@ dd {
   white-space: pre-line;
 }
 
+/* The buttons need the whole width of a phone. */
+.facts > .logo {
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.logo dd {
+  text-align: start;
+}
+
 .skeleton {
   width: 9rem;
   height: 1lh;
@@ -22,5 +32,9 @@ dd {
   .facts {
     margin-top: 0;
     border-top: var(--rule-section);
+  }
+
+  .facts > .logo {
+    gap: var(--space-5);
   }
 }

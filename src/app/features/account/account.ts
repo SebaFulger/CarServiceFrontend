@@ -5,8 +5,10 @@ import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { ROLE_TEXTS } from '../../core/i18n/role-texts';
 import { Texts } from '../../core/i18n/texts';
 import { Viewport } from '../../core/layout/viewport';
+import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { Theme, THEME_CHOICES } from '../../core/theme/theme';
+import { Uploads } from '../../shared/attachments/uploads';
 import { LanguageSwitch } from '../../shared/language-switch/language-switch';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
@@ -24,7 +26,10 @@ export class Account {
   protected readonly session = inject(Session);
   protected readonly theme = inject(Theme);
   protected readonly problemTexts = inject(ProblemTexts);
-  protected readonly t = inject(Texts).t;
+  private readonly texts = inject(Texts);
+  protected readonly t = this.texts.t;
+  private readonly uploads = inject(Uploads);
+  private readonly overlays = inject(Overlays);
   protected readonly wide = inject(Viewport).wide;
 
   protected readonly roleTexts = ROLE_TEXTS;
@@ -34,6 +39,19 @@ export class Account {
   protected readonly signingOut = new Attempt();
 
   protected async signOut(): Promise<void> {
+    const unsent = this.uploads.unsent().length;
+    const leave =
+      unsent === 0 ||
+      (await this.overlays.confirm({
+        title: this.t('account.unsentTitle'),
+        text: this.t('account.unsentText', { files: this.texts.count('count.files', unsent) }),
+        confirm: this.t('account.signOut'),
+        cancel: this.t('unsaved.stay'),
+        destructive: true,
+      }));
+    if (!leave) {
+      return;
+    }
     await this.signingOut.run(() => this.session.signOut());
   }
 }

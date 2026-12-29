@@ -77,6 +77,10 @@ app-notice {
   font-size: var(--font-size-meta);
 }
 
+app-attachments {
+  margin-top: var(--space-6);
+}
+
 .table {
   border-top: 0;
 }

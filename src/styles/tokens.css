@@ -32,6 +32,9 @@
   --color-backdrop: #0c1112;
   --shadow-overlay: 0 0.5rem 1.75rem rgb(12 17 18 / 24%);
 
+  /* What is printed on paper, in both themes. */
+  --color-paper: #ffffff;
+
   /* A plate is a physical object: it looks the same in both themes. */
   --plate-bg: #fdfdfb;
   --plate-text: #14181a;

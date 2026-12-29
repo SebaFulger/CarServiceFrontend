@@ -1,8 +1,12 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { bodyOf, currentUser, loseConnection, nextRequest, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
+import { drawPhotos } from '../../../testing/photos';
 import { SHOP } from '../../../testing/records';
+import { Role } from '../../core/api/models';
 
 const SHOP_URL = '/api/v1/shop';
 const ME = '/api/v1/users/me';
@@ -35,6 +39,7 @@ describe('ShopSheet', () => {
       ['Tarif pe oră de manoperă', '150,00 lei'],
       ['Limbă', 'Română'],
       ['Text sub rapoarte', 'Garanție 12 luni la manoperă.'],
+      ['Siglă', 'Necompletat'],
     ]);
     expect(screen.queryByRole('link', { name: 'Modifică datele' })).toBeNull();
   });
@@ -66,6 +71,94 @@ describe('ShopSheet', () => {
 
     const back = await screen.findByRole('link', { name: 'Înapoi la Cont' });
     expect(back.getAttribute('href')).toBe('/account');
+  });
+});
+
+describe('ShopLogo', () => {
+  const UPLOAD = '/api/v1/uploads/logo';
+  const LOGO = 'http://storage.test/logo?signature=1';
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function openShop(logoUrl?: string, as: Role = 'OWNER') {
+    const user = await openApp('/shop', { as });
+    (await nextRequest('GET', SHOP_URL)).flush({ ...SHOP, logoUrl });
+    await screen.findByText('RO 18452093');
+    return user;
+  }
+
+  function choose(file: File): void {
+    const picker = document.querySelector<HTMLInputElement>('input[type=file]');
+    Object.defineProperty(picker, 'files', { value: { item: () => file }, configurable: true });
+    picker?.dispatchEvent(new Event('change'));
+  }
+
+  it('is added smaller, without losing its transparent background', async () => {
+    const drawings = drawPhotos();
+    await openShop();
+    expect(screen.getByRole('button', { name: 'Adaugă sigla' })).toBeTruthy();
+    choose(new File(['\x89PNG'], 'sigla.png', { type: 'image/png' }));
+
+    const request = await nextRequest('PUT', UPLOAD);
+    expect((request.request.body as Blob).type).toBe('image/png');
+    expect(drawings[0].canvas.width).toBe(1000);
+    request.flush({ ...SHOP, logoUrl: LOGO, version: 6 });
+    (await nextRequest('GET', SHOP_URL)).flush({ ...SHOP, logoUrl: LOGO, version: 6 });
+
+    const logo = await screen.findByRole('img', { name: 'Sigla Atelier Nord' });
+    expect(logo.getAttribute('src')).toBe(LOGO);
+  });
+
+  it('says what is wrong with a file that is no picture, and sends nothing', async () => {
+    drawPhotos({ unreadable: true });
+    await openShop();
+    choose(new File(['text'], 'sigla.png'));
+
+    expect(textOf(await screen.findByRole('alert'))).toBe(
+      'Imaginea nu s-a putut deschide. Alege un fișier PNG sau JPEG.',
+    );
+  });
+
+  it('says calmly that files do not work now', async () => {
+    drawPhotos();
+    await openShop();
+    choose(new File(['\x89PNG'], 'sigla.png'));
+    refuse(await nextRequest('PUT', UPLOAD), 503, 'UPLOADS_UNAVAILABLE');
+
+    expect(textOf(await screen.findByRole('alert'))).toContain('Restul aplicației merge');
+  });
+
+  it('is deleted after a question', async () => {
+    const user = await openShop(LOGO);
+    await user.click(screen.getByRole('button', { name: 'Șterge sigla' }));
+    const question = await screen.findByRole('alertdialog');
+    await user.click(within(question).getByRole('button', { name: 'Șterge sigla' }));
+    (await nextRequest('DELETE', '/api/v1/shop/logo')).flush(null);
+    (await nextRequest('GET', SHOP_URL)).flush(SHOP);
+
+    expect(await screen.findByRole('button', { name: 'Adaugă sigla' })).toBeTruthy();
+  });
+
+  it('gets a new address once if the old one is over before the picture was loaded', async () => {
+    await openShop(LOGO);
+    screen.getByRole('img').dispatchEvent(new Event('error'));
+    const later = LOGO.replace('1', '2');
+    (await nextRequest('GET', SHOP_URL)).flush({ ...SHOP, logoUrl: later });
+
+    await waitFor(() => {
+      expect(screen.getByRole('img').getAttribute('src')).toBe(later);
+    });
+    screen.getByRole('img').dispatchEvent(new Event('error'));
+    TestBed.inject(HttpTestingController).expectNone(SHOP_URL);
+  });
+
+  it('can only be seen by a mechanic', async () => {
+    await openShop(LOGO, 'MECHANIC');
+
+    expect(screen.getByRole('img', { name: 'Sigla Atelier Nord' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /sigla/ })).toBeNull();
   });
 });
 

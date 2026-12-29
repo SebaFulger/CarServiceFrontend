@@ -101,6 +101,11 @@
       "one": "{{ count }} rezultat",
       "few": "{{ count }} rezultate",
       "other": "{{ count }} de rezultate"
+    },
+    "files": {
+      "one": "{{ count }} fișier",
+      "few": "{{ count }} fișiere",
+      "other": "{{ count }} de fișiere"
     }
   },
   "pager": {
@@ -182,7 +187,11 @@
     "linkNotValid": "Linkul nu mai este bun.",
     "currencyLocked": "Moneda nu se mai poate schimba, pentru că ai deja prețuri salvate în cea veche.",
     "templateNameTaken": "Ai deja o lucrare obișnuită cu acest nume.",
-    "jobTemplateNotFound": "Lucrarea obișnuită nu există sau a fost ștearsă."
+    "jobTemplateNotFound": "Lucrarea obișnuită nu există sau a fost ștearsă.",
+    "fileNotAccepted": "Serverul nu a acceptat fișierul. Merg doar poze și PDF-uri care se deschid normal.",
+    "storageFull": "Spațiul pentru fișiere e plin. Șterge ce nu îți mai trebuie. Dacă ai șters deja mult, locul se eliberează în cel mult 30 de zile.",
+    "uploadsUnavailable": "Pozele și documentele nu merg acum. Restul aplicației merge ca de obicei.",
+    "attachmentNotFound": "Fișierul nu mai există. Poate l-a șters altcineva."
   },
   "landing": {
     "title": "Istoricul mașinilor din service",
@@ -323,9 +332,9 @@
     "delete": "Șterge mașina",
     "noWork": "Nicio lucrare încă. Prima lucrare salvată apare aici, cu data și kilometrajul.",
     "deleteTitle": "Ștergi mașina {{ plate }}?",
-    "deleteText": "Ștergerea nu se poate anula.",
-    "deleteTextWithHistory": "Se șterge și istoricul ei. Ștergerea nu se poate anula.",
-    "deleteTextWithWork": "Se șterge și istoricul ei, adică {{ work }}. Ștergerea nu se poate anula.",
+    "deleteText": "Se șterg și pozele și documentele ei. Ștergerea nu se poate anula.",
+    "deleteTextWithHistory": "Se șterg și istoricul, pozele și documentele ei. Ștergerea nu se poate anula.",
+    "deleteTextWithWork": "Se șterg și istoricul ei, adică {{ work }}, și toate pozele și documentele. Ștergerea nu se poate anula.",
     "deleted": "Mașina {{ plate }} a fost ștearsă."
   },
   "vehicleForm": {
@@ -524,7 +533,7 @@
     "edit": "Modifică lucrarea",
     "delete": "Șterge lucrarea",
     "deleteTitle": "Ștergi lucrarea din {{ date }}?",
-    "deleteText": "Dispare din istoricul mașinii {{ plate }}. Ștergerea nu se poate anula.",
+    "deleteText": "Dispare din istoricul mașinii {{ plate }}, împreună cu pozele și documentele lucrării. Ștergerea nu se poate anula.",
     "deleted": "Lucrarea din {{ date }} a fost ștearsă."
   },
   "workForm": {
@@ -730,7 +739,19 @@
     "language": "Limbă",
     "languageHint": "Pentru emailurile din aplicație și pentru rapoarte.",
     "reportFooter": "Text sub rapoarte",
-    "reportFooterHint": "Apare la sfârșitul fiecărui raport, de exemplu condițiile de garanție."
+    "reportFooterHint": "Apare la sfârșitul fiecărui raport, de exemplu condițiile de garanție.",
+    "logo": "Siglă",
+    "logoOf": "Sigla {{ shop }}",
+    "logoAdd": "Adaugă sigla",
+    "logoReplace": "Schimbă sigla",
+    "logoDelete": "Șterge sigla",
+    "logoSaving": "Se salvează…",
+    "logoHint": "Apare pe rapoarte și pe paginile pe care le trimiți clienților. Cel mai bine arată un PNG fără fundal.",
+    "logoUnreadable": "Imaginea nu s-a putut deschide. Alege un fișier PNG sau JPEG.",
+    "logoSaved": "Sigla a fost salvată.",
+    "logoDeleted": "Sigla a fost ștearsă.",
+    "logoDeleteTitle": "Ștergi sigla?",
+    "logoDeleteText": "Rapoartele noi vor avea doar numele service-ului."
   },
   "account": {
     "title": "Cont",
@@ -745,7 +766,9 @@
     "signingOut": "Se iese din cont…",
     "stillSignedIn": "Ești încă în cont. {{ problem }}",
     "changeName": "Schimbă numele",
-    "changeEmail": "Schimbă emailul"
+    "changeEmail": "Schimbă emailul",
+    "unsentTitle": "Ieși înainte să se salveze tot?",
+    "unsentText": "Nu sunt salvate încă: {{ files }}. Dacă ieși acum, se pierd."
   },
   "ownName": {
     "title": "Schimbă numele",
@@ -840,7 +863,9 @@
       "correctedOwner": "a corectat proprietarul unei mașini",
       "createdTemplate": "a adăugat o lucrare obișnuită",
       "updatedTemplate": "a modificat o lucrare obișnuită",
-      "deletedTemplate": "a șters o lucrare obișnuită"
+      "deletedTemplate": "a șters o lucrare obișnuită",
+      "addedFile": "a adăugat un fișier",
+      "deletedFile": "a șters un fișier"
     },
     "field": {
       "active": "contul",
@@ -890,6 +915,11 @@
       "status": "starea",
       "vehicle": "mașina",
       "warranty": "garanția"
+    },
+    "fileType": {
+      "photo": "poză",
+      "pdf": "PDF",
+      "other": "alt fel"
     }
   },
   "notFound": {
@@ -901,5 +931,54 @@
     "title": "Nu ai acces aici",
     "text": "Rolul tău ({{ role }}) nu include această pagină. Dacă ai nevoie de ea, vorbește cu proprietarul service-ului.",
     "home": "Mergi la mașini"
+  },
+  "files": {
+    "title": "Poze și documente",
+    "none": "Nicio poză și niciun document încă.",
+    "kind": "Ce adaugi",
+    "before": "Înainte",
+    "after": "După",
+    "other": "Altele",
+    "takePhoto": "Fă o poză",
+    "choose": "Alege fișiere",
+    "hint": "Poze și PDF-uri, fiecare PDF de cel mult 10 MB.",
+    "notSaved": "Fișiere nesalvate încă",
+    "nth": "{{ number }}. {{ name }}",
+    "preparing": "Se pregătește…",
+    "waiting": "Așteaptă, nu este salvat încă",
+    "sending": "Se trimite, {{ progress }}%",
+    "checking": "Se verifică…",
+    "savedSoFar": "Salvate până acum: {{ saved }} din {{ chosen }}.",
+    "allSaved": "Salvat: {{ files }}.",
+    "noSignal": "Nu ajungem la server. Fișierele de mai jos așteaptă și pleacă singure când revine semnalul. Nu închide pagina.",
+    "tryNow": "Încearcă acum",
+    "notArrived": "Fișierul nu a ajuns la server, deși restul merge. Încearcă din nou, eventual de pe altă rețea.",
+    "tooLarge": "Fișierul este prea mare. Un PDF poate avea cel mult 10 MB.",
+    "wrongType": "Merg doar poze și PDF-uri.",
+    "unreadable": "Nu am putut citi fișierul. Alege-l din nou.",
+    "damagedPhoto": "Poza nu s-a putut deschide aici. Poate este stricată sau prea mare. Încearcă alta.",
+    "heic": "Poza este în formatul HEIC, pe care browserul acesta nu îl deschide. Adaug-o de pe iPhone sau salveaz-o întâi ca JPEG.",
+    "giveUp": "Renunță la fișier",
+    "giveUpNamed": "Renunță la fișierul {{ number }}",
+    "giveUpTitle": "Renunți la „{{ number }}. {{ name }}”?",
+    "giveUpText": "Nu este salvat încă. O poză făcută direct de aici nu rămâne nici în telefon.",
+    "photo": "Poza {{ number }}: {{ kind }}, {{ day }}, {{ who }}",
+    "notShown": "Poza nu s-a încărcat",
+    "notOpened": "Fișierul nu s-a deschis. Verifică internetul și încearcă din nou.",
+    "fromWork": "Vezi lucrarea",
+    "delete": "Șterge fișierul",
+    "deleteNamed": "Șterge: {{ name }}",
+    "deletePhotoTitle": "Ștergi poza?",
+    "deleteTitle": "Ștergi „{{ name }}”?",
+    "deleteText": "Dispare pentru toată echipa. Ștergerea nu se poate anula.",
+    "deleted": "Fișierul a fost șters.",
+    "newer": "Mai noi",
+    "older": "Mai vechi",
+    "lost": "Pagina s-a închis înainte să termine de salvat. Pot lipsi {{ files }}. Verifică mai jos și adaugă din nou ce lipsește.",
+    "lostSeen": "Am înțeles",
+    "lostElsewhere": "Pagina s-a închis înainte să termine de salvat. Pot lipsi {{ files }}.",
+    "unsentElsewhere": "Pentru {{ plate }} nu sunt salvate încă: {{ files }}.",
+    "see": "Vezi unde",
+    "keep": "Păstrează-l"
   }
 }
