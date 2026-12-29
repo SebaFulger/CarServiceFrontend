@@ -1,5 +1,5 @@
-# Each group is one pull request. A new major version comes alone, because it can need work. For Node it does not
-# come at all: the workflows of both repositories have to change with it.
+# Each group is one pull request. Major versions stay out of the small updates, because they can need work. For Node
+# they do not come at all: the workflows of both repositories have to change with them.
 version: 2
 updates:
   - package-ecosystem: npm
