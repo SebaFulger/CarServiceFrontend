@@ -158,18 +158,33 @@ test('leaves no customer behind in the browser', async ({
     expect(traces).not.toMatch(/zefir|țurcanu|0744|123.?456/i);
   };
 
-  await records.add('customers', { name: 'Zefira Țurcanu', phone: '0744 123 456' });
-  await records.add('customers', { name: 'Dan Rus' });
+  for (const [licensePlate, customer] of [
+    ['CJ 01 LUA', { name: 'Zefira Țurcanu', phone: '0744 123 456' }],
+    ['CJ 02 LUA', { name: 'Dan Rus' }],
+  ] as const) {
+    const customerId = await records.add('customers', customer);
+    const car = { licensePlate, brand: 'Dacia', model: 'Logan', customerId };
+    await records.addWork(await records.add('vehicles', car));
+  }
+  const lists = [
+    { list: 'Mașini', one: '1 mașină', all: '2 mașini' },
+    { list: 'Lucrări', one: '1 lucrare', all: '2 lucrări' },
+    { list: 'Clienți', one: '1 client', all: '2 clienți' },
+  ];
+  const search = page.getByRole('searchbox');
+  const status = page.getByRole('status');
+
   await signIn(page, shop.owner);
-  await page.getByRole('link', { name: 'Clienți' }).click();
-  const search = page.getByRole('searchbox', { name: 'Caută după nume, telefon sau email' });
-  for (const typed of ['zefira', '0744 123 456']) {
-    await search.fill('');
-    await expect(page.getByRole('link', { name: 'Dan Rus' })).toBeVisible();
-    await search.fill(typed);
-    await expect(page.getByRole('link', { name: 'Dan Rus' })).toBeHidden();
-    await expect(page.getByRole('link', { name: 'Zefira Țurcanu' })).toBeVisible();
-    await expectNoTrace();
+  for (const { list, one, all } of lists) {
+    await page.getByRole('link', { name: list, exact: true }).click();
+    await expect(page.getByRole('heading', { name: list, exact: true })).toBeVisible();
+    for (const typed of ['zefira', '0744 123 456']) {
+      await search.fill('');
+      await expect(status.getByText(all)).toBeAttached();
+      await search.fill(typed);
+      await expect(status.getByText(one, { exact: true })).toBeAttached();
+      await expectNoTrace();
+    }
   }
   await page.getByRole('link', { name: 'Zefira Țurcanu' }).click();
   await expect(page.getByRole('heading', { name: 'Zefira Țurcanu' })).toBeVisible();
@@ -182,8 +197,10 @@ test('leaves no customer behind in the browser', async ({
   await expect(page.getByRole('heading', { name: 'Intră în cont' })).toBeVisible();
   await fillSignIn(page, otherShop.owner.email, otherShop.owner.password);
   await page.getByRole('button', { name: 'Intră în cont' }).click();
-  await page.getByRole('link', { name: 'Clienți' }).click();
-  await expect(page.getByRole('heading', { name: 'Niciun client încă' })).toBeVisible();
-  await expect(search).toHaveValue('');
+  for (const { list } of lists) {
+    await page.getByRole('link', { name: list, exact: true }).click();
+    await expect(page.getByRole('heading', { name: list, exact: true })).toBeVisible();
+    await expect(search).toHaveValue('');
+  }
   await expectNoTrace();
 });

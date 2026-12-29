@@ -2,32 +2,43 @@ import { randomUUID } from 'node:crypto';
 import { fillSignIn, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
-test('registers a shop with the newest link from the email', async ({ page, mailbox }) => {
+test('registers a shop with any link in the mailbox, also one that a stranger asked for', async ({
+  page,
+  request,
+  mailbox,
+}) => {
   const email = `${randomUUID()}@example.test`;
   const password = randomUUID();
   await page.goto('/');
   await page.getByRole('link', { name: 'Creează cont pentru service' }).click();
-  await page.getByRole('textbox', { name: 'Numele service-ului' }).fill('Atelier Ștefan & fiii');
-  await page.getByRole('textbox', { name: 'Numele tău' }).fill('Ștefan Țurcanu');
-  await fillSignIn(page, email, password);
-  await page.getByRole('button', { name: 'Creează contul' }).click();
+  await page.getByRole('textbox', { name: 'Email' }).fill(email);
+  await page.getByRole('button', { name: 'Trimite linkul' }).click();
   await expect(page.getByRole('heading', { name: 'Uită-te în email' })).toBeVisible();
   const first = await mailbox.nextLinkTo(email);
   await page.getByRole('button', { name: 'Trimite din nou' }).click();
-  await expect(page.getByRole('status')).toContainText('Merge doar linkul din cel mai nou.');
-  const second = await mailbox.nextLinkTo(email);
+  await expect(page.getByRole('status')).toContainText('Merge linkul din oricare');
+  await mailbox.nextLinkTo(email);
+  await request.post('/api/v1/auth/register', {
+    data: { email, language: 'RO', shopName: 'Service Străin', password: 'parola unui strain' },
+  });
 
-  await page.goto(first);
-  await page.getByRole('button', { name: 'Creează contul' }).click();
-  await expect(page.getByRole('heading', { name: 'Linkul nu mai este bun' })).toBeVisible();
-
-  await page.goto(second);
+  await page.goto(await mailbox.nextLinkTo(email));
   await expect(page, 'The token stays in the address').toHaveURL('/confirm-registration');
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  await expect(page.getByRole('definition')).toHaveText([email]);
+  await expect(page.getByRole('textbox', { name: 'Numele service-ului' })).toHaveValue('');
+  await page.getByRole('textbox', { name: 'Numele service-ului' }).fill('Atelier Ștefan & fiii');
+  await page.getByRole('textbox', { name: 'Numele tău' }).fill('Ștefan Țurcanu');
+  await page.getByLabel('Parolă', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Creează contul' }).click();
   await expect(page.getByRole('status')).toContainText('Contul este creat.');
   await fillSignIn(page, email, password);
   await page.getByRole('button', { name: 'Intră în cont' }).click();
   await expect(page.getByRole('heading', { name: 'Nicio mașină încă' })).toBeVisible();
+
+  await page.goto(first);
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  await expect(page.getByRole('heading', { name: 'Linkul nu mai este bun' })).toBeVisible();
 });
 
 test('ends every session with a new password', async ({ page, otherDevice, shop, mailbox }) => {

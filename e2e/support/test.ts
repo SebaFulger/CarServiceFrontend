@@ -39,14 +39,17 @@ async function openShop(
     owner: { fullName: owner, email: `${id}@example.test`, password: randomUUID() },
   };
   const asked = await request.post('/api/v1/auth/register', {
-    data: { shopName: shop.name, ...shop.owner, language: 'RO' },
+    data: { email: shop.owner.email, language: 'RO' },
   });
   expect(
     asked.status(),
     'Registering a shop. 429 means that the stack runs without e2e/compose.yaml.',
   ).toBe(202);
   const [, token] = (await mailbox.nextLinkTo(shop.owner.email)).split('#');
-  const confirmed = await request.post('/api/v1/auth/register/confirm', { data: { token } });
+  const { fullName, password } = shop.owner;
+  const confirmed = await request.post('/api/v1/auth/register/confirm', {
+    data: { token, shopName: shop.name, fullName, password, language: 'RO' },
+  });
   expect(confirmed.status(), 'Confirming the registration').toBe(204);
   return shop;
 }

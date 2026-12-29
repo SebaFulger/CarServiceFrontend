@@ -17,6 +17,7 @@ const LANGUAGES = [
     deadLink: 'Linkul nu mai este bun',
     noLink: 'Deschide linkul din email',
     createAccount: 'Creează contul',
+    continue: 'Continuă',
     openInvitation: 'Vezi invitația',
     joinTeam: 'Intră în echipa',
     more: 'Mai multe acțiuni',
@@ -34,6 +35,7 @@ const LANGUAGES = [
     deadLink: 'This link no longer works',
     noLink: 'Open the link in your email',
     createAccount: 'Create account',
+    continue: 'Continue',
     openInvitation: 'See the invitation',
     joinTeam: 'Join the team of',
     more: 'More actions',
@@ -46,7 +48,7 @@ for (const { locale, ...words } of LANGUAGES) {
   test.describe(locale, () => {
     test.use({ locale });
 
-    test('the pages of links and accounts have no barriers', async ({ page }) => {
+    test('the pages of links and accounts have no barriers', async ({ page, request, mailbox }) => {
       const heading = page.getByRole('heading', { level: 1 });
       for (const address of ['/', '/sign-in', '/register', '/forgot-password']) {
         await page.goto(address);
@@ -76,6 +78,16 @@ for (const { locale, ...words } of LANGUAGES) {
       }
       await page.getByRole('button', { name: words.openInvitation }).click();
       await expect(heading).toHaveText(words.deadLink);
+      await expectAccessible(page);
+
+      const email = `${randomUUID()}@example.test`;
+      await request.post('/api/v1/auth/register', { data: { email, language: 'RO' } });
+      await page.goto(await mailbox.nextLinkTo(email));
+      await page.getByRole('button', { name: words.continue }).click();
+      await expect(page.getByRole('textbox').first()).toBeVisible();
+      await expectAccessible(page);
+      await page.getByRole('button', { name: words.createAccount }).click();
+      await expect(page.getByRole('textbox').first()).toBeFocused();
       await expectAccessible(page);
     });
 
