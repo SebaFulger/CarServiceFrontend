@@ -29,6 +29,9 @@ describe('ServiceRecordSheet', () => {
     expect(screen.getByRole('link', { name: /CJ 12 STF/ }).getAttribute('href')).toBe(
       '/vehicles/vehicle-logan',
     );
+    expect(screen.getByRole('link', { name: 'Ștefan Țurcanu' }).getAttribute('href')).toBe(
+      '/customers/customer-stefan',
+    );
     expect(document.title).toBe('CJ 12 STF · 18 dec. 2026 · CarService');
   });
 

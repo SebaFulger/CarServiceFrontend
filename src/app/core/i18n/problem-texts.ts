@@ -29,6 +29,7 @@ const TEXTS: Partial<Record<ProblemCode, TextKey>> = {
   VIN_TAKEN: 'problem.vinTaken',
   STALE_VERSION: 'problem.staleVersion',
   LAST_OWNER: 'problem.lastOwner',
+  MILEAGE_CONFLICT: 'problem.mileageConflict',
   CURRENCY_LOCKED: 'problem.currencyLocked',
   PAYLOAD_TOO_LARGE: 'problem.tooLarge',
   TOO_MANY_ATTEMPTS: 'problem.tooManyAttempts',

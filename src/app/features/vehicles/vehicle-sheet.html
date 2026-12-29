@@ -33,32 +33,56 @@
         <section class="car">
           <app-plate [number]="vehicle.licensePlate" [large]="true" />
           <h2>{{ vehicle.brand }} {{ vehicle.model }}</h2>
-          <dl class="numeric">
-            @if (vehicle.year; as year) {
-              <div>
-                <dt>{{ t('vehicles.year') }}</dt>
-                <dd>{{ year }}</dd>
-              </div>
-            }
-            @if (vehicle.vin; as vin) {
-              <div>
-                <dt>{{ t('vehicle.vin') }}</dt>
-                <dd>{{ vin }}</dd>
-              </div>
-            }
-            @if (vehicle.customerName; as name) {
+          @if (vehicle.customer; as customer) {
+            <dl class="numeric">
               <div>
                 <dt>{{ t('vehicle.customer') }}</dt>
-                <dd>{{ name }}</dd>
+                <dd>
+                  <a class="link" [routerLink]="['/customers', customer.id]">{{ customer.name }}</a>
+                </dd>
               </div>
-            }
-            @if (vehicle.customerPhone; as phone) {
-              <div>
-                <dt>{{ t('vehicle.phone') }}</dt>
-                <dd><app-phone-link [phone]="phone" /></dd>
+              @if (customer.phone; as phone) {
+                <div>
+                  <dt>{{ t('vehicle.phone') }}</dt>
+                  <dd><app-phone-link [phone]="phone" /></dd>
+                </div>
+              }
+            </dl>
+          }
+          @if (papersOf(vehicle); as papers) {
+            <dl class="papers numeric">
+              @for (paper of papers; track paper.text) {
+                <div>
+                  <dt>{{ t(paper.text) }}</dt>
+                  <dd [class.expired]="paper.expired">
+                    {{
+                      paper.expired
+                        ? t('vehicle.expired', { day: formats.day(paper.until) })
+                        : t('vehicle.validUntil', { day: formats.day(paper.until) })
+                    }}
+                  </dd>
+                </div>
+              }
+            </dl>
+          }
+          @if (factsOf(vehicle); as facts) {
+            <dl class="details numeric">
+              @for (fact of facts; track fact.text) {
+                <div>
+                  <dt>{{ t(fact.text) }}</dt>
+                  <dd>{{ fact.value }}</dd>
+                </div>
+              }
+            </dl>
+          }
+          @if (vehicle.notes; as notes) {
+            <dl>
+              <div class="notes">
+                <dt>{{ t('vehicle.notes') }}</dt>
+                <dd>{{ notes }}</dd>
               </div>
-            }
-          </dl>
+            </dl>
+          }
         </section>
       } @else {
         <section class="car" aria-hidden="true">

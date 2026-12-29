@@ -10,8 +10,13 @@ export const plateRule = lineRule((line) =>
 );
 
 /** I, O and Q are never part of a VIN, because they look like 1 and 0. */
+export function readVin(typed: string): string | undefined {
+  const vin = typed.replace(/[\s-]/g, '').toUpperCase();
+  return /^[A-HJ-NPR-Z0-9]{17}$/.test(vin) ? vin : undefined;
+}
+
 export const vinRule = lineRule((line) =>
-  /^[A-HJ-NPR-Z0-9]{17}$/i.test(line.replace(/[\s-]/g, '')) ? null : { INVALID_FORMAT: true },
+  readVin(line) === undefined ? { INVALID_FORMAT: true } : null,
 );
 
 /** Next year's models are sold this year. Which year it is depends on the shop, not on the device. */
@@ -24,3 +29,13 @@ export const yearRule = (today: () => string) =>
     const nextYear = Number.parseInt(today(), 10) + 1;
     return year < FIRST_YEAR || year > nextYear ? { OUT_OF_RANGE: true } : null;
   });
+
+const SHORTEST_REASON = 3;
+const LONGEST_REASON = 500;
+
+export const reasonRule = lineRule((line) => {
+  if (line.length < SHORTEST_REASON) {
+    return { TOO_SHORT: true };
+  }
+  return line.length > LONGEST_REASON ? { TOO_LONG: { limit: LONGEST_REASON } } : null;
+});

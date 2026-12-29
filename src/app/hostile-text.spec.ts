@@ -19,7 +19,15 @@ const SHOWN = ODD.trim();
 
 const VEHICLES = '/api/v1/vehicles';
 const RECORDS = '/api/v1/service-records';
-const oddVehicle = { ...VEHICLE, brand: ODD, model: ODD, customerName: ODD };
+const oddVehicle = {
+  ...VEHICLE,
+  brand: ODD,
+  model: ODD,
+  engine: ODD,
+  colour: ODD,
+  notes: ODD,
+  customer: { id: 'customer-stefan', name: ODD, phone: ODD },
+};
 const oddCustomer = { ...CUSTOMER, name: ODD, phone: ODD, email: ODD, address: ODD, notes: ODD };
 const oddRecord = {
   ...RECORD,
@@ -58,14 +66,14 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
   }
 
   it.each<Shown>([
-    { page: '/vehicles', data: [[VEHICLES, pageOf([oddVehicle])]], shown: 3 },
+    { page: '/vehicles', data: [[VEHICLES, pageOf([oddVehicle])]], shown: 4, onPhone: 3 },
     {
       page: '/vehicles/vehicle-logan',
       data: [
         [`${VEHICLES}/vehicle-logan`, oddVehicle],
         [RECORDS, pageOf([oddRecord])],
       ],
-      shown: 5,
+      shown: 9,
     },
     {
       page: '/customers',
@@ -75,8 +83,11 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
     },
     {
       page: '/customers/customer-stefan',
-      data: [['/api/v1/customers/customer-stefan', oddCustomer]],
-      shown: 5,
+      data: [
+        ['/api/v1/customers/customer-stefan', oddCustomer],
+        [VEHICLES, pageOf([oddVehicle])],
+      ],
+      shown: 7,
     },
     { page: '/service-records', data: [[RECORDS, pageOf([oddRecord])]], shown: 4 },
     { page: '/service-records/record-oil', data: [[`${RECORDS}/record-oil`, oddRecord]], shown: 4 },

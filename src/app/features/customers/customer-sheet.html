@@ -1,4 +1,14 @@
-<app-page [heading]="t('customer.title')" [back]="back()">
+<ng-template #addVehicle>
+  <a class="button" routerLink="/vehicles/new" [queryParams]="{ customerId: id() }">
+    <ion-icon name="add-outline" aria-hidden="true" />{{ t('vehicles.add') }}
+  </a>
+</ng-template>
+
+<app-page
+  [heading]="t('customer.title')"
+  [back]="back()"
+  [action]="session.canEdit() && active() ? addVehicle : undefined"
+>
   @if (customer.data(); as customer) {
     <app-item-actions
       pageActions
@@ -35,53 +45,77 @@
         }
       </app-notice>
     }
-    <section>
-      <h2>{{ customer.name }}</h2>
-      <dl class="facts numeric">
-        @if (customer.phone; as phone) {
+    <div class="sheet">
+      <section class="person">
+        <h2>{{ customer.name }}</h2>
+        <dl class="facts numeric">
+          @if (customer.phone; as phone) {
+            <div>
+              <dt>{{ t('customer.phone') }}</dt>
+              <dd><app-phone-link [phone]="phone" /></dd>
+            </div>
+          }
+          @if (customer.email; as email) {
+            <div>
+              <dt>{{ t('customer.email') }}</dt>
+              <dd>
+                <a class="link email" [href]="'mailto:' + email">{{ email }}</a>
+              </dd>
+            </div>
+          }
+          @if (customer.preferredChannel; as channel) {
+            <div>
+              <dt>{{ t('customer.channel') }}</dt>
+              <dd>{{ t(channelTexts[channel]) }}</dd>
+            </div>
+          }
+          @if (customer.address; as address) {
+            <div>
+              <dt>{{ t('customer.address') }}</dt>
+              <dd>{{ address }}</dd>
+            </div>
+          }
           <div>
-            <dt>{{ t('customer.phone') }}</dt>
-            <dd><app-phone-link [phone]="phone" /></dd>
-          </div>
-        }
-        @if (customer.email; as email) {
-          <div>
-            <dt>{{ t('customer.email') }}</dt>
+            <dt>{{ t('customer.consents') }}</dt>
             <dd>
-              <a class="link email" [href]="'mailto:' + email">{{ email }}</a>
+              @for (consent of consentsOf(customer); track consent) {
+                <p>{{ consent }}</p>
+              } @empty {
+                {{ t('customer.noConsents') }}
+              }
             </dd>
           </div>
-        }
-        @if (customer.preferredChannel; as channel) {
-          <div>
-            <dt>{{ t('customer.channel') }}</dt>
-            <dd>{{ t(channelTexts[channel]) }}</dd>
+          @if (customer.notes; as notes) {
+            <div class="notes">
+              <dt>{{ t('customer.notes') }}</dt>
+              <dd>{{ notes }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section class="vehicles">
+        <header>
+          <h2>{{ t('customer.vehicles') }}</h2>
+          <app-result-count [results]="vehicles" noun="count.vehicles" />
+        </header>
+        @if (vehicles.problem(); as problem) {
+          <app-problem-message [problem]="problem" (retry)="vehicles.reload()" />
+        } @else if (vehicles.data(); as page) {
+          <app-vehicle-rows [vehicles]="page.items" />
+          @if (page.totalItems === 0) {
+            <p class="none">{{ t('customer.noVehicles') }}</p>
+          } @else if (page.totalItems > page.items.length) {
+            <app-pager [page]="page" noun="count.vehicles" />
+          }
+        } @else {
+          <div class="waiting" aria-hidden="true">
+            <span class="skeleton"></span>
+            <span class="skeleton"></span>
           </div>
         }
-        @if (customer.address; as address) {
-          <div>
-            <dt>{{ t('customer.address') }}</dt>
-            <dd>{{ address }}</dd>
-          </div>
-        }
-        <div>
-          <dt>{{ t('customer.consents') }}</dt>
-          <dd>
-            @for (consent of consentsOf(customer); track consent) {
-              <p>{{ consent }}</p>
-            } @empty {
-              {{ t('customer.noConsents') }}
-            }
-          </dd>
-        </div>
-        @if (customer.notes; as notes) {
-          <div class="notes">
-            <dt>{{ t('customer.notes') }}</dt>
-            <dd>{{ notes }}</dd>
-          </div>
-        }
-      </dl>
-    </section>
+      </section>
+    </div>
   } @else {
     <div class="waiting" aria-hidden="true">
       <span class="skeleton"></span>

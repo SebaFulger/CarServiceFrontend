@@ -19,6 +19,12 @@ dl {
   container-type: inline-size;
 }
 
+dl + dl {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--rule);
+}
+
 dl > div {
   display: flex;
   justify-content: space-between;
@@ -34,6 +40,28 @@ dd {
   min-width: 0;
   overflow-wrap: anywhere;
   text-align: end;
+}
+
+dd > .link {
+  display: inline-flex;
+  align-items: center;
+  /* The target is larger than the line, which stays as high as the ones around it. */
+  min-height: var(--size-touch);
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}
+
+.expired {
+  color: var(--color-danger);
+  font-weight: var(--weight-label);
+}
+
+dl > .notes {
+  display: block;
+}
+
+.notes dd {
+  text-align: start;
+  white-space: pre-line;
 }
 
 /* Enlarged text on a phone leaves no room for a value beside its name. */
@@ -101,6 +129,15 @@ app-pager {
 
   dl {
     gap: var(--space-3);
+  }
+
+  /* Side by side, so that all of it fits on the screen where it stays while the history scrolls. */
+  .details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .details > :last-child {
+    grid-column: 1 / -1;
   }
 
   dl > div {

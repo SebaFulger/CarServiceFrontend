@@ -13,48 +13,15 @@ app-pager {
 
 .rows {
   border-top: var(--rule);
-  container-type: inline-size;
 }
 
 .row {
   display: grid;
-  /* Wide enough for every Romanian plate, so that the names stand below each other. */
-  grid-template-columns: minmax(7.75rem, auto) 1fr auto;
+  grid-template-columns: 7.75rem 1fr;
   align-items: center;
   gap: var(--space-3);
   min-height: 4.25rem;
-  padding-block: var(--space-2);
   border-bottom: var(--rule);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.row app-plate {
-  justify-self: start;
-}
-
-.car {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.car strong {
-  display: block;
-  font-weight: var(--weight-strong);
-}
-
-.car span,
-.year {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-meta);
-}
-
-/* Enlarged text on a phone leaves no room for a column beside the plate. */
-@container (max-width: 17rem) {
-  .row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-  }
 }
 
 /* Keeps the room of the table heading, or of the sort menu on a phone. */

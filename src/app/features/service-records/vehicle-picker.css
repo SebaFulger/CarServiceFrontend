@@ -1,49 +1,5 @@
-:host {
-  position: relative;
-  display: block;
-}
-
-.chosen,
-output {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  min-height: var(--size-control);
-  overflow-wrap: anywhere;
-}
-
-/* Side by side as long as a name has room to be read. With enlarged text each takes a line. */
-output {
-  flex: 1 1 10rem;
-}
-
 output span {
   flex: 1 1 6rem;
-}
-
-.chosen .link {
-  min-height: var(--size-touch);
-  margin-inline-start: auto;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  cursor: pointer;
-}
-
-.popup {
-  position: absolute;
-  z-index: var(--layer-popup);
-  inset-inline: 0;
-  top: calc(100% + var(--space-1));
-  max-height: 20rem;
-  overflow-y: auto;
-  container-type: inline-size;
-  border: var(--rule);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-overlay);
 }
 
 li {
@@ -51,10 +7,6 @@ li {
   grid-template-columns: minmax(7.75rem, auto) 1fr;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--size-row);
-  padding: var(--space-2) var(--space-3);
-  overflow-wrap: anywhere;
-  cursor: pointer;
 }
 
 /* Enlarged text on a phone leaves no room for a column beside the plate. */
@@ -65,26 +17,6 @@ li {
   }
 }
 
-li + li {
-  border-top: var(--rule);
-}
-
 li app-plate {
   justify-self: start;
-}
-
-li:hover,
-li[aria-selected='true'] {
-  background: var(--color-accent-soft);
-}
-
-.customer {
-  display: block;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-meta);
-}
-
-.popup p {
-  padding: var(--space-3);
-  color: var(--color-text-muted);
 }

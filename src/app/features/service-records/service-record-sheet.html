@@ -35,6 +35,14 @@
         <dt>{{ t('work.who') }}</dt>
         <dd>{{ record.mechanic.fullName }}</dd>
       </div>
+      @if (record.customer; as customer) {
+        <div>
+          <dt>{{ t('work.customer') }}</dt>
+          <dd>
+            <a class="link" [routerLink]="['/customers', customer.id]">{{ customer.name }}</a>
+          </dd>
+        </div>
+      }
       <div class="done">
         <dt>{{ t('work.done') }}</dt>
         <dd>{{ record.description }}</dd>

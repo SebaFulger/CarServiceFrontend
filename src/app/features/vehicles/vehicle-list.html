@@ -59,8 +59,8 @@
                   </td>
                   <td>{{ vehicle.brand }} {{ vehicle.model }}</td>
                   <td class="end fixed">{{ vehicle.year }}</td>
-                  <td>{{ vehicle.customerName }}</td>
-                  <td class="end fixed">{{ vehicle.customerPhone }}</td>
+                  <td>{{ vehicle.customer?.name }}</td>
+                  <td class="end fixed">{{ vehicle.customer?.phone }}</td>
                   <td class="end fixed added">{{ formats.dayOf(vehicle.createdAt) }}</td>
                 </tr>
               }
@@ -68,20 +68,7 @@
           </table>
         } @else {
           <app-sort-select [options]="sorts" [current]="sorting()" (sorted)="sortBy($event)" />
-          <ul class="rows">
-            @for (vehicle of page.items; track vehicle.id) {
-              <li>
-                <a class="row" [routerLink]="['/vehicles', vehicle.id]">
-                  <app-plate [number]="vehicle.licensePlate" />
-                  <span class="car">
-                    <strong>{{ vehicle.brand }} {{ vehicle.model }}</strong>
-                    <span>{{ vehicle.customerName }}</span>
-                  </span>
-                  <span class="year numeric">{{ vehicle.year }}</span>
-                </a>
-              </li>
-            }
-          </ul>
+          <app-vehicle-rows class="rows" [vehicles]="page.items" [withCustomer]="true" />
         }
       </div>
       <app-pager [page]="page" noun="count.vehicles" />

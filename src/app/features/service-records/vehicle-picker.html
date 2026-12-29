@@ -5,7 +5,7 @@
       <span>{{ vehicle.brand }} {{ vehicle.model }}</span>
     </output>
     <button #changeButton class="link" type="button" (click)="change()">
-      {{ t('vehiclePicker.change') }}
+      {{ t('picker.change') }}
     </button>
   </div>
 } @else {
@@ -22,18 +22,18 @@
     [placeholder]="t('vehiclePicker.placeholder')"
     [maxLength]="maxLength"
     [attr.aria-controls]="listId"
-    [attr.aria-expanded]="open() && vehicles().length > 0"
+    [attr.aria-expanded]="open() && optionCount() > 0"
     [attr.aria-activedescendant]="active() === undefined ? null : optionId(active() ?? 0)"
     [value]="text()"
     (input)="type(box.value)"
-    (click)="open.set(true)"
+    (click)="show()"
     (keydown)="press($event)"
     (blur)="close(); left()"
   />
   <!-- Pressing an option must not take the focus from the input, or the list would close first. -->
   <div class="popup" [hidden]="!open()" (mousedown)="$event.preventDefault()">
     <ul role="listbox" [id]="listId" [attr.aria-label]="field.label()">
-      @for (vehicle of vehicles(); track vehicle.id; let index = $index) {
+      @for (vehicle of items(); track vehicle.id; let index = $index) {
         <!-- The input keeps the focus and handles the keys, as the combobox pattern asks. -->
         <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
         <li
@@ -45,12 +45,12 @@
           <app-plate [number]="vehicle.licensePlate" />
           <span>
             {{ vehicle.brand }} {{ vehicle.model }}
-            <span class="customer">{{ vehicle.customerName }}</span>
+            <span class="meta">{{ vehicle.customer?.name }}</span>
           </span>
         </li>
       }
     </ul>
-    @if (vehicles().length === 0) {
+    @if (optionCount() === 0) {
       <p aria-hidden="true">{{ status() }}</p>
     }
   </div>

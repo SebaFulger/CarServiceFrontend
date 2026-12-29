@@ -1,37 +1,82 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { IonIcon } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { chevronDownOutline, chevronUpOutline } from 'ionicons/icons';
+import { debounceTime, firstValueFrom } from 'rxjs';
 import { Work } from '../../core/api/attempt';
+import { CustomersApi } from '../../core/api/customers-api';
 import { loader } from '../../core/api/loader';
-import { CreateVehicleRequest } from '../../core/api/models';
+import { CreateVehicleRequest, Customer, Fuel, Vehicle } from '../../core/api/models';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
+import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
 import { Overlays } from '../../core/overlays/overlays';
+import { Session } from '../../core/session/session';
+import { DayControl } from '../../shared/forms/day-control';
 import { Field, FieldMessages } from '../../shared/forms/field';
 import { FieldControl } from '../../shared/forms/field-control';
 import { FormActions } from '../../shared/forms/form-actions';
 import { FormSkeleton } from '../../shared/forms/form-skeleton';
+import { kilometresRule, readKilometres, tidy } from '../../shared/forms/numbers';
 import { SaveForm } from '../../shared/forms/save-form';
-import { maxLength, phone, required, toLine, toOptionalLine } from '../../shared/forms/validators';
+import {
+  maxLength,
+  maxTextLength,
+  required,
+  toLine,
+  toOptionalLine,
+} from '../../shared/forms/validators';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
 import { formatPlate } from '../../shared/plate/format-plate';
-import { plateRule, vinRule, yearRule } from './vehicle-rules';
+import { Plate } from '../../shared/plate/plate';
+import { SEARCH_PAUSE_MS } from '../../shared/search-field/search-limits';
+import { CustomerChoice } from './customer-choice';
+import { CustomerFields } from './customer-fields';
+import { FUEL_TEXTS } from './fuel-texts';
+import { plateRule, readVin, reasonRule, vinRule, yearRule } from './vehicle-rules';
 
-/** Adds a vehicle, or changes the one in the address. */
+/** The days until which the papers of a car are good. */
+const PAPERS = [
+  { name: 'inspectionExpiresOn', text: 'vehicle.inspection' },
+  { name: 'insuranceExpiresOn', text: 'vehicle.insurance' },
+  { name: 'roadTaxExpiresOn', text: 'vehicle.roadTax' },
+] as const;
+
+/**
+ * Adds a vehicle, or changes the one in the address. A car that has just come in needs its plate, make,
+ * model and customer. On a phone everything else waits behind a button.
+ */
 @Component({
   selector: 'app-vehicle-form',
   imports: [
+    CustomerFields,
+    DayControl,
     Field,
     FieldControl,
     FormActions,
     FormSkeleton,
+    IonIcon,
     Page,
+    Plate,
     ProblemMessage,
     ReactiveFormsModule,
+    RouterLink,
     SaveForm,
   ],
   templateUrl: './vehicle-form.html',
@@ -43,13 +88,21 @@ export class VehicleForm {
   readonly id = input<string>();
   /** What someone searched for before they added the car. */
   readonly plate = input<string>();
+  /** The customer whose page this was opened from. */
+  readonly customerId = input<string>();
 
   protected readonly t = inject(Texts).t;
+  protected readonly wide = inject(Viewport).wide;
   private readonly vehiclesApi = inject(VehiclesApi);
+  private readonly customersApi = inject(CustomersApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
   private readonly formats = inject(Formats);
+  private readonly session = inject(Session);
 
+  protected readonly papers = PAPERS;
+  protected readonly fuels = Object.keys(FUEL_TEXTS) as Fuel[];
+  protected readonly fuelTexts = FUEL_TEXTS;
   protected readonly plateMessages: FieldMessages = {
     INVALID_FORMAT: 'vehicleForm.plateFormat',
     TAKEN: 'problem.plateTaken',
@@ -62,39 +115,128 @@ export class VehicleForm {
     INVALID_FORMAT: 'vehicleForm.yearFormat',
     OUT_OF_RANGE: 'vehicleForm.yearRange',
   };
-  protected readonly phoneMessages: FieldMessages = { INVALID_FORMAT: 'field.phone' };
-
-  protected readonly form = inject(NonNullableFormBuilder).group({
-    licensePlate: ['', [required, maxLength(20), plateRule]],
-    brand: ['', [required, maxLength(60)]],
-    model: ['', [required, maxLength(60)]],
-    year: ['', yearRule(() => this.formats.today())],
-    vin: ['', [maxLength(25), vinRule]],
-    customerName: ['', maxLength(120)],
-    customerPhone: ['', phone],
-  });
+  protected readonly mileageMessages: FieldMessages = {
+    INVALID_FORMAT: 'workForm.mileageFormat',
+    OUT_OF_RANGE: 'workForm.mileageRange',
+    OUT_OF_ORDER: 'vehicleForm.mileageLower',
+  };
+  protected readonly reasonMessages: FieldMessages = { TOO_SHORT: 'vehicleForm.reasonShort' };
+  protected readonly dayMessages: FieldMessages = {
+    INVALID_FORMAT: 'workForm.dateFormat',
+    OUT_OF_RANGE: 'workForm.dateRange',
+  };
 
   protected readonly vehicle = loader(this.id, (id) => this.vehiclesApi.get(id));
 
+  protected readonly choice = new CustomerChoice();
+  private readonly builder = inject(NonNullableFormBuilder);
+  /** Everything that can wait. */
+  private readonly details = {
+    vin: this.builder.control('', [maxLength(25), vinRule]),
+    year: this.builder.control(
+      '',
+      yearRule(() => this.formats.today()),
+    ),
+    mileageKm: this.builder.control('', [
+      kilometresRule,
+      ({ value }: AbstractControl<string>) =>
+        this.goesDown(value) && !this.session.isOwner() ? { OUT_OF_ORDER: true } : null,
+    ]),
+    mileageOverrideReason: this.builder.control('', [
+      reasonRule,
+      (control: AbstractControl<string>) => (this.reasonDue() ? required(control) : null),
+    ]),
+    fuel: this.builder.control<Fuel | ''>(''),
+    engine: this.builder.control('', maxLength(60)),
+    colour: this.builder.control('', maxLength(40)),
+    inspectionExpiresOn: this.builder.control(''),
+    insuranceExpiresOn: this.builder.control(''),
+    roadTaxExpiresOn: this.builder.control(''),
+    notes: this.builder.control('', maxTextLength(2000)),
+  };
+  protected readonly form = this.builder.group({
+    licensePlate: ['', [required, maxLength(20), plateRule]],
+    brand: ['', [required, maxLength(60)]],
+    model: ['', [required, maxLength(60)]],
+    ...this.choice.controls,
+    ...this.details,
+  });
+  /** Fewer kilometres than so far take a reason, and an owner to give it. */
+  protected readonly reasonNeeded = signal(false);
+  /** On a phone. Whoever corrects a car has most likely come for one of the details. */
+  protected readonly detailsOpen = signal(false);
+
+  protected readonly customer = loader(this.customerId, (id) => this.customersApi.get(id));
+  /** What this page cannot do without: the car to correct, or the customer it was opened from. */
+  protected readonly subject = computed(() =>
+    this.id() === undefined ? this.customer : this.vehicle,
+  );
+  protected readonly ready = computed(
+    () =>
+      this.subject().data() !== undefined ||
+      (this.id() === undefined && this.customerId() === undefined),
+  );
+
+  private readonly typedVin = toSignal(
+    this.details.vin.valueChanges.pipe(debounceTime(SEARCH_PAUSE_MS)),
+    { initialValue: '' },
+  );
+  /** What a new VIN says. Only a help: if it fails, saving finds out the same. */
+  protected readonly vinCheck = loader(
+    () => {
+      const vin = readVin(this.typedVin());
+      return vin === this.vehicle.data()?.vin ? undefined : vin;
+    },
+    (vin) => this.vehiclesApi.checkVin(vin),
+  );
+  protected readonly vinHint = computed(() => {
+    const brand = this.vinCheck.data()?.brand;
+    return brand === undefined
+      ? this.t('vehicleForm.vinHint')
+      : this.t('vehicleForm.vinBrand', { brand });
+  });
+
   protected readonly back = computed(() => {
     const id = this.id();
-    return id === undefined
+    const customerId = this.customerId();
+    if (id !== undefined) {
+      return { address: `/vehicles/${id}`, name: this.t('vehicle.title') };
+    }
+    return customerId === undefined
       ? { address: this.visits.lastAddressOf('/vehicles'), name: this.t('vehicles.title') }
-      : { address: `/vehicles/${id}`, name: this.t('vehicle.title') };
+      : { address: `/customers/${customerId}`, name: this.t('customer.title') };
   });
 
   constructor() {
+    addIcons({ chevronDownOutline, chevronUpOutline });
     inject(UnsavedChanges).watch(this.form);
     effect(() => {
       const vehicle = this.vehicle.data();
-      if (vehicle !== undefined) {
-        this.form.reset({
-          ...vehicle,
-          licensePlate: formatPlate(vehicle.licensePlate),
-          year: vehicle.year?.toString(),
-        });
-      } else if (this.id() === undefined) {
-        this.form.reset({ licensePlate: this.plate() });
+      const customer = this.customer.data();
+      // Nothing else may fill the form again, such as another language for the numbers.
+      untracked(() => {
+        if (vehicle !== undefined) {
+          this.fill(vehicle);
+        } else if (this.id() === undefined) {
+          this.start(customer);
+        }
+      });
+    });
+    effect(() => {
+      const brand = this.vinCheck.data()?.brand;
+      const control = this.form.controls.brand;
+      if (brand !== undefined && control.value.trim() === '') {
+        control.setValue(brand);
+        control.markAsDirty();
+      }
+    });
+    this.details.mileageOverrideReason.statusChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.reasonNeeded.set(this.reasonDue());
+    });
+    this.form.statusChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      // A mistake must not hide behind the button.
+      if (Object.values(this.details).some((control) => control.invalid)) {
+        this.detailsOpen.set(true);
       }
     });
   }
@@ -102,11 +244,17 @@ export class VehicleForm {
   protected readonly save: Work = async (stillOpen) => {
     const vehicle = this.vehicle.data();
     const request = this.request();
-    const saved = await firstValueFrom(
-      vehicle === undefined
-        ? this.vehiclesApi.create(request)
-        : this.vehiclesApi.update(vehicle.id, { ...request, version: vehicle.version }),
-    );
+    const saved = await (vehicle === undefined
+      ? this.create(request)
+      : firstValueFrom(
+          this.vehiclesApi.update(vehicle.id, {
+            ...request,
+            mileageOverrideReason: this.reasonNeeded()
+              ? toLine(this.details.mileageOverrideReason.value)
+              : undefined,
+            version: vehicle.version,
+          }),
+        ));
     this.form.markAsPristine();
     if (stillOpen()) {
       await this.visits.returnTo(`/vehicles/${saved.id}`, { replaceUrl: true });
@@ -117,16 +265,62 @@ export class VehicleForm {
     }
   };
 
+  /** The first digits of any number are fewer kilometres, so the reason waits for the whole of it. */
+  protected mileageTyped(): void {
+    const { mileageKm, mileageOverrideReason } = this.details;
+    tidy(mileageKm, readKilometres(mileageKm.value), (value) => this.formats.whole(value));
+    mileageOverrideReason.updateValueAndValidity();
+  }
+
+  private goesDown(typed: string): boolean {
+    const known = this.vehicle.data()?.mileageKm;
+    const mileage = readKilometres(typed);
+    return known !== undefined && 'value' in mileage && mileage.value < known;
+  }
+
+  private reasonDue(): boolean {
+    // A new car has nothing to compare with, and its fields are still being made when this is first asked.
+    const correcting = this.vehicle.data() !== undefined;
+    return correcting && this.session.isOwner() && this.goesDown(this.details.mileageKm.value);
+  }
+
+  private async create(request: CreateVehicleRequest): Promise<Vehicle> {
+    const customerId = await this.choice.save();
+    return firstValueFrom(this.vehiclesApi.create({ ...request, customerId }));
+  }
+
+  private start(customer: Customer | undefined): void {
+    this.form.reset({ licensePlate: this.plate(), customer: customer ?? null });
+  }
+
+  private fill({ mileageKm, year, ...vehicle }: Vehicle): void {
+    this.form.reset({
+      ...vehicle,
+      customer: null,
+      licensePlate: formatPlate(vehicle.licensePlate),
+      year: year?.toString(),
+      mileageKm: mileageKm === undefined ? '' : this.formats.whole(mileageKm),
+    });
+    this.detailsOpen.set(true);
+  }
+
   private request(): CreateVehicleRequest {
     const typed = this.form.getRawValue();
+    const mileage = readKilometres(typed.mileageKm);
     return {
       licensePlate: toLine(typed.licensePlate),
       brand: toLine(typed.brand),
       model: toLine(typed.model),
-      year: typed.year.trim() === '' ? undefined : Number(typed.year),
       vin: toOptionalLine(typed.vin),
-      customerName: toOptionalLine(typed.customerName),
-      customerPhone: toOptionalLine(typed.customerPhone),
+      year: typed.year.trim() === '' ? undefined : Number(typed.year),
+      mileageKm: 'value' in mileage ? mileage.value : undefined,
+      fuel: typed.fuel || undefined,
+      engine: toOptionalLine(typed.engine),
+      colour: toOptionalLine(typed.colour),
+      inspectionExpiresOn: typed.inspectionExpiresOn || undefined,
+      insuranceExpiresOn: typed.insuranceExpiresOn || undefined,
+      roadTaxExpiresOn: typed.roadTaxExpiresOn || undefined,
+      notes: typed.notes.trim() || undefined,
     };
   }
 }

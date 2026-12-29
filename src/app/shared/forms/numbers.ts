@@ -1,3 +1,4 @@
+import { AbstractControl } from '@angular/forms';
 import { FieldErrorCode } from '../../core/api/models';
 import { lineRule, toLine } from './validators';
 
@@ -51,6 +52,17 @@ export const kilometresRule = lineRule((line) => mistake(readKilometres(line)));
 /** The mark is asked for each time, because the language can change. */
 export const amountRule = (groupMark: () => string) =>
   lineRule((line) => mistake(readAmount(line, groupMark())));
+
+/** Writes a number the usual way once it is complete, which also shows how it was understood. */
+export function tidy(
+  control: AbstractControl<string>,
+  reading: Reading,
+  format: (value: number) => string,
+): void {
+  if ('value' in reading) {
+    control.setValue(format(reading.value));
+  }
+}
 
 /**
  * The digits of a whole number, if its thousands are grouped properly or not at all. Nobody groups after a

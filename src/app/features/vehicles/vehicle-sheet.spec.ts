@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/dom';
 import { loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
-import { address, openApp } from '../../../testing/open-app';
+import { address, openApp, textOf } from '../../../testing/open-app';
 import { NO_RECORDS, NO_VEHICLES, pageOf, RECORD, VEHICLE } from '../../../testing/records';
 import { Role } from '../../core/api/models';
 
@@ -19,10 +19,37 @@ describe('VehicleSheet', () => {
     return user;
   }
 
-  it('shows the car, a number to call and the work done', async () => {
+  function facts(): string[] {
+    return screen
+      .getAllByRole('term')
+      .map((term) => `${textOf(term)}: ${textOf(term.nextElementSibling ?? term)}`);
+  }
+
+  it('shows the car, its papers, a number to call and the work done', async () => {
+    // Half past midnight in Romania, and still the day before in UTC. The insurance ends today.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T22:30:00Z') });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     await open('OWNER');
 
-    expect(screen.getByText('UU1KSD0A658123456')).toBeTruthy();
+    expect(facts()).toEqual([
+      'Client: Ștefan Țurcanu',
+      'Telefon: 0744 118 203',
+      'ITP: a expirat pe 21 dec. 2026',
+      'RCA: până pe 22 dec. 2026',
+      'Rovinietă: până pe 30 iun. 2027',
+      'Kilometraj: 142.380 km',
+      'An: 2017',
+      'Combustibil: Motorină',
+      'Motor: 1.5 dCi',
+      'Culoare: gri',
+      'VIN: UU1KSD0A658123456',
+      'Note: Prezon lipsă, roata dreapta spate.',
+    ]);
+    expect(screen.getByRole('link', { name: 'Ștefan Țurcanu' }).getAttribute('href')).toBe(
+      '/customers/customer-stefan',
+    );
     expect(screen.getByRole('link', { name: '0744 118 203' }).getAttribute('href')).toBe(
       'tel:0744118203',
     );
@@ -33,6 +60,17 @@ describe('VehicleSheet', () => {
     await waitFor(() => {
       expect(document.title).toBe('CJ 12 STF · Dacia Logan MCV · CarService');
     });
+  });
+
+  it('leaves out what nobody knows', async () => {
+    const { id, licensePlate, brand, model, createdAt, updatedAt, version } = VEHICLE;
+    await openApp('/vehicles/vehicle-logan', { as: 'OWNER' });
+    (await nextRequest('GET', VEHICLE_URL)).flush({
+      ...{ id, licensePlate, brand, model, createdAt, updatedAt, version },
+    });
+
+    await screen.findByRole('heading', { name: 'Dacia Logan MCV' });
+    expect(screen.queryAllByRole('term')).toEqual([]);
   });
 
   it('says so when there is no work yet', async () => {

@@ -41,6 +41,7 @@ import {
   readAmount,
   readKilometres,
   Reading,
+  tidy,
 } from '../../shared/forms/numbers';
 import { VehiclePicker } from './vehicle-picker';
 
@@ -210,7 +211,6 @@ export class ServiceRecordForm {
     await this.overlays.notify(this.t('workForm.saved', { plate }));
   };
 
-  /** Writes a number the usual way once it is complete, which also shows how it was understood. */
   protected tidyMileage(): void {
     const { mileageKm } = this.form.controls;
     tidy(mileageKm, readKilometres(mileageKm.value), (value) => this.formats.whole(value));
@@ -254,16 +254,6 @@ export class ServiceRecordForm {
 
 function chosen({ value }: AbstractControl<VehicleSummary | null>) {
   return value === null ? { REQUIRED: true } : null;
-}
-
-function tidy(
-  control: AbstractControl<string>,
-  reading: Reading,
-  format: (value: number) => string,
-): void {
-  if ('value' in reading) {
-    control.setValue(format(reading.value));
-  }
 }
 
 function valueOf(reading: Reading): number {

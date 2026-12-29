@@ -15,6 +15,7 @@ import { merge } from 'rxjs';
 import { FieldErrorCode } from '../../core/api/models';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
+import { FormFields } from './form-fields';
 
 export type FieldMessages = Partial<Record<FieldErrorCode, TextKey>>;
 
@@ -27,6 +28,7 @@ const MESSAGES: Record<FieldErrorCode, TextKey> = {
   OUT_OF_RANGE: 'field.outOfRange',
   TOO_MANY_DECIMALS: 'field.tooManyDecimals',
   IN_FUTURE: 'field.inFuture',
+  OUT_OF_ORDER: 'problem.mileageConflict',
   TAKEN: 'field.taken',
   BREACHED_PASSWORD: 'field.breachedPassword',
   INCORRECT_PASSWORD: 'field.incorrectPassword',
@@ -80,20 +82,31 @@ export class Field implements AfterContentInit {
     return notes.join(' ') || null;
   });
 
-  isFor(control: AbstractControl | undefined): boolean {
-    return control !== undefined && this.control().control === control;
+  constructor() {
+    const fields = inject(FormFields);
+    fields.add(this);
+    this.destroyRef.onDestroy(() => {
+      fields.remove(this);
+    });
+  }
+
+  isFor(control: AbstractControl): boolean {
+    return this.control().control === control;
   }
 
   ngAfterContentInit(): void {
     const { control } = this.control();
     if (control !== null) {
+      const show = () => {
+        // Nobody is told off for a field they are still filling in or have not reached yet.
+        const finished = (control.touched && control.dirty) || this.form.submitted;
+        this.errors.set(finished ? control.errors : null);
+      };
+      // A field can appear because it was found missing.
+      show();
       merge(control.events, this.form.ngSubmit)
         .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe(() => {
-          // Nobody is told off for a field they are still filling in or have not reached yet.
-          const finished = (control.touched && control.dirty) || this.form.submitted;
-          this.errors.set(finished ? control.errors : null);
-        });
+        .subscribe(show);
     }
   }
 }

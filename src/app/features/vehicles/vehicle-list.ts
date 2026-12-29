@@ -24,6 +24,7 @@ import { RowLink } from '../../shared/table/row-link';
 import { SortHeader } from '../../shared/table/sort-header';
 import { SortSelect } from '../../shared/table/sort-select';
 import { nextSorting, readSorting, SortOptions } from '../../shared/table/sorting';
+import { VehicleRows } from '../../shared/vehicle-rows/vehicle-rows';
 
 const SORTS: SortOptions<VehicleSort> = {
   CREATED_AT: { text: 'vehicles.sortAdded', direction: 'DESC' },
@@ -48,6 +49,7 @@ const SORTS: SortOptions<VehicleSort> = {
     SearchField,
     SortHeader,
     SortSelect,
+    VehicleRows,
   ],
   templateUrl: './vehicle-list.html',
   styleUrl: './vehicle-list.css',

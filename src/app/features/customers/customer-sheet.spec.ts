@@ -1,17 +1,20 @@
 import { screen, waitFor, within } from '@testing-library/dom';
-import { loseConnection, nextRequest, refuse } from '../../../testing/api';
+import { loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
-import { CUSTOMER } from '../../../testing/records';
+import { CUSTOMER, NO_VEHICLES, pageOf, VEHICLE } from '../../../testing/records';
 import { Customer, Role } from '../../core/api/models';
 
 const CUSTOMER_URL = '/api/v1/customers/customer-stefan';
 const ARCHIVED: Customer = { ...CUSTOMER, archivedAt: '2026-12-20T08:00:00Z', version: 7 };
 
 describe('CustomerSheet', () => {
-  async function open(as: Role, customer = CUSTOMER) {
+  async function open(as: Role, customer = CUSTOMER, vehicles = pageOf([VEHICLE])) {
     const user = await openApp('/customers/customer-stefan', { as });
     (await nextRequest('GET', CUSTOMER_URL)).flush(customer);
+    const cars = await nextRequest('GET', '/api/v1/vehicles');
+    expect(queryOf(cars)).toMatchObject({ customerId: 'customer-stefan', page: '0' });
+    cars.flush(vehicles);
     await screen.findByRole('heading', { name: 'Ștefan Țurcanu' });
     return user;
   }
@@ -36,6 +39,30 @@ describe('CustomerSheet', () => {
     expect(screen.getByRole('link', { name: '0744 118 203' }).getAttribute('href')).toBe(
       'tel:0744118203',
     );
+  });
+
+  it('lists their cars, and starts a new one for them', async () => {
+    const user = await open('MECHANIC', CUSTOMER, pageOf([VEHICLE], { totalItems: 21 }));
+
+    const car = await screen.findByRole('link', { name: /CJ 12 STF.*Dacia Logan MCV/s });
+    expect(car.getAttribute('href')).toBe('/vehicles/vehicle-logan');
+    expect(textOf(car)).not.toContain('Țurcanu');
+    await user.click(screen.getByRole('button', { name: 'Pagina următoare' }));
+    await waitFor(() => {
+      expect(address()).toBe('/customers/customer-stefan?page=2');
+    });
+
+    await user.click(screen.getByRole('link', { name: 'Mașină nouă' }));
+    (await nextRequest('GET', CUSTOMER_URL)).flush(CUSTOMER);
+    expect(await screen.findByText('Ștefan Țurcanu')).toBeTruthy();
+    expect(address()).toBe('/vehicles/new?customerId=customer-stefan');
+  });
+
+  it('says so when there is no car yet, and offers none for someone in the archive', async () => {
+    await open('MECHANIC', ARCHIVED, NO_VEHICLES);
+
+    expect(await screen.findByText('Nicio mașină încă.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Mașină nouă' })).toBeNull();
   });
 
   it('leaves out what nobody has noted, but says that there is no consent', async () => {

@@ -48,6 +48,11 @@ export function isConnectionProblem(problem: Problem): boolean {
   return problem.code === 'OFFLINE' || problem.code === 'TIMEOUT';
 }
 
+/** True when nobody can tell whether the work was done: no answer, or one from a proxy in place of the API. */
+export function isOutcomeUnknown(problem: Problem): boolean {
+  return isConnectionProblem(problem) || problem.code === 'UNAVAILABLE';
+}
+
 function isTimeout(error: HttpErrorResponse): boolean {
   return error.error instanceof DOMException && error.error.name === 'TimeoutError';
 }

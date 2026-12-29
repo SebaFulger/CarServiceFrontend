@@ -57,6 +57,7 @@ export type CustomerSort = Schemas['CustomerSort'];
 export type ContactChannel = Schemas['ContactChannel'];
 export type CreateCustomerRequest = Schemas['CreateCustomerRequest'];
 export type UpdateCustomerRequest = Schemas['UpdateCustomerRequest'];
+export type CustomerSummary = Schemas['CustomerSummary'];
 
 export type Vehicle = Schemas['Vehicle'];
 export type VehicleSummary = Schemas['VehicleSummary'];
@@ -65,6 +66,8 @@ export type VehicleQuery = Query<'listVehicles'>;
 export type VehicleSort = Schemas['VehicleSort'];
 export type CreateVehicleRequest = Schemas['CreateVehicleRequest'];
 export type UpdateVehicleRequest = Schemas['UpdateVehicleRequest'];
+export type Fuel = Schemas['Fuel'];
+export type VinCheck = Schemas['VinCheck'];
 
 export type ServiceRecord = Schemas['ServiceRecord'];
 export type ServiceRecordPage = Schemas['ServiceRecordPage'];

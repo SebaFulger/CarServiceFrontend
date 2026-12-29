@@ -8,6 +8,7 @@ import {
   Vehicle,
   VehiclePage,
   VehicleQuery,
+  VinCheck,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -28,6 +29,11 @@ export class VehiclesApi {
 
   update(id: string, body: UpdateVehicleRequest): Observable<Vehicle> {
     return this.http.put<Vehicle>(apiUrl('/vehicles', id), body);
+  }
+
+  /** In the body, because a VIN says which car it is and addresses are written down along the way. */
+  checkVin(vin: string): Observable<VinCheck> {
+    return this.http.post<VinCheck>(apiUrl('/vehicles/vin-check'), { vin });
   }
 
   delete(id: string): Observable<void> {

@@ -1,6 +1,5 @@
 import {
   afterNextRender,
-  contentChildren,
   DestroyRef,
   Directive,
   ElementRef,
@@ -14,20 +13,20 @@ import { AbstractControl, FormGroup, FormGroupDirective } from '@angular/forms';
 import { Attempt, Work } from '../../core/api/attempt';
 import { FieldError } from '../../core/api/models';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
-import { Field } from './field';
+import { FormFields } from './form-fields';
 
 /**
  * What happens when any form is sent: mistakes are shown and the first one gets the focus, a second tap
  * is ignored and the fieldsets take no input while the first is under way, and what the server refuses
  * lands next to its field.
  */
-@Directive({ selector: 'form[appSaveForm]' })
+@Directive({ selector: 'form[appSaveForm]', providers: [FormFields] })
 export class SaveForm {
   /** Sends the form and leaves the page. Throws if the server refuses. */
   readonly appSaveForm = input.required<Work>();
 
   private readonly form = inject(FormGroupDirective);
-  private readonly fields = contentChildren(Field, { descendants: true });
+  private readonly fields = inject(FormFields);
   private readonly element = inject<ElementRef<HTMLFormElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly page = inject(DestroyRef);
@@ -101,10 +100,10 @@ export class SaveForm {
   /** Not everything that is sent has a field that could say what is wrong with it. */
   private place({ field, code }: FieldError, form: FormGroup): boolean {
     const control = (form.controls as Partial<Record<string, AbstractControl>>)[field];
-    const shown = this.fields().some((candidate) => candidate.isFor(control));
-    if (shown) {
-      control?.setErrors({ [code]: true });
+    if (control === undefined || !this.fields.isShown(control)) {
+      return false;
     }
-    return shown;
+    control.setErrors({ [code]: true });
+    return true;
   }
 }

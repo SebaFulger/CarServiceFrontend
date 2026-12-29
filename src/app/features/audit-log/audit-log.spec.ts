@@ -109,6 +109,26 @@ describe('AuditLog', () => {
         ],
       },
     ],
+    [
+      'Vlad Stănescu a salvat un kilometraj care nu se potrivea cu istoricul kilometrajul: 142.380 km → 98.000 km s-au schimbat: notele Motiv: Bord schimbat',
+      {
+        action: 'MILEAGE_OVERRIDDEN',
+        subject: 'VEHICLE',
+        changes: [{ field: 'mileageKm', before: '142380', after: '98000' }, { field: 'notes' }],
+        reason: 'Bord schimbat',
+      },
+    ],
+    [
+      'Vlad Stănescu a adăugat o mașină ITP-ul: 18 dec. 2027',
+      {
+        action: 'CREATED',
+        subject: 'VEHICLE',
+        changes: [
+          { field: 'inspectionExpiresOn', after: '2027-12-18' },
+          { field: 'customerId', after: 'customer-stefan' },
+        ],
+      },
+    ],
     // What only a newer API sends.
     [
       'Vlad Stănescu a modificat ceva',

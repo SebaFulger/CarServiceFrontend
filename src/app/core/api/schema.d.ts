@@ -594,9 +594,55 @@ export interface paths {
         put?: never;
         /**
          * Add a vehicle
-         * @description Roles: OWNER, MECHANIC.
+         * @description Roles: OWNER, MECHANIC. 404 `CUSTOMER_NOT_FOUND` if the customer does not exist in the shop.
          */
         post: operations["createVehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/vin-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a VIN says, before the vehicle is saved
+         * @description Roles: OWNER, MECHANIC. A VIN with the wrong form is a 400. The brand comes from a list in the API, so the VIN
+         *     goes nowhere else, and is left out when the list does not have it.
+         */
+        post: operations["checkVin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a vehicle another owner
+         * @description Roles: OWNER, MECHANIC. The history stays with the vehicle. With `TRANSFER`, past work keeps the customer who
+         *     brought the vehicle in, and its share links stop working. With `CORRECTION`, past work that names the wrong
+         *     customer gets the right one. A vehicle without a customer hands its first one to all its past work, in both
+         *     modes. 404 `CUSTOMER_NOT_FOUND` if the customer does not exist in the shop.
+         */
+        put: operations["changeVehicleCustomer"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -619,7 +665,9 @@ export interface paths {
         get: operations["getVehicle"];
         /**
          * Change a vehicle
-         * @description Roles: OWNER, MECHANIC.
+         * @description Roles: OWNER, MECHANIC. The customer has an operation of its own. 409 `MILEAGE_CONFLICT` if `mileageKm` is lower
+         *     than the last known one. An owner can save it anyway with `mileageOverrideReason`; anyone else who sends a
+         *     reason gets 403.
          */
         put: operations["updateVehicle"];
         post?: never;
@@ -651,6 +699,8 @@ export interface paths {
          * @description Roles: OWNER, MECHANIC. `mechanicId` is the person who did the work, whatever their role. An owner may name
          *     any colleague. A mechanic may only name themselves, and gets 403 otherwise.
          *     404 `VEHICLE_NOT_FOUND` or `USER_NOT_FOUND` if one of them does not exist in the shop.
+         *
+         *     The customer is the one the vehicle has now.
          */
         post: operations["createServiceRecord"];
         delete?: never;
@@ -725,7 +775,7 @@ export interface components {
             requestId: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "CURRENCY_LOCKED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR";
+        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR";
         FieldError: {
             /** @description JSON property, query parameter or path parameter, spelled as the client sent it. */
             field: string;
@@ -736,7 +786,7 @@ export interface components {
          * @description Explained in the error catalogue. If several apply to one field, the first in this list is sent.
          * @enum {string}
          */
-        FieldErrorCode: "REQUIRED" | "TOO_SHORT" | "TOO_LONG" | "INVALID_FORMAT" | "INVALID_VALUE" | "OUT_OF_RANGE" | "TOO_MANY_DECIMALS" | "IN_FUTURE" | "TAKEN" | "BREACHED_PASSWORD" | "INCORRECT_PASSWORD";
+        FieldErrorCode: "REQUIRED" | "TOO_SHORT" | "TOO_LONG" | "INVALID_FORMAT" | "INVALID_VALUE" | "OUT_OF_RANGE" | "TOO_MANY_DECIMALS" | "IN_FUTURE" | "OUT_OF_ORDER" | "TAKEN" | "BREACHED_PASSWORD" | "INCORRECT_PASSWORD";
         /** @enum {string} */
         Role: "OWNER" | "MECHANIC" | "READ_ONLY";
         /** @enum {string} */
@@ -1027,6 +1077,12 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        CustomerSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone?: string;
+        };
         /**
          * @description Vehicles without a year or customer come last in both directions.
          * @enum {string}
@@ -1042,8 +1098,31 @@ export interface components {
             model: string;
             /** Format: int32 */
             year?: number;
-            customerName?: string;
-            customerPhone?: string;
+            engine?: string;
+            fuel?: components["schemas"]["Fuel"];
+            colour?: string;
+            /**
+             * Format: int32
+             * @description The last known one. Saving the newest job sets it.
+             */
+            mileageKm?: number;
+            notes?: string;
+            /**
+             * Format: date
+             * @description ITP
+             */
+            inspectionExpiresOn?: string;
+            /**
+             * Format: date
+             * @description RCA
+             */
+            insuranceExpiresOn?: string;
+            /**
+             * Format: date
+             * @description Rovinieta
+             */
+            roadTaxExpiresOn?: string;
+            customer?: components["schemas"]["CustomerSummary"];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1051,6 +1130,8 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        /** @enum {string} */
+        Fuel: "PETROL" | "DIESEL" | "LPG" | "CNG" | "HYBRID" | "PLUG_IN_HYBRID" | "ELECTRIC" | "OTHER";
         VehiclePage: {
             items: components["schemas"]["Vehicle"][];
             /** Format: int32 */
@@ -1077,8 +1158,29 @@ export interface components {
              * @description At most next year.
              */
             year?: number;
-            customerName?: string;
-            customerPhone?: components["schemas"]["Phone"];
+            engine?: string;
+            fuel?: components["schemas"]["Fuel"];
+            colour?: string;
+            /** Format: int32 */
+            mileageKm?: number;
+            notes?: string;
+            /**
+             * Format: date
+             * @description From 1950-01-01 to 2100-12-31.
+             */
+            inspectionExpiresOn?: string;
+            /**
+             * Format: date
+             * @description From 1950-01-01 to 2100-12-31.
+             */
+            insuranceExpiresOn?: string;
+            /**
+             * Format: date
+             * @description From 1950-01-01 to 2100-12-31.
+             */
+            roadTaxExpiresOn?: string;
+            /** Format: uuid */
+            customerId?: string;
         };
         /** @description Same field rules as `CreateVehicleRequest`. */
         UpdateVehicleRequest: {
@@ -1088,10 +1190,53 @@ export interface components {
             model: string;
             /** Format: int32 */
             year?: number;
-            customerName?: string;
-            customerPhone?: components["schemas"]["Phone"];
+            engine?: string;
+            fuel?: components["schemas"]["Fuel"];
+            colour?: string;
+            /** Format: int32 */
+            mileageKm?: number;
+            notes?: string;
+            /**
+             * Format: date
+             * @description From 1950-01-01 to 2100-12-31.
+             */
+            inspectionExpiresOn?: string;
+            /**
+             * Format: date
+             * @description From 1950-01-01 to 2100-12-31.
+             */
+            insuranceExpiresOn?: string;
+            /**
+             * Format: date
+             * @description From 1950-01-01 to 2100-12-31.
+             */
+            roadTaxExpiresOn?: string;
+            mileageOverrideReason?: components["schemas"]["MileageOverrideReason"];
             /** Format: int32 */
             version: number;
+        };
+        /** @description Why a lower mileage is right, such as a new odometer. Ignored if there is no conflict. */
+        MileageOverrideReason: string;
+        ChangeVehicleCustomerRequest: {
+            /**
+             * Format: uuid
+             * @description Without it the vehicle has no customer.
+             */
+            customerId?: string;
+            /** @enum {string} */
+            mode: "TRANSFER" | "CORRECTION";
+            /** Format: int32 */
+            version: number;
+        };
+        VinCheckRequest: {
+            vin: string;
+        };
+        VinCheck: {
+            /** @description Normalised. */
+            vin: string;
+            brand?: string;
+            /** @description The one that already has this VIN in the shop. */
+            vehicle?: components["schemas"]["VehicleSummary"];
         };
         /** @enum {string} */
         ServiceRecordSort: "SERVICE_DATE" | "MILEAGE_KM" | "TOTAL";
@@ -1113,6 +1258,7 @@ export interface components {
             id: string;
             vehicle: components["schemas"]["VehicleSummary"];
             mechanic: components["schemas"]["MechanicSummary"];
+            customer?: components["schemas"]["CustomerSummary"];
             /** Format: date */
             serviceDate: string;
             /** Format: int32 */
@@ -1241,7 +1387,8 @@ export interface components {
             };
         };
         /**
-         * @description `EMAIL_TAKEN`, `LICENSE_PLATE_TAKEN` and `VIN_TAKEN` name the field in `fieldErrors` with code `TAKEN`.
+         * @description `EMAIL_TAKEN`, `LICENSE_PLATE_TAKEN` and `VIN_TAKEN` name the field in `fieldErrors` with code `TAKEN`,
+         *     `MILEAGE_CONFLICT` with code `OUT_OF_ORDER`.
          *     `STALE_VERSION`, `LAST_OWNER` and `CURRENCY_LOCKED` concern the whole resource.
          */
         Conflict: {
@@ -2107,6 +2254,8 @@ export interface operations {
                  *     finds nothing.
                  */
                 q?: string;
+                /** @description An id that does not exist in the shop gives an empty page. */
+                customerId?: string;
                 /** @description Zero-based. A page past the end is empty, not an error. */
                 page?: components["parameters"]["Page"];
                 size?: components["parameters"]["Size"];
@@ -2153,6 +2302,61 @@ export interface operations {
                     "application/json": components["schemas"]["Vehicle"];
                 };
             };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    checkVin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VinCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description What is known */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VinCheck"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    changeVehicleCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeVehicleCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description Vehicle updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+            404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
@@ -2236,8 +2440,8 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Same rules as the vehicle search. Each word may be in the description or in one of the vehicle fields
-                 *     that search covers.
+                 * @description Same rules as the vehicle search. Each word may be in the description, in one of the vehicle fields that
+                 *     search covers, or in the customer's name, phone or email.
                  */
                 q?: string;
                 vehicleId?: string;

@@ -51,13 +51,19 @@ const FIELDS: Partial<Record<string, TextKey>> = {
   address: 'log.field.address',
   brand: 'log.field.brand',
   city: 'log.field.city',
+  colour: 'log.field.colour',
   currency: 'log.field.currency',
+  customerId: 'log.field.customer',
   customerName: 'log.field.customerName',
   customerPhone: 'log.field.customerPhone',
   description: 'log.field.description',
   email: 'log.field.email',
   emailConsent: 'log.field.emailConsent',
+  engine: 'log.field.engine',
+  fuel: 'log.field.fuel',
   fullName: 'log.field.name',
+  inspectionExpiresOn: 'log.field.inspection',
+  insuranceExpiresOn: 'log.field.insurance',
   labourRate: 'log.field.labourRate',
   language: 'log.field.language',
   licensePlate: 'log.field.plate',
@@ -70,6 +76,7 @@ const FIELDS: Partial<Record<string, TextKey>> = {
   phone: 'log.field.phone',
   preferredChannel: 'log.field.preferredChannel',
   reportFooter: 'log.field.reportFooter',
+  roadTaxExpiresOn: 'log.field.roadTax',
   role: 'log.field.role',
   serviceDate: 'log.field.date',
   smsConsent: 'log.field.smsConsent',
@@ -79,6 +86,9 @@ const FIELDS: Partial<Record<string, TextKey>> = {
   website: 'log.field.website',
   year: 'log.field.year',
 };
+
+/** What was there before matters as well. Whatever is new or gone has one value for each field. */
+const CHANGES: readonly AuditAction[] = ['UPDATED', 'MILEAGE_OVERRIDDEN'];
 
 /** Turns an entry of the log into words that an owner would use. */
 @Injectable({ providedIn: 'root' })
@@ -109,12 +119,17 @@ export class LogWords {
    * @param nameOf Names a colleague, because the log only has their id.
    */
   details({ action, changes }: AuditEntry, nameOf: (id: string) => string): string[] {
-    const known = changes.filter(({ before, after }) => (before ?? after) !== undefined);
+    // A customer is only an id here, which says nothing to anyone.
+    const known = changes.filter(
+      ({ field, before, after }) => field !== 'customerId' && (before ?? after) !== undefined,
+    );
     const lines = known.map((change) =>
       this.t('log.value', { field: this.field(change), value: this.value(change, action, nameOf) }),
     );
     // Whatever is new or gone has all of its fields listed. Their names alone say nothing then.
-    const rest = action === 'UPDATED' ? changes.filter((change) => !known.includes(change)) : [];
+    const rest = CHANGES.includes(action)
+      ? changes.filter((change) => !known.includes(change))
+      : [];
     return rest.length === 0
       ? lines
       : [...lines, this.t('log.changed', { fields: this.formats.list(this.names(rest)) })];
@@ -127,7 +142,7 @@ export class LogWords {
   ): string {
     const show = (value: string | undefined) =>
       value === undefined ? this.t('log.empty') : this.read(field, value, nameOf);
-    return action === 'UPDATED' ? `${show(before)} → ${show(after)}` : show(after ?? before);
+    return CHANGES.includes(action) ? `${show(before)} → ${show(after)}` : show(after ?? before);
   }
 
   private read(field: string, value: string, nameOf: (id: string) => string): string {
@@ -149,6 +164,9 @@ export class LogWords {
         return this.formats.kilometres(Number(value));
       case 'role':
         return this.t((ROLE_TEXTS as Partial<Record<string, TextKey>>)[value] ?? 'log.empty');
+      case 'inspectionExpiresOn':
+      case 'insuranceExpiresOn':
+      case 'roadTaxExpiresOn':
       case 'serviceDate':
         return this.formats.day(value);
       default:

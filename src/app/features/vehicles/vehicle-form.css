@@ -1,3 +1,38 @@
 .capitals {
   text-transform: uppercase;
 }
+
+.owner {
+  overflow-wrap: anywhere;
+}
+
+.more {
+  justify-content: space-between;
+  text-align: start;
+}
+
+.details:not([hidden]) {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.known p {
+  color: var(--color-danger);
+  font-weight: var(--weight-label);
+}
+
+.known a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--size-touch);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 60rem) {
+  /* Its parts take their places in the two columns of the form. */
+  .details:not([hidden]) {
+    display: contents;
+  }
+}

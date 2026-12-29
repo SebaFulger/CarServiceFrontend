@@ -35,6 +35,14 @@ form .dock {
   padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
 }
 
+/* Whatever a phone scrolls to, such as a field with a mistake, must not end up under one of the bars. */
+@media (max-width: 59.99rem) {
+  html {
+    scroll-padding-block: calc(var(--size-bar) + var(--space-3))
+      calc(var(--size-action) + var(--size-tabs) + var(--space-6));
+  }
+}
+
 @media (min-width: 60rem) {
   form .dock {
     position: static;

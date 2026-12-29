@@ -94,7 +94,11 @@ const customer: Record<keyof CreateCustomerRequest, Typed | Given> = {
   marketingConsent: { sent: false },
 };
 
-const vehicle: Record<keyof CreateVehicleRequest, Typed> = {
+function expiry(label: RegExp): Typed {
+  return { label, allowed: '2100-12-31', refused: ['2101-01-01', '1949-12-31'] };
+}
+
+const vehicle: Record<keyof Omit<CreateVehicleRequest, 'customerId'>, Typed | Given> = {
   licensePlate: {
     label: 'Număr de înmatriculare',
     allowed: 'Ü-B-C-D-E-F-G-H 1234',
@@ -113,8 +117,19 @@ const vehicle: Record<keyof CreateVehicleRequest, Typed> = {
     sent: 2027,
     refused: ['2028', '1899', '17', '20I7', '2017.5'],
   },
-  customerName: text('Nume (opțional)', 120, true),
-  customerPhone: phone('Telefon (opțional)'),
+  mileageKm: {
+    label: /Kilometraj/,
+    allowed: '9.999.999',
+    sent: 9_999_999,
+    refused: ['10.000.000', '-1', 'mult'],
+  },
+  engine: text(/Motor/, 60, true),
+  fuel: { sent: undefined },
+  colour: text(/Culoare/, 40, true),
+  notes: text(/Note/, 2000, true),
+  inspectionExpiresOn: expiry(/ITP/),
+  insuranceExpiresOn: expiry(/RCA/),
+  roadTaxExpiresOn: expiry(/Rovinietă/),
 };
 
 const work: Record<keyof Omit<UpdateServiceRecordRequest, 'version'>, Typed | Given> = {
@@ -290,11 +305,12 @@ const FORMS = {
     },
   } satisfies Form<UpdateCustomerRequest>,
   CreateVehicleRequest: {
-    page: '/vehicles/new',
+    page: '/vehicles/new?customerId=customer-stefan',
     as: 'MECHANIC',
+    data: ['/api/v1/customers/customer-stefan', CUSTOMER],
     button: 'Salvează mașina',
     send: ['POST', '/api/v1/vehicles'],
-    body: vehicle,
+    body: { ...vehicle, customerId: { sent: 'customer-stefan' } },
   } satisfies Form<CreateVehicleRequest>,
   UpdateVehicleRequest: {
     page: '/vehicles/vehicle-logan/edit',
@@ -302,7 +318,12 @@ const FORMS = {
     data: ['/api/v1/vehicles/vehicle-logan', VEHICLE],
     button: 'Salvează mașina',
     send: ['PUT', '/api/v1/vehicles/vehicle-logan'],
-    body: { ...vehicle, version: { sent: 3 } },
+    body: {
+      ...vehicle,
+      fuel: { sent: 'DIESEL' },
+      mileageOverrideReason: { sent: undefined },
+      version: { sent: 3 },
+    },
   } satisfies Form<UpdateVehicleRequest>,
   CreateServiceRecordRequest: {
     page: '/vehicles/vehicle-logan/service-records/new',

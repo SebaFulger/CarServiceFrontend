@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { Router } from '@angular/router';
-import { isConnectionProblem } from '../../core/api/problem';
+import { isOutcomeUnknown } from '../../core/api/problem';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
 import { Viewport } from '../../core/layout/viewport';
@@ -48,9 +48,7 @@ export class FormActions {
   protected readonly stale = computed(() => this.form.problem()?.code === 'STALE_VERSION');
   protected readonly uncertain = computed(() => {
     const problem = this.form.problem();
-    // A proxy that answers in place of the API does not know either what became of the request.
-    const lost = problem && (isConnectionProblem(problem) || problem.code === 'UNAVAILABLE');
-    return lost ? this.answerLost() : undefined;
+    return problem && isOutcomeUnknown(problem) ? this.answerLost() : undefined;
   });
   protected readonly problem = computed(() => {
     const problem = this.form.problem();

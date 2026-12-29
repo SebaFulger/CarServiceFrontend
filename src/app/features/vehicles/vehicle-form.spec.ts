@@ -11,8 +11,10 @@ import {
   refuse,
   sessionOf,
 } from '../../../testing/api';
-import { address, openApp, textOf } from '../../../testing/open-app';
+import { usePhone } from '../../../testing/media';
+import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { NO_RECORDS, NO_VEHICLES, pageOf, RECORD, VEHICLE } from '../../../testing/records';
+import { Role } from '../../core/api/models';
 import { AppRestart } from '../../core/layout/app-restart';
 
 const VEHICLES = '/api/v1/vehicles';
@@ -30,8 +32,8 @@ describe('VehicleForm', () => {
     return user;
   }
 
-  async function openEdit() {
-    const user = await openApp(EDIT, { as: 'MECHANIC' });
+  async function openEdit(as: Role = 'MECHANIC') {
+    const user = await openApp(EDIT, { as });
     (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
     await screen.findByLabelText('Număr de înmatriculare');
     return user;
@@ -82,7 +84,8 @@ describe('VehicleForm', () => {
     expect(input(/An de fabricație/).value).toBe('2017');
 
     await user.clear(input(/An de fabricație/));
-    await user.clear(input(/Telefon/));
+    await user.clear(input(/Rovinietă/));
+    await user.selectOptions(input(/Combustibil/), 'GPL');
     await user.click(save());
 
     const update = await nextRequest('PUT', VEHICLE_URL);
@@ -91,7 +94,13 @@ describe('VehicleForm', () => {
       brand: 'Dacia',
       model: 'Logan MCV',
       vin: 'UU1KSD0A658123456',
-      customerName: 'Ștefan Țurcanu',
+      engine: '1.5 dCi',
+      fuel: 'LPG',
+      colour: 'gri',
+      mileageKm: 142380,
+      notes: 'Prezon lipsă, roata dreapta spate.',
+      inspectionExpiresOn: '2026-12-21',
+      insuranceExpiresOn: '2026-12-22',
       version: 3,
     });
     update.flush({ ...VEHICLE, version: 4 });
@@ -105,7 +114,7 @@ describe('VehicleForm', () => {
     [/An de fabricație/, '19', 'Scrie anul cu patru cifre.'],
     [/An de fabricație/, '1899', 'Scrie un an între 1900 și anul viitor.'],
     [/VIN/, 'UU1KSD0A65812345O', 'VIN-ul are 17 caractere, fără literele I, O și Q.'],
-    [/Telefon/, 'sună dimineața', 'Scrie numărul cu cifre, de exemplu 0744 123 456.'],
+    [/Kilometraj/, 'mult', 'Scrie doar cifre.'],
     ['Marcă', 'x'.repeat(61), 'Scrie cel mult 60 de caractere.'],
   ])('explains a mistake in %s when the field is left', async (label, typed, text) => {
     const user = await openNew();
@@ -141,13 +150,13 @@ describe('VehicleForm', () => {
     await user.type(input('Marcă'), 'Škoda');
     await user.type(input('Model'), 'Octavia');
     await user.type(input(/VIN/), 'uu1ksd0a-6581 23456');
-    await user.type(input(/Telefon/), '+40 (744) 118.203');
+    await user.type(input(/Kilometraj/), '142 380');
     await user.click(save());
 
     expect(bodyOf(await nextRequest('POST', VEHICLES))).toMatchObject({
       licensePlate: 'M-ÜX 123',
       vin: 'uu1ksd0a-6581 23456',
-      customerPhone: '+40 (744) 118.203',
+      mileageKm: 142380,
     });
   });
 
@@ -260,6 +269,129 @@ describe('VehicleForm', () => {
     expect(textOf(await screen.findByRole('alert'))).toContain(
       'Dacă vezi că ai deja o mașină cu acest număr, s-a salvat de prima dată.',
     );
+  });
+
+  it('fills in the make from the VIN, and never over what was typed', async () => {
+    const user = await openNew();
+    await user.type(input(/VIN/), 'uu1-ksd0a658123456');
+    const check = await nextRequest('POST', `${VEHICLES}/vin-check`);
+    expect(bodyOf(check)).toEqual({ vin: 'UU1KSD0A658123456' });
+    check.flush({ vin: 'UU1KSD0A658123456', brand: 'Dacia' });
+
+    await waitFor(() => {
+      expect(input('Marcă').value).toBe('Dacia');
+    });
+    expect(screen.getByText('Marca după VIN: Dacia.')).toBeTruthy();
+
+    await user.clear(input('Marcă'));
+    await user.type(input('Marcă'), 'Renault');
+    await user.clear(input(/VIN/));
+    await user.type(input(/VIN/), 'WVWZZZ1KZ9W123456');
+    (await nextRequest('POST', `${VEHICLES}/vin-check`)).flush({
+      vin: 'WVWZZZ1KZ9W123456',
+      brand: 'Volkswagen',
+    });
+    expect(await screen.findByText('Marca după VIN: Volkswagen.')).toBeTruthy();
+    expect(input('Marcă').value).toBe('Renault');
+  });
+
+  it('leads to the car that already has this VIN before the form is sent', async () => {
+    const user = await openNew();
+    await user.type(input(/VIN/), 'UU1KSD0A658123456');
+    (await nextRequest('POST', `${VEHICLES}/vin-check`)).flush({
+      vin: 'UU1KSD0A658123456',
+      vehicle: { id: 'vehicle-logan', licensePlate: 'CJ12STF', brand: 'Dacia', model: 'Logan' },
+    });
+
+    const known = await screen.findByRole('link', { name: /CJ 12 STF/ });
+    expect(known.getAttribute('href')).toBe('/vehicles/vehicle-logan');
+    expect(known.getAttribute('target')).toBe('_blank');
+    expect(screen.getByText('Ai deja o mașină cu acest VIN.')).toBeTruthy();
+  });
+
+  it('does not ask about the VIN that the car already has, nor about half of one', async () => {
+    const user = await openEdit();
+    await user.type(input(/VIN/), '{Backspace}');
+    await user.type(input(/VIN/), '6');
+    await new Promise((paused) => setTimeout(paused, 400));
+
+    TestBed.inject(HttpTestingController).expectNone(`${VEHICLES}/vin-check`);
+  });
+
+  it('saves without an answer about the VIN', async () => {
+    const user = await openNew();
+    await user.type(input('Număr de înmatriculare'), 'cj 12 stf');
+    await user.type(input('Marcă'), 'Dacia');
+    await user.type(input('Model'), 'Logan');
+    await user.type(input(/VIN/), 'UU1KSD0A658123456');
+    loseConnection(await nextRequest('POST', `${VEHICLES}/vin-check`));
+    await user.click(save());
+
+    expect(await nextRequest('POST', VEHICLES)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('leaves fewer kilometres than so far to an owner', async () => {
+    const user = await openEdit('MECHANIC');
+    await user.clear(input(/Kilometraj/));
+    await user.type(input(/Kilometraj/), '14.238');
+    await user.click(save());
+
+    await waitFor(() => {
+      expect(mistakeIn(input(/Kilometraj/))).toMatch(/^Mașina are deja mai mulți kilometri\./);
+    });
+    TestBed.inject(HttpTestingController).expectNone(VEHICLE_URL);
+  });
+
+  it('asks an owner why there are fewer kilometres, and only then', async () => {
+    const user = await openEdit('OWNER');
+    expect(screen.queryByLabelText('De ce are mai puțini kilometri')).toBeNull();
+    await user.clear(input(/Kilometraj/));
+    await user.type(input(/Kilometraj/), '98.000');
+    await user.click(save());
+
+    const reason = await screen.findByLabelText('De ce are mai puțini kilometri');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(reason);
+    });
+    await user.type(reason, 'Bord schimbat');
+    await user.click(save());
+
+    const update = await nextRequest('PUT', VEHICLE_URL);
+    expect(bodyOf(update)).toMatchObject({
+      mileageKm: 98_000,
+      mileageOverrideReason: 'Bord schimbat',
+    });
+    refuse(update, 409, 'MILEAGE_CONFLICT', { fields: { mileageKm: 'OUT_OF_ORDER' } });
+    await waitFor(() => {
+      expect(mistakeIn(input(/Kilometraj/))).toBeTruthy();
+    });
+
+    await user.clear(input(/Kilometraj/));
+    await user.type(input(/Kilometraj/), '150.000');
+    await user.click(save());
+    expect(bodyOf(await nextRequest('PUT', VEHICLE_URL))).not.toHaveProperty(
+      'mileageOverrideReason',
+    );
+  });
+
+  it('keeps the details behind a button on a phone, but never a mistake in them', async () => {
+    usePhone();
+    const user = await openNew();
+    const more = screen.getByRole('button', { name: 'Kilometraj, VIN, ITP și altele' });
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('textbox', { name: /VIN/ })).toBeNull();
+
+    await user.click(more);
+    await user.type(await screen.findByRole('textbox', { name: /VIN/ }), 'UU1');
+    await user.click(more);
+    await waitFor(() => {
+      expect(screen.queryByRole('textbox', { name: /VIN/ })).toBeNull();
+    });
+    await user.click(save());
+
+    expect(await screen.findByRole('textbox', { name: /VIN/ })).toBeTruthy();
+    expect(more.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('is closed to someone who may only look', async () => {

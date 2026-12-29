@@ -13,7 +13,7 @@ const GOLF = {
   licensePlate: 'B123KLM',
   brand: 'Volkswagen',
   model: 'Golf',
-  customerName: undefined,
+  customer: undefined,
 };
 
 describe('VehicleList', () => {

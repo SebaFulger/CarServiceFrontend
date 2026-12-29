@@ -30,6 +30,14 @@ app-notice {
   margin-top: var(--space-3);
 }
 
+.facts .link {
+  display: inline-flex;
+  align-items: center;
+  /* The target is larger than the line, which stays as high as the ones around it. */
+  min-height: var(--size-touch);
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}
+
 /* The note is the longest part, so it gets the whole width and keeps the lines it was written in. */
 .facts > .done {
   flex-direction: column;
