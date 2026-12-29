@@ -10,6 +10,9 @@ import {
   UpdateCustomerRequest,
 } from './models';
 
+/** All the vehicles, work and files of a company can take a while. */
+const ERASURE_TIMEOUT_MS = 60_000;
+
 @Injectable({ providedIn: 'root' })
 export class CustomersApi {
   private readonly http = inject(HttpClient);
@@ -36,5 +39,10 @@ export class CustomersApi {
 
   restore(id: string): Observable<Customer> {
     return this.http.post<Customer>(`${apiUrl('/customers', id)}/restore`, null);
+  }
+
+  /** Deletes the customer, their vehicles and all work on those for good. */
+  erase(id: string): Observable<void> {
+    return this.http.delete<void>(apiUrl('/customers', id), { timeout: ERASURE_TIMEOUT_MS });
   }
 }

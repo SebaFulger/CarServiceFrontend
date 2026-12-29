@@ -18,7 +18,11 @@ type State =
       readonly expiresAt: number;
       readonly user: CurrentUser;
     }
-  | { readonly status: 'anonymous'; readonly reason?: EndReason };
+  | {
+      readonly status: 'anonymous';
+      readonly reason?: EndReason;
+      readonly erasedAfter?: string;
+    };
 
 const RETRY_DELAY_MS = 1000;
 /**
@@ -70,6 +74,12 @@ export class Session {
     return state.status === 'anonymous' ? state.reason : undefined;
   });
 
+  /** Set after the shop was closed, here or in another tab: until then it can be opened again. */
+  readonly erasedAfter = computed(() => {
+    const state = this.state();
+    return state.status === 'anonymous' ? state.erasedAfter : undefined;
+  });
+
   /** Resolves once it is known whether someone is signed in. */
   readonly settled = new Promise<void>((resolve) => (this.settle = resolve));
 
@@ -81,7 +91,7 @@ export class Session {
       if (message.type === 'renewed') {
         this.adopt(message.session, message.expiresAt);
       } else if (message.sessionId === this.sessionId) {
-        this.close(message.reason);
+        this.close(message.reason, message.erasedAfter);
       }
     });
   }
@@ -194,6 +204,11 @@ export class Session {
     this.closeAndTell('ended', this.sessionId);
   }
 
+  /** The shop was closed, which has ended the sessions of everyone in it. */
+  endWithShop(erasedAfter: string): void {
+    this.closeAndTell('shop-closed', this.sessionId, erasedAfter);
+  }
+
   /** Role, name and shop may change while someone is signed in. */
   async reloadUser(): Promise<void> {
     const user = await firstValueFrom(this.usersApi.me());
@@ -259,16 +274,20 @@ export class Session {
     }
   }
 
-  private closeAndTell(reason: EndReason, sessionId: string | undefined): void {
-    this.close(reason);
-    this.tabs.tell({ type: 'closed', reason, sessionId });
+  private closeAndTell(
+    reason: EndReason,
+    sessionId: string | undefined,
+    erasedAfter?: string,
+  ): void {
+    this.close(reason, erasedAfter);
+    this.tabs.tell({ type: 'closed', reason, sessionId, erasedAfter });
   }
 
-  private close(reason: EndReason): void {
+  private close(reason: EndReason, erasedAfter?: string): void {
     if (this.storage.read('session') === this.mark) {
       this.storage.remove('session');
     }
-    this.change({ status: 'anonymous', reason });
+    this.change({ status: 'anonymous', reason, erasedAfter });
   }
 
   private change(state: State): void {

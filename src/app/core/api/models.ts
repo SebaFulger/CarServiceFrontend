@@ -46,6 +46,8 @@ export type Shop = Schemas['Shop'];
 export type Currency = Schemas['Currency'];
 
 export type UpdateShopRequest = Schemas['UpdateShopRequest'];
+export type CloseShopRequest = Schemas['CloseShopRequest'];
+export type ShopClosure = Schemas['ShopClosure'];
 
 export type AuditAction = Schemas['AuditAction'];
 export type AuditChange = Schemas['AuditChange'];

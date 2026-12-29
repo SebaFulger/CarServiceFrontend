@@ -227,7 +227,7 @@ export interface paths {
          * Sign in on the web
          * @description Sets the refresh token in an `HttpOnly` cookie.
          *     401 `INVALID_CREDENTIALS` covers an unknown email and a wrong password alike.
-         *     403 `ACCOUNT_DISABLED` or `SHOP_SUSPENDED` is given only once the password is proven.
+         *     403 `ACCOUNT_DISABLED`, `SHOP_SUSPENDED` or `SHOP_CLOSED` is given only once the password is proven.
          */
         post: operations["login"];
         delete?: never;
@@ -556,6 +556,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shop/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close the shop and have everything deleted
+         * @description Roles: OWNER. At once: all sessions end, share links stop working, and signing in answers `SHOP_CLOSED`. After
+         *     30 days everything is erased for good. Until then a platform admin can open the shop again. All owners get an
+         *     email with the date. A wrong password is a 400 on `currentPassword`, and counts towards the same lock as
+         *     sign-in.
+         */
+        post: operations["closeShop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers": {
         parameters: {
             query?: never;
@@ -600,7 +623,13 @@ export interface paths {
          */
         put: operations["updateCustomer"];
         post?: never;
-        delete?: never;
+        /**
+         * Erase a customer for good
+         * @description Roles: OWNER. For a request under the GDPR; to tidy up, archive instead. Deletes the customer, the vehicles they
+         *     own now with their whole history, and the files and share links of those. A vehicle that belongs to someone else
+         *     by now stays, without a trace of this customer. Nothing can be brought back.
+         */
+        delete: operations["eraseCustomer"];
         options?: never;
         head?: never;
         patch?: never;
@@ -644,6 +673,29 @@ export interface paths {
          * @description Roles: OWNER, MECHANIC. Changes nothing for one who is not archived.
          */
         post: operations["restoreCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Everything the shop has stored about a customer
+         * @description Roles: OWNER. For a request under the GDPR. The vehicles they own now, all work on those, and work they brought
+         *     other vehicles in for. Files are named here and downloaded from the page of the vehicle. Counts as an export.
+         */
+        get: operations["exportCustomer"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -943,7 +995,8 @@ export interface paths {
          *
          *     - 400 `FILE_NOT_ACCEPTED`: not a real JPEG, PNG or PDF, or the scan found something.
          *     - 404 `VEHICLE_NOT_FOUND`, or `SERVICE_RECORD_NOT_FOUND` also if the job belongs to another vehicle.
-         *     - 409 `STORAGE_FULL`: the shop has used its 5 GB.
+         *     - 409 `STORAGE_FULL`: the shop has used its 5 GB, or more than 10 GB of its deleted files still wait for their 30
+         *       days.
          *     - 503 `UPLOADS_UNAVAILABLE`: the storage or the scanner does not answer, or is not configured.
          *
          *     Renew the access token first if it has less than a minute left. nginx refuses an expired one while the file is
@@ -1209,6 +1262,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in as a platform admin
+         * @description The accounts of shops do not work here, and those of admins work nowhere else. The token is opaque, lasts one hour
+         *     and cannot be renewed. No cookie is set.
+         */
+        post: operations["signInAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sessions/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** End the admin session */
+        delete: operations["signOutAdmin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/shops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shops and how much they use
+         * @description Names of shops and numbers. Nothing about their customers, vehicles, work or people.
+         */
+        get: operations["listShops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/shops/{id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock a shop out
+         * @description Ends all its sessions and stops its share links. Its data stays. The owners see the reason in their log.
+         */
+        post: operations["suspendShop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/shops/{id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let a shop back in
+         * @description Also opens a closed shop again, as long as it has not been erased.
+         */
+        post: operations["reactivateShop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1224,7 +1379,7 @@ export interface components {
             requestId: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "ATTACHMENT_NOT_FOUND" | "SHARE_LINK_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "STORAGE_FULL" | "FILE_NOT_ACCEPTED" | "EXPORT_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR" | "UPLOADS_UNAVAILABLE";
+        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "SHOP_CLOSED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "ATTACHMENT_NOT_FOUND" | "SHARE_LINK_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "SHOP_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "STORAGE_FULL" | "FILE_NOT_ACCEPTED" | "EXPORT_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR" | "UPLOADS_UNAVAILABLE";
         FieldError: {
             /** @description JSON property, query parameter or path parameter, spelled as the client sent it. */
             field: string;
@@ -1455,6 +1610,13 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        CloseShopRequest: {
+            currentPassword: string;
+        };
+        ShopClosure: {
+            /** Format: date-time */
+            erasedAfter: string;
+        };
         /** @enum {string} */
         CustomerSort: "NAME" | "CREATED_AT";
         /** @enum {string} */
@@ -1550,6 +1712,27 @@ export interface components {
             id: string;
             name: string;
             phone?: string;
+        };
+        CustomerExport: {
+            /** Format: date-time */
+            exportedAt: string;
+            shopName: string;
+            customer: components["schemas"]["Customer"];
+            vehicles: components["schemas"]["Vehicle"][];
+            serviceRecords: components["schemas"]["ServiceRecord"][];
+            attachments: components["schemas"]["ExportedAttachment"][];
+        };
+        ExportedAttachment: {
+            /** Format: uuid */
+            vehicleId: string;
+            /** Format: uuid */
+            serviceRecordId?: string;
+            fileName: string;
+            contentType: string;
+            /** Format: int32 */
+            sizeBytes: number;
+            /** Format: date-time */
+            createdAt: string;
         };
         /**
          * @description Vehicles without a year or customer come last in both directions.
@@ -2068,6 +2251,58 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        AdminSession: {
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        /** @enum {string} */
+        ShopState: "ACTIVE" | "SUSPENDED" | "CLOSED";
+        /** @enum {string} */
+        AdminShopSort: "NAME" | "CREATED_AT";
+        AdminShop: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            state: components["schemas"]["ShopState"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            closedAt?: string;
+            /**
+             * Format: date-time
+             * @description Of a session that is not over yet or ended lately.
+             */
+            lastSignInAt?: string;
+            /** Format: int64 */
+            users: number;
+            /** Format: int64 */
+            customers: number;
+            /** Format: int64 */
+            vehicles: number;
+            /** Format: int64 */
+            serviceRecords: number;
+            /** Format: int64 */
+            storedBytes: number;
+            /** Format: int32 */
+            version: number;
+        };
+        AdminShopPage: {
+            items: components["schemas"]["AdminShop"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        ChangeShopStateRequest: {
+            reason: string;
+            /** Format: int32 */
+            version: number;
+        };
     };
     responses: {
         /** @description `UNAUTHENTICATED`, `INVALID_CREDENTIALS` or `SESSION_ENDED` */
@@ -2079,7 +2314,7 @@ export interface components {
                 "application/json": components["schemas"]["ApiError"];
             };
         };
-        /** @description `FORBIDDEN`, `CSRF_FAILED`, `ACCOUNT_DISABLED` or `SHOP_SUSPENDED` */
+        /** @description `FORBIDDEN`, `CSRF_FAILED`, `ACCOUNT_DISABLED`, `SHOP_SUSPENDED` or `SHOP_CLOSED` */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
@@ -2882,6 +3117,32 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    closeShop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseShopRequest"];
+            };
+        };
+        responses: {
+            /** @description Shop closed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopClosure"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Error"];
+        };
+    };
     listCustomers: {
         parameters: {
             query?: {
@@ -2991,6 +3252,28 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    eraseCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Customer erased */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
     archiveCustomer: {
         parameters: {
             query?: never;
@@ -3039,6 +3322,31 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    exportCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Data of the customer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerExport"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Error"];
+        };
+    };
     listVehicles: {
         parameters: {
             query?: {
@@ -3046,6 +3354,8 @@ export interface operations {
                  * @description Searches plate, VIN, brand, model, customer name and phone. Case, diacritics and punctuation do not
                  *     matter, and every word has to match. Blank lists everything. Other text without any letter or digit
                  *     finds nothing.
+                 *     A phone number is found however its country code is written, here and in what is stored: `07…`, `+40…` and
+                 *     `0040…` are the same.
                  */
                 q?: string;
                 /** @description An id that does not exist in the shop gives an empty page. */
@@ -3613,6 +3923,7 @@ export interface operations {
                     "application/json": components["schemas"]["Shop"];
                 };
             };
+            409: components["responses"]["Conflict"];
             503: components["responses"]["Unavailable"];
             default: components["responses"]["Error"];
         };
@@ -3930,6 +4241,140 @@ export interface operations {
                     "application/json": components["schemas"]["AuditEntryPage"];
                 };
             };
+            default: components["responses"]["Error"];
+        };
+    };
+    signInAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSession"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Error"];
+        };
+    };
+    signOutAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listShops: {
+        parameters: {
+            query?: {
+                /** @description Searches the name of the shop, with the same rules as the vehicle search. */
+                q?: string;
+                state?: components["schemas"]["ShopState"];
+                /** @description Zero-based. A page past the end is empty, not an error. */
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+                sort?: components["schemas"]["AdminShopSort"];
+                direction?: components["schemas"]["SortDirection"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of shops */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminShopPage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    suspendShop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeShopStateRequest"];
+            };
+        };
+        responses: {
+            /** @description Shop suspended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminShop"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    reactivateShop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeShopStateRequest"];
+            };
+        };
+        responses: {
+            /** @description Shop active */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminShop"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };

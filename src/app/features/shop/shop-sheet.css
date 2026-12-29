@@ -12,6 +12,19 @@
   margin-top: var(--space-3);
 }
 
+.closing {
+  margin-top: var(--space-6);
+  color: var(--color-text-muted);
+}
+
+/* Easy to hit with a thumb, without pushing the lines of the sentence apart. */
+.closing .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}
+
 .missing {
   color: var(--color-text-muted);
 }

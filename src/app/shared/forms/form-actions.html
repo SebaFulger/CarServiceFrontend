@@ -17,7 +17,12 @@
     </button>
   }
 } @else {
-  <button class="button button-large" type="submit" [attr.aria-disabled]="busy() || null">
+  <button
+    class="button button-large"
+    type="submit"
+    [class.button-danger]="destructive()"
+    [attr.aria-disabled]="busy() || null"
+  >
     {{ busy() ? (busyLabel() ?? t('action.saving')) : label() }}
   </button>
   @if (wide() && cancel(); as address) {

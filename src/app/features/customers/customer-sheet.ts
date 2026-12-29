@@ -26,6 +26,7 @@ import { ResultCount } from '../../shared/pager/result-count';
 import { PhoneLink } from '../../shared/phone-link/phone-link';
 import { VehicleRows } from '../../shared/vehicle-rows/vehicle-rows';
 import { CHANNEL_TEXTS } from './channel-texts';
+import { CustomerDownload } from './customer-download';
 
 /**
  * One customer and their cars. The name of the browser tab stays the general one, because browsers keep it in their
@@ -34,6 +35,7 @@ import { CHANNEL_TEXTS } from './channel-texts';
 @Component({
   selector: 'app-customer-sheet',
   imports: [
+    CustomerDownload,
     IonIcon,
     ItemActions,
     Notice,

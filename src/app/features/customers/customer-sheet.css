@@ -46,6 +46,20 @@ app-notice .link {
   color: var(--color-text-muted);
 }
 
+.privacy {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  max-width: var(--width-text);
+}
+
+.privacy h2 {
+  width: 100%;
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-section);
+  font-size: var(--font-size-section);
+}
+
 app-pager {
   margin-top: var(--space-2);
 }
@@ -82,7 +96,21 @@ app-pager {
 @media (min-width: 60rem) {
   .sheet {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'person vehicles' 'privacy vehicles';
+    grid-template-rows: auto 1fr;
     align-items: start;
     gap: var(--space-10);
+  }
+
+  .person {
+    grid-area: person;
+  }
+
+  .vehicles {
+    grid-area: vehicles;
+  }
+
+  .privacy {
+    grid-area: privacy;
   }
 }

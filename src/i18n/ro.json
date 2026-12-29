@@ -198,7 +198,8 @@
     "uploadsUnavailable": "Pozele și documentele nu merg acum. Restul aplicației merge ca de obicei.",
     "attachmentNotFound": "Fișierul nu mai există. Poate l-a șters altcineva.",
     "exportTooLarge": "Sunt prea multe rânduri pentru un singur fișier. Alege o perioadă mai scurtă.",
-    "shareLinkNotFound": "Linkul nu mai există. Poate a expirat sau l-a oprit altcineva."
+    "shareLinkNotFound": "Linkul nu mai există. Poate a expirat sau l-a oprit altcineva.",
+    "shopClosed": "Contul acestui service este închis. Până la data din emailul primit de proprietari se poate redeschide: scrie la adresa din acel email."
   },
   "landing": {
     "title": "Istoricul mașinilor din service",
@@ -234,7 +235,8 @@
     "passwordChanged": "Parola este schimbată. Intră în cont cu cea nouă.",
     "emailChanged": "Emailul este schimbat. Intră în cont cu adresa nouă.",
     "registerText": "Scrie emailul tău. Îți trimitem un link, iar pe pagina lui treci numele service-ului și îți alegi parola.",
-    "sentAgain": "Am cerut încă un email. Merge linkul din oricare dintre ele."
+    "sentAgain": "Am cerut încă un email. Merge linkul din oricare dintre ele.",
+    "shopClosed": "Contul service-ului este închis. Până pe {{ day }} îl putem redeschide, cu tot ce era în el: scrie la adresa din emailul trimis proprietarilor. După aceea se șterge definitiv."
   },
   "emailSent": {
     "title": "Uită-te în email",
@@ -443,7 +445,12 @@
     "restore": "Readu din arhivă",
     "archivedSince": "În arhivă din {{ day }}. Nu mai apare în listă și la căutare. Mașinile și lucrările rămân.",
     "archived": "{{ name }} este acum în arhivă.",
-    "restored": "{{ name }} este din nou în lista de clienți."
+    "restored": "{{ name }} este din nou în lista de clienți.",
+    "privacy": "Datele personale",
+    "privacyAbout": "Pentru când clientul îți cere datele pe care le ai despre el sau vrea să le ștergi.",
+    "export": "Descarcă datele clientului",
+    "exportAbout": "Un fișier JSON cu datele lui, mașinile și lucrările. Pozele și documentele sunt doar numite: le descarci din fișa mașinii. Descărcarea apare în jurnal.",
+    "exportFile": "Date client {{ day }}.json"
   },
   "customerForm": {
     "createTitle": "Client nou",
@@ -758,7 +765,8 @@
     "logoSaved": "Sigla a fost salvată.",
     "logoDeleted": "Sigla a fost ștearsă.",
     "logoDeleteTitle": "Ștergi sigla?",
-    "logoDeleteText": "Rapoartele noi vor avea doar numele service-ului."
+    "logoDeleteText": "Rapoartele noi vor avea doar numele service-ului.",
+    "closeAbout": "Nu mai folosiți CarService?"
   },
   "account": {
     "title": "Cont",
@@ -832,7 +840,11 @@
       "email": "Emailuri schimbate",
       "joined": "Colegi noi",
       "ownerCorrected": "Proprietari corectați",
-      "exported": "Date descărcate"
+      "exported": "Date descărcate",
+      "erased": "Clienți șterși definitiv",
+      "closed": "Închiderea contului",
+      "suspended": "Suspendarea accesului",
+      "reactivated": "Redeschiderea accesului"
     },
     "did": {
       "createdShop": "a creat contul service-ului",
@@ -875,7 +887,8 @@
       "addedFile": "a adăugat un fișier",
       "deletedFile": "a șters un fișier",
       "madeLink": "a făcut un link pentru client",
-      "stoppedLink": "a oprit un link pentru client"
+      "stoppedLink": "a oprit un link pentru client",
+      "exportedCustomer": "a descărcat datele unui client"
     },
     "field": {
       "active": "contul",
@@ -1054,5 +1067,54 @@
     "warning": "Nu îți creezi un cont aici. Dacă nu lucrezi în acest service, nu face nimic.",
     "password": "Parola contului tău din acest service",
     "incorrect": "Parola nu este corectă."
+  },
+  "erase": {
+    "title": "Șterge definitiv clientul",
+    "about": "Pentru când clientul îți cere să ștergi tot ce ai despre el. Ce ștergi aici nu se mai poate aduce înapoi.",
+    "archiveInstead": "Vrei doar să nu mai apară în listă? Arhivează-l din fișa lui. De acolo îl readuci oricând.",
+    "archivedAlready": "Clientul este în arhivă, deci nu mai apare în listă. Poate rămâne așa oricât.",
+    "toSheet": "Mergi la fișa clientului",
+    "goes": "Ce se șterge",
+    "person": "Datele lui de contact, acordurile și notele",
+    "jobs": "{{ jobs }}: tot ce s-a lucrat la mașinile lui",
+    "files": "{{ files }}: pozele și documentele mașinilor",
+    "links": "Linkurile cu istoricul mașinilor lui",
+    "countless": "Toate lucrările, pozele și documentele acestor mașini",
+    "sold": "A vândut vreo mașină? Deschide-o și schimbă întâi proprietarul, ca să îi păstrezi istoricul.",
+    "stays": "Ce rămâne",
+    "otherOwners": "Mașinile care au acum alt proprietar. Nu se mai vede că le-a adus el.",
+    "mentions": "Ce ai scris despre el în altă parte, de exemplu la alt client. Caută și șterge tu.",
+    "backups": "Copiile de siguranță, cel mult 30 de zile.",
+    "confirm": "Confirmă",
+    "name": "Scrie numele clientului",
+    "nameHint": "Așa cum e pe fișă: {{ name }}",
+    "nameDiffers": "Nu este numele de pe fișă. Verifică dacă ai deschis clientul potrivit.",
+    "button": "Șterge definitiv",
+    "busy": "Se șterge…",
+    "done": "Clientul a fost șters definitiv, cu tot ce ținea de el.",
+    "maybeDone": "Nu știm dacă s-a șters. Încearcă din nou. Dacă era deja șters, îți spunem."
+  },
+  "closing": {
+    "title": "Închide contul service-ului",
+    "about": "Pentru când service-ul nu mai folosește CarService. Se închide pentru toată echipa, nu doar pentru tine.",
+    "now": "Imediat",
+    "nowTeam": "Toată echipa iese din cont și nu mai poate intra.",
+    "nowLinks": "Linkurile trimise clienților nu mai merg.",
+    "month": "Timp de 30 de zile",
+    "monthKept": "Păstrăm tot, dar nu mai vede nimeni nimic.",
+    "monthEmail": "Proprietarii primesc un email cu data ștergerii și cu adresa la care ne scrieți dacă vă răzgândiți. Redeschidem contul cu tot ce era în el.",
+    "after": "După 30 de zile",
+    "afterCounts": "Se șterg definitiv {{ customers }}, {{ vehicles }}, {{ jobs }}, fișierele și conturile echipei.",
+    "afterAll": "Se șterg definitiv clienții, mașinile, lucrările, fișierele și conturile echipei.",
+    "afterEmail": "Abia atunci poți face alt cont cu același email.",
+    "exports": "Descarcă întâi datele",
+    "exportsAbout": "După închidere nu le mai poți descărca. Pozele și documentele nu sunt în aceste fișiere: le iei din fișele mașinilor.",
+    "period": "Alege o perioadă pentru lucrări",
+    "confirm": "Confirmă cu parola ta",
+    "busy": "Se închide…",
+    "question": "Închizi contul pentru {{ shop }}?",
+    "questionText": "Toată echipa iese acum din cont. Îl putem redeschide timp de 30 de zile. După aceea se șterge tot.",
+    "button": "Închide contul",
+    "maybeDone": "Nu știm dacă s-a închis. Încearcă din nou. Dacă era deja închis, ajungi la pagina de intrare în cont."
   }
 }

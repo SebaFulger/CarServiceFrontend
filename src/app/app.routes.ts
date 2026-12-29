@@ -138,6 +138,13 @@ export const routes: Routes = [
           (await import('./features/customers/customer-form')).CustomerForm,
       },
       {
+        path: 'customers/:id/erase',
+        title: 'erase.title' satisfies TextKey,
+        canActivate: [roleGuard('OWNER')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () => (await import('./features/customers/erase-form')).EraseForm,
+      },
+      {
         path: 'service-records',
         title: 'work.title' satisfies TextKey,
         loadComponent: async () =>
@@ -219,6 +226,13 @@ export const routes: Routes = [
         canActivate: [roleGuard('OWNER')],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: async () => (await import('./features/shop/shop-form')).ShopForm,
+      },
+      {
+        path: 'shop/close',
+        title: 'closing.title' satisfies TextKey,
+        canActivate: [roleGuard('OWNER')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () => (await import('./features/shop/closing-form')).ClosingForm,
       },
       {
         path: 'exports',

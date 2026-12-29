@@ -1,0 +1,78 @@
+<app-page [heading]="t('erase.title')" [back]="back()">
+  @if (erasure.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="erasure.reload()" />
+  } @else if (erasure.data(); as erasure) {
+    <div class="consequences">
+      <div>
+        <section>
+          <h2 class="who">{{ erasure.customer.name }}</h2>
+          <p>{{ t('erase.about') }}</p>
+          <p class="muted">
+            {{ t(erasure.customer.archivedAt ? 'erase.archivedAlready' : 'erase.archiveInstead') }}
+            <a class="link inline" [routerLink]="back().address">{{ t('erase.toSheet') }}</a>
+          </p>
+        </section>
+
+        <section>
+          <h2>{{ t('erase.goes') }}</h2>
+          <ul class="points numeric">
+            @for (line of goes(); track line) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+          @if (erasure.vehicles.totalItems > 0) {
+            <app-vehicle-rows [vehicles]="erasure.vehicles.items" />
+            <p class="muted">{{ t('erase.sold') }}</p>
+          }
+        </section>
+      </div>
+
+      <div>
+        <section>
+          <h2>{{ t('erase.stays') }}</h2>
+          <ul class="points">
+            <li>{{ t('erase.otherOwners') }}</li>
+            <li>{{ t('erase.mentions') }}</li>
+            <li>{{ t('erase.backups') }}</li>
+          </ul>
+        </section>
+
+        <section>
+          <form [formGroup]="form" [appSaveForm]="erase">
+            <fieldset>
+              <legend>{{ t('erase.confirm') }}</legend>
+              <app-field
+                [label]="t('erase.name')"
+                [hint]="t('erase.nameHint', { name: erasure.customer.name })"
+                [messages]="nameMessages"
+              >
+                <input
+                  class="control"
+                  type="text"
+                  formControlName="name"
+                  appControl
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </app-field>
+            </fieldset>
+            <app-form-actions
+              [docked]="false"
+              [destructive]="true"
+              [label]="t('erase.button')"
+              [busyLabel]="t('erase.busy')"
+              [cancel]="back().address"
+              [answerLost]="t('erase.maybeDone')"
+            />
+          </form>
+        </section>
+
+        <section>
+          <app-customer-download [id]="erasure.customer.id" />
+        </section>
+      </div>
+    </div>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

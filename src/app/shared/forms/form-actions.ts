@@ -20,6 +20,8 @@ import { SaveForm } from './save-form';
 export class FormActions {
   readonly label = input.required<string>();
   readonly busyLabel = input<string>();
+  /** Something is lost for good. */
+  readonly destructive = input(false);
   /** Stays at the bottom of a phone. Short forms that fit on the screen do not need it. */
   readonly docked = input(true);
   /** Where a desktop user goes without saving. A phone has the arrow in the header for that. */

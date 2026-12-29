@@ -22,6 +22,11 @@ export class DocumentsApi {
     return this.http.get(`${apiUrl('/service-records', id)}/report.pdf`, AS_FILE);
   }
 
+  /** Everything about one customer. Kept as the file that the API has written, and never read here. */
+  customerData(id: string): Observable<Blob> {
+    return this.http.get(`${apiUrl('/customers', id)}/export`, AS_FILE);
+  }
+
   customers(language: ApiLanguage): Observable<Blob> {
     return this.export('customers', { language });
   }

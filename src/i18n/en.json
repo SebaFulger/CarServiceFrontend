@@ -198,7 +198,8 @@
     "uploadsUnavailable": "Photos and documents are not available right now. The rest of the app works as usual.",
     "attachmentNotFound": "The file no longer exists. Someone else may have deleted it.",
     "exportTooLarge": "There are too many rows for a single file. Choose a shorter period.",
-    "shareLinkNotFound": "The link no longer exists. It may have expired, or someone else has stopped it."
+    "shareLinkNotFound": "The link no longer exists. It may have expired, or someone else has stopped it.",
+    "shopClosed": "The account of this shop is closed. It can be opened again until the date in the email that the owners received: write to the address in that email."
   },
   "landing": {
     "title": "Vehicle history for repair shops",
@@ -234,7 +235,8 @@
     "passwordChanged": "Your password is changed. Sign in with the new one.",
     "emailChanged": "Your email is changed. Sign in with the new address.",
     "registerText": "Enter your email. We send you a link, and on its page you add the name of the shop and choose your password.",
-    "sentAgain": "We asked for another email. The link in any of them works."
+    "sentAgain": "We asked for another email. The link in any of them works.",
+    "shopClosed": "The shop’s account is closed. Until {{ day }} we can open it again, with everything that was in it: write to the address in the email we sent to the owners. After that it is deleted for good."
   },
   "emailSent": {
     "title": "Check your email",
@@ -443,7 +445,12 @@
     "restore": "Bring back from the archive",
     "archivedSince": "In the archive since {{ day }}. No longer in the list or the search. Vehicles and work orders stay.",
     "archived": "{{ name }} is now in the archive.",
-    "restored": "{{ name }} is back in the list of customers."
+    "restored": "{{ name }} is back in the list of customers.",
+    "privacy": "Personal data",
+    "privacyAbout": "For when the customer asks for the data you have about them, or wants you to delete it.",
+    "export": "Download the customer’s data",
+    "exportAbout": "A JSON file with their details, vehicles and work orders. Photos and documents are only named: download them from the page of the vehicle. The download appears in the log.",
+    "exportFile": "Customer data {{ day }}.json"
   },
   "customerForm": {
     "createTitle": "New customer",
@@ -758,7 +765,8 @@
     "logoSaved": "The logo was saved.",
     "logoDeleted": "The logo was deleted.",
     "logoDeleteTitle": "Delete the logo?",
-    "logoDeleteText": "New reports will only have the name of the shop."
+    "logoDeleteText": "New reports will only have the name of the shop.",
+    "closeAbout": "No longer using CarService?"
   },
   "account": {
     "title": "Account",
@@ -832,7 +840,11 @@
       "email": "Email changes",
       "joined": "New colleagues",
       "ownerCorrected": "Owners corrected",
-      "exported": "Downloaded data"
+      "exported": "Downloaded data",
+      "erased": "Customers erased for good",
+      "closed": "Account closed",
+      "suspended": "Access suspended",
+      "reactivated": "Access restored"
     },
     "did": {
       "createdShop": "created the shop’s account",
@@ -875,7 +887,8 @@
       "addedFile": "added a file",
       "deletedFile": "deleted a file",
       "madeLink": "made a link for a customer",
-      "stoppedLink": "stopped a link for a customer"
+      "stoppedLink": "stopped a link for a customer",
+      "exportedCustomer": "downloaded a customer’s data"
     },
     "field": {
       "active": "account",
@@ -1054,5 +1067,54 @@
     "warning": "You are not creating an account here. If you do not work at this shop, do nothing.",
     "password": "Password of your account at this shop",
     "incorrect": "The password is not correct."
+  },
+  "erase": {
+    "title": "Erase the customer for good",
+    "about": "For when the customer asks you to delete everything you have about them. What you erase here cannot be brought back.",
+    "archiveInstead": "You only want them out of the list? Archive them on their page. You can bring them back from there at any time.",
+    "archivedAlready": "The customer is in the archive, so they are no longer in the list. They can stay there for as long as you like.",
+    "toSheet": "Go to the customer’s page",
+    "goes": "What is erased",
+    "person": "Their contact details, consents and notes",
+    "jobs": "{{ jobs }}: everything done on their vehicles",
+    "files": "{{ files }}: the photos and documents of the vehicles",
+    "links": "The links to the history of their vehicles",
+    "countless": "All work orders, photos and documents of these vehicles",
+    "sold": "Have they sold a vehicle? Open it and change the owner first, to keep its history.",
+    "stays": "What stays",
+    "otherOwners": "Vehicles that belong to someone else by now. They no longer show that this customer brought them in.",
+    "mentions": "What you wrote about them elsewhere, for example on another customer’s page. Find and delete it yourself.",
+    "backups": "Backups, for 30 days at most.",
+    "confirm": "Confirm",
+    "name": "Type the customer’s name",
+    "nameHint": "As it is on their page: {{ name }}",
+    "nameDiffers": "This is not the name on the page. Check that you have opened the right customer.",
+    "button": "Erase for good",
+    "busy": "Erasing…",
+    "done": "The customer has been erased for good, with everything that belonged to them.",
+    "maybeDone": "We do not know whether it was erased. Try again. If it was already gone, we tell you."
+  },
+  "closing": {
+    "title": "Close the shop’s account",
+    "about": "For when the shop no longer uses CarService. It closes for the whole team, not only for you.",
+    "now": "At once",
+    "nowTeam": "The whole team is signed out and cannot sign in any more.",
+    "nowLinks": "The links you sent to customers stop working.",
+    "month": "For 30 days",
+    "monthKept": "We keep everything, but nobody can see any of it.",
+    "monthEmail": "The owners get an email with the date of the deletion and the address to write to if you change your mind. We open the account again with everything that was in it.",
+    "after": "After 30 days",
+    "afterCounts": "Deleted for good: {{ customers }}, {{ vehicles }}, {{ jobs }}, the files and the team’s accounts.",
+    "afterAll": "Deleted for good: the customers, vehicles, work orders, files and the team’s accounts.",
+    "afterEmail": "Only then can you create another account with the same email.",
+    "exports": "Download the data first",
+    "exportsAbout": "You cannot download it after closing. Photos and documents are not in these files: get them from the pages of the vehicles.",
+    "period": "Choose a period for the work",
+    "confirm": "Confirm with your password",
+    "busy": "Closing…",
+    "question": "Close the account of {{ shop }}?",
+    "questionText": "The whole team is signed out now. We can open it again for 30 days. After that everything is deleted.",
+    "button": "Close the account",
+    "maybeDone": "We do not know whether it was closed. Try again. If it was already closed, you end up on the page for signing in."
   }
 }

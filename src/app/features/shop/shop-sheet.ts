@@ -51,6 +51,10 @@ import { CURRENCY_TEXTS, LANGUAGE_TEXTS } from './shop-texts';
         </dl>
         @if (session.isOwner()) {
           <a class="link exports" routerLink="/exports">{{ t('exports.title') }}</a>
+          <p class="closing">
+            {{ t('shop.closeAbout') }}
+            <a class="link" routerLink="/shop/close">{{ t('closing.title') }}</a>
+          </p>
         }
       }
     </app-page>

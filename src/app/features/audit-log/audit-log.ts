@@ -29,13 +29,14 @@ import { Pager } from '../../shared/pager/pager';
 import { ResultCount } from '../../shared/pager/result-count';
 import { LogWords } from './log-words';
 
-/** What an owner can look for. The rest of the actions does not happen yet. */
+/** What an owner can look for. */
 const KINDS: readonly { readonly action: AuditAction; readonly text: TextKey }[] = [
   { action: 'CREATED', text: 'log.kind.created' },
   { action: 'UPDATED', text: 'log.kind.updated' },
   { action: 'DELETED', text: 'log.kind.deleted' },
   { action: 'ARCHIVED', text: 'log.kind.archived' },
   { action: 'RESTORED', text: 'log.kind.restored' },
+  { action: 'ERASED', text: 'log.kind.erased' },
   { action: 'MILEAGE_OVERRIDDEN', text: 'log.kind.mileage' },
   { action: 'CUSTOMER_CHANGED', text: 'log.kind.owner' },
   { action: 'CUSTOMER_CORRECTED', text: 'log.kind.ownerCorrected' },
@@ -44,6 +45,9 @@ const KINDS: readonly { readonly action: AuditAction; readonly text: TextKey }[]
   { action: 'PASSWORD_CHANGED', text: 'log.kind.password' },
   { action: 'EMAIL_CHANGED', text: 'log.kind.email' },
   { action: 'INVITATION_ACCEPTED', text: 'log.kind.joined' },
+  { action: 'CLOSED', text: 'log.kind.closed' },
+  { action: 'SUSPENDED', text: 'log.kind.suspended' },
+  { action: 'REACTIVATED', text: 'log.kind.reactivated' },
 ];
 
 /** The pages of what the log is about. */
@@ -153,7 +157,8 @@ export class AuditLog {
       return this.linkToPlace(changes);
     }
     const page = PAGES[subject];
-    const nothingToSee = action === 'DELETED' || subjectId === user?.id;
+    const gone = action === 'DELETED' || action === 'ERASED';
+    const nothingToSee = gone || subjectId === user?.id;
     return page === undefined || nothingToSee ? undefined : `${page.path}/${subjectId}`;
   }
 

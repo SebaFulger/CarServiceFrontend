@@ -25,6 +25,7 @@ const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
   'DELETED INVITATION': 'log.did.withdrewInvitation',
   'CREATED CUSTOMER': 'log.did.createdCustomer',
   'UPDATED CUSTOMER': 'log.did.updatedCustomer',
+  'EXPORTED CUSTOMER': 'log.did.exportedCustomer',
   'CREATED VEHICLE': 'log.did.createdVehicle',
   'UPDATED VEHICLE': 'log.did.updatedVehicle',
   'DELETED VEHICLE': 'log.did.deletedVehicle',

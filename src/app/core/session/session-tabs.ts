@@ -7,7 +7,7 @@ const NAME = 'carservice.session';
 const LOCK_WAIT_MS = 15_000;
 
 /** Why a tab has no session any more. */
-export type EndReason = 'signed-out' | 'ended';
+export type EndReason = 'signed-out' | 'ended' | 'shop-closed';
 
 type TabMessage =
   | {
@@ -21,6 +21,8 @@ type TabMessage =
       readonly reason: EndReason;
       /** Left out by a tab that did not get as far as knowing it. */
       readonly sessionId?: string;
+      /** Only for a shop that was closed: the moment after which everything is erased. */
+      readonly erasedAfter?: string;
     };
 
 /**

@@ -17,6 +17,7 @@ const TEXTS: Partial<Record<ProblemCode, TextKey>> = {
   CSRF_FAILED: 'problem.stalePage',
   ACCOUNT_DISABLED: 'problem.accountDisabled',
   SHOP_SUSPENDED: 'problem.shopSuspended',
+  SHOP_CLOSED: 'problem.shopClosed',
   NOT_FOUND: 'problem.notFound',
   CUSTOMER_NOT_FOUND: 'problem.customerNotFound',
   VEHICLE_NOT_FOUND: 'problem.vehicleNotFound',

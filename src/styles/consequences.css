@@ -1,0 +1,60 @@
+/* A step that cannot be taken back: what it does, then what it asks for. Read in this order on a phone. */
+.consequences,
+.consequences > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-7);
+  min-width: 0;
+}
+
+.consequences > div > section {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  max-width: var(--width-text);
+  min-width: 0;
+}
+
+.consequences h2,
+.consequences legend {
+  width: 100%;
+  margin-bottom: 0;
+  padding: 0 0 var(--space-2);
+  border-bottom: var(--rule-section);
+  font-size: var(--font-size-section);
+  font-weight: var(--weight-heading);
+}
+
+.consequences fieldset {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.consequences form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.consequences .muted {
+  color: var(--color-text-muted);
+}
+
+.points {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-5);
+  list-style: disc;
+}
+
+.points li::marker {
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 60rem) {
+  .consequences {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-14);
+    max-width: 66rem;
+  }
+}

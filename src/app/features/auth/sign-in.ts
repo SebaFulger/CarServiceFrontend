@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Formats } from '../../core/i18n/formats';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { PageHeading } from '../../core/layout/page-heading';
@@ -48,6 +49,7 @@ export class SignIn {
 
   protected readonly t = inject(Texts).t;
   protected readonly session = inject(Session);
+  protected readonly formats = inject(Formats);
   private readonly router = inject(Router);
 
   /** Anyone may have edited the address. */
