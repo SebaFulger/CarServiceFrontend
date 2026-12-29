@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { APIRequestContext, test as base, BrowserContext, expect, Page } from '@playwright/test';
+import { Admin, createAdmin } from './admin';
 import { Mailbox } from './mailbox';
 import { Records } from './records';
 
@@ -25,6 +26,8 @@ interface Fixtures {
   readonly otherShop: Shop;
   /** Works in the first shop. */
   readonly mechanic: Person;
+  /** Runs the platform, and has no part in any shop. */
+  readonly admin: Admin;
   /** A page in another browser, like the phone of a colleague. */
   readonly otherDevice: Page;
   readonly noHiddenErrors: undefined;
@@ -87,6 +90,11 @@ export const test = base.extend<Fixtures>({
     });
     expect(accepted.status(), 'Accepting the invitation').toBe(204);
     await use(mechanic);
+  },
+
+  // Playwright wants to see which fixtures this one uses, and it uses none.
+  admin: async ({}, use) => {
+    await use(await createAdmin());
   },
 
   otherDevice: async ({ browser }, use) => {
