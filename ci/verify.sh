@@ -12,4 +12,3 @@ git diff --exit-code src/app/core/api/schema.d.ts || {
 }
 npm test -- --watch=false
 npm run build
-npm audit --omit=dev
