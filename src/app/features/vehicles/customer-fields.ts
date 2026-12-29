@@ -68,7 +68,9 @@ export class CustomerFields {
 
   protected readonly phoneMessages: FieldMessages = { INVALID_FORMAT: 'field.phone' };
   protected readonly pickerMessages: FieldMessages = {
+    REQUIRED: 'customerPicker.missing',
     INVALID_VALUE: 'customerPicker.missing',
+    TAKEN: 'owner.same',
   };
 
   /** Goes on with the first field that is still empty. */

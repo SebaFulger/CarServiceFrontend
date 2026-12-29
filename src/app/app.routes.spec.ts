@@ -15,6 +15,7 @@ const PAGES: Record<string, { readonly heading: string; readonly roles: readonly
   'vehicles/new': { heading: 'Mașină nouă', roles: EDITORS },
   'vehicles/:id': { heading: 'Fișa mașinii', roles: EVERYONE },
   'vehicles/:id/edit': { heading: 'Modifică mașina', roles: EDITORS },
+  'vehicles/:id/owner': { heading: 'Mașina are alt proprietar', roles: EDITORS },
   'vehicles/:vehicleId/service-records/new': { heading: 'Lucrare nouă', roles: EDITORS },
   customers: { heading: 'Clienți', roles: EVERYONE },
   'customers/new': { heading: 'Client nou', roles: EDITORS },

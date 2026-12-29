@@ -46,7 +46,12 @@
       <fieldset>
         <legend>{{ t('vehicleForm.customer') }}</legend>
         @if (vehicle.data(); as vehicle) {
-          <p class="owner">{{ vehicle.customer?.name ?? t('vehicleForm.noCustomer') }}</p>
+          <div class="owner">
+            <p>{{ vehicle.customer?.name ?? t('vehicleForm.noCustomer') }}</p>
+            <a class="link" [routerLink]="['/vehicles', vehicle.id, 'owner']">
+              {{ vehicle.customer ? t('owner.title') : t('owner.firstTitle') }}
+            </a>
+          </div>
         } @else {
           <app-customer-fields
             [choice]="choice"

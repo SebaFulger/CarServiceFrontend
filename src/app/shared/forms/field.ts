@@ -50,7 +50,11 @@ export class Field implements AfterContentInit {
   /** Texts for this field where the general one would not say what to do. */
   readonly messages = input<FieldMessages>({});
 
+  /** For several radio buttons inside an `appControlGroup`, which no label can point at. */
+  readonly group = input(false);
+
   readonly id = `field-${instances++}`;
+  readonly labelId = `${this.id}-label`;
   protected readonly errorId = `${this.id}-error`;
   protected readonly hintId = `${this.id}-hint`;
 

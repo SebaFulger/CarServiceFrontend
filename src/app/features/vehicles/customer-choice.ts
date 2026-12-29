@@ -1,13 +1,13 @@
 import { inject, signal } from '@angular/core';
-import { AbstractControl, NonNullableFormBuilder } from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ValidationErrors } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { CustomersApi } from '../../core/api/customers-api';
 import { CreateCustomerRequest, CustomerSummary } from '../../core/api/models';
 import { isOutcomeUnknown, toProblem } from '../../core/api/problem';
 import { maxLength, phone, required, toLine, toOptionalLine } from '../../shared/forms/validators';
 
-/** Someone from the list, or someone new. */
-type Kind = 'listed' | 'new';
+/** Someone from the list, someone new, or nobody. */
+type Kind = 'listed' | 'new' | 'none';
 
 /**
  * Whose car it is, as a part of a larger form: someone from the list, or a new customer of whom it only
@@ -29,8 +29,17 @@ export class CustomerChoice {
   /** The answer to the last attempt got lost, so the customer may exist by now. */
   private maybeSaved = false;
 
-  constructor() {
+  /** @param rule What else is wrong with who was chosen from the list, or with nobody. */
+  constructor(rule: (chosen: CustomerSummary | null) => ValidationErrors | null = () => null) {
+    this.controls.customer.addValidators(({ value }: AbstractControl<CustomerSummary | null>) =>
+      rule(value),
+    );
     this.pick();
+  }
+
+  /** The car has no customer, or nobody knows who it is. */
+  skip(): void {
+    this.show('none');
   }
 
   /** @param typed What someone has searched for so far: a name, or a phone number. */
@@ -56,7 +65,7 @@ export class CustomerChoice {
   async save(): Promise<string | undefined> {
     const { customer, name, phone } = this.controls;
     if (this.kind() !== 'new') {
-      return customer.value?.id;
+      return this.kind() === 'none' ? undefined : customer.value?.id;
     }
     const request = {
       name: toLine(name.value),
@@ -77,6 +86,7 @@ export class CustomerChoice {
     const fields: Record<Kind, readonly AbstractControl[]> = {
       listed: [customer],
       new: [name, phone],
+      none: [],
     };
     for (const control of [customer, name, phone]) {
       if (fields[kind].includes(control)) {

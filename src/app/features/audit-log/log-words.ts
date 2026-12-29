@@ -88,7 +88,7 @@ const FIELDS: Partial<Record<string, TextKey>> = {
 };
 
 /** What was there before matters as well. Whatever is new or gone has one value for each field. */
-const CHANGES: readonly AuditAction[] = ['UPDATED', 'MILEAGE_OVERRIDDEN'];
+const CHANGES: readonly AuditAction[] = ['UPDATED', 'CUSTOMER_CHANGED', 'MILEAGE_OVERRIDDEN'];
 
 /** Turns an entry of the log into words that an owner would use. */
 @Injectable({ providedIn: 'root' })
@@ -126,10 +126,12 @@ export class LogWords {
     const lines = known.map((change) =>
       this.t('log.value', { field: this.field(change), value: this.value(change, action, nameOf) }),
     );
-    // Whatever is new or gone has all of its fields listed. Their names alone say nothing then.
-    const rest = CHANGES.includes(action)
-      ? changes.filter((change) => !known.includes(change))
-      : [];
+    // Whatever is new or gone has all of its fields listed. Their names alone say nothing then, and
+    // nothing new where the owner of a car is all that changed.
+    const rest =
+      CHANGES.includes(action) && action !== 'CUSTOMER_CHANGED'
+        ? changes.filter((change) => !known.includes(change))
+        : [];
     return rest.length === 0
       ? lines
       : [...lines, this.t('log.changed', { fields: this.formats.list(this.names(rest)) })];

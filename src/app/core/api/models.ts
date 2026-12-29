@@ -66,6 +66,7 @@ export type VehicleQuery = Query<'listVehicles'>;
 export type VehicleSort = Schemas['VehicleSort'];
 export type CreateVehicleRequest = Schemas['CreateVehicleRequest'];
 export type UpdateVehicleRequest = Schemas['UpdateVehicleRequest'];
+export type ChangeVehicleCustomerRequest = Schemas['ChangeVehicleCustomerRequest'];
 export type Fuel = Schemas['Fuel'];
 export type VinCheck = Schemas['VinCheck'];
 

@@ -49,6 +49,11 @@
               }
             </dl>
           }
+          @if (session.canEdit()) {
+            <a class="link owner" [routerLink]="['/vehicles', vehicle.id, 'owner']">
+              {{ vehicle.customer ? t('owner.title') : t('owner.firstTitle') }}
+            </a>
+          }
           @if (papersOf(vehicle); as papers) {
             <dl class="papers numeric">
               @for (paper of papers; track paper.text) {

@@ -1,9 +1,13 @@
-<label [for]="id">
-  {{ label() }}
-  @if (optional()) {
-    <span>{{ t('field.optional') }}</span>
-  }
-</label>
+@if (group()) {
+  <p class="label" [id]="labelId">{{ label() }}</p>
+} @else {
+  <label [for]="id">
+    {{ label() }}
+    @if (optional()) {
+      <span>{{ t('field.optional') }}</span>
+    }
+  </label>
+}
 
 <ng-content />
 

@@ -129,6 +129,14 @@ describe('AuditLog', () => {
         ],
       },
     ],
+    [
+      'Vlad Stănescu a schimbat proprietarul unei mașini',
+      {
+        action: 'CUSTOMER_CHANGED',
+        subject: 'VEHICLE',
+        changes: [{ field: 'customerId', before: 'customer-stefan', after: 'customer-ion' }],
+      },
+    ],
     // What only a newer API sends.
     [
       'Vlad Stănescu a modificat ceva',

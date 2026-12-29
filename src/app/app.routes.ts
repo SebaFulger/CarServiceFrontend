@@ -85,6 +85,13 @@ export const routes: Routes = [
         loadComponent: async () => (await import('./features/vehicles/vehicle-form')).VehicleForm,
       },
       {
+        path: 'vehicles/:id/owner',
+        title: 'owner.title' satisfies TextKey,
+        canActivate: [roleGuard('OWNER', 'MECHANIC')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () => (await import('./features/vehicles/owner-form')).OwnerForm,
+      },
+      {
         path: 'vehicles/:vehicleId/service-records/new',
         title: 'workForm.createTitle' satisfies TextKey,
         canActivate: [roleGuard('OWNER', 'MECHANIC')],

@@ -50,6 +50,19 @@ dd > .link {
   margin-block: calc((1lh - var(--size-touch)) / 2);
 }
 
+.owner {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+/* The link has a line of its own, with as much room around it as a rule would have. */
+.owner + dl {
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: var(--rule);
+}
+
 .expired {
   color: var(--color-danger);
   font-weight: var(--weight-label);

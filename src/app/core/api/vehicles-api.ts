@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { apiUrl, queryParams } from './api-url';
 import {
+  ChangeVehicleCustomerRequest,
   CreateVehicleRequest,
   UpdateVehicleRequest,
   Vehicle,
@@ -29,6 +30,10 @@ export class VehiclesApi {
 
   update(id: string, body: UpdateVehicleRequest): Observable<Vehicle> {
     return this.http.put<Vehicle>(apiUrl('/vehicles', id), body);
+  }
+
+  changeCustomer(id: string, body: ChangeVehicleCustomerRequest): Observable<Vehicle> {
+    return this.http.put<Vehicle>(`${apiUrl('/vehicles', id)}/customer`, body);
   }
 
   /** In the body, because a VIN says which car it is and addresses are written down along the way. */

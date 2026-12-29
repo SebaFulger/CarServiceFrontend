@@ -3,11 +3,20 @@ import { TestBed } from '@angular/core/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { bodyOf, currentUser, nextRequest, refuse } from '../../../testing/api';
 import { mistakeIn, openApp, textOf } from '../../../testing/open-app';
-import { CUSTOMER, INVITATION, RECORD, SHOP, VEHICLE, VLAD } from '../../../testing/records';
+import {
+  CUSTOMER,
+  INVITATION,
+  pageOf,
+  RECORD,
+  SHOP,
+  VEHICLE,
+  VLAD,
+} from '../../../testing/records';
 import {
   AcceptInvitationRequest,
   ChangeEmailRequest,
   ChangePasswordRequest,
+  ChangeVehicleCustomerRequest,
   CreateCustomerRequest,
   CreateServiceRecordRequest,
   CreateVehicleRequest,
@@ -325,6 +334,24 @@ const FORMS = {
       version: { sent: 3 },
     },
   } satisfies Form<UpdateVehicleRequest>,
+  ChangeVehicleCustomerRequest: {
+    page: '/vehicles/vehicle-logan/owner',
+    as: 'MECHANIC',
+    data: ['/api/v1/vehicles/vehicle-logan', { ...VEHICLE, customer: { id: 'x', name: 'Ana' } }],
+    open: async () => {
+      fireEvent.click(await screen.findByRole('radio', { name: /vândută/ }));
+      fireEvent.click(await screen.findByRole('combobox'));
+      (await nextRequest('GET', '/api/v1/customers')).flush(pageOf([CUSTOMER]));
+      fireEvent.click(await screen.findByRole('option', { name: /Ștefan Țurcanu/ }));
+    },
+    button: 'Schimbă proprietarul',
+    send: ['PUT', '/api/v1/vehicles/vehicle-logan/customer'],
+    body: {
+      customerId: { sent: 'customer-stefan' },
+      mode: { sent: 'TRANSFER' },
+      version: { sent: 3 },
+    },
+  } satisfies Form<ChangeVehicleCustomerRequest>,
   CreateServiceRecordRequest: {
     page: '/vehicles/vehicle-logan/service-records/new',
     as: 'MECHANIC',

@@ -6,6 +6,12 @@
   overflow-wrap: anywhere;
 }
 
+.owner .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
 .more {
   justify-content: space-between;
   text-align: start;
