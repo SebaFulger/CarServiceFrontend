@@ -45,6 +45,18 @@ describe('drawPhoto', () => {
     expect(new Uint8Array(await drawings[0].source.arrayBuffer())).toEqual(upright);
   });
 
+  it('goes by the first of two notes about how the phone was held, like a browser', async () => {
+    const drawings = drawPhotos();
+
+    await drawPhoto(jpeg({ orientation: 6, editedOrientation: 1 }));
+    await drawPhoto(jpeg({ orientation: 1, editedOrientation: 6 }));
+
+    expect(drawings.map(({ canvas }) => [canvas.width, canvas.height])).toEqual([
+      [1536, 2048],
+      [2048, 1536],
+    ]);
+  });
+
   it.each([
     ['a photo', 4032, 3024, 2048, 1536],
     ['a wide photo', 4000, 2250, 2048, 1152],

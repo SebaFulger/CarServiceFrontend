@@ -151,7 +151,7 @@ const UPRIGHT = 1;
  */
 async function readJpeg(photo: Blob): Promise<JpegPhoto> {
   const bytes = new DataView(await photo.arrayBuffer());
-  let orientation = UPRIGHT;
+  let orientation: number | undefined;
   let stored: Size | undefined;
   let at = 0;
   try {
@@ -159,7 +159,9 @@ async function readJpeg(photo: Blob): Promise<JpegPhoto> {
     while (stored === undefined && at + 4 <= bytes.byteLength) {
       const marker = bytes.getUint16(at);
       if (marker === 0xffe1 && bytes.getUint32(at + 4) === 0x45786966) {
-        orientation = takeOrientation(bytes, at + 10);
+        // A photo that was edited may have two. Browsers go by the first, so the others must not count.
+        const found = takeOrientation(bytes, at + 10);
+        orientation ??= found;
       } else if (isFrame(marker)) {
         stored = { width: bytes.getUint16(at + 7), height: bytes.getUint16(at + 5) };
       }
@@ -179,7 +181,7 @@ async function readJpeg(photo: Blob): Promise<JpegPhoto> {
   return {
     source: new Blob([bytes], { type: photo.type }),
     stored: known ? stored : undefined,
-    orientation,
+    orientation: orientation ?? UPRIGHT,
   };
 }
 
@@ -198,7 +200,7 @@ function hasEnd(bytes: DataView, start: number): boolean {
   return false;
 }
 
-function takeOrientation(bytes: DataView, start: number): number {
+function takeOrientation(bytes: DataView, start: number): number | undefined {
   const little = bytes.getUint16(start) === 0x4949;
   const directory = start + bytes.getUint32(start + 4, little);
   const entries = bytes.getUint16(directory, little);
@@ -209,5 +211,5 @@ function takeOrientation(bytes: DataView, start: number): number {
       return orientation;
     }
   }
-  return UPRIGHT;
+  return undefined;
 }

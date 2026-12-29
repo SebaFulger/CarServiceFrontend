@@ -56,24 +56,27 @@ export function drawPhotos({ unreadable = false } = {}): readonly Drawing[] {
   return drawings;
 }
 
-/** The start of a JPEG, as a phone writes it that was held in this way. */
+/** The start of a JPEG, as a phone writes it that was held in this way. An editor may have added its own data. */
 export function jpeg({
   orientation = 1,
+  editedOrientation = undefined as number | undefined,
   width = 4032,
   height = 3024,
   name = 'image.jpg',
   complete = true,
 } = {}): File {
   const word = (value: number) => [value >> 8, value & 0xff];
-  const exif = [
+  const exif = (value: number) => [
     ...[0x45, 0x78, 0x69, 0x66, 0, 0],
     ...[0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8],
-    ...[0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, ...word(orientation), 0, 0],
+    ...[0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, ...word(value), 0, 0],
   ];
+  const segment = (value: number) => [0xff, 0xe1, ...word(exif(value).length + 2), ...exif(value)];
   const frame = [8, ...word(height), ...word(width), 3];
   const bytes = [
     ...[0xff, 0xd8],
-    ...[0xff, 0xe1, ...word(exif.length + 2), ...exif],
+    ...segment(orientation),
+    ...(editedOrientation === undefined ? [] : segment(editedOrientation)),
     ...[0xff, 0xc0, ...word(frame.length + 2), ...frame],
     ...[0xff, 0xda, 0, 2],
     ...(complete ? [0xff, 0xd9] : []),
