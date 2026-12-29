@@ -14,9 +14,13 @@ describe('PreloadWhenSignedIn', () => {
     const last = vi.spyOn(work as { loadComponent: () => Promise<unknown> }, 'loadComponent');
     await openApp('/vehicles', { as: 'OWNER' });
 
-    await vi.waitFor(() => {
-      expect(last).toHaveBeenCalled();
-    });
+    // The pages come one after the other, and this is the first test that loads them.
+    await vi.waitFor(
+      () => {
+        expect(last).toHaveBeenCalled();
+      },
+      { timeout: 10_000 },
+    );
     expect(load).not.toHaveBeenCalled();
   });
 
