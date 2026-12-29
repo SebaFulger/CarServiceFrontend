@@ -19,6 +19,8 @@ Open `http://localhost:4200`. The dev server passes everything under `/api` on t
 browser sees one origin and cookies behave as they do in production. There, nginx serves the build and does the same;
 its configuration is in `nginx/`.
 
+To run it with the API and everything else it needs, in Docker, see `README.md` in `CarService l`.
+
 ## Settings
 
 One build runs everywhere. nginx fills in these names in `index.html` each time it serves the page:
@@ -46,6 +48,9 @@ code are not in the image; `npm run build` on the same commit writes them again.
 | `npm run format`                       | Formats everything; `npm run format:check` only checks                 |
 | `npm run build`                        | Builds for production into `dist/`, with source maps for error reports |
 | `npm run api:types`                    | Regenerates the API types after `../CarService l/openapi.yaml` changes |
+
+`ci/verify.sh` runs all the checks of the code that the workflow runs. The web app is published together with the API, by
+the workflow in the repository of the API.
 
 ## Structure
 
