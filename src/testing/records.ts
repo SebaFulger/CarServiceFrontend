@@ -8,6 +8,8 @@ import {
   ServiceRecord,
   ServiceRecordItem,
   ServiceRecordPage,
+  SharedReport,
+  ShareLink,
   Shop,
   User,
   UserPage,
@@ -210,4 +212,53 @@ export const SHOP: Shop = {
   language: 'RO',
   updatedAt: '2026-03-02T08:00:00Z',
   version: 5,
+};
+
+export const LINK: ShareLink = {
+  id: 'link-1',
+  vehicleId: 'vehicle-logan',
+  createdAt: '2026-12-20T08:00:00Z',
+  expiresAt: '2027-01-19T08:00:00Z',
+};
+
+/** What a customer sees of the vehicle and the work above. */
+export const REPORT: SharedReport = {
+  shop: {
+    name: 'Atelier Nord',
+    phone: '0264 555 018',
+    email: 'contact@atelier-nord.test',
+    website: 'https://atelier-nord.test',
+    address: 'Str. Fabricii 12',
+    city: 'Cluj-Napoca',
+    logoUrl: 'http://storage.test/logo?signature=1',
+  },
+  vehicle: {
+    licensePlate: 'CJ12STF',
+    vin: 'UU1KSD0A658123456',
+    brand: 'Dacia',
+    model: 'Logan MCV',
+    year: 2017,
+    engine: '1.5 dCi',
+    fuel: 'DIESEL',
+  },
+  jobs: [
+    {
+      serviceDate: '2026-12-18',
+      mileageKm: 142380,
+      description: 'Schimb ulei și filtre',
+      warrantyNote: '12 luni la piese',
+      lines: RECORD.lines,
+      total: 640,
+    },
+    {
+      serviceDate: '2025-05-02',
+      mileageKm: 120100,
+      description: 'Plăcuțe față',
+      lines: [],
+      total: 320,
+    },
+  ],
+  currency: 'EUR',
+  language: 'RO',
+  expiresAt: '2027-01-19T08:00:00Z',
 };

@@ -30,7 +30,8 @@ import { ResultCount } from '../../shared/pager/result-count';
 import { PhoneLink } from '../../shared/phone-link/phone-link';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
-import { FUEL_TEXTS } from './fuel-texts';
+import { ShareLinks } from '../../shared/share-links/share-links';
+import { FUEL_TEXTS } from '../../core/i18n/fuel-texts';
 
 @Component({
   selector: 'app-vehicle-sheet',
@@ -47,6 +48,7 @@ import { FUEL_TEXTS } from './fuel-texts';
     ProblemMessage,
     ResultCount,
     RouterLink,
+    ShareLinks,
   ],
   templateUrl: './vehicle-sheet.html',
   styleUrl: './vehicle-sheet.css',

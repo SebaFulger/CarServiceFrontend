@@ -17,6 +17,7 @@ import {
   withRouterConfig,
 } from '@angular/router';
 import { routes } from './app.routes';
+import { fileErrorInterceptor } from './core/api/file-error-interceptor';
 import { timeoutInterceptor } from './core/api/timeout-interceptor';
 import { ErrorReports } from './core/errors/error-reports';
 import { provideTexts } from './core/i18n/provide-texts';
@@ -25,8 +26,8 @@ import { NavigationFailure } from './core/layout/navigation-failure';
 import { PageTitle } from './core/layout/page-title';
 import { PreloadWhenSignedIn } from './core/layout/preload-when-signed-in';
 import { EmailLink } from './core/session/email-link';
-import { Session } from './core/session/session';
 import { sessionInterceptor } from './core/session/session-interceptor';
+import { startSession } from './core/session/start-session';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -49,13 +50,13 @@ export const appConfig: ApplicationConfig = {
     { provide: TitleStrategy, useExisting: PageTitle },
     { provide: UrlSerializer, useExisting: AddressReader },
     provideHttpClient(
-      withInterceptors([timeoutInterceptor, sessionInterceptor]),
+      withInterceptors([timeoutInterceptor, sessionInterceptor, fileErrorInterceptor]),
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
     ),
     provideTexts(),
     // The router starts after this, and must not find the token of a link in the address.
     provideAppInitializer(() => void inject(EmailLink)),
     // The app starts without waiting for the answer. Guards wait for it.
-    provideAppInitializer(() => void inject(Session).restore()),
+    provideAppInitializer(startSession),
   ],
 };

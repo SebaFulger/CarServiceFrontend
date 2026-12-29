@@ -1,16 +1,15 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { Session } from '../session/session';
 import { Language } from './language';
+import { ShopSettings } from './shop-settings';
 
 /** Dates, numbers and money in the active language. Like `Texts`, safe to call from a template. */
 @Injectable({ providedIn: 'root' })
 export class Formats {
   private readonly language = inject(Language);
-  private readonly session = inject(Session);
+  private readonly settings = inject(ShopSettings);
 
-  /** The shop decides the currency. Only the example on the landing page is shown without one. */
-  private readonly currency = computed(() => this.session.shop()?.currency ?? 'RON');
-  private readonly timeZone = computed(() => this.session.shop()?.timeZone ?? 'Europe/Bucharest');
+  private readonly currency = this.settings.currency;
+  private readonly timeZone = this.settings.timeZone;
 
   // A calendar day has no time zone. It is parsed as midnight UTC, so it has to be shown in UTC.
   private readonly dayFormat = computed(

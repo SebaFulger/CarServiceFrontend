@@ -1,5 +1,5 @@
-import { Fuel } from '../../core/api/models';
-import { TextKey } from '../../core/i18n/text-key';
+import { Fuel } from '../api/models';
+import { TextKey } from './text-key';
 
 /** In the order of how often they come into a shop here. */
 export const FUEL_TEXTS: Record<Fuel, TextKey> = {

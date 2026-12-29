@@ -1,0 +1,12 @@
+:host {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+@media (max-width: 59.99rem) {
+  .button {
+    width: 100%;
+  }
+}

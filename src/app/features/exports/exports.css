@@ -1,0 +1,30 @@
+.about,
+section p {
+  max-width: var(--width-text);
+  color: var(--color-text-muted);
+}
+
+section {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 45rem;
+  margin-top: var(--space-6);
+  padding-top: var(--space-3);
+  border-top: var(--rule-section);
+}
+
+h2 {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-section);
+}
+
+.filters {
+  margin-block: var(--space-3) 0;
+}
+
+@media (min-width: 60rem) {
+  section {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    gap: var(--space-8);
+  }
+}

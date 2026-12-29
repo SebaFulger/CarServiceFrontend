@@ -111,6 +111,7 @@
     </section>
     @if (place(); as place) {
       <app-attachments [place]="place" />
+      <app-share-links [vehicleId]="place.vehicleId" [plate]="place.plate" [work]="record" />
     }
   } @else {
     <div class="waiting" aria-hidden="true">

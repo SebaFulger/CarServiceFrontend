@@ -130,7 +130,10 @@
       </section>
 
       @if (place(); as place) {
-        <app-attachments [place]="place" />
+        <div class="more">
+          <app-share-links [vehicleId]="place.vehicleId" [plate]="place.plate" />
+          <app-attachments [place]="place" />
+        </div>
       }
     </div>
   }

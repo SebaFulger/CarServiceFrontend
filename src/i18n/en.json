@@ -106,6 +106,11 @@
       "one": "{{ count }} file",
       "few": "{{ count }} files",
       "other": "{{ count }} files"
+    },
+    "days": {
+      "one": "{{ count }} day",
+      "few": "{{ count }} days",
+      "other": "{{ count }} days"
     }
   },
   "pager": {
@@ -191,7 +196,9 @@
     "fileNotAccepted": "The server did not accept the file. Only photos and PDFs that open normally work.",
     "storageFull": "The space for files is full. Delete what you no longer need. If you have already deleted a lot, the space is freed within 30 days.",
     "uploadsUnavailable": "Photos and documents are not available right now. The rest of the app works as usual.",
-    "attachmentNotFound": "The file no longer exists. Someone else may have deleted it."
+    "attachmentNotFound": "The file no longer exists. Someone else may have deleted it.",
+    "exportTooLarge": "There are too many rows for a single file. Choose a shorter period.",
+    "shareLinkNotFound": "The link no longer exists. It may have expired, or someone else has stopped it."
   },
   "landing": {
     "title": "Vehicle history for repair shops",
@@ -370,7 +377,7 @@
     "now": "It is with {{ name }} now.",
     "what": "What happened",
     "transfer": "The vehicle was sold or given to someone else",
-    "transferAbout": "Work done so far stays with whoever had the vehicle then. Only new work goes to the new owner.",
+    "transferAbout": "Work done so far stays with whoever had the vehicle then. Only new work goes to the new owner. Links sent for the vehicle stop working.",
     "correction": "The wrong customer was written down",
     "correctionAbout": "The vehicle was never with {{ name }}. Work written down there by mistake moves to the right owner.",
     "whatMissing": "Choose one. It decides with whom the work done so far stays.",
@@ -824,7 +831,8 @@
       "password": "Password changes",
       "email": "Email changes",
       "joined": "New colleagues",
-      "ownerCorrected": "Owners corrected"
+      "ownerCorrected": "Owners corrected",
+      "exported": "Downloaded data"
     },
     "did": {
       "createdShop": "created the shop’s account",
@@ -865,7 +873,9 @@
       "updatedTemplate": "changed a usual job",
       "deletedTemplate": "deleted a usual job",
       "addedFile": "added a file",
-      "deletedFile": "deleted a file"
+      "deletedFile": "deleted a file",
+      "madeLink": "made a link for a customer",
+      "stoppedLink": "stopped a link for a customer"
     },
     "field": {
       "active": "account",
@@ -980,5 +990,62 @@
     "unsentElsewhere": "Not saved yet for {{ plate }}: {{ files }}.",
     "see": "See where",
     "keep": "Keep it"
+  },
+  "download": {
+    "busy": "Getting ready…",
+    "done": "Downloaded: {{ name }}"
+  },
+  "share": {
+    "title": "For the customer",
+    "download": "Download PDF",
+    "historyFile": "History {{ plate }}.pdf",
+    "workFile": "Job {{ plate }} {{ day }}.pdf",
+    "period": "How long the link works",
+    "make": "Make a link",
+    "making": "Making the link…",
+    "about": "The customer sees finished work and prices, without an account. They do not see their name, who did the work, notes or photos.",
+    "unfinished": "The job is not finished. The customer sees it behind the link only once you set it to “Done” or “Invoiced”.",
+    "maybeMade": "The connection broke before the answer. Make another link. If an extra one has appeared in the list, stop it.",
+    "address": "Link for the customer",
+    "send": "Send",
+    "copy": "Copy",
+    "once": "Send it now: its address is not shown again after you leave this page.",
+    "made": "The link is ready.",
+    "copied": "The link was copied.",
+    "copyByHand": "The browser did not copy the link. It is selected, copy it from here.",
+    "notSent": "It could not be sent from here. Copy the link and paste it into a message.",
+    "historyTitle": "History of {{ plate }}",
+    "workTitle": "Work on {{ plate }}",
+    "active": "Links that work",
+    "madeOn": "Made on {{ day }}",
+    "until": "works until {{ day }}",
+    "oneJob": "One job only",
+    "stop": "Stop",
+    "stopNamed": "Stop the link made on {{ day }}",
+    "stopTitle": "Stop the link?",
+    "stopText": "Whoever has it will no longer see anything. You can make another one at any time.",
+    "stopped": "The link no longer works."
+  },
+  "shared": {
+    "title": "Service history",
+    "missingTitle": "Open the link again",
+    "missing": "This page only works with the whole link that the shop sent you. If you have reloaded it, open the link again.",
+    "dead": "It has expired, was stopped or is not complete. Ask the shop for another one.",
+    "none": "No finished work yet.",
+    "about": "Only finished work is shown here.",
+    "until": "The link works until {{ day }}."
+  },
+  "exports": {
+    "title": "Download the data",
+    "about": "CSV files that open in Excel or LibreOffice. They contain your customers’ details, so keep them only as long as you need them. Every download appears in the log.",
+    "customersAbout": "All customers, including the archived ones.",
+    "vehiclesAbout": "All vehicles, with their details and their customer of today.",
+    "workAbout": "One row for each job. If you choose no days, you get all of them.",
+    "customers": "Download customers",
+    "vehicles": "Download vehicles",
+    "work": "Download work",
+    "customersFile": "Customers {{ day }}.csv",
+    "vehiclesFile": "Vehicles {{ day }}.csv",
+    "workFile": "Work {{ day }}.csv"
   }
 }

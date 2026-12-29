@@ -49,6 +49,9 @@ import { CURRENCY_TEXTS, LANGUAGE_TEXTS } from './shop-texts';
             </div>
           }
         </dl>
+        @if (session.isOwner()) {
+          <a class="link exports" routerLink="/exports">{{ t('exports.title') }}</a>
+        }
       }
     </app-page>
   `,

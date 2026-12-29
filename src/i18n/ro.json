@@ -106,6 +106,11 @@
       "one": "{{ count }} fișier",
       "few": "{{ count }} fișiere",
       "other": "{{ count }} de fișiere"
+    },
+    "days": {
+      "one": "{{ count }} zi",
+      "few": "{{ count }} zile",
+      "other": "{{ count }} de zile"
     }
   },
   "pager": {
@@ -191,7 +196,9 @@
     "fileNotAccepted": "Serverul nu a acceptat fișierul. Merg doar poze și PDF-uri care se deschid normal.",
     "storageFull": "Spațiul pentru fișiere e plin. Șterge ce nu îți mai trebuie. Dacă ai șters deja mult, locul se eliberează în cel mult 30 de zile.",
     "uploadsUnavailable": "Pozele și documentele nu merg acum. Restul aplicației merge ca de obicei.",
-    "attachmentNotFound": "Fișierul nu mai există. Poate l-a șters altcineva."
+    "attachmentNotFound": "Fișierul nu mai există. Poate l-a șters altcineva.",
+    "exportTooLarge": "Sunt prea multe rânduri pentru un singur fișier. Alege o perioadă mai scurtă.",
+    "shareLinkNotFound": "Linkul nu mai există. Poate a expirat sau l-a oprit altcineva."
   },
   "landing": {
     "title": "Istoricul mașinilor din service",
@@ -370,7 +377,7 @@
     "now": "Acum este la {{ name }}.",
     "what": "Ce s-a întâmplat",
     "transfer": "Mașina a fost vândută sau dată altcuiva",
-    "transferAbout": "Lucrările de până acum rămân la cine avea mașina atunci. Doar cele noi trec la noul proprietar.",
+    "transferAbout": "Lucrările de până acum rămân la cine avea mașina atunci. Doar cele noi trec la noul proprietar. Linkurile trimise pentru mașină nu mai merg.",
     "correction": "Clientul a fost trecut greșit",
     "correctionAbout": "Mașina nu a fost niciodată la {{ name }}. Lucrările trecute acolo din greșeală se mută la proprietarul corect.",
     "whatMissing": "Alege una dintre variante. De ea depinde la cine rămân lucrările de până acum.",
@@ -824,7 +831,8 @@
       "password": "Parole schimbate",
       "email": "Emailuri schimbate",
       "joined": "Colegi noi",
-      "ownerCorrected": "Proprietari corectați"
+      "ownerCorrected": "Proprietari corectați",
+      "exported": "Date descărcate"
     },
     "did": {
       "createdShop": "a creat contul service-ului",
@@ -865,7 +873,9 @@
       "updatedTemplate": "a modificat o lucrare obișnuită",
       "deletedTemplate": "a șters o lucrare obișnuită",
       "addedFile": "a adăugat un fișier",
-      "deletedFile": "a șters un fișier"
+      "deletedFile": "a șters un fișier",
+      "madeLink": "a făcut un link pentru client",
+      "stoppedLink": "a oprit un link pentru client"
     },
     "field": {
       "active": "contul",
@@ -980,5 +990,62 @@
     "unsentElsewhere": "Pentru {{ plate }} nu sunt salvate încă: {{ files }}.",
     "see": "Vezi unde",
     "keep": "Păstrează-l"
+  },
+  "download": {
+    "busy": "Se pregătește…",
+    "done": "Descărcat: {{ name }}"
+  },
+  "share": {
+    "title": "Pentru client",
+    "download": "Descarcă PDF",
+    "historyFile": "Istoric {{ plate }}.pdf",
+    "workFile": "Lucrare {{ plate }} {{ day }}.pdf",
+    "period": "Cât timp merge linkul",
+    "make": "Fă un link",
+    "making": "Se face linkul…",
+    "about": "Clientul vede lucrările terminate și prețurile, fără cont. Nu vede numele lui, cine a lucrat, notele sau pozele.",
+    "unfinished": "Lucrarea nu este gata. Clientul o vede în link abia după ce o treci pe „Gata” sau „Facturată”.",
+    "maybeMade": "Legătura s-a întrerupt înainte de răspuns. Fă alt link. Dacă a apărut unul în plus în listă, oprește-l.",
+    "address": "Linkul pentru client",
+    "send": "Trimite",
+    "copy": "Copiază",
+    "once": "Trimite-l acum: adresa lui nu mai apare după ce pleci de pe pagină.",
+    "made": "Linkul este gata.",
+    "copied": "Linkul a fost copiat.",
+    "copyByHand": "Browserul nu a copiat linkul. Este selectat, copiază-l de aici.",
+    "notSent": "Nu s-a putut trimite de aici. Copiază linkul și pune-l într-un mesaj.",
+    "historyTitle": "Istoricul mașinii {{ plate }}",
+    "workTitle": "Lucrarea la mașina {{ plate }}",
+    "active": "Linkuri care merg",
+    "madeOn": "Făcut pe {{ day }}",
+    "until": "merge până pe {{ day }}",
+    "oneJob": "Doar o lucrare",
+    "stop": "Oprește",
+    "stopNamed": "Oprește linkul făcut pe {{ day }}",
+    "stopTitle": "Oprești linkul?",
+    "stopText": "Cine îl are nu mai vede nimic. Poți face altul oricând.",
+    "stopped": "Linkul nu mai merge."
+  },
+  "shared": {
+    "title": "Istoricul mașinii",
+    "missingTitle": "Deschide din nou linkul",
+    "missing": "Pagina merge doar cu linkul întreg pe care l-ai primit de la service. Dacă ai reîncărcat-o, deschide linkul din nou.",
+    "dead": "A expirat, a fost oprit sau nu este întreg. Cere-i service-ului altul.",
+    "none": "Nicio lucrare terminată încă.",
+    "about": "Aici apar doar lucrările terminate.",
+    "until": "Linkul merge până pe {{ day }}."
+  },
+  "exports": {
+    "title": "Descarcă datele",
+    "about": "Fișiere CSV, care se deschid în Excel sau LibreOffice. Au în ele datele clienților, așa că păstrează-le doar cât ai nevoie. Fiecare descărcare apare în jurnal.",
+    "customersAbout": "Toți clienții, și cei din arhivă.",
+    "vehiclesAbout": "Toate mașinile, cu datele lor și clientul de acum.",
+    "workAbout": "Un rând pentru fiecare lucrare. Fără zile alese, le iei pe toate.",
+    "customers": "Descarcă clienții",
+    "vehicles": "Descarcă mașinile",
+    "work": "Descarcă lucrările",
+    "customersFile": "Clienti {{ day }}.csv",
+    "vehiclesFile": "Masini {{ day }}.csv",
+    "workFile": "Lucrari {{ day }}.csv"
   }
 }

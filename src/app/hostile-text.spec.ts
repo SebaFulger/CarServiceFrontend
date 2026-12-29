@@ -9,6 +9,7 @@ import {
   pageOf,
   PHOTO,
   RECORD,
+  REPORT,
   SHOP,
   TEMPLATE,
   VEHICLE,
@@ -148,6 +149,24 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
       expect(times()).toBe(1);
     });
     expect(images()).toEqual([]);
+  });
+
+  it('is shown as it is to a customer who has a link', async () => {
+    await openApp('/s#token-1');
+    const [job] = REPORT.jobs;
+    (await nextRequest('POST', '/api/v1/share/report')).flush({
+      ...REPORT,
+      shop: { name: ODD, website: 'javascript:alert(1)' },
+      vehicle: { ...REPORT.vehicle, brand: ODD, model: ODD, engine: ODD },
+      jobs: [{ ...job, description: ODD, warrantyNote: ODD, lines: oddRecord.lines }],
+    });
+
+    await waitFor(() => {
+      expect(times()).toBe(8);
+    });
+    expect(images()).toEqual([]);
+    const website = screen.getByRole('link', { name: 'javascript:alert(1)' });
+    expect(website.getAttribute('href')).toMatch(/^unsafe:/);
   });
 
   it('is shown as it is in a question and in a short message', async () => {

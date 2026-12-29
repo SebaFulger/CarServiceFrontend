@@ -9,7 +9,8 @@ import { Session } from './session';
 export type Changed = 'account' | 'password' | 'email';
 
 /**
- * The link from an email. Its one-time token stands after "#", which browsers never send (ADR 0012). It is
+ * The link from an email, or the one that a shop has sent a customer. Its token stands after "#", which
+ * browsers never send (ADR 0012). It is
  * taken out of the address before the router reads it, so that it is in no history entry of ours, no error
  * report and no link. It lives only here, in memory, until it is used.
  */

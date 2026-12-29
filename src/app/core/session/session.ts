@@ -105,6 +105,11 @@ export class Session {
     return state.status === 'authenticated' ? state.sessionId : undefined;
   }
 
+  /** Leaves whoever is signed in alone, for a page that has nothing to do with them. */
+  stayOut(): void {
+    this.change({ status: 'anonymous' });
+  }
+
   /** Picks up the session of an earlier visit. A visitor without one causes no failing request. */
   async restore(): Promise<void> {
     this.mark = this.storage.read('session');

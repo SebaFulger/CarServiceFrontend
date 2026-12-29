@@ -1,0 +1,100 @@
+<h2>{{ t('share.title') }}</h2>
+
+<app-download [label]="t('share.download')" [fileName]="fileName()" [file]="file" />
+
+@if (session.canEdit()) {
+  <div class="new">
+    <label>
+      <span>{{ t('share.period') }}</span>
+      <span class="select">
+        <select #period class="control" (change)="days.set(+period.value)">
+          @for (length of periods; track length) {
+            <option [value]="length" [selected]="length === days()">
+              {{ count('count.days', length) }}
+            </option>
+          }
+        </select>
+      </span>
+    </label>
+    <button
+      class="button button-quiet"
+      type="button"
+      [attr.aria-disabled]="making.busy() || null"
+      (click)="make()"
+    >
+      <ion-icon name="link-outline" aria-hidden="true" />
+      {{ making.busy() ? t('share.making') : t('share.make') }}
+    </button>
+  </div>
+  <p class="hint">{{ unfinished() ? t('share.unfinished') : t('share.about') }}</p>
+  @if (makingProblem(); as problem) {
+    <app-notice>{{ problem }}</app-notice>
+  }
+
+  @if (made(); as made) {
+    <div class="made">
+      <label>
+        <span>{{ t('share.address') }}</span>
+        <input
+          #box
+          class="control"
+          type="text"
+          readonly
+          [value]="made.url"
+          (focus)="box.select()"
+        />
+      </label>
+      <div class="ways">
+        @if (canSend) {
+          <button class="button" type="button" (click)="send(made.url)">
+            <ion-icon name="share-social-outline" aria-hidden="true" />{{ t('share.send') }}
+          </button>
+        }
+        <button
+          class="button"
+          type="button"
+          [class.button-quiet]="canSend"
+          (click)="copy(made.url, box)"
+        >
+          <ion-icon name="copy-outline" aria-hidden="true" />{{ t('share.copy') }}
+        </button>
+      </div>
+      <p class="hint">{{ t('share.once') }}</p>
+    </div>
+  }
+  <p class="said" role="status">{{ said() }}</p>
+
+  @if (stopping.problem(); as problem) {
+    <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+  }
+  @if (all.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="all.reload()" />
+  } @else if (links()?.length) {
+    <h3>{{ t('share.active') }}</h3>
+    <ul class="numeric">
+      @for (link of links(); track link.id) {
+        @let day = formats.moment(link.createdAt);
+        <li>
+          <p>
+            {{ t('share.madeOn', { day }) }}
+            <span>{{ t('share.until', { day: formats.dayOf(link.expiresAt) }) }}</span>
+          </p>
+          @if (link.serviceRecordId && !work()) {
+            <a class="link" [routerLink]="['/service-records', link.serviceRecordId]">
+              {{ t('share.oneJob') }}
+            </a>
+          }
+          <button
+            class="button button-danger"
+            type="button"
+            [attr.aria-label]="t('share.stopNamed', { day })"
+            [attr.aria-disabled]="stopping.busy() || null"
+            (click)="stop(link)"
+          >
+            {{ t('share.stop') }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+}

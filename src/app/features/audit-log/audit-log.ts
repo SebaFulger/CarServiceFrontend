@@ -39,6 +39,7 @@ const KINDS: readonly { readonly action: AuditAction; readonly text: TextKey }[]
   { action: 'MILEAGE_OVERRIDDEN', text: 'log.kind.mileage' },
   { action: 'CUSTOMER_CHANGED', text: 'log.kind.owner' },
   { action: 'CUSTOMER_CORRECTED', text: 'log.kind.ownerCorrected' },
+  { action: 'EXPORTED', text: 'log.kind.exported' },
   { action: 'SIGNED_IN', text: 'log.kind.signedIn' },
   { action: 'PASSWORD_CHANGED', text: 'log.kind.password' },
   { action: 'EMAIL_CHANGED', text: 'log.kind.email' },
@@ -148,7 +149,7 @@ export class AuditLog {
 
   /** Where to see it, unless this very entry says that it is gone. Signing in leads nowhere. */
   protected linkTo({ action, subject, subjectId, user, changes }: AuditEntry): string | undefined {
-    if (subject === 'ATTACHMENT') {
+    if (subject === 'ATTACHMENT' || subject === 'SHARE_LINK') {
       return this.linkToPlace(changes);
     }
     const page = PAGES[subject];
@@ -156,7 +157,7 @@ export class AuditLog {
     return page === undefined || nothingToSee ? undefined : `${page.path}/${subjectId}`;
   }
 
-  /** A file has no page of its own. It is, or was, with a job or a vehicle. */
+  /** Files and share links have no page of their own. They are, or were, with a job or a vehicle. */
   private linkToPlace(changes: readonly AuditChange[]): string | undefined {
     const idOf = (field: AuditField) => {
       const change = changes.find((candidate) => candidate.field === field);

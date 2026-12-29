@@ -36,6 +36,8 @@ const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
   'DELETED JOB_TEMPLATE': 'log.did.deletedTemplate',
   'CREATED ATTACHMENT': 'log.did.addedFile',
   'DELETED ATTACHMENT': 'log.did.deletedFile',
+  'CREATED SHARE_LINK': 'log.did.madeLink',
+  'DELETED SHARE_LINK': 'log.did.stoppedLink',
 };
 
 /** Everything that the API of today can log. A newer one may know more. */
@@ -216,6 +218,8 @@ export class LogWords {
         return this.formats.fileSize(Number(value));
       case 'status':
         return this.t((STATUS_TEXTS as Partial<Record<string, TextKey>>)[value] ?? 'log.empty');
+      case 'expiresAt':
+        return this.formats.dayOf(value);
       case 'inspectionExpiresOn':
       case 'insuranceExpiresOn':
       case 'roadTaxExpiresOn':

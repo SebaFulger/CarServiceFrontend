@@ -5,6 +5,7 @@ import { optionsOutline } from 'ionicons/icons';
 import { Texts } from '../../core/i18n/texts';
 import { Viewport } from '../../core/layout/viewport';
 import { Period } from './period';
+import { PeriodFields } from './period-fields';
 
 let instances = 0;
 
@@ -14,7 +15,7 @@ let instances = 0;
  */
 @Component({
   selector: 'app-filters',
-  imports: [IonIcon],
+  imports: [IonIcon, PeriodFields],
   templateUrl: './filters.html',
   styleUrl: './filters.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,20 +33,5 @@ export class Filters {
 
   constructor() {
     addIcons({ optionsOutline });
-  }
-
-  protected chooseDay(end: 'from' | 'to', box: HTMLInputElement): void {
-    // While a year is being typed the date is complete, but in the year 2, 20 or 202.
-    if (!box.validity.valid) {
-      return;
-    }
-    const chosen: Period = { [end]: box.value || undefined };
-    const { from, to } = { ...this.period(), ...chosen };
-    // The day that was chosen last counts. The API refuses a period that ends before it starts.
-    const crossed = from !== undefined && to !== undefined && from > to;
-    this.periodChosen.emit({
-      from: crossed && end === 'to' ? undefined : from,
-      to: crossed && end === 'from' ? undefined : to,
-    });
   }
 }

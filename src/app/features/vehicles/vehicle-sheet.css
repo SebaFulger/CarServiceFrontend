@@ -114,6 +114,12 @@ dl > .notes {
   font-size: var(--font-size-body);
 }
 
+.more {
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
 .none {
   padding-block: var(--space-4);
   color: var(--color-text-muted);
@@ -142,8 +148,8 @@ app-pager {
     gap: var(--space-10);
   }
 
-  /* The files stand below the history, beside the car like it. */
-  app-attachments {
+  /* They stand below the history, beside the car like it. */
+  .more {
     grid-column: 2;
   }
 

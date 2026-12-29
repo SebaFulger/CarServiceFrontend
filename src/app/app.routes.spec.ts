@@ -34,6 +34,7 @@ const PAGES: Record<string, { readonly heading: string; readonly roles: readonly
   'team/:id': { heading: 'Coleg', roles: OWNERS },
   shop: { heading: 'Date service', roles: EVERYONE },
   'shop/edit': { heading: 'Modifică datele service-ului', roles: OWNERS },
+  exports: { heading: 'Descarcă datele', roles: OWNERS },
   'audit-log': { heading: 'Jurnal', roles: OWNERS },
   account: { heading: 'Cont', roles: EVERYONE },
   'account/name': { heading: 'Schimbă numele', roles: EVERYONE },
@@ -48,8 +49,15 @@ const PUBLIC_PAGES: Record<string, string> = {
   register: 'Creează cont pentru service',
   'forgot-password': 'Ai uitat parola?',
 };
-/** Behind the links in emails. Open to everyone, whoever is signed in. Here without a token. */
-const LINK_PAGES = ['confirm-registration', 'confirm-email', 'reset-password', 'accept-invitation'];
+const EMAIL = 'Deschide linkul din email';
+/** Behind the links in emails and for customers. Open to everyone, whoever is signed in. Here without a token. */
+const LINK_PAGES: Record<string, string> = {
+  'confirm-registration': EMAIL,
+  'confirm-email': EMAIL,
+  'reset-password': EMAIL,
+  'accept-invitation': EMAIL,
+  s: 'Deschide din nou linkul',
+};
 
 function pathsOf(tree: Routes): string[] {
   return tree.flatMap(({ path = '', children }) => (children ? pathsOf(children) : [path]));
@@ -76,7 +84,12 @@ describe('routes', () => {
 
   it('are all covered here', () => {
     expect(pathsOf(routes).sort()).toEqual(
-      [...Object.keys(PAGES), ...Object.keys(PUBLIC_PAGES), ...LINK_PAGES, '**'].sort(),
+      [
+        ...Object.keys(PAGES),
+        ...Object.keys(PUBLIC_PAGES),
+        ...Object.keys(LINK_PAGES),
+        '**',
+      ].sort(),
     );
   });
 
@@ -92,9 +105,9 @@ describe('routes', () => {
       await goTo(path);
       expect(address()).toBe('/vehicles');
     }
-    for (const path of LINK_PAGES) {
+    for (const [path, heading] of Object.entries(LINK_PAGES)) {
       await goTo(path);
-      await expectPage('Deschide linkul din email');
+      await expectPage(heading);
     }
   });
 
@@ -110,9 +123,9 @@ describe('routes', () => {
       await goTo(path);
       await expectPage(heading);
     }
-    for (const path of LINK_PAGES) {
+    for (const [path, heading] of Object.entries(LINK_PAGES)) {
       await goTo(path);
-      await expectPage('Deschide linkul din email');
+      await expectPage(heading);
     }
   });
 });

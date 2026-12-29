@@ -97,5 +97,13 @@ export type Attachment = Schemas['Attachment'];
 export type AttachmentKind = Schemas['AttachmentKind'];
 export type AttachmentPage = Schemas['AttachmentPage'];
 export type AttachmentQuery = Query<'listAttachments'>;
+export type ShareLink = Schemas['ShareLink'];
+export type ShareLinkPage = Schemas['ShareLinkPage'];
+export type NewShareLink = Schemas['NewShareLink'];
+export type CreateShareLinkRequest = Schemas['CreateShareLinkRequest'];
+export type SharedReport = Schemas['SharedReport'];
+export type SharedJob = Schemas['SharedJob'];
+export type WorkExportQuery = Query<'exportServiceRecords'>;
+
 /** What is said about a file when it is sent. */
 export type NewAttachment = Query<'uploadAttachment'>;

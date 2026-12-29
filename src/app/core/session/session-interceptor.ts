@@ -17,13 +17,15 @@ import { Session } from './session';
 
 /**
  * Adds the access token to requests for our API, and to nothing else. The auth endpoints ignore it and
- * must not get it: an expired one could block sign-in or refresh.
+ * must not get it: an expired one could block sign-in or refresh. A share link is open to anyone, and who
+ * opens it is nobody's business.
  *
  * A request and its answer belong to the person who was signed in when it was sent. Once that is over the
  * request is not sent, not repeated and not answered, whoever is signed in by then.
  */
 export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
-  if (!request.url.startsWith(apiUrl('/')) || request.url.startsWith(apiUrl('/auth/'))) {
+  const open = ['/auth/', '/share/'].some((path) => request.url.startsWith(apiUrl(path)));
+  if (open || !request.url.startsWith(apiUrl('/'))) {
     return next(request);
   }
   const session = inject(Session);

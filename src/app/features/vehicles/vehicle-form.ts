@@ -50,7 +50,7 @@ import { Plate } from '../../shared/plate/plate';
 import { SEARCH_PAUSE_MS } from '../../shared/search-field/search-limits';
 import { CustomerChoice } from './customer-choice';
 import { CustomerFields } from './customer-fields';
-import { FUEL_TEXTS } from './fuel-texts';
+import { FUEL_TEXTS } from '../../core/i18n/fuel-texts';
 import { plateRule, readVin, vinRule, yearRule } from './vehicle-rules';
 
 /** The days until which the papers of a car are good. */

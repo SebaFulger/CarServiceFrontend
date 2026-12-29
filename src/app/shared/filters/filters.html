@@ -15,30 +15,7 @@
 }
 @if (wide() || open()) {
   <div class="filters" [id]="id">
-    <label>
-      <span>{{ t('filters.from') }}</span>
-      <input
-        #first
-        class="control numeric"
-        type="date"
-        min="1900-01-01"
-        max="9999-12-31"
-        [value]="period().from ?? ''"
-        (change)="chooseDay('from', first)"
-      />
-    </label>
-    <label>
-      <span>{{ t('filters.to') }}</span>
-      <input
-        #last
-        class="control numeric"
-        type="date"
-        min="1900-01-01"
-        max="9999-12-31"
-        [value]="period().to ?? ''"
-        (change)="chooseDay('to', last)"
-      />
-    </label>
+    <app-period-fields [period]="period()" (chosen)="periodChosen.emit($event)" />
     <ng-content />
   </div>
 }

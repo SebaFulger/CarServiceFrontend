@@ -22,12 +22,23 @@ import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
+import { ShareLinks } from '../../shared/share-links/share-links';
 import { WorkStatus } from '../../shared/work-status/work-status';
 
 /** One work order in full: a list shows only the beginning of a long note. */
 @Component({
   selector: 'app-service-record-sheet',
-  imports: [Attachments, ItemActions, Notice, Page, Plate, ProblemMessage, RouterLink, WorkStatus],
+  imports: [
+    Attachments,
+    ItemActions,
+    Notice,
+    Page,
+    Plate,
+    ProblemMessage,
+    RouterLink,
+    ShareLinks,
+    WorkStatus,
+  ],
   templateUrl: './service-record-sheet.html',
   styleUrl: './service-record-sheet.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -207,6 +207,23 @@ describe('AuditLog', () => {
       },
     ],
     [
+      'Vlad Stănescu a făcut un link pentru client data expirării: 19 ian. 2027',
+      {
+        action: 'CREATED',
+        subject: 'SHARE_LINK',
+        subjectId: 'link-1',
+        changes: [
+          { field: 'vehicleId', after: 'vehicle-logan' },
+          { field: 'expiresAt', after: '2027-01-19T08:00:00Z' },
+        ],
+      },
+    ],
+    [
+      'Vlad Stănescu a oprit un link pentru client',
+      { action: 'DELETED', subject: 'SHARE_LINK', subjectId: 'link-1' },
+    ],
+    ['Vlad Stănescu a descărcat date din aplicație', { action: 'EXPORTED', subject: 'SHOP' }],
+    [
       'Vlad Stănescu a modificat datele service-ului s-au schimbat: sigla',
       { subject: 'SHOP', changes: [{ field: 'logo' }] },
     ],

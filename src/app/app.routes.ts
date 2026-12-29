@@ -55,6 +55,12 @@ export const routes: Routes = [
     loadComponent: async () => (await import('./features/auth/accept-invitation')).AcceptInvitation,
   },
   {
+    path: 's',
+    title: 'shared.title' satisfies TextKey,
+    loadComponent: async () =>
+      (await import('./features/shared-report/shared-report')).SharedReport,
+  },
+  {
     path: '',
     loadComponent: async () => (await import('./core/layout/shell/shell')).Shell,
     canActivate: [signedInGuard],
@@ -213,6 +219,12 @@ export const routes: Routes = [
         canActivate: [roleGuard('OWNER')],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: async () => (await import('./features/shop/shop-form')).ShopForm,
+      },
+      {
+        path: 'exports',
+        title: 'exports.title' satisfies TextKey,
+        canActivate: [roleGuard('OWNER')],
+        loadComponent: async () => (await import('./features/exports/exports')).Exports,
       },
       {
         path: 'audit-log',

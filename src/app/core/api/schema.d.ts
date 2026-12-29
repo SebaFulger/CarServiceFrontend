@@ -706,6 +706,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vehicles/{id}/report.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Service history as a PDF
+         * @description Roles: any. Finished work only (`DONE`, `INVOICED`), newest first, at most the last 500 jobs. Names the
+         *     customer of today.
+         */
+        get: operations["getVehicleReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/vehicles/{id}": {
         parameters: {
             query?: never;
@@ -768,6 +791,28 @@ export interface paths {
          *     else who sends a reason gets 403.
          */
         post: operations["createServiceRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/service-records/{id}/report.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One job as a PDF
+         * @description Roles: any. In any status. The PDF says so if the work is not finished.
+         */
+        get: operations["getServiceRecordReport"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -977,6 +1022,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/share-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Share links of a vehicle that still work
+         * @description Roles: OWNER, MECHANIC. Newest first. The address of a link is shown only once, when it is made.
+         */
+        get: operations["listShareLinks"];
+        put?: never;
+        /**
+         * Make a link that shows a vehicle's history, or one job, without an account
+         * @description Roles: OWNER, MECHANIC. 404 `VEHICLE_NOT_FOUND`, or `SERVICE_RECORD_NOT_FOUND` also if the job belongs to another
+         *     vehicle.
+         */
+        post: operations["createShareLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/share-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Stop a share link
+         * @description Roles: OWNER, MECHANIC.
+         */
+        delete: operations["deleteShareLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/share/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a share link shows
+         * @description Finished work only. Never the customer, the mechanic, notes or files. 404 `LINK_NOT_VALID` also if the vehicle or
+         *     the job is gone, the vehicle was transferred, or the shop is suspended or closed.
+         */
+        post: operations["openShareLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/share/report.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The same as a PDF */
+        post: operations["downloadSharedReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/customers.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All customers as CSV
+         * @description Roles: OWNER. Archived ones too. UTF-8 with a byte order mark, separated by semicolons, with a decimal comma for
+         *     `RO` and a point for `EN`. A cell that starts with `=`, `+`, `-`, `@`, a tab or a line break gets an apostrophe in
+         *     front. 400 `EXPORT_TOO_LARGE` for more than 50,000 rows.
+         */
+        get: operations["exportCustomers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/vehicles.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All vehicles as CSV
+         * @description Roles: OWNER. Same rules as `exportCustomers`.
+         */
+        get: operations["exportVehicles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/service-records.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Work as CSV, one row for each job
+         * @description Roles: OWNER. Same rules as `exportCustomers`.
+         */
+        get: operations["exportServiceRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-log": {
         parameters: {
             query?: never;
@@ -1012,7 +1204,7 @@ export interface components {
             requestId: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "ATTACHMENT_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "STORAGE_FULL" | "FILE_NOT_ACCEPTED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR" | "UPLOADS_UNAVAILABLE";
+        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "ATTACHMENT_NOT_FOUND" | "SHARE_LINK_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "STORAGE_FULL" | "FILE_NOT_ACCEPTED" | "EXPORT_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR" | "UPLOADS_UNAVAILABLE";
         FieldError: {
             /** @description JSON property, query parameter or path parameter, spelled as the client sent it. */
             field: string;
@@ -1720,6 +1912,88 @@ export interface components {
             serviceDate: string;
             description: string;
         };
+        ShareLink: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vehicleId: string;
+            /**
+             * Format: uuid
+             * @description If set, the link shows only this job.
+             */
+            serviceRecordId?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ShareLinkPage: {
+            items: components["schemas"]["ShareLink"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        NewShareLink: {
+            link: components["schemas"]["ShareLink"];
+            /** @description Shown this once. The database has only a hash of its token. */
+            url: string;
+        };
+        CreateShareLinkRequest: {
+            /** Format: uuid */
+            vehicleId: string;
+            /** Format: uuid */
+            serviceRecordId?: string;
+            /**
+             * Format: int32
+             * @default 30
+             */
+            expiresInDays: number;
+        };
+        SharedReport: {
+            shop: components["schemas"]["SharedShop"];
+            vehicle: components["schemas"]["SharedVehicle"];
+            /** @description Newest first, at most 500. */
+            jobs: components["schemas"]["SharedJob"][];
+            currency: components["schemas"]["Currency"];
+            language: components["schemas"]["Language"];
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        SharedShop: {
+            name: string;
+            phone?: string;
+            email?: string;
+            website?: string;
+            address?: string;
+            city?: string;
+            /** @description Works for five minutes. */
+            logoUrl?: string;
+        };
+        SharedVehicle: {
+            licensePlate: string;
+            vin?: string;
+            brand: string;
+            model: string;
+            /** Format: int32 */
+            year?: number;
+            engine?: string;
+            fuel?: components["schemas"]["Fuel"];
+        };
+        SharedJob: {
+            /** Format: date */
+            serviceDate: string;
+            /** Format: int32 */
+            mileageKm: number;
+            description: string;
+            warrantyNote?: string;
+            lines: components["schemas"]["WorkLine"][];
+            total: number;
+        };
         /** @enum {string} */
         AuditAction: "CREATED" | "UPDATED" | "DELETED" | "ARCHIVED" | "RESTORED" | "ERASED" | "CUSTOMER_CHANGED" | "CUSTOMER_CORRECTED" | "MILEAGE_OVERRIDDEN" | "SIGNED_IN" | "PASSWORD_CHANGED" | "EMAIL_CHANGED" | "INVITATION_ACCEPTED" | "EXPORTED" | "SUSPENDED" | "REACTIVATED" | "CLOSED";
         /** @enum {string} */
@@ -1842,6 +2116,8 @@ export interface components {
         /** @description Zero-based. A page past the end is empty, not an error. */
         Page: number;
         Size: number;
+        /** @description Without it, the shop's language. */
+        Language: components["schemas"]["Language"];
     };
     requestBodies: never;
     headers: never;
@@ -2825,6 +3101,34 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getVehicleReport: {
+        parameters: {
+            query?: {
+                /** @description Without it, the shop's language. */
+                language?: components["parameters"]["Language"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Error"];
+        };
+    };
     getVehicle: {
         parameters: {
             query?: never;
@@ -2965,6 +3269,34 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getServiceRecordReport: {
+        parameters: {
+            query?: {
+                /** @description Without it, the shop's language. */
+                language?: components["parameters"]["Language"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
             default: components["responses"]["Error"];
         };
     };
@@ -3301,6 +3633,215 @@ export interface operations {
                     "application/json": components["schemas"]["SearchResults"];
                 };
             };
+            default: components["responses"]["Error"];
+        };
+    };
+    listShareLinks: {
+        parameters: {
+            query: {
+                vehicleId: string;
+                /** @description Zero-based. A page past the end is empty, not an error. */
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of share links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinkPage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createShareLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateShareLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Share link, with its address */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewShareLink"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteShareLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link no longer works */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    openShareLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedReport"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    downloadSharedReport: {
+        parameters: {
+            query?: {
+                /** @description Without it, the shop's language. */
+                language?: components["parameters"]["Language"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Error"];
+        };
+    };
+    exportCustomers: {
+        parameters: {
+            query?: {
+                /** @description Without it, the shop's language. */
+                language?: components["parameters"]["Language"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Error"];
+        };
+    };
+    exportVehicles: {
+        parameters: {
+            query?: {
+                /** @description Without it, the shop's language. */
+                language?: components["parameters"]["Language"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Error"];
+        };
+    };
+    exportServiceRecords: {
+        parameters: {
+            query?: {
+                /** @description Without it, the shop's language. */
+                language?: components["parameters"]["Language"];
+                /** @description First service date, inclusive */
+                from?: string;
+                /** @description Last service date, inclusive. Earlier than `from` is a 400. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
             default: components["responses"]["Error"];
         };
     };
