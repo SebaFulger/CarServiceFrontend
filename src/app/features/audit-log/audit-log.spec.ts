@@ -228,7 +228,31 @@ describe('AuditLog', () => {
       'Vlad Stănescu a oprit un link pentru client',
       { action: 'DELETED', subject: 'SHARE_LINK', subjectId: 'link-1' },
     ],
-    ['Vlad Stănescu a descărcat date din aplicație', { action: 'EXPORTED', subject: 'SHOP' }],
+    [
+      'Vlad Stănescu a descărcat lista clienților',
+      { action: 'EXPORTED', subject: 'SHOP', changes: [{ field: 'kind', after: 'CUSTOMERS' }] },
+    ],
+    [
+      'Vlad Stănescu a descărcat lista mașinilor',
+      { action: 'EXPORTED', subject: 'SHOP', changes: [{ field: 'kind', after: 'VEHICLES' }] },
+    ],
+    [
+      'Vlad Stănescu a descărcat lista lucrărilor',
+      {
+        action: 'EXPORTED',
+        subject: 'SHOP',
+        changes: [{ field: 'kind', after: 'SERVICE_RECORDS' }],
+      },
+    ],
+    [
+      'Vlad Stănescu a modificat o lucrare totalul: 600,00 lei → 640,00 lei s-au schimbat: manopera și piesele',
+      {
+        changes: [
+          { field: 'lines', before: '2', after: '2' },
+          { field: 'total', before: '600.00', after: '640.00' },
+        ],
+      },
+    ],
     [
       'Vlad Stănescu a modificat datele service-ului s-au schimbat: sigla',
       { subject: 'SHOP', changes: [{ field: 'logo' }] },

@@ -860,7 +860,6 @@
       "updatedColleague": "changed a colleague’s details",
       "deletedColleague": "removed a colleague from the team",
       "invited": "sent an invitation",
-      "invitedAgain": "sent an invitation again",
       "withdrewInvitation": "withdrew an invitation",
       "createdCustomer": "added a customer",
       "updatedCustomer": "changed the details of a customer",
@@ -894,7 +893,10 @@
       "deletedFile": "deleted a file",
       "madeLink": "made a link for a customer",
       "stoppedLink": "stopped a link for a customer",
-      "exportedCustomer": "downloaded a customer’s data"
+      "exportedCustomer": "downloaded a customer’s data",
+      "exportedCustomers": "downloaded the list of customers",
+      "exportedVehicles": "downloaded the list of vehicles",
+      "exportedWork": "downloaded the list of work orders"
     },
     "field": {
       "active": "account",
@@ -938,6 +940,7 @@
       "fileName": "file name",
       "kind": "kind",
       "lines": "number of lines",
+      "lineTexts": "labour and parts",
       "logo": "logo",
       "work": "work order",
       "size": "size",

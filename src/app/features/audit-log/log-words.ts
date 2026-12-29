@@ -21,7 +21,6 @@ const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
   'UPDATED USER': 'log.did.updatedColleague',
   'DELETED USER': 'log.did.deletedColleague',
   'CREATED INVITATION': 'log.did.invited',
-  'UPDATED INVITATION': 'log.did.invitedAgain',
   'DELETED INVITATION': 'log.did.withdrewInvitation',
   'CREATED CUSTOMER': 'log.did.createdCustomer',
   'UPDATED CUSTOMER': 'log.did.updatedCustomer',
@@ -40,6 +39,12 @@ const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
   'CREATED SHARE_LINK': 'log.did.madeLink',
   'DELETED SHARE_LINK': 'log.did.stoppedLink',
 };
+
+const EXPORTS = {
+  CUSTOMERS: 'log.did.exportedCustomers',
+  VEHICLES: 'log.did.exportedVehicles',
+  SERVICE_RECORDS: 'log.did.exportedWork',
+} as const satisfies Record<string, TextKey>;
 
 /** Everything that the API of today can log. A newer one may know more. */
 const ACTIONS: Partial<Record<string, TextKey>> = {
@@ -127,6 +132,11 @@ const OWNER_CHANGES: readonly AuditAction[] = ['CUSTOMER_CHANGED', 'CUSTOMER_COR
 /** What was there before matters as well. Whatever is new or gone has one value for each field. */
 const CHANGES: readonly AuditAction[] = ['UPDATED', ...OWNER_CHANGES, 'MILEAGE_OVERRIDDEN'];
 
+/** The log only counts the lines of work. As many as before means that something in them is different. */
+function isEdited({ field, before, after }: AuditChange): boolean {
+  return field === 'lines' && before === after;
+}
+
 /** Turns an entry of the log into words that an owner would use. */
 @Injectable({ providedIn: 'root' })
 export class LogWords {
@@ -134,7 +144,13 @@ export class LogWords {
   private readonly t = inject(Texts).t;
 
   /** Goes on after `who`, as in "Vlad Stănescu a modificat o lucrare". */
-  deed({ action, subject, subjectId, user }: AuditEntry): string {
+  deed({ action, subject, subjectId, user, changes }: AuditEntry): string {
+    if (action === 'EXPORTED' && subject === 'SHOP') {
+      return this.t(
+        (EXPORTS as Partial<Record<string, TextKey>>)[changes[0]?.after ?? ''] ??
+          'log.did.exported',
+      );
+    }
     const own = subject === 'USER' && action === 'UPDATED' && subjectId === user?.id;
     return this.t(
       own
@@ -156,12 +172,18 @@ export class LogWords {
    * @param nameOf Names a colleague, because the log only has their id.
    */
   details({ action, changes }: AuditEntry, nameOf: (id: string) => string): string[] {
+    if (action === 'EXPORTED') {
+      return [];
+    }
     // New work can be saved with a mileage that does not fit, and then nothing was there before.
     const isNew =
       action === 'MILEAGE_OVERRIDDEN' && changes.every(({ before }) => before === undefined);
     const isChange = CHANGES.includes(action) && !isNew;
     const known = changes.filter(
-      ({ field, before, after }) => !IDS.includes(field) && (before ?? after) !== undefined,
+      (change) =>
+        !IDS.includes(change.field) &&
+        (change.before ?? change.after) !== undefined &&
+        !isEdited(change),
     );
     const lines = known.map((change) =>
       this.t('log.value', {
@@ -231,8 +253,10 @@ export class LogWords {
     }
   }
 
-  private field({ field }: AuditChange): string {
-    return this.t(FIELDS[field] ?? 'log.field.other');
+  private field(change: AuditChange): string {
+    return this.t(
+      isEdited(change) ? 'log.field.lineTexts' : (FIELDS[change.field] ?? 'log.field.other'),
+    );
   }
 
   /** Several fields may have no name here. One "other details" is enough. */

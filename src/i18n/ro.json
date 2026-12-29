@@ -860,7 +860,6 @@
       "updatedColleague": "a modificat datele unui coleg",
       "deletedColleague": "a scos un coleg din echipă",
       "invited": "a trimis o invitație",
-      "invitedAgain": "a trimis din nou o invitație",
       "withdrewInvitation": "a retras o invitație",
       "createdCustomer": "a adăugat un client",
       "updatedCustomer": "a modificat datele unui client",
@@ -894,7 +893,10 @@
       "deletedFile": "a șters un fișier",
       "madeLink": "a făcut un link pentru client",
       "stoppedLink": "a oprit un link pentru client",
-      "exportedCustomer": "a descărcat datele unui client"
+      "exportedCustomer": "a descărcat datele unui client",
+      "exportedCustomers": "a descărcat lista clienților",
+      "exportedVehicles": "a descărcat lista mașinilor",
+      "exportedWork": "a descărcat lista lucrărilor"
     },
     "field": {
       "active": "contul",
@@ -938,6 +940,7 @@
       "fileName": "numele fișierului",
       "kind": "tipul",
       "lines": "numărul de rânduri",
+      "lineTexts": "manopera și piesele",
       "logo": "sigla",
       "work": "lucrarea",
       "size": "mărimea",
