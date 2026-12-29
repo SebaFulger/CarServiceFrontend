@@ -10,6 +10,7 @@ import { UsersApi } from '../../core/api/users-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
+import { ListSearches } from '../../core/layout/list-searches';
 import { Viewport } from '../../core/layout/viewport';
 import { Session } from '../../core/session/session';
 import { colleagueOptions } from '../../shared/filters/colleague-options';
@@ -61,8 +62,7 @@ const SORTS: SortOptions<ServiceRecordSort> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ServiceRecordList {
-  /** All of these are bound to the address, so a search can be bookmarked, sent and returned to. */
-  readonly q = input<string>();
+  /** These are bound to the address. What was searched for is not, see `ListSearches`. */
   readonly from = input<string>();
   readonly to = input<string>();
   readonly mechanicId = input<string>();
@@ -79,6 +79,7 @@ export class ServiceRecordList {
   private readonly usersApi = inject(UsersApi);
 
   protected readonly sorts = SORTS;
+  protected readonly q = inject(ListSearches).work;
   protected readonly skeletonRows = Array.from({ length: 8 }, (_row, index) => index);
 
   protected readonly sorting = computed(() =>
@@ -90,7 +91,7 @@ export class ServiceRecordList {
     (): ServiceRecordQuery => ({
       ...this.sorting(),
       ...this.days(),
-      q: toOptionalLine(this.q() ?? ''),
+      q: toOptionalLine(this.q()),
       mechanicId: toOptionalLine(this.mechanicId() ?? ''),
       page: pageIndex(this.page()),
       size: PAGE_SIZE,
@@ -127,12 +128,15 @@ export class ServiceRecordList {
     const { from, to } = this.days();
     return [from ?? to, this.mechanicId()].filter(Boolean).length;
   });
-  protected readonly narrowed = computed(
-    () => this.filterCount() > 0 || toOptionalLine(this.q() ?? '') !== undefined,
-  );
+  protected readonly narrowed = computed(() => this.filterCount() > 0 || this.q().trim() !== '');
 
   constructor() {
     addIcons({ addOutline });
+  }
+
+  protected search(text: string): void {
+    this.q.set(text);
+    this.listAddress.show({});
   }
 
   protected sortBy(sort: ServiceRecordSort): void {
@@ -140,8 +144,8 @@ export class ServiceRecordList {
   }
 
   protected showAll(): void {
+    this.q.set('');
     this.listAddress.show({
-      q: undefined,
       from: undefined,
       to: undefined,
       mechanicId: undefined,

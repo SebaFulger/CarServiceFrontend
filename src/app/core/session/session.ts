@@ -229,7 +229,7 @@ export class Session {
       this.change({ status: 'authenticated', sessionId, accessToken, user });
     } else {
       this.sittingEnd.abort();
-      // The address may hold a search, and with it the name of a customer.
+      // The address says what the last person was looking at.
       this.appRestart.at('/vehicles', { replaceUrl: true });
     }
   }

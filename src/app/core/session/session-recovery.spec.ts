@@ -62,7 +62,7 @@ const FAILURES = [
 
 describe('a session that cannot be renewed', () => {
   it.each(FAILURES)('stays open after $failure and goes on later', async ({ fail, text }) => {
-    const user = await openApp('/vehicles?q=dacia', { as: 'MECHANIC' });
+    const user = await openApp('/vehicles?sort=YEAR', { as: 'MECHANIC' });
     refuse(await nextRequest('GET', VEHICLES), 401, 'UNAUTHENTICATED');
     await fail();
     expect(textOf(await screen.findByRole('alert'))).toContain(text);
@@ -75,7 +75,7 @@ describe('a session that cannot be renewed', () => {
     repeated.flush(pageOf([VEHICLE]));
 
     expect(await screen.findByRole('table')).toBeTruthy();
-    expect(address()).toBe('/vehicles?q=dacia');
+    expect(address()).toBe('/vehicles?sort=YEAR');
   });
 
   it.each(FAILURES)('holds back the sign-in page after $failure', async ({ fail, text }) => {

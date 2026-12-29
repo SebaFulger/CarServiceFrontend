@@ -1,6 +1,6 @@
 import { Router } from '@angular/router';
 
-/** What someone searched for may be the name or the plate of a customer. */
+/** Only bookmarks from before still hold a search, which may be the name or the plate of a customer. */
 const SEARCHED = ['q', 'page', 'plate'];
 
 /** Where to go on after signing in again. It does not say what was searched for: someone else may sign in. */

@@ -202,7 +202,9 @@ describe('VehicleSheet', () => {
   });
 
   it('goes back to the search it was opened from', async () => {
-    const user = await openApp('/vehicles?q=logan', { as: 'OWNER' });
+    const user = await openApp('/vehicles?sort=YEAR', { as: 'OWNER' });
+    (await nextRequest('GET', '/api/v1/vehicles')).flush(pageOf([VEHICLE]));
+    await user.type(await screen.findByRole('searchbox'), 'logan{Enter}');
     (await nextRequest('GET', '/api/v1/vehicles')).flush(pageOf([VEHICLE]));
     await user.click(await screen.findByText('Dacia Logan MCV'));
     (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
@@ -210,8 +212,10 @@ describe('VehicleSheet', () => {
 
     await user.click(screen.getByRole('link', { name: 'Înapoi la Mașini' }));
 
-    await waitFor(() => {
-      expect(address()).toBe('/vehicles?q=logan');
+    expect(queryOf(await nextRequest('GET', '/api/v1/vehicles'))).toMatchObject({
+      q: 'logan',
+      sort: 'YEAR',
     });
+    expect(address()).toBe('/vehicles?sort=YEAR');
   });
 });

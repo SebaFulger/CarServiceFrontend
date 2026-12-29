@@ -72,9 +72,16 @@ describe('VehicleForm', () => {
   });
 
   it('starts with the plate that was searched for', async () => {
-    await openNew('/vehicles/new?plate=cj%2012%20stf');
+    const user = await openApp('/vehicles', { as: 'MECHANIC' });
+    (await nextRequest('GET', VEHICLES)).flush(pageOf([VEHICLE]));
+    await user.type(await screen.findByRole('searchbox'), 'b 123 klm{Enter}');
+    (await nextRequest('GET', VEHICLES)).flush(NO_VEHICLES);
+    await user.click(await screen.findByRole('link', { name: 'Adaugă B 123 KLM' }));
 
-    expect(input('Număr de înmatriculare').value).toBe('cj 12 stf');
+    await waitFor(() => {
+      expect(input('Număr de înmatriculare').value).toBe('B 123 KLM');
+    });
+    expect(address()).toBe('/vehicles/new?fromSearch=true');
   });
 
   it('shows what is there and sends the version with the changes', async () => {

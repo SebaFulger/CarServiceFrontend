@@ -26,14 +26,14 @@ describe('PageFocus', () => {
 
   it.each([
     {
-      list: '/vehicles?q=tesla',
+      list: '/vehicles',
       url: VEHICLES,
       button: 'Arată toate mașinile',
       none: NO_VEHICLES,
       all: pageOf([VEHICLE]),
     },
     {
-      list: '/service-records?q=turbo',
+      list: '/service-records',
       url: RECORDS,
       button: 'Arată toate lucrările',
       none: NO_RECORDS,
@@ -41,6 +41,8 @@ describe('PageFocus', () => {
     },
   ])('moves to the heading when "$button" makes way for the list', async (search) => {
     const user = await openApp(search.list, { as: 'MECHANIC' });
+    (await nextRequest('GET', search.url)).flush(search.all);
+    await user.type(await screen.findByRole('searchbox'), 'tesla{Enter}');
     (await nextRequest('GET', search.url)).flush(search.none);
 
     await user.click(await screen.findByRole('button', { name: search.button }));

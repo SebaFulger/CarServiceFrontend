@@ -9,6 +9,7 @@ import { CustomerQuery, CustomerSort } from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
+import { ListSearches } from '../../core/layout/list-searches';
 import { Viewport } from '../../core/layout/viewport';
 import { Session } from '../../core/session/session';
 import { toOptionalLine } from '../../shared/forms/validators';
@@ -23,7 +24,6 @@ import { RowLink } from '../../shared/table/row-link';
 import { SortHeader } from '../../shared/table/sort-header';
 import { SortSelect } from '../../shared/table/sort-select';
 import { nextSorting, readSorting, SortOptions } from '../../shared/table/sorting';
-import { CustomerSearch } from './customer-search';
 
 const SORTS: SortOptions<CustomerSort> = {
   NAME: { text: 'customers.sortName', direction: 'ASC' },
@@ -51,7 +51,7 @@ const SORTS: SortOptions<CustomerSort> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerList {
-  /** These are bound to the address. What was searched for is not, see `CustomerSearch`. */
+  /** These are bound to the address. What was searched for is not, see `ListSearches`. */
   readonly archived = input<string>();
   readonly sort = input<string>();
   readonly direction = input<string>();
@@ -64,12 +64,11 @@ export class CustomerList {
   protected readonly t = this.texts.t;
   protected readonly count = this.texts.count;
   private readonly customersApi = inject(CustomersApi);
-  private readonly customerSearch = inject(CustomerSearch);
   private readonly listAddress = inject(ListAddress);
 
   protected readonly skeletonRows = Array.from({ length: 8 }, (_row, index) => index);
   protected readonly sorts = SORTS;
-  protected readonly q = this.customerSearch.text;
+  protected readonly q = inject(ListSearches).customers;
 
   protected readonly sorting = computed(() =>
     readSorting(SORTS, 'NAME', this.sort(), this.direction()),

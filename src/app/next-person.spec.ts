@@ -1,7 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
-import { closedElsewhere, currentUser, nextRequest, refuse, sessionOf } from '../testing/api';
+import {
+  closedElsewhere,
+  currentUser,
+  nextRequest,
+  queryOf,
+  refuse,
+  sessionOf,
+} from '../testing/api';
 import { address, openApp } from '../testing/open-app';
 import { NO_VEHICLES, pageOf, RECORD, VEHICLE } from '../testing/records';
 import { Overlays } from './core/overlays/overlays';
@@ -76,12 +83,16 @@ describe('the next person', () => {
   });
 
   it('does not find the search of someone whose session has ended', async () => {
-    const user = await openApp('/service-records?q=turcanu&sort=TOTAL', { as: 'MECHANIC' });
+    const user = await openApp('/service-records?sort=TOTAL', { as: 'MECHANIC' });
+    (await nextRequest('GET', RECORDS)).flush(pageOf([RECORD]));
+    await user.type(await screen.findByRole('searchbox'), 'turcanu{Enter}');
     refuse(await nextRequest('GET', RECORDS), 401, 'UNAUTHENTICATED');
     refuse(await nextRequest('POST', '/api/v1/auth/refresh'), 401, 'SESSION_ENDED');
     await signInAsVlad(user);
 
-    (await nextRequest('GET', RECORDS)).flush(pageOf([RECORD]));
+    const list = await nextRequest('GET', RECORDS);
+    expect(queryOf(list)).not.toHaveProperty('q');
     expect(address()).toBe('/service-records?sort=TOTAL');
+    expect((await screen.findByRole<HTMLInputElement>('searchbox')).value).toBe('');
   });
 });

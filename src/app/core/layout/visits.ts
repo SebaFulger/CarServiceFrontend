@@ -46,14 +46,14 @@ export class Visits {
     });
     const session = inject(Session);
     effect(() => {
-      // A search can contain a customer's name. The next person on this device must not see it.
+      // What the last person was looking for is nothing to the next one on this device.
       if (session.status() === 'anonymous') {
         this.addresses.clear();
       }
     });
   }
 
-  /** The address of a list with the search, filters and page it was last seen with. */
+  /** The address of a list with the filters and page it was last seen with. */
   lastAddressOf(path: string): string {
     return this.addresses.get(path) ?? path;
   }

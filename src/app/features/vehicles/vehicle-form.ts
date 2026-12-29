@@ -22,6 +22,7 @@ import { CreateVehicleRequest, Customer, Fuel, Vehicle } from '../../core/api/mo
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
+import { ListSearches } from '../../core/layout/list-searches';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
@@ -43,7 +44,7 @@ import {
 } from '../../shared/forms/validators';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
-import { formatPlate } from '../../shared/plate/format-plate';
+import { formatPlate, readPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
 import { SEARCH_PAUSE_MS } from '../../shared/search-field/search-limits';
 import { CustomerChoice } from './customer-choice';
@@ -86,8 +87,8 @@ const PAPERS = [
 export class VehicleForm {
   /** Left out for a new vehicle. */
   readonly id = input<string>();
-  /** What someone searched for before they added the car. */
-  readonly plate = input<string>();
+  /** Set if someone searched for a plate that is not here yet. */
+  readonly fromSearch = input<string>();
   /** The customer whose page this was opened from. */
   readonly customerId = input<string>();
 
@@ -97,6 +98,7 @@ export class VehicleForm {
   private readonly customersApi = inject(CustomersApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
+  private readonly searches = inject(ListSearches);
   private readonly formats = inject(Formats);
   private readonly session = inject(Session);
 
@@ -290,7 +292,8 @@ export class VehicleForm {
   }
 
   private start(customer: Customer | undefined): void {
-    this.form.reset({ licensePlate: this.plate(), customer: customer ?? null });
+    const licensePlate = this.fromSearch() && readPlate(this.searches.vehicles());
+    this.form.reset({ licensePlate, customer: customer ?? null });
   }
 
   private fill({ mileageKm, year, ...vehicle }: Vehicle): void {

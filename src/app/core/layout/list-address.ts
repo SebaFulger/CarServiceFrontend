@@ -1,14 +1,17 @@
 import { inject, Injectable } from '@angular/core';
 import { Params, Router } from '@angular/router';
 
-/** What a list shows is part of the address, so that it can be returned to, bookmarked and sent. */
+/**
+ * The filters, the order and the page of a list are part of the address, so that they can be returned to,
+ * bookmarked and sent. What was searched for is not, see `ListSearches`.
+ */
 @Injectable({ providedIn: 'root' })
 export class ListAddress {
   private readonly router = inject(Router);
 
-  /** Changes the search, a filter or the order. The result is read from its first page. */
+  /** Changes a filter or the order, or nothing after a new search. The result is read from its first page. */
   show(change: Params): void {
-    // Every letter of a search would otherwise be a step of the back button.
+    // Every change would otherwise be a step of the back button.
     this.go({ page: undefined, ...change }, true);
   }
 

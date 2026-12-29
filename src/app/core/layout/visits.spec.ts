@@ -96,13 +96,13 @@ describe('Visits', () => {
     expect(address()).toBe('/vehicles/vehicle-logan');
   });
 
-  it('does not show the last search to the next person who signs in', async () => {
-    const user = await openApp('/service-records?q=turcanu', { as: 'MECHANIC' });
+  it('does not show the last filters to the next person who signs in', async () => {
+    const user = await openApp('/service-records?mechanicId=user-vlad', { as: 'MECHANIC' });
     (await nextRequest('GET', '/api/v1/service-records')).flush(pageOf([RECORD]));
     await user.click(await screen.findByRole('link', { name: 'Schimb ulei și filtre' }));
     (await nextRequest('GET', RECORD_URL)).flush(RECORD);
     const back = { name: 'Înapoi la Lucrări' };
-    expect((await screen.findByRole('link', back)).getAttribute('href')).toContain('turcanu');
+    expect((await screen.findByRole('link', back)).getAttribute('href')).toContain('user-vlad');
 
     new BroadcastChannel('carservice.session').postMessage(closedElsewhere('ended'));
     await user.type(await screen.findByLabelText('Email'), 'vlad@atelier-nord.test');

@@ -5,11 +5,7 @@
 </ng-template>
 
 <app-page [heading]="t('work.title')" [action]="session.canEdit() ? add : undefined">
-  <app-search-field
-    [label]="t('work.search')"
-    [value]="q() ?? ''"
-    (searched)="listAddress.show({ q: $event || undefined })"
-  />
+  <app-search-field [label]="t('work.search')" [value]="q()" (searched)="search($event)" />
   <app-filters
     [period]="days()"
     [count]="filterCount()"

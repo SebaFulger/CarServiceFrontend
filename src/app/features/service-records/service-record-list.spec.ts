@@ -168,13 +168,19 @@ describe('ServiceRecordList', () => {
   });
 
   it('tells filters without a result apart from a shop without work', async () => {
-    const user = await open('?q=turbo&from=2026-12-01&mechanicId=user-vlad');
-    (await nextSearch()).flush(NO_RECORDS);
+    const user = await open('?from=2026-12-01&mechanicId=user-vlad');
+    (await nextSearch()).flush(pageOf([RECORD]));
+    await user.type(await screen.findByRole('searchbox'), 'turbo{Enter}');
+    const search = await nextSearch();
+    expect(queryOf(search)).toMatchObject({ q: 'turbo', mechanicId: 'user-vlad' });
+    expect(address()).toBe('/service-records?from=2026-12-01&mechanicId=user-vlad');
+    search.flush(NO_RECORDS);
 
     await screen.findByRole('heading', { name: 'Nicio lucrare nu se potrivește' });
     await user.click(screen.getByRole('button', { name: 'Arată toate lucrările' }));
 
     const all = await nextSearch();
+    expect(queryOf(all)).not.toHaveProperty('q');
     expect(screen.queryByRole('heading', { name: 'Nicio lucrare încă' })).toBeNull();
     all.flush(NO_RECORDS);
     expect(address()).toBe('/service-records');

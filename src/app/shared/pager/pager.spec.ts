@@ -11,8 +11,8 @@ const RECORDS = '/api/v1/service-records';
 
 describe('Pager', () => {
   it.each([
-    ['/vehicles?q=dacia', VEHICLES],
-    ['/service-records?q=ulei', RECORDS],
+    ['/vehicles?sort=YEAR', VEHICLES],
+    ['/service-records?from=2026-12-01', RECORDS],
     ['/team?sort=CREATED_AT', '/api/v1/users'],
     ['/vehicles/vehicle-logan?x=1', RECORDS],
   ])('leads from a page of %s that is gone to the last one', async (list, url) => {
@@ -58,7 +58,7 @@ describe('Pager', () => {
 
     TestBed.inject(Location).back();
     expect(queryOf(await nextRequest('GET', VEHICLES))).toMatchObject({ q: 'dacia', page: '0' });
-    expect(address()).toBe('/vehicles?q=dacia');
+    expect(address()).toBe('/vehicles');
     expect(box.value).toBe('dacia');
 
     TestBed.inject(Location).back();

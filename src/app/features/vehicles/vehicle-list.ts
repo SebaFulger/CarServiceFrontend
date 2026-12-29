@@ -9,6 +9,7 @@ import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
+import { ListSearches } from '../../core/layout/list-searches';
 import { Viewport } from '../../core/layout/viewport';
 import { Session } from '../../core/session/session';
 import { toOptionalLine } from '../../shared/forms/validators';
@@ -56,8 +57,7 @@ const SORTS: SortOptions<VehicleSort> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VehicleList {
-  /** All four are bound to the address, so a search can be bookmarked, sent and returned to. */
-  readonly q = input<string>();
+  /** These are bound to the address. What was searched for is not, see `ListSearches`. */
   readonly sort = input<string>();
   readonly direction = input<string>();
   readonly page = input<string>();
@@ -71,6 +71,7 @@ export class VehicleList {
 
   protected readonly skeletonRows = Array.from({ length: 8 }, (_row, index) => index);
   protected readonly sorts = SORTS;
+  protected readonly q = inject(ListSearches).vehicles;
 
   protected readonly sorting = computed(() =>
     readSorting(SORTS, 'CREATED_AT', this.sort(), this.direction()),
@@ -79,7 +80,7 @@ export class VehicleList {
   protected readonly vehicles = listLoader(
     (): VehicleQuery => ({
       ...this.sorting(),
-      q: toOptionalLine(this.q() ?? ''),
+      q: toOptionalLine(this.q()),
       page: pageIndex(this.page()),
       size: PAGE_SIZE,
     }),
@@ -88,7 +89,7 @@ export class VehicleList {
 
   /** A plate that is not here yet most likely belongs to a car that has just come in. */
   protected readonly newPlate = computed(() =>
-    this.session.canEdit() ? readPlate(this.q() ?? '') : undefined,
+    this.session.canEdit() ? readPlate(this.q()) : undefined,
   );
 
   constructor() {
@@ -96,7 +97,8 @@ export class VehicleList {
   }
 
   protected search(text: string): void {
-    this.listAddress.show({ q: text || undefined });
+    this.q.set(text);
+    this.listAddress.show({});
   }
 
   protected sortBy(sort: VehicleSort): void {

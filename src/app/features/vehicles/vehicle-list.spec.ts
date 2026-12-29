@@ -5,6 +5,7 @@ import { loseConnection, nextRequest, queryOf } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp } from '../../../testing/open-app';
 import { NO_VEHICLES, pageOf, VEHICLE } from '../../../testing/records';
+import { Role } from '../../core/api/models';
 
 const VEHICLES = '/api/v1/vehicles';
 const GOLF = {
@@ -19,6 +20,15 @@ const GOLF = {
 describe('VehicleList', () => {
   function nextSearch(): Promise<TestRequest> {
     return nextRequest('GET', VEHICLES);
+  }
+
+  /** Opens the list and searches for something that is not there. */
+  async function searchInVain(text: string, as: Role = 'OWNER') {
+    const user = await openApp('/vehicles', { as });
+    (await nextSearch()).flush(pageOf([VEHICLE]));
+    await user.type(await screen.findByRole('searchbox'), `${text}{Enter}`);
+    (await nextSearch()).flush(NO_VEHICLES);
+    return user;
   }
 
   it('shows the vehicles in a table, newest first', async () => {
@@ -49,14 +59,14 @@ describe('VehicleList', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('searches after a pause and keeps the search in the address', async () => {
-    const user = await openApp('/vehicles', { as: 'OWNER' });
-    (await nextSearch()).flush(pageOf([VEHICLE, GOLF]));
+  it('searches after a pause, from the first page, and keeps what was typed out of the address', async () => {
+    const user = await openApp('/vehicles?page=2', { as: 'OWNER' });
+    (await nextSearch()).flush(pageOf([VEHICLE, GOLF], { page: 1, totalItems: 22 }));
 
     await user.type(await screen.findByRole('searchbox'), 'golf ');
 
     await waitFor(() => {
-      expect(address()).toBe('/vehicles?q=golf%20');
+      expect(address()).toBe('/vehicles');
     });
     const search = await nextSearch();
     expect(queryOf(search)).toMatchObject({ q: 'golf', page: '0' });
@@ -83,17 +93,16 @@ describe('VehicleList', () => {
     expect(await screen.findByText('Volkswagen Golf')).toBeTruthy();
   });
 
-  it('opens a search from the address, for example after going back', async () => {
+  it('opens an order and a page from the address, but no search', async () => {
     await openApp('/vehicles?q=dacia&sort=BRAND&direction=DESC&page=3', { as: 'OWNER' });
 
     expect(queryOf(await nextSearch())).toEqual({
-      q: 'dacia',
       sort: 'BRAND',
       direction: 'DESC',
       page: '2',
       size: '20',
     });
-    expect((await screen.findByRole<HTMLInputElement>('searchbox')).value).toBe('dacia');
+    expect((await screen.findByRole<HTMLInputElement>('searchbox')).value).toBe('');
   });
 
   it('ignores an order in the address that does not exist', async () => {
@@ -196,8 +205,7 @@ describe('VehicleList', () => {
   });
 
   it('tells a search without a match apart from an empty shop', async () => {
-    const user = await openApp('/vehicles?q=tesla', { as: 'OWNER' });
-    (await nextSearch()).flush(NO_VEHICLES);
+    const user = await searchInVain('tesla');
 
     await screen.findByRole('heading', { name: 'Nicio mașină nu se potrivește' });
     expect(screen.getByText(/„tesla”/)).toBeTruthy();
@@ -209,8 +217,7 @@ describe('VehicleList', () => {
   });
 
   it('does not call the shop empty while the whole list is on its way', async () => {
-    const user = await openApp('/vehicles?q=tesla', { as: 'OWNER' });
-    (await nextSearch()).flush(NO_VEHICLES);
+    const user = await searchInVain('tesla');
     await user.click(await screen.findByRole('button', { name: 'Arată toate mașinile' }));
 
     const all = await nextSearch();
@@ -219,8 +226,7 @@ describe('VehicleList', () => {
   });
 
   it('does not say that nothing matches before the answer to a search', async () => {
-    const user = await openApp('/vehicles?q=tesla', { as: 'OWNER' });
-    (await nextSearch()).flush(NO_VEHICLES);
+    const user = await searchInVain('tesla');
     const box = await screen.findByRole('searchbox');
     await user.clear(box);
     await user.type(box, 'dacia{Enter}');
@@ -232,11 +238,10 @@ describe('VehicleList', () => {
   });
 
   it('offers to add the car whose plate was not found', async () => {
-    await openApp('/vehicles?q=b%20123%20klm', { as: 'MECHANIC' });
-    (await nextSearch()).flush(NO_VEHICLES);
+    await searchInVain('b 123 klm', 'MECHANIC');
 
     const add = await screen.findByRole('link', { name: 'Adaugă B 123 KLM' });
-    expect(add.getAttribute('href')).toBe('/vehicles/new?plate=B%20123%20KLM');
+    expect(add.getAttribute('href')).toBe('/vehicles/new?fromSearch=true');
   });
 
   it('explains a failure and loads again', async () => {

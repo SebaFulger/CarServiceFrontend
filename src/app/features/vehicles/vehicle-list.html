@@ -5,11 +5,7 @@
 </ng-template>
 
 <app-page [heading]="t('vehicles.title')" [action]="session.canEdit() ? add : undefined">
-  <app-search-field
-    [label]="t('vehicles.search')"
-    [value]="q() ?? ''"
-    (searched)="search($event)"
-  />
+  <app-search-field [label]="t('vehicles.search')" [value]="q()" (searched)="search($event)" />
   <app-result-count class="visually-hidden" [results]="vehicles" noun="count.vehicles" />
 
   @if (vehicles.problem(); as problem) {
@@ -72,13 +68,13 @@
         }
       </div>
       <app-pager [page]="page" noun="count.vehicles" />
-    } @else if (q()?.trim()) {
+    } @else if (q().trim()) {
       <app-message
         [heading]="t('vehicles.noMatchTitle')"
-        [text]="t('vehicles.noMatchText', { search: q() ?? '' })"
+        [text]="t('vehicles.noMatchText', { search: q() })"
       >
         @if (newPlate(); as plate) {
-          <a class="button" routerLink="/vehicles/new" [queryParams]="{ plate }">
+          <a class="button" routerLink="/vehicles/new" [queryParams]="{ fromSearch: true }">
             {{ t('vehicles.addPlate', { plate }) }}
           </a>
         }
