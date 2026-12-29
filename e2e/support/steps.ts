@@ -12,3 +12,14 @@ export async function signIn(page: Page, { email, password }: Person): Promise<v
   await page.getByRole('button', { name: 'Intră în cont' }).click();
   await expect(page.getByRole('heading', { name: 'Mașini' })).toBeVisible();
 }
+
+/** What can be done with a record stands next to its heading on a desktop, and in a menu on a phone. */
+export async function choose(page: Page, action: string): Promise<void> {
+  const button = page.getByRole('button', { name: action });
+  const menu = page.getByRole('button', { name: 'Mai multe acțiuni' });
+  await expect(button.or(menu)).toBeVisible();
+  if (await menu.isVisible()) {
+    await menu.click();
+  }
+  await button.click();
+}

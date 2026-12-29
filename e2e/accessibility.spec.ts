@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { expectAccessible } from './support/accessibility';
 import { expect, test } from './support/test';
 
+// Each test looks at up to a dozen pages, twice. In WebKit that takes most of the usual 30 seconds.
+test.describe.configure({ timeout: 90_000 });
+
 const LANGUAGES = [
   {
     locale: 'ro-RO',
@@ -16,6 +19,9 @@ const LANGUAGES = [
     createAccount: 'Creează contul',
     openInvitation: 'Vezi invitația',
     joinTeam: 'Intră în echipa',
+    more: 'Mai multe acțiuni',
+    deleteCar: 'Șterge mașina',
+    noMatch: 'Niciun client nu se potrivește',
   },
   {
     locale: 'en-GB',
@@ -30,6 +36,9 @@ const LANGUAGES = [
     createAccount: 'Create account',
     openInvitation: 'See the invitation',
     joinTeam: 'Join the team of',
+    more: 'More actions',
+    deleteCar: 'Delete vehicle',
+    noMatch: 'No customer matches',
   },
 ];
 
@@ -113,6 +122,75 @@ for (const { locale, ...words } of LANGUAGES) {
         await expect(content).toBeVisible();
         await expectAccessible(page);
       }
+    });
+
+    test('the pages of customers and cars have no barriers', async ({ page, shop, records }) => {
+      const customer = {
+        name: 'Ana Pop',
+        phone: '0744 123 456',
+        email: 'ana@example.test',
+        address: 'Strada Horea 5',
+        notes: 'Sună după ora 16',
+        preferredChannel: 'SMS',
+        smsConsent: true,
+      };
+      const ana = await records.add('customers', customer);
+      const car = await records.add('vehicles', {
+        licensePlate: 'CJ 01 LUA',
+        vin: 'UU1KSD0A658123456',
+        brand: 'Dacia',
+        model: 'Logan',
+        fuel: 'DIESEL',
+        mileageKm: 125_000,
+        notes: 'Cheia de rezervă e la noi',
+        inspectionExpiresOn: '2020-01-31',
+        insuranceExpiresOn: '2099-01-31',
+        customerId: ana,
+      });
+
+      await page.goto('/sign-in');
+      await page.getByRole('textbox', { name: words.email }).fill(shop.owner.email);
+      await page.getByLabel(words.password, { exact: true }).fill(shop.owner.password);
+      await page.getByRole('button', { name: words.signIn }).click();
+      await expect(page).toHaveURL('/vehicles');
+      const main = page.getByRole('main');
+      const field = main.getByRole('textbox').first();
+      for (const [address, content] of [
+        ['/customers', main.getByText(customer.name)],
+        [`/customers/${ana}`, main.getByText('CJ 01 LUA')],
+        [`/customers/${ana}/edit`, field],
+        ['/customers/new', field],
+        ['/vehicles', main.getByText('CJ 01 LUA')],
+        ['/vehicles/new', field],
+        [`/vehicles/${car}/edit`, field],
+      ] as const) {
+        await page.goto(address);
+        await expect(content).toBeVisible();
+        await expectAccessible(page);
+      }
+
+      await page.goto('/customers');
+      await page.getByRole('searchbox').fill('nimeni');
+      await expect(page.getByRole('heading', { name: words.noMatch })).toBeVisible();
+      await expectAccessible(page);
+
+      await page.goto(`/vehicles/${car}/owner`);
+      await page.getByRole('combobox').fill('ana');
+      await expect(page.getByRole('option', { name: customer.name })).toBeVisible();
+      await expectAccessible(page);
+
+      await page.goto(`/vehicles/${car}`);
+      const remove = page.getByRole('button', { name: words.deleteCar });
+      const more = page.getByRole('button', { name: words.more });
+      await expect(remove.or(more)).toBeVisible();
+      if (await more.isVisible()) {
+        await more.click();
+        await expect(remove).toBeVisible();
+        await expectAccessible(page);
+      }
+      await remove.click();
+      await expect(page.getByRole('alertdialog')).toBeVisible();
+      await expectAccessible(page);
     });
   });
 }

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { APIRequestContext, test as base, BrowserContext, expect, Page } from '@playwright/test';
 import { Mailbox } from './mailbox';
+import { Records } from './records';
 
 export { expect };
 
@@ -19,6 +20,8 @@ interface Fixtures {
   readonly mailbox: Mailbox;
   /** A shop that no other test knows. */
   readonly shop: Shop;
+  /** For what the shop has before the test begins. */
+  readonly records: Records;
   readonly otherShop: Shop;
   /** A page in another browser, like the phone of a colleague. */
   readonly otherDevice: Page;
@@ -55,6 +58,10 @@ export const test = base.extend<Fixtures>({
 
   shop: async ({ request, mailbox }, use) => {
     await use(await openShop(request, mailbox, 'Ana Țurcanu'));
+  },
+
+  records: async ({ request, shop }, use) => {
+    await use(new Records(request, shop.owner));
   },
 
   otherShop: async ({ request, mailbox }, use) => {
