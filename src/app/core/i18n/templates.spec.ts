@@ -64,6 +64,13 @@ describe('templates', () => {
     expect(written).toEqual([]);
   });
 
+  it('leave an email as it is typed where it is checked', async () => {
+    // Chrome turns ana@mașină.ro in a field of this type into ana@xn--main-3sa97n.ro and says nothing about it.
+    const rewritten = (await sources()).filter(({ content }) => content.includes('type="email"'));
+
+    expect(rewritten.map(({ path }) => path)).toEqual(['features/auth/sign-in.html']);
+  });
+
   it('and code use every text', async () => {
     const all = (await sources()).map(({ content }) => content).join('\n');
 

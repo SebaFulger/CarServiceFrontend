@@ -8,6 +8,8 @@ import { routes } from '../../app.routes';
 
 const AUTH = '/api/v1/auth';
 const ME = '/api/v1/users/me';
+const REGISTRATION = `${AUTH}/register/lookup`;
+const CREATE = `${AUTH}/register/confirm`;
 const LOOKUP = `${AUTH}/invitations/lookup`;
 const ACCEPT = `${AUTH}/invitations/accept`;
 const PASSWORD = 'patru cuvinte la intamplare';
@@ -16,18 +18,34 @@ function press(user: UserEvent, name: string): Promise<void> {
   return user.click(screen.getByRole('button', { name }));
 }
 
+/** Goes behind the link of a registration and fills in everything but the password. */
+async function openRegistration(user: UserEvent, email = 'ioana@atelier-nord.test'): Promise<void> {
+  await user.click(await screen.findByRole('button', { name: 'Continuă' }));
+  (await nextRequest('POST', REGISTRATION)).flush({ email });
+  await user.type(await screen.findByLabelText('Numele service-ului'), 'Atelier  Nord ');
+  await user.type(screen.getByLabelText('Numele tău'), 'Ioana Șerban');
+}
+
 const LINKS = [
   {
     page: '/confirm-registration',
-    url: `${AUTH}/register/confirm`,
+    url: CREATE,
     changed: 'account',
     done: 'Contul este gata',
     button: 'Creează contul',
     fill: async (user: UserEvent) => {
-      await screen.findByRole('heading', { level: 1, name: 'Confirmă contul' });
+      await screen.findByRole('heading', { level: 1, name: 'Termină înregistrarea' });
+      await openRegistration(user);
+      await user.type(screen.getByLabelText('Parolă'), PASSWORD);
       await press(user, 'Creează contul');
     },
-    body: { token: 'token-1' },
+    body: {
+      token: 'token-1',
+      shopName: 'Atelier Nord',
+      fullName: 'Ioana Șerban',
+      password: PASSWORD,
+      language: 'RO',
+    },
     dead: /înregistrează service-ul din nou/,
     way: 'Înregistrează service-ul',
   },
@@ -140,11 +158,12 @@ describe('a link that has worked', () => {
     const signIn = routes.find(({ path }) => path === 'sign-in') as Required<Route>;
     vi.spyOn(signIn, 'loadComponent').mockRejectedValueOnce(new TypeError('Failed to fetch'));
     const user = await openApp('/confirm-registration#token-1');
-    await screen.findByRole('heading', { level: 1, name: 'Confirmă contul' });
+    await openRegistration(user);
+    await user.type(screen.getByLabelText('Parolă'), PASSWORD);
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     vi.spyOn(console, 'error').mockReturnValue();
     await press(user, 'Creează contul');
-    (await nextRequest('POST', `${AUTH}/register/confirm`)).flush(null);
+    (await nextRequest('POST', CREATE)).flush(null);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Contul este gata' })).toBeTruthy();
     await waitFor(() => {
@@ -155,6 +174,83 @@ describe('a link that has worked', () => {
     ).toBeTruthy();
     await user.click(screen.getByRole('link', { name: 'Intră în cont' }));
     expect(await screen.findByLabelText('Email')).toBeTruthy();
+  });
+});
+
+describe('ConfirmRegistration', () => {
+  it('asks only after a click whose address it is, and gives it to the password manager', async () => {
+    const user = await openApp('/confirm-registration#token-1');
+    await user.click(await screen.findByRole('button', { name: 'Continuă' }));
+    const lookup = await nextRequest('POST', REGISTRATION);
+    expect(bodyOf(lookup)).toEqual({ token: 'token-1' });
+    lookup.flush({ email: 'ioana@atelier-nord.test' });
+
+    const heading = await screen.findByRole('heading', { name: 'Creează cont pentru service' });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(heading);
+    });
+    expect(screen.getByRole('definition').textContent).toBe('ioana@atelier-nord.test');
+    const username = document.querySelector<HTMLInputElement>('input[autocomplete=username]');
+    expect(username?.value).toBe('ioana@atelier-nord.test');
+    // Whoever asked for the link has left nothing behind.
+    expect(screen.getAllByRole<HTMLInputElement>('textbox').map(({ value }) => value)).toEqual([
+      '',
+      '',
+    ]);
+  });
+
+  it('says so at once when another link has been used in the meantime', async () => {
+    const user = await openApp('/confirm-registration#token-1');
+    await user.click(await screen.findByRole('button', { name: 'Continuă' }));
+    refuse(await nextRequest('POST', REGISTRATION), 404, 'LINK_NOT_VALID');
+
+    expect(await screen.findByRole('heading', { name: 'Linkul nu mai este bun' })).toBeTruthy();
+    expect(screen.getByText(/cu acest link sau cu altul, poți intra/)).toBeTruthy();
+  });
+
+  it('begins the shop in the language on the screen', async () => {
+    const user = await openApp('/confirm-registration#token-1', { language: 'en' });
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    (await nextRequest('POST', REGISTRATION)).flush({ email: 'ioana@atelier-nord.test' });
+    await user.type(await screen.findByLabelText('Shop name'), 'North Garage');
+    await user.type(screen.getByLabelText('Your name'), 'Ioana Șerban');
+    await user.type(screen.getByLabelText('Password'), PASSWORD);
+    await press(user, 'Create account');
+
+    expect(bodyOf(await nextRequest('POST', CREATE))).toMatchObject({ language: 'EN' });
+  });
+
+  it.each([
+    ['prea scurta', 'Folosește cel puțin 12 caractere.'],
+    // Counted in bytes, as the server does.
+    ['ș'.repeat(37), 'Parola este prea lungă. Scurteaz-o puțin.'],
+  ])('refuses the password "%s" before it is sent', async (password, text) => {
+    const user = await openApp('/confirm-registration#token-1');
+    await openRegistration(user);
+    expect(screen.getByText(/Cel puțin 12 caractere/)).toBeTruthy();
+    await user.type(screen.getByLabelText('Parolă'), password);
+    await press(user, 'Creează contul');
+
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it('keeps everything when the password is one that thieves know', async () => {
+    const user = await openApp('/confirm-registration#token-1');
+    await openRegistration(user);
+    const password = screen.getByLabelText('Parolă');
+    await user.type(password, PASSWORD);
+    await press(user, 'Creează contul');
+    refuse(await nextRequest('POST', CREATE), 400, 'VALIDATION_FAILED', {
+      fields: { password: 'BREACHED_PASSWORD' },
+    });
+
+    expect(await screen.findByText(/apare în liste de parole furate/)).toBeTruthy();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(password);
+    });
+    expect(screen.getByLabelText<HTMLInputElement>('Numele service-ului').value).toBe(
+      'Atelier  Nord ',
+    );
   });
 });
 

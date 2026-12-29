@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/dom';
 import { loseConnection, nextRequest, queryOf } from '../../../testing/api';
+import { valuesOf } from '../../../testing/files';
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
 import { LOG_ENTRY, pageOf, TEAM, VEHICLE } from '../../../testing/records';
-import { AuditEntry } from '../../core/api/models';
+import { AuditChange, AuditEntry, AuditField } from '../../core/api/models';
 
 const LOG = '/api/v1/audit-log';
 const USERS = '/api/v1/users';
@@ -91,8 +92,9 @@ describe('AuditLog', () => {
           { field: 'labourRate', after: '150.00' },
           { field: 'language', before: 'RO', after: 'EN' },
           { field: 'phone' },
-          { field: 'openingHours' },
-          { field: 'motto' },
+          // What only a newer API logs.
+          { field: 'openingHours' as AuditField },
+          { field: 'motto' as AuditField },
         ],
       },
     ],
@@ -130,9 +132,17 @@ describe('AuditLog', () => {
       },
     ],
     [
-      'Vlad Stănescu a schimbat proprietarul unei mașini',
+      'Vlad Stănescu a trecut o mașină la alt proprietar',
       {
         action: 'CUSTOMER_CHANGED',
+        subject: 'VEHICLE',
+        changes: [{ field: 'customerId', before: 'customer-stefan', after: 'customer-ion' }],
+      },
+    ],
+    [
+      'Vlad Stănescu a corectat proprietarul unei mașini',
+      {
+        action: 'CUSTOMER_CORRECTED',
         subject: 'VEHICLE',
         changes: [{ field: 'customerId', before: 'customer-stefan', after: 'customer-ion' }],
       },
@@ -144,6 +154,25 @@ describe('AuditLog', () => {
     ],
   ])('says "%s"', async (text, entry) => {
     expect(await told(entry)).toBe(text);
+  });
+
+  it.each([
+    ['ro', 'alte date'],
+    ['en', 'other details'],
+  ] as const)('has a word for every field of the contract in %s', async (language, other) => {
+    const fields = (await valuesOf('AuditField')) as AuditField[];
+    await openApp('/audit-log', { as: 'OWNER', language });
+    (await nextRequest('GET', LOG)).flush(
+      pageOf(
+        fields.map((field) => ({ ...LOG_ENTRY, id: field, changes: [{ field }] as AuditChange[] })),
+      ),
+    );
+
+    const [, ...rows] = await screen.findAllByRole('row');
+    const words = rows.map((row) => textOf(within(row).getByRole('listitem')));
+    expect(words).toHaveLength(fields.length);
+    expect(fields.filter((_field, index) => words[index].endsWith(`: ${other}`))).toEqual([]);
+    expect(words.filter((word) => /[{}]|log\./.test(word))).toEqual([]);
   });
 
   it('leads to what was changed, but not to what was deleted', async () => {

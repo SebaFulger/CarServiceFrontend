@@ -32,16 +32,15 @@ export const routes: Routes = [
   {
     path: 'confirm-registration',
     title: 'link.confirmAccount' satisfies TextKey,
-    data: { kind: 'registration' },
     canActivate: [settledGuard],
-    loadComponent: async () => (await import('./features/auth/confirm-link')).ConfirmLink,
+    loadComponent: async () =>
+      (await import('./features/auth/confirm-registration')).ConfirmRegistration,
   },
   {
     path: 'confirm-email',
     title: 'link.confirmEmail' satisfies TextKey,
-    data: { kind: 'email' },
     canActivate: [settledGuard],
-    loadComponent: async () => (await import('./features/auth/confirm-link')).ConfirmLink,
+    loadComponent: async () => (await import('./features/auth/confirm-email')).ConfirmEmail,
   },
   {
     path: 'reset-password',

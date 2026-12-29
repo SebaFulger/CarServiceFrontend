@@ -16,32 +16,11 @@
       </dl>
       <fieldset>
         <legend class="visually-hidden">{{ t('account.person') }}</legend>
-        <!-- Tells a password manager whose password this is. -->
-        <input type="text" autocomplete="username" [value]="invitation.email" hidden />
-        <app-field [label]="t('auth.fullName')">
-          <input
-            class="control"
-            type="text"
-            formControlName="fullName"
-            appControl
-            autocomplete="name"
-          />
-        </app-field>
-        <app-field
-          [label]="t('auth.password')"
-          [hint]="t('field.newPasswordHint')"
-          [messages]="passwordMessages"
-        >
-          <app-revealable>
-            <input
-              class="control"
-              type="password"
-              formControlName="password"
-              appControl
-              autocomplete="new-password"
-            />
-          </app-revealable>
-        </app-field>
+        <app-new-account-fields
+          [email]="invitation.email"
+          [fullName]="form.controls.fullName"
+          [password]="form.controls.password"
+        />
       </fieldset>
       <app-form-actions
         [docked]="false"

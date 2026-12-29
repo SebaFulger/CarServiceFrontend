@@ -198,6 +198,22 @@ describe('Session', () => {
     ]);
   });
 
+  it('signs out of a session that the server has not named', async () => {
+    const session = returningUser();
+    const { sessionId, ...unnamed } = sessionOf(currentUser());
+    (await nextRequest('POST', REFRESH)).flush(unnamed);
+    await session.settled;
+
+    const done = session.signOut();
+    const logout = await nextRequest('POST', '/api/v1/auth/logout');
+    expect(sessionId).toBeTruthy();
+    expect(queryOf(logout)).toEqual({});
+    logout.flush(null);
+    await done;
+
+    expect(session.status()).toBe('anonymous');
+  });
+
   it('does not pretend to have signed out when the server is out of reach', async () => {
     const session = await signedIn();
     const done = session.signOut();

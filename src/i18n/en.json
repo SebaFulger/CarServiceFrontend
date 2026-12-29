@@ -119,7 +119,7 @@
     "taken": "This is already in use.",
     "breachedPassword": "This password appears in lists of stolen passwords. Choose another one.",
     "incorrectPassword": "The current password is not correct.",
-    "email": "Enter a full email address, for example name@example.com.",
+    "email": "Enter a full email address, for example name@example.com. Use only letters without accents, digits and signs like . _ -",
     "website": "Enter the whole address, for example www.example.com.",
     "phone": "Enter the number in digits, for example 0744 123 456.",
     "newPasswordHint": "At least 12 characters. Three or four random words are easy to remember.",
@@ -197,9 +197,11 @@
     "shopName": "Shop name",
     "fullName": "Your name",
     "haveAccount": "Already have an account?",
-    "confirmSent": "We sent an email to {{ email }}. Open the link in it within 48 hours to finish signing up. You cannot sign in until then.",
+    "confirmSent": "We sent an email to {{ email }}. Open the link in it within 48 hours and finish signing up. You cannot sign in until then.",
     "passwordChanged": "Your password is changed. Sign in with the new one.",
-    "emailChanged": "Your email is changed. Sign in with the new address."
+    "emailChanged": "Your email is changed. Sign in with the new address.",
+    "registerText": "Enter your email. We send you a link, and on its page you add the name of the shop and choose your password.",
+    "sentAgain": "We asked for another email. The link in any of them works."
   },
   "emailSent": {
     "title": "Check your email",
@@ -222,8 +224,8 @@
     "text": "Once you change it, you are signed out on all devices and sign in again with the new password."
   },
   "link": {
-    "confirmAccount": "Confirm your account",
-    "confirmAccountText": "One last step. Press the button and your shop’s account is ready.",
+    "confirmAccount": "Finish signing up",
+    "confirmAccountText": "One more step: add the name of your shop and choose a password.",
     "confirmEmail": "Confirm your new email",
     "confirmEmailText": "Once you confirm, you sign in with the address that got this link.",
     "confirmEmailButton": "Confirm email",
@@ -232,7 +234,7 @@
     "missingTitle": "Open the link in your email",
     "missing": "This page only works with the full link from the email. If you reloaded it, open the link again.",
     "deadTitle": "This link no longer works",
-    "deadRegistration": "It works once, within 48 hours, and only the one in the latest email. If you have already used it, your account is ready and you can sign in. Otherwise register your shop again.",
+    "deadRegistration": "It works once, within 48 hours. If you have already created your account, with this link or another one, you can sign in. Otherwise register your shop again.",
     "deadReset": "It works once, within one hour, and only the one in the latest email. Ask for another one.",
     "newReset": "Ask for another link",
     "deadInvitation": "It works once, within 7 days. If you have already created your account, sign in. Otherwise ask the shop owner to invite you again.",
@@ -242,7 +244,8 @@
     "emailDone": "The email is changed",
     "emailDoneText": "From now on you sign in with the new address.",
     "someoneElse": "In this browser you are signed in as {{ name }}. To sign in with the other account, sign out of this one first.",
-    "toAccount": "Go to Account"
+    "toAccount": "Go to Account",
+    "confirmAccountButton": "Continue"
   },
   "invitation": {
     "title": "You are invited",
@@ -648,11 +651,12 @@
       "archived": "Customers archived",
       "restored": "Customers brought back",
       "mileage": "Lower mileage",
-      "owner": "Owners changed",
+      "owner": "Vehicles passed to another owner",
       "signedIn": "Sign-ins",
       "password": "Password changes",
       "email": "Email changes",
-      "joined": "New colleagues"
+      "joined": "New colleagues",
+      "ownerCorrected": "Owners corrected"
     },
     "did": {
       "createdShop": "created the shop’s account",
@@ -678,7 +682,7 @@
       "archived": "archived a customer",
       "restored": "brought a customer back from the archive",
       "erased": "erased a customer’s data for good",
-      "changedOwner": "changed the owner of a vehicle",
+      "changedOwner": "passed a vehicle on to another owner",
       "overrodeMileage": "saved a mileage that did not fit the history",
       "signedIn": "signed in",
       "changedPassword": "changed their password",
@@ -687,7 +691,8 @@
       "exported": "downloaded data from the app",
       "suspended": "suspended the shop’s access",
       "reactivated": "restored the shop’s access",
-      "closed": "closed the shop’s account"
+      "closed": "closed the shop’s account",
+      "correctedOwner": "corrected the owner of a vehicle"
     },
     "field": {
       "active": "account",
@@ -697,8 +702,6 @@
       "city": "city",
       "currency": "currency",
       "customer": "customer",
-      "customerName": "customer’s name",
-      "customerPhone": "customer’s phone",
       "date": "date",
       "description": "work done",
       "email": "email",
@@ -727,7 +730,18 @@
       "total": "total",
       "vin": "VIN",
       "website": "website",
-      "year": "year"
+      "year": "year",
+      "contentType": "type of file",
+      "expiry": "expiry date",
+      "fileName": "file name",
+      "kind": "kind",
+      "lines": "number of lines",
+      "logo": "logo",
+      "work": "work order",
+      "size": "size",
+      "status": "status",
+      "vehicle": "vehicle",
+      "warranty": "warranty"
     }
   },
   "notFound": {

@@ -17,6 +17,7 @@ import {
   ChangeEmailRequest,
   ChangePasswordRequest,
   ChangeVehicleCustomerRequest,
+  ConfirmRegistrationRequest,
   CreateCustomerRequest,
   CreateServiceRecordRequest,
   CreateVehicleRequest,
@@ -81,7 +82,17 @@ const LONGEST_EMAIL = `${x(64)}@${x(63)}.${x(63)}.${x(58)}.ro`;
 const email: Typed = {
   label: 'Email',
   allowed: LONGEST_EMAIL,
-  refused: [LONGEST_EMAIL.replace('.ro', '.com'), 'ioana', 'ioana@', 'io ana@nord.test', ''],
+  refused: [
+    LONGEST_EMAIL.replace('.ro', '.com'),
+    `${x(65)}@nord.test`,
+    'ioana',
+    'ioana@',
+    'ioana@localhost',
+    'io ana@nord.test',
+    'fără@exemplu.ro',
+    'ana@mașină.ro',
+    '',
+  ],
 };
 /** 72 bytes, sent with the spaces around it. */
 const LONGEST_PASSWORD = ` ${'ș'.repeat(35)} `;
@@ -167,17 +178,30 @@ const work: Record<keyof Omit<UpdateServiceRecordRequest, 'version'>, Typed | Gi
 const FORMS = {
   RegisterRequest: {
     page: '/register',
-    button: 'Creează contul',
+    button: 'Trimite linkul',
     busy: 'Se trimite…',
     send: ['POST', '/api/v1/auth/register'],
+    body: { email, language: { sent: 'RO' } },
+  } satisfies Form<RegisterRequest>,
+  ConfirmRegistrationRequest: {
+    page: '/confirm-registration#token-1',
+    open: async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Continuă' }));
+      (await nextRequest('POST', '/api/v1/auth/register/lookup')).flush({
+        email: 'ioana@atelier-nord.test',
+      });
+    },
+    button: 'Creează contul',
+    busy: 'Se trimite…',
+    send: ['POST', '/api/v1/auth/register/confirm'],
     body: {
+      token: { sent: 'token-1' },
       shopName: text('Numele service-ului', 120),
       fullName: text('Numele tău', 120),
-      email,
       password: newPassword('Parolă'),
       language: { sent: 'RO' },
     },
-  } satisfies Form<RegisterRequest>,
+  } satisfies Form<ConfirmRegistrationRequest>,
   PasswordResetRequest: {
     page: '/forgot-password',
     button: 'Trimite linkul',

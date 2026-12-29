@@ -38,7 +38,10 @@ export function maxTextLength(limit: number): ValidatorFn {
     value.trim().length > limit ? { TOO_LONG: { limit } } : null;
 }
 
-export const email = matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+/** The schema `Email` of the contract. Not every mail server takes letters with diacritics. */
+export const email = matches(
+  /^(?=[^@]{1,64}@)[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z][A-Za-z0-9-]{0,61}[A-Za-z0-9]$/,
+);
 export const phone = matches(/^[0-9+()./ -]{5,30}$/);
 
 const PASSWORD_MIN_LENGTH = 12;

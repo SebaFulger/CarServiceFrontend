@@ -15,11 +15,33 @@ export interface paths {
         put?: never;
         /**
          * Ask for a new shop
-         * @description Always 202, and always the same work, whether or not the email has an account. Nothing is created yet. The
-         *     email that follows either has a link that creates the shop, valid for 48 hours, or says that the address
-         *     already has an account. Asking again sends a new link.
+         * @description Always 202, and always the same work, whether or not the email has an account. Nothing is created yet, and
+         *     nothing about the shop or the person is asked: anyone can name any address. The email that follows either has a
+         *     link, valid for 48 hours, or says that the address already has an account. Every link that was sent works until
+         *     one of them has been used. After three in an hour, no other email follows, but those three still work.
          */
         post: operations["registerShop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The address behind a link for a new shop
+         * @description Called from a button on the page behind the link, because mail scanners open links by themselves. 404
+         *     `LINK_NOT_VALID` also if the email has got an account in the meantime.
+         */
+        post: operations["lookUpRegistration"];
         delete?: never;
         options?: never;
         head?: never;
@@ -37,8 +59,8 @@ export interface paths {
         put?: never;
         /**
          * Create the shop and its first owner
-         * @description Called from a button on the page behind the link, because mail scanners open links by themselves. Does not sign
-         *     in. 404 `LINK_NOT_VALID` also if the email has got an account in the meantime.
+         * @description The names and the password come from whoever reads the mailbox, and from nobody else. Does not sign in. 404 `LINK_NOT_VALID` also if the email has got an account in the meantime,
+         *     which is what the first of several links does to the others.
          */
         post: operations["confirmRegistration"];
         delete?: never;
@@ -59,7 +81,8 @@ export interface paths {
         /**
          * Ask for a link that sets a new password
          * @description Always 202, and always the same work, whether or not the email has an account. Only an address with an account
-         *     gets an email. The link is valid for one hour, and only the newest one works.
+         *     gets an email. The link is valid for one hour, and only the newest one works. After three in an hour, no other
+         *     email follows, but the newest link still works.
          */
         post: operations["requestPasswordReset"];
         delete?: never;
@@ -118,7 +141,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** What the invitation behind a link says */
+        /**
+         * What the invitation behind a link says
+         * @description 404 `LINK_NOT_VALID` also while the shop is suspended or closed.
+         */
         post: operations["lookUpInvitation"];
         delete?: never;
         options?: never;
@@ -138,7 +164,7 @@ export interface paths {
         /**
          * Join the shop with a name and a password of one's own
          * @description Does not sign in. 409 `EMAIL_TAKEN` if the address has an account by now. Whoever holds the link owns the
-         *     address, so this tells nothing to anyone else.
+         *     address, so this tells nothing to anyone else. 404 `LINK_NOT_VALID` also while the shop is suspended or closed.
          */
         post: operations["acceptInvitation"];
         delete?: never;
@@ -330,7 +356,8 @@ export interface paths {
          * Ask for another email address
          * @description Roles: any. Always 202 once the password is right, whether or not the address has an account. The new address
          *     gets a link, valid for one hour. Nothing changes until it is used. A wrong password is a 400 on
-         *     `currentPassword`, and counts towards the same lock as sign-in.
+         *     `currentPassword`, and counts towards the same lock as sign-in. 429 `RATE_LIMITED` after 3 requests of the shop
+         *     for one address in an hour, or 10 in a day.
          */
         post: operations["requestEmailChange"];
         delete?: never;
@@ -396,14 +423,16 @@ export interface paths {
         get: operations["getUser"];
         /**
          * Change a colleague's name, role or access
-         * @description Roles: OWNER. A new role applies from the user's next request. Deactivating ends all their sessions.
+         * @description Roles: OWNER. A new role applies from the user's next request. Deactivating ends all their sessions. Deactivating
+         *     an owner or taking the role away also ends the invitations they have sent.
          *     409 `LAST_OWNER` if the shop would be left without an active owner.
          */
         put: operations["updateUser"];
         post?: never;
         /**
          * Remove a colleague
-         * @description Roles: OWNER. Ends their sessions and frees the email. Their name stays on past work.
+         * @description Roles: OWNER. Ends their sessions and the invitations they have sent, and frees the email. Their name stays on
+         *     past work.
          *     409 `LAST_OWNER` if the shop would be left without an active owner.
          */
         delete: operations["deleteUser"];
@@ -429,8 +458,10 @@ export interface paths {
          * Invite a colleague by email
          * @description Roles: OWNER. The link is valid for 7 days. Inviting an address again replaces its invitation and sends a new
          *     link. 409 `EMAIL_TAKEN` only if the address belongs to someone in this shop. If it has an account elsewhere,
-         *     the answer is the same as for any other address, and the email explains it to the person. At most 20 a day for
-         *     each shop, then 429 `RATE_LIMITED`.
+         *     the answer is the same as for any other address, and the email explains it to the person. 429 `RATE_LIMITED`
+         *     after 3 invitations of the shop for one address in an hour, or 20 in a day; the one before then stays.
+         *
+         *     An invitation ends when the owner who sent it is removed, deactivated or no longer an owner.
          */
         post: operations["inviteUser"];
         delete?: never;
@@ -639,7 +670,9 @@ export interface paths {
          * @description Roles: OWNER, MECHANIC. The history stays with the vehicle. With `TRANSFER`, past work keeps the customer who
          *     brought the vehicle in, and its share links stop working. With `CORRECTION`, past work that names the wrong
          *     customer gets the right one. A vehicle without a customer hands its first one to all its past work, in both
-         *     modes. 404 `CUSTOMER_NOT_FOUND` if the customer does not exist in the shop.
+         *     modes. 404 `CUSTOMER_NOT_FOUND` if the customer does not exist in the shop. An archived customer may get a
+         *     vehicle, and stays archived. The audit log has `CUSTOMER_CHANGED` for a transfer and `CUSTOMER_CORRECTED` for a
+         *     correction.
          */
         put: operations["changeVehicleCustomer"];
         post?: never;
@@ -793,18 +826,28 @@ export interface components {
         SortDirection: "ASC" | "DESC";
         /** @enum {string} */
         Language: "RO" | "EN";
-        /** Format: email */
+        /**
+         * @description Letters without diacritics, digits and the usual signs, because not every mail server takes more. A domain with
+         *     other letters is accepted in the form that starts with `xn--`.
+         */
         Email: string;
         /** @description At most 72 bytes in UTF-8, so a letter such as ș counts twice. Known leaked passwords are refused. */
         Password: string;
         Phone: string;
         RegisterRequest: {
+            email: components["schemas"]["Email"];
+            /** @description Of the email. */
+            language: components["schemas"]["Language"];
+        };
+        RegistrationPreview: {
+            email: string;
+        };
+        ConfirmRegistrationRequest: {
+            token: string;
             shopName: string;
             fullName: string;
-            /** Format: email */
-            email: string;
             password: components["schemas"]["Password"];
-            /** @description Of the emails, and of the shop to begin with. */
+            /** @description Of the shop to begin with. */
             language: components["schemas"]["Language"];
         };
         LinkRequest: {
@@ -1317,7 +1360,7 @@ export interface components {
             version: number;
         };
         /** @enum {string} */
-        AuditAction: "CREATED" | "UPDATED" | "DELETED" | "ARCHIVED" | "RESTORED" | "ERASED" | "CUSTOMER_CHANGED" | "MILEAGE_OVERRIDDEN" | "SIGNED_IN" | "PASSWORD_CHANGED" | "EMAIL_CHANGED" | "INVITATION_ACCEPTED" | "EXPORTED" | "SUSPENDED" | "REACTIVATED" | "CLOSED";
+        AuditAction: "CREATED" | "UPDATED" | "DELETED" | "ARCHIVED" | "RESTORED" | "ERASED" | "CUSTOMER_CHANGED" | "CUSTOMER_CORRECTED" | "MILEAGE_OVERRIDDEN" | "SIGNED_IN" | "PASSWORD_CHANGED" | "EMAIL_CHANGED" | "INVITATION_ACCEPTED" | "EXPORTED" | "SUSPENDED" | "REACTIVATED" | "CLOSED";
         /** @enum {string} */
         AuditSubject: "SHOP" | "USER" | "INVITATION" | "CUSTOMER" | "VEHICLE" | "SERVICE_RECORD" | "JOB_TEMPLATE" | "ATTACHMENT" | "SHARE_LINK";
         /** @enum {string} */
@@ -1340,9 +1383,15 @@ export interface components {
             changes: components["schemas"]["AuditChange"][];
             reason?: string;
         };
+        /**
+         * @description Named like the fields of the API. `lines` is the number of lines, and `logo` says that there is another one or none.
+         *     After going back to an earlier release a client may see one that is not here: show it as another detail.
+         * @enum {string}
+         */
+        AuditField: "active" | "address" | "brand" | "city" | "colour" | "contentType" | "currency" | "customerId" | "description" | "email" | "emailConsent" | "engine" | "expiresAt" | "fileName" | "fuel" | "fullName" | "inspectionExpiresOn" | "insuranceExpiresOn" | "kind" | "labourRate" | "language" | "licensePlate" | "lines" | "logo" | "marketingConsent" | "mechanicId" | "mileageKm" | "model" | "name" | "notes" | "phone" | "preferredChannel" | "reportFooter" | "roadTaxExpiresOn" | "role" | "serviceDate" | "serviceRecordId" | "sizeBytes" | "smsConsent" | "status" | "taxId" | "total" | "vehicleId" | "vin" | "warrantyNote" | "website" | "year";
         /** @description Names and free text are never in the log, so for those there is only the name of the field. */
         AuditChange: {
-            field: string;
+            field: components["schemas"]["AuditField"];
             before?: string;
             after?: string;
         };
@@ -1453,7 +1502,7 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
-    confirmRegistration: {
+    lookUpRegistration: {
         parameters: {
             query?: never;
             header?: never;
@@ -1463,6 +1512,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description The email that the new account will have */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationPreview"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRegistrationRequest"];
             };
         };
         responses: {

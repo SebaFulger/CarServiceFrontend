@@ -20,6 +20,7 @@ export class EmailLink {
   private readonly session = inject(Session);
   private token?: string;
   private readonly condition = signal<'missing' | 'ready' | 'dead' | 'done'>('missing');
+  private readonly links = signal(0);
 
   /**
    * - `missing`: the page was opened without its token, or loaded again.
@@ -27,6 +28,8 @@ export class EmailLink {
    * - `done`: it has worked, but someone is signed in here and stays so.
    */
   readonly state = this.condition.asReadonly();
+  /** Changes with every link that is opened here, because what one of them said is not true of the next. */
+  readonly count = this.links.asReadonly();
 
   constructor() {
     this.take();
@@ -73,6 +76,7 @@ export class EmailLink {
     if (token) {
       this.location.replaceState(address, '', this.location.getState());
       this.token = token;
+      this.links.update((count) => count + 1);
       this.condition.set('ready');
     }
   }

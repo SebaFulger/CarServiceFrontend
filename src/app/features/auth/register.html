@@ -5,40 +5,21 @@
       <app-email-sent
         [text]="t('auth.confirmSent', { email })"
         [resend]="register"
+        [again]="t('auth.sentAgain')"
         (editAddress)="sentTo.set(undefined)"
       />
     </section>
   } @else {
     <form [formGroup]="form" [appSaveForm]="register">
       <h1 appPageHeading>{{ t('auth.registerTitle') }}</h1>
-
+      <p class="about">{{ t('auth.registerText') }}</p>
       <fieldset>
         <legend class="visually-hidden">{{ t('auth.registerTitle') }}</legend>
-
-        <app-field [label]="t('auth.shopName')">
-          <input
-            class="control"
-            type="text"
-            formControlName="shopName"
-            appControl
-            autocomplete="organization"
-          />
-        </app-field>
-
-        <app-field [label]="t('auth.fullName')">
-          <input
-            class="control"
-            type="text"
-            formControlName="fullName"
-            appControl
-            autocomplete="name"
-          />
-        </app-field>
-
         <app-field [label]="t('auth.email')" [messages]="emailMessages">
           <input
             class="control"
-            type="email"
+            type="text"
+            inputmode="email"
             formControlName="email"
             appControl
             autocomplete="username"
@@ -46,30 +27,12 @@
             spellcheck="false"
           />
         </app-field>
-
-        <app-field
-          [label]="t('auth.password')"
-          [hint]="t('field.newPasswordHint')"
-          [messages]="passwordMessages"
-        >
-          <app-revealable>
-            <input
-              class="control"
-              type="password"
-              formControlName="password"
-              appControl
-              autocomplete="new-password"
-            />
-          </app-revealable>
-        </app-field>
       </fieldset>
-
       <app-form-actions
         [docked]="false"
-        [label]="t('auth.register')"
-        [busyLabel]="t('auth.registering')"
+        [label]="t('forgot.send')"
+        [busyLabel]="t('emailSent.sending')"
       />
-
       <p class="other">
         {{ t('auth.haveAccount') }}
         <a class="link" routerLink="/sign-in">{{ t('auth.signIn') }}</a>

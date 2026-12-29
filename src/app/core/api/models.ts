@@ -15,6 +15,8 @@ export type ApiLanguage = Schemas['Language'];
 export type SortDirection = Schemas['SortDirection'];
 
 export type RegisterRequest = Schemas['RegisterRequest'];
+export type RegistrationPreview = Schemas['RegistrationPreview'];
+export type ConfirmRegistrationRequest = Schemas['ConfirmRegistrationRequest'];
 export type LinkRequest = Schemas['LinkRequest'];
 export type PasswordResetRequest = Schemas['PasswordResetRequest'];
 export type ResetPasswordRequest = Schemas['ResetPasswordRequest'];
@@ -46,6 +48,7 @@ export type UpdateShopRequest = Schemas['UpdateShopRequest'];
 export type AuditAction = Schemas['AuditAction'];
 export type AuditChange = Schemas['AuditChange'];
 export type AuditEntry = Schemas['AuditEntry'];
+export type AuditField = Schemas['AuditField'];
 export type AuditEntryPage = Schemas['AuditEntryPage'];
 export type AuditQuery = Query<'listAuditLog'>;
 export type AuditSubject = Schemas['AuditSubject'];

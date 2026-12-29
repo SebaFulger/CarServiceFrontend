@@ -1,0 +1,48 @@
+<app-public-page>
+  @if (link.state() !== 'ready') {
+    <app-link-outcome kind="registration" />
+  } @else if (registration(); as registration) {
+    <form [formGroup]="form" [appSaveForm]="create">
+      <h1 appPageHeading>{{ t('auth.registerTitle') }}</h1>
+      <dl class="facts">
+        <div>
+          <dt>{{ t('auth.email') }}</dt>
+          <dd>{{ registration.email }}</dd>
+        </div>
+      </dl>
+      <fieldset>
+        <legend class="visually-hidden">{{ t('auth.registerTitle') }}</legend>
+        <app-field [label]="t('auth.shopName')">
+          <input
+            class="control"
+            type="text"
+            formControlName="shopName"
+            appControl
+            autocomplete="organization"
+          />
+        </app-field>
+        <app-new-account-fields
+          [email]="registration.email"
+          [fullName]="form.controls.fullName"
+          [password]="form.controls.password"
+        />
+      </fieldset>
+      <app-form-actions
+        [docked]="false"
+        [label]="t('auth.register')"
+        [busyLabel]="t('auth.registering')"
+        [answerLost]="t('link.maybeDone')"
+      />
+    </form>
+  } @else {
+    <form [formGroup]="opening" [appSaveForm]="open">
+      <h1 appPageHeading>{{ t('link.confirmAccount') }}</h1>
+      <p class="about">{{ t('link.confirmAccountText') }}</p>
+      <app-form-actions
+        [docked]="false"
+        [label]="t('link.confirmAccountButton')"
+        [busyLabel]="t('action.loading')"
+      />
+    </form>
+  }
+</app-public-page>

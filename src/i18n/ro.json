@@ -119,7 +119,7 @@
     "taken": "Este deja folosit.",
     "breachedPassword": "Parola aceasta apare în liste de parole furate. Alege alta.",
     "incorrectPassword": "Parola actuală nu este corectă.",
-    "email": "Scrie un email complet, de exemplu nume@exemplu.ro.",
+    "email": "Scrie un email complet, de exemplu nume@exemplu.ro. Folosește doar litere fără diacritice, cifre și semne ca . _ -",
     "website": "Scrie adresa întreagă, de exemplu www.exemplu.ro.",
     "phone": "Scrie numărul cu cifre, de exemplu 0744 123 456.",
     "newPasswordHint": "Cel puțin 12 caractere. Trei-patru cuvinte alese la întâmplare sunt ușor de ținut minte.",
@@ -197,9 +197,11 @@
     "shopName": "Numele service-ului",
     "fullName": "Numele tău",
     "haveAccount": "Ai deja cont?",
-    "confirmSent": "Am trimis un email la {{ email }}. Deschide linkul din el în cel mult 48 de ore, ca să termini înregistrarea. Până atunci nu poți intra în cont.",
+    "confirmSent": "Am trimis un email la {{ email }}. Deschide linkul din el în cel mult 48 de ore și termină înregistrarea. Până atunci nu poți intra în cont.",
     "passwordChanged": "Parola este schimbată. Intră în cont cu cea nouă.",
-    "emailChanged": "Emailul este schimbat. Intră în cont cu adresa nouă."
+    "emailChanged": "Emailul este schimbat. Intră în cont cu adresa nouă.",
+    "registerText": "Scrie emailul tău. Îți trimitem un link, iar pe pagina lui treci numele service-ului și îți alegi parola.",
+    "sentAgain": "Am cerut încă un email. Merge linkul din oricare dintre ele."
   },
   "emailSent": {
     "title": "Uită-te în email",
@@ -222,8 +224,8 @@
     "text": "După ce o schimbi, ieși din cont pe toate dispozitivele și intri din nou cu parola nouă."
   },
   "link": {
-    "confirmAccount": "Confirmă contul",
-    "confirmAccountText": "Mai este un singur pas. Apasă butonul și contul service-ului tău este gata.",
+    "confirmAccount": "Termină înregistrarea",
+    "confirmAccountText": "Mai ai un pas: treci numele service-ului și îți alegi parola.",
     "confirmEmail": "Confirmă emailul nou",
     "confirmEmailText": "După ce confirmi, intri în cont cu adresa la care ai primit acest link.",
     "confirmEmailButton": "Confirmă emailul",
@@ -232,7 +234,7 @@
     "missingTitle": "Deschide linkul din email",
     "missing": "Pagina aceasta merge doar cu linkul întreg din email. Dacă ai reîncărcat-o, deschide linkul din nou.",
     "deadTitle": "Linkul nu mai este bun",
-    "deadRegistration": "Merge o singură dată, în cel mult 48 de ore, și doar cel din ultimul email. Dacă ai apăsat deja pe el, contul este gata și poți intra. Altfel, înregistrează service-ul din nou.",
+    "deadRegistration": "Merge o singură dată, în cel mult 48 de ore. Dacă ți-ai făcut deja contul, cu acest link sau cu altul, poți intra. Altfel, înregistrează service-ul din nou.",
     "deadReset": "Merge o singură dată, în cel mult o oră, și doar cel din ultimul email. Cere altul.",
     "newReset": "Cere alt link",
     "deadInvitation": "Merge o singură dată, în cel mult 7 zile. Dacă ți-ai făcut deja contul, intră. Altfel, cere-i proprietarului service-ului să te invite din nou.",
@@ -242,7 +244,8 @@
     "emailDone": "Emailul este schimbat",
     "emailDoneText": "De acum intri în cont cu adresa nouă.",
     "someoneElse": "În acest browser ești în cont ca {{ name }}. Ca să intri cu celălalt cont, ieși întâi din acesta.",
-    "toAccount": "Mergi la Cont"
+    "toAccount": "Mergi la Cont",
+    "confirmAccountButton": "Continuă"
   },
   "invitation": {
     "title": "Ai o invitație",
@@ -648,11 +651,12 @@
       "archived": "Clienți arhivați",
       "restored": "Clienți readuși din arhivă",
       "mileage": "Kilometraj micșorat",
-      "owner": "Proprietari schimbați",
+      "owner": "Mașini trecute la alt proprietar",
       "signedIn": "Intrări în cont",
       "password": "Parole schimbate",
       "email": "Emailuri schimbate",
-      "joined": "Colegi noi"
+      "joined": "Colegi noi",
+      "ownerCorrected": "Proprietari corectați"
     },
     "did": {
       "createdShop": "a creat contul service-ului",
@@ -678,7 +682,7 @@
       "archived": "a arhivat un client",
       "restored": "a readus un client din arhivă",
       "erased": "a șters definitiv datele unui client",
-      "changedOwner": "a schimbat proprietarul unei mașini",
+      "changedOwner": "a trecut o mașină la alt proprietar",
       "overrodeMileage": "a salvat un kilometraj care nu se potrivea cu istoricul",
       "signedIn": "a intrat în cont",
       "changedPassword": "și-a schimbat parola",
@@ -687,7 +691,8 @@
       "exported": "a descărcat date din aplicație",
       "suspended": "a suspendat accesul service-ului",
       "reactivated": "a redeschis accesul service-ului",
-      "closed": "a închis contul service-ului"
+      "closed": "a închis contul service-ului",
+      "correctedOwner": "a corectat proprietarul unei mașini"
     },
     "field": {
       "active": "contul",
@@ -697,8 +702,6 @@
       "city": "localitatea",
       "currency": "moneda",
       "customer": "clientul",
-      "customerName": "numele clientului",
-      "customerPhone": "telefonul clientului",
       "date": "data",
       "description": "ce s-a lucrat",
       "email": "emailul",
@@ -727,7 +730,18 @@
       "total": "totalul",
       "vin": "VIN-ul",
       "website": "site-ul",
-      "year": "anul de fabricație"
+      "year": "anul de fabricație",
+      "contentType": "felul fișierului",
+      "expiry": "data expirării",
+      "fileName": "numele fișierului",
+      "kind": "tipul",
+      "lines": "numărul de rânduri",
+      "logo": "sigla",
+      "work": "lucrarea",
+      "size": "mărimea",
+      "status": "starea",
+      "vehicle": "mașina",
+      "warranty": "garanția"
     }
   },
   "notFound": {

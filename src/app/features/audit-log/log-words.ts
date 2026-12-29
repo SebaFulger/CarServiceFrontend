@@ -1,5 +1,11 @@
 import { inject, Injectable } from '@angular/core';
-import { AuditAction, AuditChange, AuditEntry, AuditSubject } from '../../core/api/models';
+import {
+  AuditAction,
+  AuditChange,
+  AuditEntry,
+  AuditField,
+  AuditSubject,
+} from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
 import { ROLE_TEXTS } from '../../core/i18n/role-texts';
 import { TextKey } from '../../core/i18n/text-key';
@@ -34,6 +40,7 @@ const ACTIONS: Partial<Record<string, TextKey>> = {
   RESTORED: 'log.did.restored',
   ERASED: 'log.did.erased',
   CUSTOMER_CHANGED: 'log.did.changedOwner',
+  CUSTOMER_CORRECTED: 'log.did.correctedOwner',
   MILEAGE_OVERRIDDEN: 'log.did.overrodeMileage',
   SIGNED_IN: 'log.did.signedIn',
   PASSWORD_CHANGED: 'log.did.changedPassword',
@@ -45,28 +52,32 @@ const ACTIONS: Partial<Record<string, TextKey>> = {
   CLOSED: 'log.did.closed',
 } satisfies Record<AuditAction, TextKey>;
 
-/** The fields of the API as people call them, in the middle of a sentence. */
+/** The fields of the API as people call them, in the middle of a sentence. A newer one may know more. */
 const FIELDS: Partial<Record<string, TextKey>> = {
   active: 'log.field.active',
   address: 'log.field.address',
   brand: 'log.field.brand',
   city: 'log.field.city',
   colour: 'log.field.colour',
+  contentType: 'log.field.contentType',
   currency: 'log.field.currency',
   customerId: 'log.field.customer',
-  customerName: 'log.field.customerName',
-  customerPhone: 'log.field.customerPhone',
   description: 'log.field.description',
   email: 'log.field.email',
   emailConsent: 'log.field.emailConsent',
   engine: 'log.field.engine',
+  expiresAt: 'log.field.expiry',
+  fileName: 'log.field.fileName',
   fuel: 'log.field.fuel',
   fullName: 'log.field.name',
   inspectionExpiresOn: 'log.field.inspection',
   insuranceExpiresOn: 'log.field.insurance',
+  kind: 'log.field.kind',
   labourRate: 'log.field.labourRate',
   language: 'log.field.language',
   licensePlate: 'log.field.plate',
+  lines: 'log.field.lines',
+  logo: 'log.field.logo',
   marketingConsent: 'log.field.marketingConsent',
   mechanicId: 'log.field.mechanic',
   mileageKm: 'log.field.mileage',
@@ -79,16 +90,26 @@ const FIELDS: Partial<Record<string, TextKey>> = {
   roadTaxExpiresOn: 'log.field.roadTax',
   role: 'log.field.role',
   serviceDate: 'log.field.date',
+  serviceRecordId: 'log.field.work',
+  sizeBytes: 'log.field.size',
   smsConsent: 'log.field.smsConsent',
+  status: 'log.field.status',
   taxId: 'log.field.taxId',
   total: 'log.field.total',
+  vehicleId: 'log.field.vehicle',
   vin: 'log.field.vin',
+  warrantyNote: 'log.field.warranty',
   website: 'log.field.website',
   year: 'log.field.year',
-};
+} satisfies Record<AuditField, TextKey>;
+
+/** Their values are ids, which say nothing to anyone. A colleague is an id too, but has a name here. */
+const IDS: readonly AuditField[] = ['customerId', 'serviceRecordId', 'vehicleId'];
+
+const OWNER_CHANGES: readonly AuditAction[] = ['CUSTOMER_CHANGED', 'CUSTOMER_CORRECTED'];
 
 /** What was there before matters as well. Whatever is new or gone has one value for each field. */
-const CHANGES: readonly AuditAction[] = ['UPDATED', 'CUSTOMER_CHANGED', 'MILEAGE_OVERRIDDEN'];
+const CHANGES: readonly AuditAction[] = ['UPDATED', ...OWNER_CHANGES, 'MILEAGE_OVERRIDDEN'];
 
 /** Turns an entry of the log into words that an owner would use. */
 @Injectable({ providedIn: 'root' })
@@ -119,9 +140,8 @@ export class LogWords {
    * @param nameOf Names a colleague, because the log only has their id.
    */
   details({ action, changes }: AuditEntry, nameOf: (id: string) => string): string[] {
-    // A customer is only an id here, which says nothing to anyone.
     const known = changes.filter(
-      ({ field, before, after }) => field !== 'customerId' && (before ?? after) !== undefined,
+      ({ field, before, after }) => !IDS.includes(field) && (before ?? after) !== undefined,
     );
     const lines = known.map((change) =>
       this.t('log.value', { field: this.field(change), value: this.value(change, action, nameOf) }),
@@ -129,7 +149,7 @@ export class LogWords {
     // Whatever is new or gone has all of its fields listed. Their names alone say nothing then, and
     // nothing new where the owner of a car is all that changed.
     const rest =
-      CHANGES.includes(action) && action !== 'CUSTOMER_CHANGED'
+      CHANGES.includes(action) && !OWNER_CHANGES.includes(action)
         ? changes.filter((change) => !known.includes(change))
         : [];
     return rest.length === 0

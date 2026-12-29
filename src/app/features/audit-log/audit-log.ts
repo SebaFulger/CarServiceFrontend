@@ -31,6 +31,7 @@ const KINDS: readonly { readonly action: AuditAction; readonly text: TextKey }[]
   { action: 'RESTORED', text: 'log.kind.restored' },
   { action: 'MILEAGE_OVERRIDDEN', text: 'log.kind.mileage' },
   { action: 'CUSTOMER_CHANGED', text: 'log.kind.owner' },
+  { action: 'CUSTOMER_CORRECTED', text: 'log.kind.ownerCorrected' },
   { action: 'SIGNED_IN', text: 'log.kind.signedIn' },
   { action: 'PASSWORD_CHANGED', text: 'log.kind.password' },
   { action: 'EMAIL_CHANGED', text: 'log.kind.email' },

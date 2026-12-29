@@ -3,6 +3,7 @@
     <app-email-sent
       [text]="t('ownEmail.sent', { email })"
       [resend]="request"
+      [again]="t('emailSent.again')"
       (editAddress)="sentTo.set(undefined)"
     >
       <p>{{ t('ownEmail.untilThen', { email: session.user()?.email ?? '' }) }}</p>
@@ -18,7 +19,8 @@
         >
           <input
             class="control"
-            type="email"
+            type="text"
+            inputmode="email"
             formControlName="newEmail"
             appControl
             autocomplete="email"

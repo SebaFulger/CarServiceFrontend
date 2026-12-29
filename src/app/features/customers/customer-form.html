@@ -30,7 +30,8 @@
         <app-field [label]="t('customer.email')" [optional]="true" [messages]="emailMessages">
           <input
             class="control"
-            type="email"
+            type="text"
+            inputmode="email"
             formControlName="email"
             appControl
             autocomplete="off"

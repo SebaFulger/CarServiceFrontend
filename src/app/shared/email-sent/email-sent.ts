@@ -18,7 +18,7 @@ import { Notice } from '../notice/notice';
     @if (sending.problem(); as problem) {
       <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
     } @else if (repeated() && !sending.busy()) {
-      <app-notice kind="info">{{ t('emailSent.again') }}</app-notice>
+      <app-notice kind="info">{{ again() }}</app-notice>
     }
     <div class="ways">
       <button
@@ -41,6 +41,8 @@ export class EmailSent {
   /** Where the email went, what to do with it and how long its link works. */
   readonly text = input.required<string>();
   readonly resend = input.required<Work>();
+  /** Says which of the links works, once another email is on its way. */
+  readonly again = input.required<string>();
   /** The address was wrong. What was typed is still in the form. */
   readonly editAddress = output();
 

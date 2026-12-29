@@ -10,7 +10,7 @@ import { Visits } from '../layout/visits';
 
 const TOKEN = 'q7Hk-one_time-token';
 const OTHER = 'zX3-a_newer-token';
-const CONFIRM = '/api/v1/auth/register/confirm';
+const LOOKUP = '/api/v1/auth/register/lookup';
 
 describe('EmailLink', () => {
   /** Everything of a page that outlives it, or that something else could read. */
@@ -31,21 +31,21 @@ describe('EmailLink', () => {
 
   it('takes the token out of the address at once, and leaves it nowhere', async () => {
     const user = await openApp(`/confirm-registration?utm=mail#${TOKEN}`);
-    const button = await screen.findByRole('button', { name: 'Creează contul' });
+    const button = await screen.findByRole('button', { name: 'Continuă' });
 
     expect(address()).toBe('/confirm-registration?utm=mail');
     expect(traces()).not.toContain(TOKEN);
 
     await user.click(button);
-    const confirm = await nextRequest('POST', CONFIRM);
-    expect(confirm.request.urlWithParams).toBe(CONFIRM);
-    expect(bodyOf(confirm)).toEqual({ token: TOKEN });
+    const lookup = await nextRequest('POST', LOOKUP);
+    expect(lookup.request.urlWithParams).toBe(LOOKUP);
+    expect(bodyOf(lookup)).toEqual({ token: TOKEN });
     expect(traces()).not.toContain(TOKEN);
   });
 
   it('sends nothing before a click, because mail scanners open links', async () => {
     await openApp(`/confirm-registration#${TOKEN}`);
-    await screen.findByRole('button', { name: 'Creează contul' });
+    await screen.findByRole('button', { name: 'Continuă' });
 
     TestBed.inject(HttpTestingController).verify();
   });
@@ -54,9 +54,9 @@ describe('EmailLink', () => {
     const user = await openApp(`/confirm-registration#${TOKEN}`);
     const logged = vi.spyOn(console, 'error').mockReturnValue();
     const handled = vi.spyOn(TestBed.inject(ErrorHandler), 'handleError');
-    await user.click(await screen.findByRole('button', { name: 'Creează contul' }));
+    await user.click(await screen.findByRole('button', { name: 'Continuă' }));
     // An answer that is no error of the API, as from a broken proxy.
-    (await nextRequest('POST', CONFIRM)).error(new ProgressEvent('error'), {
+    (await nextRequest('POST', LOOKUP)).error(new ProgressEvent('error'), {
       status: 500,
       statusText: 'Broken',
     });
@@ -68,8 +68,8 @@ describe('EmailLink', () => {
 
   it('takes a second link that is pasted into the same tab', async () => {
     const user = await openApp(`/confirm-registration#${TOKEN}`);
-    await user.click(await screen.findByRole('button', { name: 'Creează contul' }));
-    refuse(await nextRequest('POST', CONFIRM), 404, 'LINK_NOT_VALID');
+    await user.click(await screen.findByRole('button', { name: 'Continuă' }));
+    refuse(await nextRequest('POST', LOOKUP), 404, 'LINK_NOT_VALID');
     await screen.findByRole('heading', { name: 'Linkul nu mai este bun' });
 
     // The browser does not load a page again when only the part after "#" changes.
@@ -78,10 +78,35 @@ describe('EmailLink', () => {
     location.go('/elsewhere');
     location.back();
 
-    await user.click(await screen.findByRole('button', { name: 'Creează contul' }));
-    expect(bodyOf(await nextRequest('POST', CONFIRM))).toEqual({ token: OTHER });
+    await user.click(await screen.findByRole('button', { name: 'Continuă' }));
+    expect(bodyOf(await nextRequest('POST', LOOKUP))).toEqual({ token: OTHER });
     expect(address()).toBe('/confirm-registration');
     expect(traces()).not.toContain(OTHER);
+  });
+
+  it.each([
+    ['/confirm-registration', 'Continuă', LOOKUP, { email: 'ana@nord.test' }],
+    [
+      '/accept-invitation',
+      'Vezi invitația',
+      '/api/v1/auth/invitations/lookup',
+      { shopName: 'Atelier Nord', email: 'ana@nord.test', role: 'MECHANIC' },
+    ],
+  ])('forgets on %s what the first link said once there is a second one', async (...given) => {
+    const [page, button, url, answer] = given;
+    const user = await openApp(`${page}#${TOKEN}`);
+    await user.click(await screen.findByRole('button', { name: button }));
+    (await nextRequest('POST', url)).flush(answer);
+    await screen.findByText('ana@nord.test');
+
+    const location = TestBed.inject(Location);
+    location.go(`${page}#${OTHER}`);
+    location.go('/elsewhere');
+    location.back();
+
+    await user.click(await screen.findByRole('button', { name: button }));
+    expect(screen.queryByText('ana@nord.test')).toBeNull();
+    expect(bodyOf(await nextRequest('POST', url))).toEqual({ token: OTHER });
   });
 
   it('says what to do when the page has been loaded again and the token is gone', async () => {
@@ -93,8 +118,8 @@ describe('EmailLink', () => {
 
   it('does not offer an old outcome on the page of another link', async () => {
     const user = await openApp(`/confirm-registration#${TOKEN}`);
-    await user.click(await screen.findByRole('button', { name: 'Creează contul' }));
-    refuse(await nextRequest('POST', CONFIRM), 404, 'LINK_NOT_VALID');
+    await user.click(await screen.findByRole('button', { name: 'Continuă' }));
+    refuse(await nextRequest('POST', LOOKUP), 404, 'LINK_NOT_VALID');
     await screen.findByRole('heading', { name: 'Linkul nu mai este bun' });
 
     await TestBed.inject(Router).navigateByUrl('/reset-password');

@@ -64,20 +64,24 @@ describe('ProblemTexts', () => {
   it.each([
     {
       language: 'ro',
-      labels: ['Numele service-ului', 'Numele tău', 'Email', 'Parolă'],
+      open: 'Continuă',
+      labels: ['Numele service-ului', 'Numele tău', 'Parolă'],
       button: 'Creează contul',
       general: 'Verifică ce ai scris aici.',
     },
     {
       language: 'en',
-      labels: ['Shop name', 'Your name', 'Email', 'Password'],
+      open: 'Continue',
+      labels: ['Shop name', 'Your name', 'Password'],
       button: 'Create account',
       general: 'Check what you typed here.',
     },
   ] as const)(
     'has a text of its own for every field code of the contract in $language',
-    async ({ language, labels, button, general }) => {
-      const user = await openApp('/register', { language });
+    async ({ language, open, labels, button, general }) => {
+      const user = await openApp('/confirm-registration#token-1', { language });
+      await user.click(await screen.findByRole('button', { name: open }));
+      (await nextRequest('POST', '/api/v1/auth/register/lookup')).flush({ email: 'a@b.ro' });
       await screen.findByRole('button', { name: button });
       for (const label of labels) {
         await user.type(screen.getByLabelText(label), 'ioana.serban@atelier-nord.test');
@@ -87,9 +91,14 @@ describe('ProblemTexts', () => {
       const texts: string[] = [];
       for (const code of [...(await valuesOf('FieldErrorCode')), UNKNOWN]) {
         await user.click(screen.getByRole('button', { name: button }));
-        refuse(await nextRequest('POST', '/api/v1/auth/register'), 400, 'VALIDATION_FAILED', {
-          fields: { shopName: code as FieldErrorCode },
-        });
+        refuse(
+          await nextRequest('POST', '/api/v1/auth/register/confirm'),
+          400,
+          'VALIDATION_FAILED',
+          {
+            fields: { shopName: code as FieldErrorCode },
+          },
+        );
         await waitFor(() => {
           const text = mistakeIn(field) ?? '';
           expect(['', texts.at(-1)]).not.toContain(text);

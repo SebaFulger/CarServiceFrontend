@@ -53,8 +53,8 @@ describe('Language', () => {
 
   it('asks for a reload when a new version has replaced the texts, and keeps what was typed', async () => {
     const user = await openApp('/register');
-    const name = await screen.findByLabelText('Numele service-ului');
-    await user.type(name, 'Atelier Nord');
+    const email = await screen.findByLabelText('Email');
+    await user.type(email, 'ioana@atelier-nord.test');
     const gone = new TypeError('Failed to fetch');
     vi.spyOn(TranslocoService.prototype, 'load').mockReturnValue(throwError(() => gone));
     vi.spyOn(Overlays.prototype as unknown as { load(): unknown }, 'load').mockRejectedValue(gone);
@@ -68,7 +68,7 @@ describe('Language', () => {
       );
     });
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Română' }).checked).toBe(true);
-    expect((name as HTMLInputElement).value).toBe('Atelier Nord');
+    expect((email as HTMLInputElement).value).toBe('ioana@atelier-nord.test');
   });
 
   it('changes the page, its title and the language of the document at once', async () => {

@@ -124,12 +124,13 @@ export class Session {
     const { sitting } = this;
     const over = () => sitting.aborted;
     await this.tabs.exclusively(async () => {
-      const { sessionId } = this;
-      if (over() || sessionId === undefined) {
+      if (over()) {
         return;
       }
       // Someone else may have signed in from another tab while this one waited, and the lock can be granted
-      // before the message about them arrives. The API then leaves them alone, because of the id.
+      // before the message about them arrives. The API then leaves them alone, because of the id. An API from
+      // before the ids gave none, and staying signed in would be worse than leaving without it.
+      const { sessionId } = this;
       await firstValueFrom(this.authApi.logout(sessionId));
       if (!over()) {
         this.closeAndTell('signed-out', sessionId);

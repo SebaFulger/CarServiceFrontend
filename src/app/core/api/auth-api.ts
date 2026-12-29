@@ -4,11 +4,13 @@ import { catchError, Observable, of, switchMap, throwError } from 'rxjs';
 import { apiUrl, queryParams } from './api-url';
 import {
   AcceptInvitationRequest,
+  ConfirmRegistrationRequest,
   InvitationPreview,
   LinkRequest,
   LoginRequest,
   PasswordResetRequest,
   RegisterRequest,
+  RegistrationPreview,
   ResetPasswordRequest,
   SessionResponse,
 } from './models';
@@ -24,7 +26,11 @@ export class AuthApi {
     return this.http.post<void>(apiUrl('/auth/register'), body);
   }
 
-  confirmRegistration(body: LinkRequest): Observable<void> {
+  lookUpRegistration(body: LinkRequest): Observable<RegistrationPreview> {
+    return this.http.post<RegistrationPreview>(apiUrl('/auth/register/lookup'), body);
+  }
+
+  confirmRegistration(body: ConfirmRegistrationRequest): Observable<void> {
     return this.http.post<void>(apiUrl('/auth/register/confirm'), body);
   }
 
@@ -59,8 +65,11 @@ export class AuthApi {
     );
   }
 
-  /** Leaves the cookie alone if it belongs to another session by now. */
-  logout(sessionId: string): Observable<void> {
+  /**
+   * With an id, the cookie is left alone if it belongs to another session by now. Without one, whatever session it
+   * belongs to ends.
+   */
+  logout(sessionId: string | undefined): Observable<void> {
     const params = queryParams({ sessionId });
     return this.withCsrfCookie(() =>
       this.http.post<void>(apiUrl('/auth/logout'), undefined, { params }),

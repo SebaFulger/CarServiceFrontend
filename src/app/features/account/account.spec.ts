@@ -143,6 +143,18 @@ describe('EmailForm', () => {
     expect(await screen.findByText('Parola actuală nu este corectă.')).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>('Emailul nou').value).toBe('ioana@acasa.test');
   });
+
+  it('says how long to wait after too many requests, and keeps what was typed', async () => {
+    await askFor('ioana@acasa.test');
+    refuse(await nextRequest('POST', EMAIL), 429, 'RATE_LIMITED', {
+      headers: { 'Retry-After': '1800' },
+    });
+
+    expect(textOf(await screen.findByRole('alert'))).toBe(
+      'Prea multe cereri într-un timp scurt. Încearcă din nou peste 30 de minute.',
+    );
+    expect(screen.getByLabelText<HTMLInputElement>('Emailul nou').value).toBe('ioana@acasa.test');
+  });
 });
 
 describe('PasswordForm', () => {
