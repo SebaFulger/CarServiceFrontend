@@ -12,13 +12,14 @@ import {
   sessionOf,
 } from '../../../testing/api';
 import { address, drawn, mistakeIn, openApp, textOf } from '../../../testing/open-app';
-import { NO_VEHICLES, pageOf, RECORD, TEAM, VEHICLE } from '../../../testing/records';
-import { Role, ServiceRecordItem } from '../../core/api/models';
+import { NO_VEHICLES, pageOf, RECORD, TEAM, TEMPLATE, VEHICLE } from '../../../testing/records';
+import { JobTemplate, Role, ServiceRecordItem } from '../../core/api/models';
 
 const RECORDS = '/api/v1/service-records';
 const RECORD_URL = `${RECORDS}/record-oil`;
 const VEHICLES = '/api/v1/vehicles';
 const VEHICLE_URL = `${VEHICLES}/vehicle-logan`;
+const TEMPLATES = '/api/v1/job-templates';
 const USERS = '/api/v1/users';
 
 const FROM_VEHICLE = '/vehicles/vehicle-logan/service-records/new';
@@ -75,6 +76,10 @@ describe('ServiceRecordForm', () => {
   async function fillIn(user: UserEvent): Promise<void> {
     await user.type(input('Kilometraj'), '142380');
     await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
+  }
+
+  async function offerTemplates(templates: readonly JobTemplate[]): Promise<void> {
+    (await nextRequest('GET', TEMPLATES)).flush(pageOf(templates));
   }
 
   it('records work on the car it was opened from, as done by the mechanic who types it', async () => {
@@ -452,6 +457,127 @@ describe('ServiceRecordForm', () => {
       await user.click(save());
 
       expect(bodyOf(await nextRequest('PUT', RECORD_URL))).toMatchObject({ status: 'DONE' });
+    });
+  });
+
+  describe('with the usual jobs', () => {
+    async function choose(user: UserEvent, name: string): Promise<void> {
+      await user.click(await screen.findByRole('button', { name: 'Adaugă o lucrare obișnuită' }));
+      await user.click(await screen.findByRole('button', { name }));
+      await drawn();
+    }
+
+    async function openWithRate(labourRate: number | undefined) {
+      const { shop, ...user } = currentUser('MECHANIC');
+      const opened = await openFromVehicle();
+      new BroadcastChannel('carservice.session').postMessage({
+        type: 'renewed',
+        session: sessionOf({ ...user, shop: { ...shop, labourRate } }),
+      });
+      return opened;
+    }
+
+    it('fills in what is there, labour at the hourly rate, and says which prices are missing', async () => {
+      const user = await openWithRate(180);
+      await offerTemplates([TEMPLATE]);
+      await choose(user, 'Schimb ulei');
+
+      expect(input('Ce s-a lucrat').value).toBe('Schimb ulei și filtre');
+      expect(input(/Garanție/).value).toBe('6 luni');
+      expect([1, 2, 3].map((number) => inLine(number, /Preț/).value)).toEqual([
+        '180,00',
+        '',
+        '45,00',
+      ]);
+      expect(inLine(2, 'Cantitate').value).toBe('4,3');
+      expect(textOf(await screen.findByText(/Am adăugat „Schimb ulei”/))).toContain(
+        'Am adăugat „Schimb ulei”, 3 rânduri. Lipsește prețul la 1 rând.',
+      );
+      expect(screen.getByText(/La manoperă pornim de la tariful pe oră/)).toBeTruthy();
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Adaugă o lucrare obișnuită' }),
+      );
+    });
+
+    it('waits for the price of labour too where the shop has no rate', async () => {
+      const user = await openWithRate(undefined);
+      await offerTemplates([TEMPLATE]);
+      await choose(user, 'Schimb ulei');
+
+      expect(inLine(1, /Preț/).value).toBe('');
+      expect(screen.getByText(/Lipsește prețul la 2 rânduri\./)).toBeTruthy();
+    });
+
+    it('adds one after the other to what was typed, and takes the last one out again', async () => {
+      const user = await openFromVehicle();
+      const brakes: JobTemplate = {
+        id: 'template-pads',
+        name: 'Plăcuțe față',
+        lines: [{ kind: 'PART', description: 'Set plăcuțe', quantity: 1 }],
+        updatedAt: TEMPLATE.updatedAt,
+        version: 1,
+      };
+      await offerTemplates([TEMPLATE, brakes]);
+      await user.type(input('Ce s-a lucrat'), 'Zgomot la frânare');
+      await user.type(input(/Garanție/), '1 an');
+      await choose(user, 'Schimb ulei');
+      await choose(user, 'Plăcuțe față');
+      expect(input('Ce s-a lucrat').value).toBe(
+        'Zgomot la frânare\nSchimb ulei și filtre\nPlăcuțe față',
+      );
+      expect(input(/Garanție/).value).toBe('1 an');
+      expect(inLine(4, 'Descriere').value).toBe('Set plăcuțe');
+
+      await press(user, 'Scoate ce am adăugat');
+
+      expect(input('Ce s-a lucrat').value).toBe('Zgomot la frânare\nSchimb ulei și filtre');
+      expect(screen.queryByRole('group', { name: 'Rândul 4' })).toBeNull();
+      expect(inLine(3, 'Descriere').value).toBe('Filtru ulei');
+    });
+
+    it('does not cut one off that has no room', async () => {
+      const lines = Array.from({ length: 49 }, () => TEMPLATE.lines[1]);
+      // Two lines are there already.
+      const user = await openEdit('MECHANIC');
+      await offerTemplates([{ ...TEMPLATE, lines }]);
+      await choose(user, 'Schimb ulei');
+
+      expect(await screen.findByText(/Nu mai încape/)).toBeTruthy();
+      expect(input('Ce s-a lucrat').value).toBe(RECORD.description);
+      expect(screen.queryByRole('group', { name: 'Rândul 3' })).toBeNull();
+    });
+
+    it('says to an owner where they come from when there are none', async () => {
+      await openFromVehicle('OWNER');
+      await offerTemplates([]);
+
+      const link = await screen.findByRole<HTMLAnchorElement>('link', {
+        name: 'Pregătește-le într-o filă nouă',
+      });
+      expect(link.getAttribute('href')).toBe('/job-templates');
+      expect(link.target).toBe('_blank');
+    });
+
+    it('takes no room from a mechanic when there are none', async () => {
+      await openFromVehicle();
+      await offerTemplates([]);
+
+      await new Promise((drawn) => setTimeout(drawn, 50));
+      expect(screen.queryByText(/se pot completa singure/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Adaugă o lucrare obișnuită' })).toBeNull();
+    });
+
+    it('can be loaded again, and is not needed to go on', async () => {
+      const user = await openFromVehicle();
+      loseConnection(await nextRequest('GET', TEMPLATES));
+
+      await screen.findByText(/Nu am putut încărca lucrările obișnuite/);
+      expect(save()).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+      await offerTemplates([TEMPLATE]);
+      expect(
+        await screen.findByRole('button', { name: 'Adaugă o lucrare obișnuită' }),
+      ).toBeTruthy();
     });
   });
 

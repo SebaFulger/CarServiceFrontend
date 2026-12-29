@@ -2,6 +2,7 @@ import {
   AuditEntry,
   Customer,
   InvitationPreview,
+  JobTemplate,
   ServiceRecord,
   ServiceRecordItem,
   ServiceRecordPage,
@@ -66,6 +67,20 @@ export const RECORD: ServiceRecord = {
   createdAt: '2026-12-18T10:00:00Z',
   updatedAt: '2026-12-18T10:00:00Z',
   version: 1,
+};
+
+export const TEMPLATE: JobTemplate = {
+  id: 'template-oil',
+  name: 'Schimb ulei',
+  description: 'Schimb ulei și filtre',
+  warrantyNote: '6 luni',
+  lines: [
+    { kind: 'LABOR', description: 'Manoperă ulei', quantity: 1 },
+    { kind: 'PART', description: 'Ulei motor (litri)', quantity: 4.3 },
+    { kind: 'PART', description: 'Filtru ulei', quantity: 1, unitPrice: 45 },
+  ],
+  updatedAt: '2026-12-01T08:00:00Z',
+  version: 4,
 };
 
 /** One page as the API returns it. The total may be larger than what is on the page. */

@@ -9,6 +9,7 @@ import {
   pageOf,
   RECORD,
   SHOP,
+  TEMPLATE,
   VEHICLE,
   VLAD,
 } from '../../../testing/records';
@@ -19,6 +20,7 @@ import {
   ChangeVehicleCustomerRequest,
   ConfirmRegistrationRequest,
   CreateCustomerRequest,
+  CreateJobTemplateRequest,
   CreateServiceRecordRequest,
   CreateVehicleRequest,
   InviteUserRequest,
@@ -29,6 +31,7 @@ import {
   Role,
   UpdateCurrentUserRequest,
   UpdateCustomerRequest,
+  UpdateJobTemplateRequest,
   UpdateServiceRecordRequest,
   UpdateShopRequest,
   UpdateUserRequest,
@@ -171,6 +174,13 @@ const work: Record<keyof Omit<UpdateServiceRecordRequest, 'version'>, Typed | Gi
   // What is in a line is checked in `work-lines.spec.ts`.
   lines: { sent: [] },
   mileageOverrideReason: { sent: undefined },
+};
+
+const template: Record<keyof CreateJobTemplateRequest, Typed | Given> = {
+  name: text('Nume', 120),
+  description: text(/Ce s-a lucrat/, 4000, true),
+  warrantyNote: text(/Garanție/, 200, true),
+  lines: { sent: [] },
 };
 
 /** Every request body of the contract that the web app sends. */
@@ -391,6 +401,21 @@ const FORMS = {
     send: ['PUT', '/api/v1/service-records/record-oil'],
     body: { ...work, mechanicId: { sent: 'user-vlad' }, version: { sent: 1 } },
   } satisfies Form<UpdateServiceRecordRequest>,
+  CreateJobTemplateRequest: {
+    page: '/job-templates/new',
+    as: 'OWNER',
+    button: 'Salvează lucrarea obișnuită',
+    send: ['POST', '/api/v1/job-templates'],
+    body: template,
+  } satisfies Form<CreateJobTemplateRequest>,
+  UpdateJobTemplateRequest: {
+    page: '/job-templates/template-oil',
+    as: 'OWNER',
+    data: ['/api/v1/job-templates/template-oil', { ...TEMPLATE, lines: [] }],
+    button: 'Salvează lucrarea obișnuită',
+    send: ['PUT', '/api/v1/job-templates/template-oil'],
+    body: { ...template, version: { sent: 4 } },
+  } satisfies Form<UpdateJobTemplateRequest>,
 };
 
 describe.each(Object.entries<Form<object>>(FORMS))('the form for %s', (_name, form) => {

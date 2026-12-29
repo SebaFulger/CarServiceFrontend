@@ -9,6 +9,7 @@ import {
   pageOf,
   RECORD,
   SHOP,
+  TEMPLATE,
   VEHICLE,
   VLAD,
 } from '../testing/records';
@@ -37,6 +38,7 @@ const oddRecord = {
   warrantyNote: ODD,
   lines: [{ ...RECORD.lines[0], description: ODD }],
 };
+const oddTemplate = { ...TEMPLATE, name: ODD, lines: oddRecord.lines };
 const oddColleague = { ...VLAD, fullName: ODD };
 
 interface Shown {
@@ -98,6 +100,7 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
       onPhone: 5,
     },
     { page: '/service-records/record-oil', data: [[`${RECORDS}/record-oil`, oddRecord]], shown: 6 },
+    { page: '/job-templates', data: [['/api/v1/job-templates', pageOf([oddTemplate])]], shown: 2 },
     {
       page: '/audit-log',
       data: [['/api/v1/audit-log', pageOf([{ ...LOG_ENTRY, user: oddColleague, reason: ODD }])]],

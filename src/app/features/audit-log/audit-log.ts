@@ -44,6 +44,7 @@ const PAGES: Partial<Record<AuditSubject, { readonly path: string; readonly name
   CUSTOMER: { path: '/customers', name: 'customer.title' },
   VEHICLE: { path: '/vehicles', name: 'vehicle.title' },
   SERVICE_RECORD: { path: '/service-records', name: 'workSheet.title' },
+  JOB_TEMPLATE: { path: '/job-templates', name: 'templateForm.editTitle' },
 };
 
 /** Who did what in the shop, and when. */

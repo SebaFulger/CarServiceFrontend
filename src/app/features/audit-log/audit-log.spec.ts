@@ -169,6 +169,19 @@ describe('AuditLog', () => {
         ],
       },
     ],
+    [
+      'Vlad Stănescu a adăugat o lucrare obișnuită numărul de rânduri: 5',
+      {
+        action: 'CREATED',
+        subject: 'JOB_TEMPLATE',
+        changes: [{ field: 'name' }, { field: 'lines', after: '5' }],
+      },
+    ],
+    [
+      'Vlad Stănescu a modificat o lucrare obișnuită',
+      { action: 'UPDATED', subject: 'JOB_TEMPLATE' },
+    ],
+    ['Vlad Stănescu a șters o lucrare obișnuită', { action: 'DELETED', subject: 'JOB_TEMPLATE' }],
     // What only a newer API sends.
     [
       'Vlad Stănescu a modificat ceva',

@@ -86,6 +86,16 @@
       "one": "{{ count }} intrare",
       "few": "{{ count }} intrări",
       "other": "{{ count }} de intrări"
+    },
+    "lines": {
+      "one": "{{ count }} rând",
+      "few": "{{ count }} rânduri",
+      "other": "{{ count }} de rânduri"
+    },
+    "templates": {
+      "one": "{{ count }} lucrare obișnuită",
+      "few": "{{ count }} lucrări obișnuite",
+      "other": "{{ count }} de lucrări obișnuite"
     }
   },
   "pager": {
@@ -532,7 +542,76 @@
     "lockedTitle": "Nu mai poți schimba lucrarea",
     "totalBefore": "{{ total }} la ultima salvare.",
     "totalLater": "Îl calculăm când salvezi lucrarea.",
-    "warrantyHint": "De exemplu, 12 luni la piese."
+    "warrantyHint": "De exemplu, 12 luni la piese.",
+    "filled": "Am adăugat „{{ name }}”, {{ lines }}.",
+    "pricesMissing": "Lipsește prețul la {{ lines }}.",
+    "takeOut": "Scoate ce am adăugat",
+    "noRoom": "Nu mai încape: o lucrare are cel mult 50 de rânduri."
+  },
+  "templatePicker": {
+    "open": "Adaugă o lucrare obișnuită",
+    "failed": "Nu am putut încărca lucrările obișnuite.",
+    "empty": "Lucrările pe care le faci des se pot completa singure.",
+    "toList": "Pregătește-le într-o filă nouă"
+  },
+  "templates": {
+    "title": "Lucrări obișnuite",
+    "add": "Lucrare obișnuită nouă",
+    "about": "Cu ele, o lucrare nouă se completează din două atingeri. Prețurile le poți lăsa pentru atunci.",
+    "emptyTitle": "Nicio lucrare obișnuită încă",
+    "emptyText": "Pregătește o dată ce faci des, iar formularul unei lucrări se completează singur. Poți porni de la {{ jobs }}: ulei, frâne, distribuție și altele. Le schimbi oricând.",
+    "addUsual": "Adaugă lucrările obișnuite",
+    "adding": "Se adaugă…",
+    "addRest": "Adaugă și restul",
+    "partly": "Am adăugat {{ added }} din {{ all }}.",
+    "added": "Am adăugat {{ jobs }}.",
+    "noLines": "Fără rânduri"
+  },
+  "templateForm": {
+    "createTitle": "Lucrare obișnuită nouă",
+    "editTitle": "Lucrare obișnuită",
+    "job": "Lucrarea",
+    "name": "Nume",
+    "nameHint": "După el o alegi din listă, de exemplu „Schimb ulei”.",
+    "description": "Ce s-a lucrat",
+    "descriptionHint": "Fără text, punem numele.",
+    "priceHint": "Fără preț, la manoperă punem tariful pe oră, iar la piese îl scrii când faci lucrarea.",
+    "save": "Salvează lucrarea obișnuită",
+    "saved": "„{{ name }}” a fost salvată.",
+    "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Salvează din nou. Dacă vezi că ai deja una cu acest nume, s-a salvat de prima dată.",
+    "delete": "Șterge lucrarea obișnuită",
+    "deleteTitle": "Ștergi „{{ name }}”?",
+    "deleteText": "Dispare doar din lista de lucrări obișnuite. Lucrările salvate cu ea rămân cum sunt.",
+    "deleted": "„{{ name }}” a fost ștearsă."
+  },
+  "usual": {
+    "oil": "Schimb ulei și filtre",
+    "oilLabour": "Manoperă schimb ulei și filtre",
+    "oilPart": "Ulei motor (litri)",
+    "oilFilter": "Filtru ulei",
+    "airFilter": "Filtru aer",
+    "cabinFilter": "Filtru polen",
+    "pads": "Plăcuțe de frână față",
+    "padsLabour": "Manoperă plăcuțe față",
+    "padsPart": "Set plăcuțe față",
+    "discs": "Discuri și plăcuțe față",
+    "discsLabour": "Manoperă discuri și plăcuțe față",
+    "discsPart": "Disc de frână față",
+    "timing": "Distribuție cu pompă de apă",
+    "timingLabour": "Manoperă distribuție",
+    "timingKit": "Kit distribuție",
+    "waterPump": "Pompă de apă",
+    "coolant": "Antigel (litri)",
+    "tyres": "Schimb anvelope de sezon",
+    "tyresLabour": "Demontat, montat și echilibrat roți",
+    "battery": "Schimb baterie",
+    "batteryLabour": "Manoperă schimb baterie",
+    "batteryPart": "Baterie",
+    "airCon": "Încărcare aer condiționat",
+    "airConLabour": "Verificare și încărcare aer condiționat",
+    "refrigerant": "Agent frigorific (grame)",
+    "check": "Verificare înainte de ITP",
+    "checkLabour": "Verificare frâne, direcție, suspensie, lumini și noxe"
   },
   "picker": {
     "searching": "Se caută…",
@@ -740,7 +819,10 @@
       "suspended": "a suspendat accesul service-ului",
       "reactivated": "a redeschis accesul service-ului",
       "closed": "a închis contul service-ului",
-      "correctedOwner": "a corectat proprietarul unei mașini"
+      "correctedOwner": "a corectat proprietarul unei mașini",
+      "createdTemplate": "a adăugat o lucrare obișnuită",
+      "updatedTemplate": "a modificat o lucrare obișnuită",
+      "deletedTemplate": "a șters o lucrare obișnuită"
     },
     "field": {
       "active": "contul",

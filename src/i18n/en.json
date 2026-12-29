@@ -86,6 +86,16 @@
       "one": "{{ count }} entry",
       "few": "{{ count }} entries",
       "other": "{{ count }} entries"
+    },
+    "lines": {
+      "one": "{{ count }} line",
+      "few": "{{ count }} lines",
+      "other": "{{ count }} lines"
+    },
+    "templates": {
+      "one": "{{ count }} usual job",
+      "few": "{{ count }} usual jobs",
+      "other": "{{ count }} usual jobs"
     }
   },
   "pager": {
@@ -532,7 +542,76 @@
     "lockedTitle": "You can no longer change this work order",
     "totalBefore": "{{ total }} when it was last saved.",
     "totalLater": "We work it out when you save the work order.",
-    "warrantyHint": "For example, 12 months on parts."
+    "warrantyHint": "For example, 12 months on parts.",
+    "filled": "Added “{{ name }}”, {{ lines }}.",
+    "pricesMissing": "The price is missing on {{ lines }}.",
+    "takeOut": "Take it out again",
+    "noRoom": "There is no room for it: a work order has 50 lines at most."
+  },
+  "templatePicker": {
+    "open": "Add a usual job",
+    "failed": "We could not load the usual jobs.",
+    "empty": "Jobs that you do often can fill themselves in.",
+    "toList": "Prepare them in a new tab"
+  },
+  "templates": {
+    "title": "Usual jobs",
+    "add": "New usual job",
+    "about": "With these, a new work order is filled in with two taps. Prices can wait until then.",
+    "emptyTitle": "No usual jobs yet",
+    "emptyText": "Prepare once what you do often, and the form of a work order fills itself in. You can start from {{ jobs }}: oil, brakes, timing belt and more. Change them whenever you like.",
+    "addUsual": "Add the usual jobs",
+    "adding": "Adding…",
+    "addRest": "Add the rest",
+    "partly": "We added {{ added }} of {{ all }}.",
+    "added": "We added {{ jobs }}.",
+    "noLines": "No lines"
+  },
+  "templateForm": {
+    "createTitle": "New usual job",
+    "editTitle": "Usual job",
+    "job": "Job",
+    "name": "Name",
+    "nameHint": "You choose it from the list by this name, for example “Oil change”.",
+    "description": "Work done",
+    "descriptionHint": "Without a text we use the name.",
+    "priceHint": "Without a price, labour takes the hourly rate, and for a part you enter it when you do the job.",
+    "save": "Save usual job",
+    "saved": "“{{ name }}” was saved.",
+    "maybeSaved": "The connection dropped before we got an answer. Save again. If it says that you already have one with this name, the first attempt worked.",
+    "delete": "Delete usual job",
+    "deleteTitle": "Delete “{{ name }}”?",
+    "deleteText": "It only disappears from the list of usual jobs. Work orders saved with it stay as they are.",
+    "deleted": "“{{ name }}” was deleted."
+  },
+  "usual": {
+    "oil": "Oil and filter change",
+    "oilLabour": "Labour, oil and filter change",
+    "oilPart": "Engine oil (litres)",
+    "oilFilter": "Oil filter",
+    "airFilter": "Air filter",
+    "cabinFilter": "Cabin filter",
+    "pads": "Front brake pads",
+    "padsLabour": "Labour, front pads",
+    "padsPart": "Front pad set",
+    "discs": "Front discs and pads",
+    "discsLabour": "Labour, front discs and pads",
+    "discsPart": "Front brake disc",
+    "timing": "Timing belt with water pump",
+    "timingLabour": "Labour, timing belt",
+    "timingKit": "Timing belt kit",
+    "waterPump": "Water pump",
+    "coolant": "Coolant (litres)",
+    "tyres": "Seasonal tyre change",
+    "tyresLabour": "Remove, fit and balance wheels",
+    "battery": "Battery replacement",
+    "batteryLabour": "Labour, battery replacement",
+    "batteryPart": "Battery",
+    "airCon": "Air conditioning recharge",
+    "airConLabour": "Check and recharge air conditioning",
+    "refrigerant": "Refrigerant (grams)",
+    "check": "Check before the inspection (ITP)",
+    "checkLabour": "Check brakes, steering, suspension, lights and emissions"
   },
   "picker": {
     "searching": "Searching…",
@@ -740,7 +819,10 @@
       "suspended": "suspended the shop’s access",
       "reactivated": "restored the shop’s access",
       "closed": "closed the shop’s account",
-      "correctedOwner": "corrected the owner of a vehicle"
+      "correctedOwner": "corrected the owner of a vehicle",
+      "createdTemplate": "added a usual job",
+      "updatedTemplate": "changed a usual job",
+      "deletedTemplate": "deleted a usual job"
     },
     "field": {
       "active": "account",

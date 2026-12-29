@@ -84,4 +84,9 @@ export type ServiceRecordSort = Schemas['ServiceRecordSort'];
 export type CreateServiceRecordRequest = Schemas['CreateServiceRecordRequest'];
 export type UpdateServiceRecordRequest = Schemas['UpdateServiceRecordRequest'];
 
+export type JobTemplate = Schemas['JobTemplate'];
 export type JobTemplateLine = Schemas['JobTemplateLine'];
+export type JobTemplatePage = Schemas['JobTemplatePage'];
+export type JobTemplateQuery = Query<'listJobTemplates'>;
+export type CreateJobTemplateRequest = Schemas['CreateJobTemplateRequest'];
+export type UpdateJobTemplateRequest = Schemas['UpdateJobTemplateRequest'];

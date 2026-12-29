@@ -32,6 +32,9 @@ export class LineEditor {
   readonly count = computed(() => this.rows().filter(({ enabled }) => enabled).length);
   readonly full = computed(() => this.count() >= MAX_LINES);
 
+  /** @param options In a template a price may wait until the work is done. */
+  constructor(private readonly options: { readonly priceOptional?: boolean } = {}) {}
+
   /** Starts over with the lines that are saved. */
   reset(lines: readonly JobTemplateLine[]): void {
     this.array.clear();
@@ -44,7 +47,7 @@ export class LineEditor {
 
   /** Adds lines at the end. Labour without a price takes the hourly rate of the shop. */
   append(lines: readonly JobTemplateLine[]): LineForm[] {
-    const rate = this.session.shop()?.labourRate;
+    const rate = this.options.priceOptional ? undefined : this.session.shop()?.labourRate;
     const added = lines.map((line) =>
       this.make({
         ...line,
@@ -121,7 +124,7 @@ export class LineEditor {
       quantity: this.builder.control(this.formats.quantity(quantity), [required, quantityRule]),
       unitPrice: this.builder.control(
         unitPrice === undefined ? '' : this.formats.amount(unitPrice),
-        [required, price],
+        this.options.priceOptional ? price : [required, price],
       ),
     });
   }

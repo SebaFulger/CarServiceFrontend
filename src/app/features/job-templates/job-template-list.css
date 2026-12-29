@@ -1,0 +1,80 @@
+app-notice {
+  margin-bottom: var(--space-4);
+}
+
+app-notice .link {
+  display: block;
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.about {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.rows {
+  border-top: var(--rule);
+}
+
+.rows li {
+  border-bottom: var(--rule);
+}
+
+.rows a {
+  display: grid;
+  gap: var(--space-1);
+  min-height: var(--size-row);
+  padding-block: var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.rows a:hover strong {
+  text-decoration: underline;
+}
+
+.rows strong {
+  font-weight: var(--weight-strong);
+}
+
+.rows a span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+app-pager {
+  margin-top: var(--space-3);
+}
+
+.waiting li {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+@media (min-width: 60rem) {
+  .rows {
+    border: var(--rule);
+    background: var(--color-surface);
+  }
+
+  .rows li {
+    padding-inline: var(--space-4);
+  }
+
+  .rows li:last-child {
+    border-bottom: 0;
+  }
+
+  /* The name on the left, what belongs to it on the right. */
+  .rows a {
+    grid-template-columns: 18rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-5);
+  }
+}

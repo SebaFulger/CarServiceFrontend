@@ -155,6 +155,29 @@ export const routes: Routes = [
           (await import('./features/service-records/service-record-form')).ServiceRecordForm,
       },
       {
+        path: 'job-templates',
+        title: 'templates.title' satisfies TextKey,
+        canActivate: [roleGuard('OWNER')],
+        loadComponent: async () =>
+          (await import('./features/job-templates/job-template-list')).JobTemplateList,
+      },
+      {
+        path: 'job-templates/new',
+        title: 'templateForm.createTitle' satisfies TextKey,
+        canActivate: [roleGuard('OWNER')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/job-templates/job-template-form')).JobTemplateForm,
+      },
+      {
+        path: 'job-templates/:id',
+        title: 'templateForm.editTitle' satisfies TextKey,
+        canActivate: [roleGuard('OWNER')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/job-templates/job-template-form')).JobTemplateForm,
+      },
+      {
         path: 'team',
         title: 'team.title' satisfies TextKey,
         canActivate: [roleGuard('OWNER')],

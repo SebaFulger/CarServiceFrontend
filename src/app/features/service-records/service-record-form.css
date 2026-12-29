@@ -42,15 +42,18 @@
   color: var(--color-text-muted);
 }
 
-.note {
+.note,
+.filled {
   color: var(--color-text-muted);
 }
 
 /* Takes no room without a text, but is still there for a screen reader to hear the next one. */
-.conflict:empty {
+.conflict:empty,
+.filled:empty {
   position: absolute;
 }
 
+.filled .link,
 .note .link {
   display: inline-flex;
   align-items: center;

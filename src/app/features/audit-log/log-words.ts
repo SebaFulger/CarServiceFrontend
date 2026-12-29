@@ -30,6 +30,9 @@ const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
   'CREATED SERVICE_RECORD': 'log.did.createdWork',
   'UPDATED SERVICE_RECORD': 'log.did.updatedWork',
   'DELETED SERVICE_RECORD': 'log.did.deletedWork',
+  'CREATED JOB_TEMPLATE': 'log.did.createdTemplate',
+  'UPDATED JOB_TEMPLATE': 'log.did.updatedTemplate',
+  'DELETED JOB_TEMPLATE': 'log.did.deletedTemplate',
 };
 
 /** Everything that the API of today can log. A newer one may know more. */

@@ -1,0 +1,13 @@
+app-notice {
+  margin-bottom: var(--space-4);
+}
+
+.note {
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 60rem) {
+  .lines {
+    grid-column: 1 / -1;
+  }
+}

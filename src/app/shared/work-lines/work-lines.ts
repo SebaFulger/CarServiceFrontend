@@ -46,6 +46,7 @@ const PROBLEMS: Partial<Record<string, TextKey>> = {
 })
 export class WorkLines implements OnInit {
   readonly editor = input.required<LineEditor>();
+  readonly priceOptional = input(false);
 
   protected readonly wide = inject(Viewport).wide;
   protected readonly t = inject(Texts).t;

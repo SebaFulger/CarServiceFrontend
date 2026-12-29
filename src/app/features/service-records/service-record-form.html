@@ -95,6 +95,19 @@
 
       <fieldset>
         <legend [class.visually-hidden]="!wide()">{{ t('workForm.what') }}</legend>
+        <app-template-picker (picked)="fillIn($event)" />
+        <div class="filled" role="status">
+          @if (filled(); as filled) {
+            <p>
+              {{ filled.text }}
+              <button class="link" type="button" (click)="takeOut(filled)">
+                {{ t('workForm.takeOut') }}
+              </button>
+            </p>
+          } @else if (tooMany()) {
+            <p>{{ t('workForm.noRoom') }}</p>
+          }
+        </div>
         <app-field [label]="t('workForm.done')">
           <textarea class="control" rows="4" formControlName="description" appControl></textarea>
         </app-field>

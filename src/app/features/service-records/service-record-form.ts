@@ -14,7 +14,12 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
-import { ServiceRecord, ServiceRecordStatus, VehicleSummary } from '../../core/api/models';
+import {
+  JobTemplate,
+  ServiceRecord,
+  ServiceRecordStatus,
+  VehicleSummary,
+} from '../../core/api/models';
 import { toProblem } from '../../core/api/problem';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { UsersApi } from '../../core/api/users-api';
@@ -53,13 +58,22 @@ import {
   valueOf,
 } from '../../shared/forms/numbers';
 import { Segmented } from '../../shared/segmented/segmented';
-import { LineEditor } from '../../shared/work-lines/line-editor';
+import { LineEditor, LineForm, MAX_LINES } from '../../shared/work-lines/line-editor';
 import { WorkLines } from '../../shared/work-lines/work-lines';
 import { MileageCheck } from './mileage-check';
+import { TemplatePicker } from './template-picker';
 import { VehiclePicker } from './vehicle-picker';
 
 /** Older than any work a shop still keeps. An earlier date is a slip while typing the year. */
 const FIRST_DAY = '1950-01-01';
+
+/** What a usual job has added to the form, so that it can be taken out again. */
+interface Filled {
+  readonly text: string;
+  readonly lines: readonly LineForm[];
+  readonly before: { readonly description: string; readonly warrantyNote: string };
+  readonly after: { readonly description: string; readonly warrantyNote: string };
+}
 
 /**
  * Records work, or corrects it. Opened from a car, that car is already chosen. Owners say who did the
@@ -81,6 +95,7 @@ const FIRST_DAY = '1950-01-01';
     RouterLink,
     SaveForm,
     Segmented,
+    TemplatePicker,
     VehiclePicker,
     WorkLines,
   ],
@@ -96,7 +111,9 @@ export class ServiceRecordForm {
 
   protected readonly session = inject(Session);
   protected readonly formats = inject(Formats);
-  protected readonly t = inject(Texts).t;
+  private readonly texts = inject(Texts);
+  protected readonly t = this.texts.t;
+  private readonly count = this.texts.count;
   private readonly recordsApi = inject(ServiceRecordsApi);
   private readonly vehiclesApi = inject(VehiclesApi);
   private readonly usersApi = inject(UsersApi);
@@ -140,6 +157,8 @@ export class ServiceRecordForm {
       .filter((status) => status !== 'INVOICED' || this.session.isOwner())
       .map((value) => ({ value, text: this.t(STATUS_TEXTS[value]) })),
   );
+  protected readonly filled = signal<Filled | undefined>(undefined);
+  protected readonly tooMany = signal(false);
   private readonly typedDay = toSignal(this.form.controls.serviceDate.valueChanges, {
     initialValue: '',
   });
@@ -313,6 +332,56 @@ export class ServiceRecordForm {
     this.settledMileage.set(mileageKm.value);
   }
 
+  /** Adds a usual job to what is there already. Nothing that someone has typed is replaced. */
+  protected fillIn({ name, description, warrantyNote, lines }: JobTemplate): void {
+    const room = this.lines.count() + lines.length <= MAX_LINES;
+    this.tooMany.set(!room);
+    this.filled.set(undefined);
+    if (!room) {
+      return;
+    }
+    const { controls } = this.form;
+    const before = {
+      description: controls.description.value,
+      warrantyNote: controls.warrantyNote.value,
+    };
+    const after = {
+      description: [before.description.trim(), description ?? name].filter(Boolean).join('\n'),
+      warrantyNote: before.warrantyNote.trim() || (warrantyNote ?? ''),
+    };
+    const added = this.lines.append(lines);
+    const waiting = added.filter((line) => line.controls.unitPrice.value === '').length;
+    this.change(after);
+    this.filled.set({
+      text: [
+        this.t('workForm.filled', { name, lines: this.count('count.lines', lines.length) }),
+        ...(waiting === 0
+          ? []
+          : [this.t('workForm.pricesMissing', { lines: this.count('count.lines', waiting) })]),
+      ].join(' '),
+      lines: added,
+      before,
+      after,
+    });
+  }
+
+  /** What has been changed since stays as it is. */
+  protected takeOut({ lines, before, after }: Filled): void {
+    const { description, warrantyNote } = this.form.controls;
+    this.lines.drop(lines);
+    this.change({
+      description: description.value === after.description ? before.description : description.value,
+      warrantyNote:
+        warrantyNote.value === after.warrantyNote ? before.warrantyNote : warrantyNote.value,
+    });
+    this.filled.set(undefined);
+  }
+
+  private change(texts: Filled['after']): void {
+    this.form.patchValue(texts);
+    this.form.markAsDirty();
+  }
+
   /** The car, the day and the mileage are what the server judges. */
   private attemptOf(mileage: string): string {
     const reading = readKilometres(mileage);
@@ -341,6 +410,7 @@ export class ServiceRecordForm {
     });
     this.lines.reset(lines);
     this.settledMileage.set(this.form.controls.mileageKm.value);
+    this.filled.set(undefined);
   }
 
   private dayRule({ value }: AbstractControl<string>) {

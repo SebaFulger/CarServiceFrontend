@@ -1,0 +1,58 @@
+<ng-template #add>
+  <a class="button" routerLink="/job-templates/new">
+    <ion-icon name="add-outline" aria-hidden="true" />{{ t('templates.add') }}
+  </a>
+</ng-template>
+
+<app-page [heading]="t('templates.title')" [back]="back()" [action]="add">
+  <app-result-count class="visually-hidden" [results]="templates" noun="count.templates" />
+
+  @if (adding.problem(); as problem) {
+    <app-notice>
+      {{ problemTexts.describe(problem) }}
+      {{ t('templates.partly', { added: usual().length - rest().length, all: usual().length }) }}
+      <button class="link" type="button" (click)="addUsual(rest())">
+        {{ t('templates.addRest') }}
+      </button>
+    </app-notice>
+  }
+
+  @if (templates.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="templates.reload()" />
+  } @else if (templates.data(); as page) {
+    @if (page.totalItems > 0) {
+      <p class="about">{{ t('templates.about') }}</p>
+      <ul class="rows" [attr.aria-busy]="templates.loading()">
+        @for (template of page.items; track template.id) {
+          <li>
+            <a [routerLink]="['/job-templates', template.id]">
+              <strong>{{ template.name }}</strong>
+              <span>{{ linesOf(template) }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+      <app-pager [page]="page" noun="count.templates" />
+    } @else {
+      <app-message
+        [heading]="t('templates.emptyTitle')"
+        [text]="t('templates.emptyText', { jobs: count('count.templates', usual().length) })"
+      >
+        <button
+          class="button"
+          type="button"
+          [attr.aria-disabled]="adding.busy() || null"
+          (click)="addUsual(usual())"
+        >
+          {{ adding.busy() ? t('templates.adding') : t('templates.addUsual') }}
+        </button>
+      </app-message>
+    }
+  } @else {
+    <ul class="rows waiting" aria-hidden="true">
+      @for (row of skeletonRows; track row) {
+        <li><span class="skeleton"></span><span class="skeleton"></span></li>
+      }
+    </ul>
+  }
+</app-page>

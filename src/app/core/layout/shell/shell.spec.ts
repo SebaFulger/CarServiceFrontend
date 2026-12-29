@@ -15,6 +15,7 @@ describe('Shell', () => {
       'Mașini',
       'Clienți',
       'Lucrări',
+      'Lucrări obișnuite',
       'Echipă',
       'Jurnal',
       'Date service',

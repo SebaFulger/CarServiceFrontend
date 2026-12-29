@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
+  albumsOutline,
   carOutline,
   clipboardOutline,
   peopleOutline,
@@ -39,6 +40,7 @@ export class Shell {
 
   constructor() {
     addIcons({
+      albumsOutline,
       carOutline,
       clipboardOutline,
       peopleOutline,
