@@ -23,6 +23,8 @@ interface Fixtures {
   /** For what the shop has before the test begins. */
   readonly records: Records;
   readonly otherShop: Shop;
+  /** Works in the first shop. */
+  readonly mechanic: Person;
   /** A page in another browser, like the phone of a colleague. */
   readonly otherDevice: Page;
   readonly noHiddenErrors: undefined;
@@ -69,6 +71,22 @@ export const test = base.extend<Fixtures>({
 
   otherShop: async ({ request, mailbox }, use) => {
     await use(await openShop(request, mailbox, 'Vlad Câmpean'));
+  },
+
+  mechanic: async ({ request, mailbox, records }, use) => {
+    const mechanic = {
+      fullName: 'Mihai Ionescu',
+      email: `${randomUUID()}@example.test`,
+      password: randomUUID(),
+    };
+    const { fullName, email, password } = mechanic;
+    await records.send('POST', '/invitations', { email, role: 'MECHANIC' });
+    const [, token] = (await mailbox.nextLinkTo(email)).split('#');
+    const accepted = await request.post('/api/v1/auth/invitations/accept', {
+      data: { token, fullName, password },
+    });
+    expect(accepted.status(), 'Accepting the invitation').toBe(204);
+    await use(mechanic);
   },
 
   otherDevice: async ({ browser }, use) => {
