@@ -17,12 +17,13 @@ import { Texts } from '../../i18n/texts';
 import { Overlays } from '../../overlays/overlays';
 import { withoutSearch } from '../../session/return-url';
 import { Session } from '../../session/session';
+import { SearchEverything } from '../../../shared/search-everything/search-everything';
 import { Viewport } from '../viewport';
 
 /** Everything around the pages of someone who is signed in. */
 @Component({
   selector: 'app-shell',
-  imports: [IonIcon, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [IonIcon, RouterLink, RouterLinkActive, RouterOutlet, SearchEverything],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

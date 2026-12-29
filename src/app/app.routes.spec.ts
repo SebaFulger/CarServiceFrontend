@@ -11,6 +11,7 @@ const OWNERS: readonly Role[] = ['OWNER'];
 
 /** Who may do what the page is for, from the table of roles in `docs/architecture.md`. */
 const PAGES: Record<string, { readonly heading: string; readonly roles: readonly Role[] }> = {
+  search: { heading: 'Caută', roles: EVERYONE },
   vehicles: { heading: 'Mașini', roles: EVERYONE },
   'vehicles/new': { heading: 'Mașină nouă', roles: EDITORS },
   'vehicles/:id': { heading: 'Fișa mașinii', roles: EVERYONE },

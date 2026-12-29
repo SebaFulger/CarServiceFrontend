@@ -60,6 +60,11 @@ export const routes: Routes = [
     canActivate: [signedInGuard],
     children: [
       {
+        path: 'search',
+        title: 'search.title' satisfies TextKey,
+        loadComponent: async () => (await import('./features/search/search')).Search,
+      },
+      {
         path: 'vehicles',
         title: 'vehicles.title' satisfies TextKey,
         loadComponent: async () => (await import('./features/vehicles/vehicle-list')).VehicleList,

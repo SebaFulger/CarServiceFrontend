@@ -96,6 +96,11 @@
       "one": "{{ count }} lucrare obișnuită",
       "few": "{{ count }} lucrări obișnuite",
       "other": "{{ count }} de lucrări obișnuite"
+    },
+    "results": {
+      "one": "{{ count }} rezultat",
+      "few": "{{ count }} rezultate",
+      "other": "{{ count }} de rezultate"
     }
   },
   "pager": {
@@ -612,6 +617,17 @@
     "refrigerant": "Agent frigorific (grame)",
     "check": "Verificare înainte de ITP",
     "checkLabour": "Verificare frâne, direcție, suspensie, lumini și noxe"
+  },
+  "search": {
+    "title": "Caută",
+    "label": "Caută orice",
+    "placeholder": "Mașină, client, lucrare",
+    "hint": "Scrie cel puțin două litere sau cifre: un număr, un nume, un telefon sau ce s-a lucrat.",
+    "vehicles": "Mașini",
+    "customers": "Clienți",
+    "work": "Lucrări",
+    "none": "Nu am găsit nimic. Încearcă mai puține litere.",
+    "found": "{{ found }}. Alege cu săgețile."
   },
   "picker": {
     "searching": "Se caută…",

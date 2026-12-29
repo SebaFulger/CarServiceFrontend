@@ -7,6 +7,9 @@
       <span>{{ shop.city }}</span>
     </p>
   }
+  @if (wide()) {
+    <app-search-everything [over]="true" />
+  }
   <ul>
     <li>
       <a routerLink="/vehicles" routerLinkActive ariaCurrentWhenActive="page">

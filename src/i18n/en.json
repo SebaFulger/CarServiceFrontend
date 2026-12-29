@@ -96,6 +96,11 @@
       "one": "{{ count }} usual job",
       "few": "{{ count }} usual jobs",
       "other": "{{ count }} usual jobs"
+    },
+    "results": {
+      "one": "{{ count }} result",
+      "few": "{{ count }} results",
+      "other": "{{ count }} results"
     }
   },
   "pager": {
@@ -612,6 +617,17 @@
     "refrigerant": "Refrigerant (grams)",
     "check": "Check before the inspection (ITP)",
     "checkLabour": "Check brakes, steering, suspension, lights and emissions"
+  },
+  "search": {
+    "title": "Search",
+    "label": "Search everything",
+    "placeholder": "Vehicle, customer, work",
+    "hint": "Type at least two letters or digits: a plate, a name, a phone number or the work done.",
+    "vehicles": "Vehicles",
+    "customers": "Customers",
+    "work": "Work orders",
+    "none": "We found nothing. Try fewer letters.",
+    "found": "{{ found }}. Use the arrow keys to choose."
   },
   "picker": {
     "searching": "Searching…",

@@ -1,0 +1,71 @@
+<div class="field">
+  <ion-icon name="search-outline" aria-hidden="true" />
+  <input
+    #box
+    class="control"
+    type="text"
+    role="combobox"
+    inputmode="search"
+    enterkeyhint="search"
+    autocomplete="off"
+    autocapitalize="none"
+    spellcheck="false"
+    aria-autocomplete="list"
+    [attr.aria-label]="t('search.label')"
+    [placeholder]="over() ? t('search.label') : t('search.placeholder')"
+    [maxLength]="maxLength"
+    [attr.aria-controls]="listId"
+    [attr.aria-expanded]="open() && optionCount() > 0"
+    [attr.aria-activedescendant]="active() === undefined ? null : optionId(active() ?? 0)"
+    [value]="text()"
+    (input)="type(box.value)"
+    (click)="show()"
+    (keydown)="press($event)"
+    (blur)="close()"
+  />
+</div>
+<!-- Pressing a result must not take the focus from the input, or the list would close first. -->
+<div class="results" [hidden]="!open()" (mousedown)="$event.preventDefault()">
+  <div
+    role="listbox"
+    [id]="listId"
+    [attr.aria-label]="t('search.label')"
+    [attr.aria-busy]="found.loading() || null"
+  >
+    @for (group of groups(); track group.heading) {
+      <div role="group" [attr.aria-labelledby]="listId + '-' + group.heading">
+        <p class="heading" [id]="listId + '-' + group.heading">{{ t(group.heading) }}</p>
+        @for (result of group.results; track result.address) {
+          <!-- A link, so that it can be opened in a new tab. The input keeps the focus. -->
+          <a
+            role="option"
+            tabindex="-1"
+            [id]="optionId(result.index)"
+            [attr.aria-selected]="result.index === active()"
+            [routerLink]="result.address"
+            (click)="chosen()"
+          >
+            @if (result.plate; as plate) {
+              <app-plate [number]="plate" />
+            }
+            <span class="what">
+              <span class="title">{{ result.title }}</span>
+              @if (result.detail; as detail) {
+                <span class="detail numeric">{{ detail }}</span>
+              }
+            </span>
+          </a>
+        }
+      </div>
+    }
+  </div>
+  @if (optionCount() === 0) {
+    <p class="note" aria-hidden="true">{{ status() }}</p>
+    @if (found.problem()) {
+      <button class="button button-quiet" type="button" (click)="found.reload()">
+        {{ t('action.retry') }}
+      </button>
+    }
+  }
+</div>
+<p class="visually-hidden" role="status">{{ status() }}</p>

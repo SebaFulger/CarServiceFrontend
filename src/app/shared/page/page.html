@@ -13,6 +13,10 @@
   <ng-content select="[pageActions]" />
   @if (wide()) {
     <ng-container [ngTemplateOutlet]="action() ?? null" />
+  } @else if (searchable() && !back()) {
+    <a class="icon-button" routerLink="/search" [attr.aria-label]="t('search.label')">
+      <ion-icon name="search-outline" aria-hidden="true" />
+    </a>
   }
 </header>
 

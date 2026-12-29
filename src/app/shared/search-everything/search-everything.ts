@@ -1,0 +1,166 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  OnInit,
+  WritableSignal,
+} from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { IonIcon } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { searchOutline } from 'ionicons/icons';
+import { loader } from '../../core/api/loader';
+import { SearchApi } from '../../core/api/search-api';
+import { Formats } from '../../core/i18n/formats';
+import { TextKey } from '../../core/i18n/text-key';
+import { ListSearches } from '../../core/layout/list-searches';
+import { Suggestions } from '../combobox/suggestions';
+import { toLine } from '../forms/validators';
+import { Plate } from '../plate/plate';
+
+/** The API does not search for less. */
+const SHORTEST = 2;
+
+interface Result {
+  readonly address: string;
+  readonly index: number;
+  /** The car it is about. A plate says more than any name. */
+  readonly plate?: string;
+  readonly title: string;
+  readonly detail?: string;
+}
+
+interface Group {
+  readonly heading: TextKey;
+  readonly results: readonly Result[];
+}
+
+/**
+ * Finds vehicles, customers and work from anywhere. What is typed can be a name or a phone number, so it goes
+ * nowhere but into the request: not into the address, the title or the storage of the browser.
+ */
+@Component({
+  selector: 'app-search-everything',
+  imports: [IonIcon, Plate, RouterLink],
+  templateUrl: './search-everything.html',
+  styleUrl: './search-everything.css',
+  host: { role: 'search', '[class.over]': 'over()' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SearchEverything extends Suggestions<Result> implements OnInit {
+  /** Shows the results over the page as long as someone is searching. Otherwise they are the page. */
+  readonly over = input(false);
+
+  private readonly router = inject(Router);
+  private readonly searchApi = inject(SearchApi);
+  private readonly formats = inject(Formats);
+
+  /** Long enough to be searched for. */
+  protected readonly ready = computed(() => toLine(this.text()).length >= SHORTEST);
+  protected readonly found = loader(
+    () => {
+      const search = toLine(this.search());
+      return this.open() && this.ready() && search.length >= SHORTEST ? search : undefined;
+    },
+    (search) => this.searchApi.find(search),
+    // The last results stay until the next ones are here, so that the list does not jump.
+    () => true,
+  );
+
+  protected readonly groups = computed((): Group[] => {
+    const results = this.ready() ? this.found.data() : undefined;
+    if (results === undefined) {
+      return [];
+    }
+    let index = 0;
+    const place = (result: Omit<Result, 'index'>): Result => ({ ...result, index: index++ });
+    const groups: Group[] = [
+      {
+        heading: 'search.vehicles',
+        results: results.vehicles.map(({ id, licensePlate, brand, model, customerName }) =>
+          place({
+            address: `/vehicles/${id}`,
+            plate: licensePlate,
+            title: `${brand} ${model}`,
+            detail: customerName,
+          }),
+        ),
+      },
+      {
+        heading: 'search.customers',
+        results: results.customers.map(({ id, name, phone }) =>
+          place({ address: `/customers/${id}`, title: name, detail: phone }),
+        ),
+      },
+      {
+        heading: 'search.work',
+        results: results.serviceRecords.map(({ id, vehicle, serviceDate, description }) =>
+          place({
+            address: `/service-records/${id}`,
+            plate: vehicle.licensePlate,
+            title: description,
+            detail: this.formats.day(serviceDate),
+          }),
+        ),
+      },
+    ];
+    return groups.filter((group) => group.results.length > 0);
+  });
+  protected readonly items = computed(() => this.groups().flatMap(({ results }) => results));
+
+  constructor() {
+    super();
+    addIcons({ searchOutline });
+  }
+
+  ngOnInit(): void {
+    if (!this.over()) {
+      this.show();
+    }
+  }
+
+  protected override startingText(): WritableSignal<string> {
+    return inject(ListSearches).everything;
+  }
+
+  protected override hint(): string | undefined {
+    return this.ready() ? undefined : this.t('search.hint');
+  }
+
+  protected describe(count: number): string {
+    return count === 0
+      ? this.t('search.none')
+      : this.t('search.found', { found: this.texts.count('count.results', count) });
+  }
+
+  protected take(index: number): void {
+    const { address } = this.items()[index];
+    this.chosen();
+    void this.router.navigateByUrl(address);
+  }
+
+  /** On its own page the text waits for whoever comes back. */
+  protected chosen(): void {
+    if (this.over()) {
+      this.text.set('');
+      this.close();
+    }
+  }
+
+  protected override close(): void {
+    if (this.over()) {
+      super.close();
+    }
+  }
+
+  protected override press(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.found.problem() !== undefined) {
+      event.preventDefault();
+      this.found.reload();
+    } else {
+      super.press(event);
+    }
+  }
+}

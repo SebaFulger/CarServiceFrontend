@@ -90,3 +90,5 @@ export type JobTemplatePage = Schemas['JobTemplatePage'];
 export type JobTemplateQuery = Query<'listJobTemplates'>;
 export type CreateJobTemplateRequest = Schemas['CreateJobTemplateRequest'];
 export type UpdateJobTemplateRequest = Schemas['UpdateJobTemplateRequest'];
+
+export type SearchResults = Schemas['SearchResults'];

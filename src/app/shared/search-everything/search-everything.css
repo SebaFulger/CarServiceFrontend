@@ -1,0 +1,126 @@
+:host {
+  display: block;
+}
+
+.field {
+  position: relative;
+}
+
+ion-icon {
+  position: absolute;
+  top: calc((var(--size-search) - var(--font-size-icon)) / 2);
+  inset-inline-start: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-icon);
+  pointer-events: none;
+}
+
+.control {
+  min-height: var(--size-search);
+  padding-inline-start: calc(var(--font-size-icon) + 2 * var(--space-3));
+  font-size: var(--font-size-search);
+  text-overflow: ellipsis;
+}
+
+.results {
+  container-type: inline-size;
+}
+
+[aria-busy] {
+  opacity: 0.6;
+}
+
+.heading {
+  padding: var(--space-4) 0 var(--space-1);
+  border-bottom: var(--rule-section);
+  font-size: var(--font-size-section);
+  font-weight: var(--weight-heading);
+}
+
+a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--size-row);
+  padding-block: var(--space-2);
+  border-bottom: var(--rule);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a:hover,
+a[aria-selected='true'] {
+  background: var(--color-accent-soft);
+}
+
+/* Beside the plate as long as a name has room to be read, below it with enlarged text. */
+.what {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The beginning of a long note is enough to recognise it. */
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.detail {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.note {
+  padding-block: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+/* In the side bar of a desktop: a small field, and a list that lies over the page next to it. */
+:host(.over) {
+  margin-bottom: var(--space-3);
+}
+
+:host(.over) ion-icon {
+  top: calc((var(--size-touch) - var(--font-size-icon)) / 2);
+}
+
+:host(.over) .control {
+  min-height: var(--size-touch);
+  font-size: var(--font-size-body);
+}
+
+/* Fixed, because the side bar scrolls and would cut it off. Without a place of its own it stays below the field. */
+:host(.over) .results {
+  position: fixed;
+  z-index: var(--layer-popup);
+  width: 28rem;
+  max-height: min(36rem, 70dvh);
+  margin-top: var(--space-1);
+  overflow-y: auto;
+  border: var(--rule);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+}
+
+:host(.over) :is(a, .heading, .note) {
+  padding-inline: var(--space-4);
+}
+
+:host(.over) .heading {
+  padding-top: var(--space-3);
+  border-bottom: var(--rule);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--weight-label);
+}
+
+:host(.over) .button {
+  margin: 0 var(--space-4) var(--space-4);
+}

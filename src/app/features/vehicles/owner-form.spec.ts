@@ -9,6 +9,8 @@ import { Customer, Vehicle } from '../../core/api/models';
 
 const VEHICLE_URL = '/api/v1/vehicles/vehicle-logan';
 const CUSTOMERS = '/api/v1/customers';
+/** Its label depends on what has happened to the car. */
+const OWNER = { name: /ropriet/ };
 const ION: Customer = {
   ...CUSTOMER,
   id: 'customer-ion',
@@ -23,11 +25,11 @@ describe('OwnerForm', () => {
   async function open(vehicle: Vehicle = VEHICLE): Promise<void> {
     user = await openApp('/vehicles/vehicle-logan/owner', { as: 'MECHANIC' });
     (await nextRequest('GET', VEHICLE_URL)).flush(vehicle);
-    await screen.findByRole('combobox');
+    await screen.findByRole('combobox', OWNER);
   }
 
   async function choose(name: RegExp): Promise<void> {
-    await user.click(screen.getByRole('combobox'));
+    await user.click(screen.getByRole('combobox', OWNER));
     (await nextRequest('GET', CUSTOMERS)).flush(pageOf([ION, CUSTOMER]));
     await user.click(await screen.findByRole('option', { name }));
   }
@@ -100,7 +102,7 @@ describe('OwnerForm', () => {
   it('adds a new owner on the way', async () => {
     await open();
     await user.click(meaning(/vândută/));
-    await user.click(screen.getByRole('combobox'));
+    await user.click(screen.getByRole('combobox', OWNER));
     (await nextRequest('GET', CUSTOMERS)).flush(pageOf([CUSTOMER]));
     await user.click(await screen.findByRole('option', { name: 'Client nou' }));
     await user.type(
@@ -119,7 +121,7 @@ describe('OwnerForm', () => {
     await user.click(meaning(/vândută/));
     await user.click(screen.getByRole('checkbox', { name: /Nu știm cine este/ }));
     await waitFor(() => {
-      expect(screen.queryByRole('combobox')).toBeNull();
+      expect(screen.queryByRole('combobox', OWNER)).toBeNull();
     });
     await save();
 
@@ -187,7 +189,7 @@ describe('OwnerForm', () => {
     });
     (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
     expect(await screen.findByText('Acum este la Ștefan Țurcanu.')).toBeTruthy();
-    await user.click(screen.getByRole('combobox'));
+    await user.click(screen.getByRole('combobox', OWNER));
     expect(queryOf(await nextRequest('GET', CUSTOMERS))).toMatchObject({ size: '8' });
   });
 });

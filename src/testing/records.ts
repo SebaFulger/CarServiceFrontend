@@ -3,6 +3,7 @@ import {
   Customer,
   InvitationPreview,
   JobTemplate,
+  SearchResults,
   ServiceRecord,
   ServiceRecordItem,
   ServiceRecordPage,
@@ -81,6 +82,27 @@ export const TEMPLATE: JobTemplate = {
   ],
   updatedAt: '2026-12-01T08:00:00Z',
   version: 4,
+};
+
+export const FOUND: SearchResults = {
+  vehicles: [
+    {
+      id: 'vehicle-logan',
+      licensePlate: 'CJ12STF',
+      brand: 'Dacia',
+      model: 'Logan MCV',
+      customerName: 'Ștefan Țurcanu',
+    },
+  ],
+  customers: [{ id: 'customer-stefan', name: 'Ștefan Țurcanu', phone: '0744 118 203' }],
+  serviceRecords: [
+    {
+      id: 'record-oil',
+      vehicle: RECORD.vehicle,
+      serviceDate: '2026-12-18',
+      description: 'Schimb ulei și filtre',
+    },
+  ],
 };
 
 /** One page as the API returns it. The total may be larger than what is on the page. */

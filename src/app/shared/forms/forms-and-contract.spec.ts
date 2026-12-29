@@ -373,7 +373,7 @@ const FORMS = {
     data: ['/api/v1/vehicles/vehicle-logan', { ...VEHICLE, customer: { id: 'x', name: 'Ana' } }],
     open: async () => {
       fireEvent.click(await screen.findByRole('radio', { name: /vândută/ }));
-      fireEvent.click(await screen.findByRole('combobox'));
+      fireEvent.click(await screen.findByRole('combobox', { name: 'Noul proprietar' }));
       (await nextRequest('GET', '/api/v1/customers')).flush(pageOf([CUSTOMER]));
       fireEvent.click(await screen.findByRole('option', { name: /Ștefan Țurcanu/ }));
     },
