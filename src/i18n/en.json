@@ -199,7 +199,8 @@
     "attachmentNotFound": "The file no longer exists. Someone else may have deleted it.",
     "exportTooLarge": "There are too many rows for a single file. Choose a shorter period.",
     "shareLinkNotFound": "The link no longer exists. It may have expired, or someone else has stopped it.",
-    "shopClosed": "The account of this shop is closed. It can be opened again until the date in the email that the owners received: write to the address in that email."
+    "shopClosed": "The account of this shop is closed. It can be opened again until the date in the email that the owners received: write to the address in that email.",
+    "shopNotFound": "This shop no longer exists. It may have been deleted for good in the meantime."
   },
   "landing": {
     "title": "Vehicle history for repair shops",

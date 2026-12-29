@@ -51,6 +51,12 @@ describe('AuditLog', () => {
     ['Vlad Stănescu a modificat datele unui coleg', { subject: 'USER', subjectId: 'user-mihai' }],
     ['Vlad Stănescu și-a creat contul', { action: 'CREATED', subject: 'USER' }],
     ['Vlad Stănescu a scos un coleg din echipă', { action: 'DELETED', subject: 'USER' }],
+    [
+      'Vlad Stănescu a șters definitiv datele unui client',
+      { action: 'ERASED', subject: 'CUSTOMER' },
+    ],
+    ['Vlad Stănescu a descărcat datele unui client', { action: 'EXPORTED', subject: 'CUSTOMER' }],
+    ['Vlad Stănescu a închis contul service-ului', { action: 'CLOSED', subject: 'SHOP' }],
     ['Vlad Stănescu a intrat în cont', { action: 'SIGNED_IN', subject: 'USER' }],
     [
       'Administratorul CarService a suspendat accesul service-ului Motiv: Factură neplătită',

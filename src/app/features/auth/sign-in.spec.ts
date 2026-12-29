@@ -71,6 +71,11 @@ describe('SignIn', () => {
     ],
     [403, 'ACCOUNT_DISABLED', 'Contul tău este dezactivat. Vorbește cu proprietarul service-ului.'],
     [403, 'SHOP_SUSPENDED', 'Accesul acestui service este suspendat.'],
+    [
+      403,
+      'SHOP_CLOSED',
+      'Contul acestui service este închis. Până la data din emailul primit de proprietari se poate redeschide: scrie la adresa din acel email.',
+    ],
     [500, 'INTERNAL_ERROR', 'Ceva nu a mers. Încearcă din nou. Cod eroare: request-1'],
   ])('explains a %i %s and keeps what was typed', async (status, code, text) => {
     const user = await openApp('/sign-in');

@@ -199,7 +199,8 @@
     "attachmentNotFound": "Fișierul nu mai există. Poate l-a șters altcineva.",
     "exportTooLarge": "Sunt prea multe rânduri pentru un singur fișier. Alege o perioadă mai scurtă.",
     "shareLinkNotFound": "Linkul nu mai există. Poate a expirat sau l-a oprit altcineva.",
-    "shopClosed": "Contul acestui service este închis. Până la data din emailul primit de proprietari se poate redeschide: scrie la adresa din acel email."
+    "shopClosed": "Contul acestui service este închis. Până la data din emailul primit de proprietari se poate redeschide: scrie la adresa din acel email.",
+    "shopNotFound": "Service-ul nu mai există. Poate a fost șters definitiv între timp."
   },
   "landing": {
     "title": "Istoricul mașinilor din service",

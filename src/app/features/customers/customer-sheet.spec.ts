@@ -121,6 +121,20 @@ describe('CustomerSheet', () => {
     expect(screen.queryByRole('link', { name: 'Modifică clientul' })).toBeNull();
   });
 
+  it('lets only an owner hand over or erase the data', async () => {
+    await open('OWNER');
+    expect(screen.getByRole('button', { name: 'Descarcă datele clientului' })).toBeTruthy();
+    const erase = screen.getByRole('link', { name: 'Șterge definitiv clientul' });
+    expect(erase.getAttribute('href')).toBe('/customers/customer-stefan/erase');
+  });
+
+  it('says nothing about the data to a mechanic', async () => {
+    await open('MECHANIC');
+
+    expect(screen.queryByRole('heading', { name: 'Datele personale' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Șterge definitiv clientul' })).toBeNull();
+  });
+
   it('puts the same actions in a menu on a phone', async () => {
     usePhone();
     const user = await open('OWNER');
