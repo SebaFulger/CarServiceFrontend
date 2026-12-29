@@ -22,13 +22,16 @@ defaults:
     shell: bash
 
 jobs:
-  web:
-    name: Web app
+  # Every other job takes this commit, also when only some of them run again. If each of them took main, a merge in the
+  # API's repository could make them test different versions.
+  api-commit:
+    name: Choose the API commit
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.choose.outputs.sha }}
     steps:
-      - &require-key
-        name: Require the key of the API repository
+      - name: Require the key of the API repository
         env:
           KEY: ${{ secrets.API_REPO_KEY }}
         run: |
@@ -36,6 +39,29 @@ jobs:
             echo "::error title=Missing secret::API_REPO_KEY is not set, see docs/runbook.md in the repository of the API. Dependabot has its own list of secrets."
             exit 1
           fi
+      - name: Check out the API
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/CarServiceBackend
+          ref: main
+          ssh-key: ${{ secrets.API_REPO_KEY }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Take the branch of the same name, or main
+        id: choose
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          sha=$(git rev-parse --verify --quiet "refs/remotes/origin/$BRANCH" || git rev-parse --verify refs/remotes/origin/main)
+          echo "The API is at $sha."
+          echo "sha=$sha" >>"$GITHUB_OUTPUT"
+
+  web:
+    name: Web app
+    needs: api-commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
       - &checkout-web
         name: Check out the web app
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,21 +74,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/CarServiceBackend
-          ref: main
+          ref: ${{ needs.api-commit.outputs.sha }}
           ssh-key: ${{ secrets.API_REPO_KEY }}
           path: CarService l
           fetch-depth: 0
           persist-credentials: false
-      - &same-branch
-        name: Take the API branch of the same name, if there is one
-        working-directory: CarService l
-        env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: |
-          if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
-            git switch --detach "origin/$BRANCH"
-          fi
-          git log -1 --format='The API is at %H'
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -77,25 +93,23 @@ jobs:
 
   scan:
     name: Scan
+    needs: api-commit
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - *require-key
       - *checkout-web
       - *checkout-api
-      - *same-branch
       - name: Scan the web app
         run: '"CarService l/ci/scan.sh" source "car-service-frontend l"'
 
   stack:
     name: Full stack
+    needs: api-commit
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - *require-key
       - *checkout-web
       - *checkout-api
-      - *same-branch
       - name: Build and check
         run: '"CarService l/ci/check.sh"'
       - name: Scan the image
