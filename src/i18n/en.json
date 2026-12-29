@@ -41,7 +41,9 @@
     "saving": "Saving…",
     "loading": "Loading…",
     "more": "More actions",
-    "reload": "Load the saved version"
+    "reload": "Load the saved version",
+    "back": "Back",
+    "stranded": "Saved, but the next page did not open."
   },
   "count": {
     "minutes": {
@@ -105,7 +107,11 @@
     "title": "Leave without saving?",
     "text": "What you typed on this page will be lost.",
     "leave": "Leave without saving",
-    "stay": "Stay on this page"
+    "stay": "Stay on this page",
+    "savingTitle": "Still saving. Leave?",
+    "savingText": "Saving goes on after you leave. We tell you if it does not work.",
+    "savingLeave": "Leave",
+    "savingFailed": "The save you left behind did not work. Open that page again and check what was kept."
   },
   "problem": {
     "offline": "We cannot reach the server. Check your internet connection and try again.",
@@ -222,6 +228,7 @@
     "customerName": "Name",
     "customerPhone": "Phone",
     "save": "Save vehicle",
+    "saved": "Vehicle {{ plate }} was saved.",
     "maybeSaved": "The connection dropped before we got an answer. Save again. If it says that you already have a vehicle with this plate, the first attempt worked."
   },
   "work": {

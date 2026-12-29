@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { Router } from '@angular/router';
 import { isConnectionProblem } from '../../core/api/problem';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
@@ -36,7 +37,14 @@ export class FormActions {
   protected readonly visits = inject(Visits);
   protected readonly form = inject(SaveForm);
   private readonly problemTexts = inject(ProblemTexts);
+  private readonly navigation = inject(Router).currentNavigation;
 
+  /** The next page may still be on its way after a save. */
+  protected readonly busy = computed(
+    () => this.form.busy() || (this.form.saved() && this.navigation() !== null),
+  );
+  /** The form is saved, but the next page did not open. */
+  protected readonly stranded = computed(() => this.form.saved() && this.navigation() === null);
   protected readonly stale = computed(() => this.form.problem()?.code === 'STALE_VERSION');
   protected readonly uncertain = computed(() => {
     const problem = this.form.problem();

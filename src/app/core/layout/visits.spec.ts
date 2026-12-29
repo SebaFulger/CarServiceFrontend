@@ -1,5 +1,6 @@
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
+import { Route } from '@angular/router';
 import { screen, waitFor } from '@testing-library/dom';
 import { closedElsewhere, currentUser, nextRequest, sessionOf } from '../../../testing/api';
 import { address, openApp, reloadApp } from '../../../testing/open-app';
@@ -59,7 +60,7 @@ describe('Visits', () => {
     });
   });
 
-  it('gives the form back when the page behind it cannot be fetched after a save', async () => {
+  it('says that a form is saved, and offers the way back, when the next page cannot be fetched', async () => {
     const user = await openApp('/vehicles/vehicle-logan', { as: 'MECHANIC' });
     (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
     await user.click(await screen.findByRole('link', { name: 'Modifică mașina' }));
@@ -68,10 +69,10 @@ describe('Visits', () => {
 
     const sheet = routes
       .flatMap(({ children = [] }) => children)
-      .find(({ path }) => path === 'vehicles/:id');
-    vi.spyOn(sheet as { loadComponent: () => Promise<unknown> }, 'loadComponent').mockRejectedValue(
-      new TypeError('Failed to fetch'),
-    );
+      .find(({ path }) => path === 'vehicles/:id') as Required<Route>;
+    const download = vi
+      .spyOn(sheet, 'loadComponent')
+      .mockRejectedValue(new TypeError('Failed to fetch'));
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await reloadApp('MECHANIC');
@@ -81,11 +82,18 @@ describe('Visits', () => {
     await user.click(screen.getByRole('button', { name: 'Salvează mașina' }));
     (await nextRequest('PUT', VEHICLE_URL)).flush(VEHICLE);
 
-    await waitFor(() => {
-      expect(model.matches(':disabled')).toBe(false);
-    });
-    expect(await screen.findByRole('button', { name: 'Salvează mașina' })).toBeTruthy();
+    const back = await screen.findByRole('button', { name: 'Înapoi' });
+    expect(screen.getByText('S-a salvat, dar pagina următoare nu s-a deschis.')).toBeTruthy();
+    // The form still has the version from before, so a second save would be refused.
+    expect(screen.queryByRole('button', { name: 'Salvează mașina' })).toBeNull();
+    expect(model.matches(':disabled')).toBe(true);
     expect(address()).toBe('/vehicles/vehicle-logan/edit');
+
+    download.mockRestore();
+    await user.click(back);
+    (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+    expect(await screen.findByRole('heading', { name: 'Dacia Logan MCV' })).toBeTruthy();
+    expect(address()).toBe('/vehicles/vehicle-logan');
   });
 
   it('does not show the last search to the next person who signs in', async () => {

@@ -28,7 +28,7 @@ describe('the next person', () => {
     const slow = await nextRequest('POST', RECORDS);
 
     await user.click(screen.getByRole('link', { name: /^Cont/ }));
-    await user.click(await screen.findByRole('button', { name: 'Pleacă fără salvare' }));
+    await user.click(await screen.findByRole('button', { name: 'Pleacă' }));
     await user.click(await screen.findByRole('button', { name: 'Ieși din cont' }));
     (await nextRequest('POST', '/api/v1/auth/logout')).flush(null);
     await signInAsVlad(user);

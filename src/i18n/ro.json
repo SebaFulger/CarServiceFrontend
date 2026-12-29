@@ -41,7 +41,9 @@
     "saving": "Se salvează…",
     "loading": "Se încarcă…",
     "more": "Mai multe acțiuni",
-    "reload": "Încarcă varianta salvată"
+    "reload": "Încarcă varianta salvată",
+    "back": "Înapoi",
+    "stranded": "S-a salvat, dar pagina următoare nu s-a deschis."
   },
   "count": {
     "minutes": {
@@ -105,7 +107,11 @@
     "title": "Pleci fără să salvezi?",
     "text": "Ce ai scris pe această pagină se pierde.",
     "leave": "Pleacă fără salvare",
-    "stay": "Rămâi pe pagină"
+    "stay": "Rămâi pe pagină",
+    "savingTitle": "Se salvează încă. Pleci?",
+    "savingText": "Salvarea continuă și după ce pleci. Îți spunem dacă nu reușește.",
+    "savingLeave": "Pleacă",
+    "savingFailed": "Salvarea de adineauri nu a reușit. Deschide din nou pagina și verifică ce s-a păstrat."
   },
   "problem": {
     "offline": "Nu ajungem la server. Verifică internetul și încearcă din nou.",
@@ -222,6 +228,7 @@
     "customerName": "Nume",
     "customerPhone": "Telefon",
     "save": "Salvează mașina",
+    "saved": "Mașina {{ plate }} a fost salvată.",
     "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Salvează din nou. Dacă vezi că ai deja o mașină cu acest număr, s-a salvat de prima dată."
   },
   "work": {

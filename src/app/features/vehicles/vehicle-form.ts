@@ -9,6 +9,7 @@ import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { Visits } from '../../core/layout/visits';
+import { Overlays } from '../../core/overlays/overlays';
 import { Field, FieldMessages } from '../../shared/forms/field';
 import { FieldControl } from '../../shared/forms/field-control';
 import { FormActions } from '../../shared/forms/form-actions';
@@ -45,6 +46,7 @@ export class VehicleForm {
 
   protected readonly t = inject(Texts).t;
   private readonly vehiclesApi = inject(VehiclesApi);
+  private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
   private readonly formats = inject(Formats);
 
@@ -108,6 +110,10 @@ export class VehicleForm {
     this.form.markAsPristine();
     if (stillOpen()) {
       await this.visits.returnTo(`/vehicles/${saved.id}`, { replaceUrl: true });
+    } else {
+      // Those who stay see it on the page of the car.
+      const plate = formatPlate(saved.licensePlate);
+      await this.overlays.notify(this.t('vehicleForm.saved', { plate }));
     }
   };
 

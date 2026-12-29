@@ -40,7 +40,7 @@ describe('Attempt', () => {
     const save = await nextRequest('PUT', form.url);
 
     await user.click(screen.getByRole('link', { name: /^Cont/ }));
-    await user.click(await screen.findByRole('button', { name: 'Pleacă fără salvare' }));
+    await user.click(await screen.findByRole('button', { name: 'Pleacă' }));
     await screen.findByRole('heading', { level: 1, name: 'Cont' });
     return save;
   }
@@ -55,12 +55,14 @@ describe('Attempt', () => {
     await expectToStayOnAccount();
   });
 
-  it('says nothing about a save that is refused after someone has left the form', async () => {
-    refuse(await leaveWhileSaving(FORMS[0]), 409, 'STALE_VERSION');
+  it('says that a save has failed to someone who has left, but not that the text is still here', async () => {
+    refuse(await leaveWhileSaving(FORMS[0]), 409, 'LICENSE_PLATE_TAKEN', {
+      fields: { licensePlate: 'TAKEN' },
+    });
 
-    // It would say that the text is still here.
-    await new Promise((shown) => setTimeout(shown, 300));
-    expect(document.querySelector('ion-toast')?.message).toBeUndefined();
+    await waitFor(() => {
+      expect(document.querySelector('ion-toast')?.message).toMatch(/^Salvarea de adineauri nu a/);
+    });
     expect(address()).toBe('/account');
   });
 
@@ -72,7 +74,7 @@ describe('Attempt', () => {
     const change = await nextRequest('PUT', `${ME}/password`);
 
     await user.click(screen.getByRole('link', { name: 'Mașini' }));
-    await user.click(await screen.findByRole('button', { name: 'Pleacă fără salvare' }));
+    await user.click(await screen.findByRole('button', { name: 'Pleacă' }));
     await screen.findByRole('heading', { level: 1, name: 'Mașini' });
     change.flush(null);
 

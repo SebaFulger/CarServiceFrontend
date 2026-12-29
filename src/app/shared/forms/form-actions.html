@@ -9,11 +9,24 @@
     }
   </app-notice>
 }
-<button class="button button-large" type="submit" [attr.aria-disabled]="form.busy() || null">
-  {{ form.busy() ? (busyLabel() ?? t('action.saving')) : label() }}
-</button>
-@if (wide() && cancel(); as address) {
-  <button class="button button-large button-quiet" type="button" (click)="visits.returnTo(address)">
-    {{ t('action.cancel') }}
+@if (stranded()) {
+  <app-notice kind="info">{{ t('action.stranded') }}</app-notice>
+  @if (cancel(); as address) {
+    <button class="button button-large" type="button" (click)="visits.returnTo(address)">
+      {{ t('action.back') }}
+    </button>
+  }
+} @else {
+  <button class="button button-large" type="submit" [attr.aria-disabled]="busy() || null">
+    {{ busy() ? (busyLabel() ?? t('action.saving')) : label() }}
   </button>
+  @if (wide() && cancel(); as address) {
+    <button
+      class="button button-large button-quiet"
+      type="button"
+      (click)="visits.returnTo(address)"
+    >
+      {{ t('action.cancel') }}
+    </button>
+  }
 }
