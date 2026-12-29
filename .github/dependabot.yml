@@ -1,4 +1,4 @@
-# Each group is one pull request a week. A new major version comes alone, because it can need work. For Node it does not
+# Each group is one pull request. A new major version comes alone, because it can need work. For Node it does not
 # come at all: the workflows of both repositories have to change with it.
 version: 2
 updates:
@@ -7,9 +7,12 @@ updates:
     schedule: { interval: weekly }
     groups:
       npm: { patterns: ['*'], update-types: [minor, patch] }
+      # In one pull request too: the packages of Angular only work together.
+      npm-major: { patterns: ['*'], update-types: [major] }
+  # Every day, because no scan knows the holes of nginx.
   - package-ecosystem: docker
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: daily }
     groups:
       base-images: { patterns: ['*'], update-types: [minor, patch] }
     ignore:
