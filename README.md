@@ -15,8 +15,25 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4200`. The dev server passes everything under `/api` on to the API, so the browser sees one
-origin and cookies behave as they do in production.
+Open `http://localhost:4200`. The dev server passes everything under `/api` on to the API (`proxy.conf.json`), so the
+browser sees one origin and cookies behave as they do in production. There, nginx serves the build and does the same;
+its configuration is in `nginx/`.
+
+## Settings
+
+One build runs everywhere. nginx fills in these names in `index.html` each time it serves the page:
+
+| Name                                    | What it becomes                                                      |
+| --------------------------------------- | -------------------------------------------------------------------- |
+| `__CSP_NONCE__`                         | A new value that lets Angular and Ionic add styles                   |
+| `__SENTRY_DSN__`                        | Where errors are reported. If it is empty, nothing is loaded or sent |
+| `__SENTRY_ENVIRONMENT__`, `__RELEASE__` | What a report says about where it comes from                         |
+
+The dev server leaves them as they are. The app works the same then, without error reports.
+
+A report says where an error happened, in our own scripts, and never what the message was, because it can quote what
+people typed. `src/app/core/errors/sentry.ts` lists what it may hold. The source maps that turn its lines back into our
+code are not in the image; `npm run build` on the same commit writes them again.
 
 ## Commands
 
@@ -27,7 +44,7 @@ origin and cookies behave as they do in production.
 | `npm test -- --watch=false --coverage` | The same, with a coverage report in `coverage/`                        |
 | `npm run lint`                         | Checks the code and the accessibility of the templates                 |
 | `npm run format`                       | Formats everything; `npm run format:check` only checks                 |
-| `npm run build`                        | Builds for production into `dist/`                                     |
+| `npm run build`                        | Builds for production into `dist/`, with source maps for error reports |
 | `npm run api:types`                    | Regenerates the API types after `../CarService l/openapi.yaml` changes |
 
 ## Structure
@@ -36,7 +53,7 @@ origin and cookies behave as they do in production.
 public/        files that are served as they are
 src/
   app/
-    core/      what exists once: API services, session, languages, theme, layout, dialogs
+    core/      what exists once: API services, session, languages, theme, layout, dialogs, error reports
     shared/    building blocks that several pages use
     features/  the pages, one folder per area, each loaded when someone opens it
   i18n/        every visible text, in ro.json and en.json
