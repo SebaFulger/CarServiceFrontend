@@ -1,9 +1,8 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addOutline, optionsOutline } from 'ionicons/icons';
+import { addOutline } from 'ionicons/icons';
 import { listLoader, loader } from '../../core/api/loader';
 import { ServiceRecordQuery, ServiceRecordSort } from '../../core/api/models';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
@@ -13,6 +12,10 @@ import { Texts } from '../../core/i18n/texts';
 import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { Viewport } from '../../core/layout/viewport';
 import { Session } from '../../core/session/session';
+import { colleagueOptions } from '../../shared/filters/colleague-options';
+import { Filters } from '../../shared/filters/filters';
+import { readPeriod } from '../../shared/filters/period';
+import { SelectFilter } from '../../shared/filters/select-filter';
 import { toOptionalLine } from '../../shared/forms/validators';
 import { HistoryEntry } from '../../shared/history-entry/history-entry';
 import { Message } from '../../shared/message/message';
@@ -26,7 +29,6 @@ import { RowLink } from '../../shared/table/row-link';
 import { SortHeader } from '../../shared/table/sort-header';
 import { SortSelect } from '../../shared/table/sort-select';
 import { nextSorting, readSorting, SortOptions } from '../../shared/table/sorting';
-import { colleagueOptions } from './colleague-options';
 
 const SORTS: SortOptions<ServiceRecordSort> = {
   SERVICE_DATE: { text: 'work.date', direction: 'DESC' },
@@ -38,10 +40,10 @@ const SORTS: SortOptions<ServiceRecordSort> = {
 @Component({
   selector: 'app-service-record-list',
   imports: [
+    Filters,
     HistoryEntry,
     IonIcon,
     Message,
-    NgTemplateOutlet,
     Page,
     Pager,
     Plate,
@@ -50,6 +52,7 @@ const SORTS: SortOptions<ServiceRecordSort> = {
     RouterLink,
     RowLink,
     SearchField,
+    SelectFilter,
     SortHeader,
     SortSelect,
   ],
@@ -77,17 +80,11 @@ export class ServiceRecordList {
 
   protected readonly sorts = SORTS;
   protected readonly skeletonRows = Array.from({ length: 8 }, (_row, index) => index);
-  protected readonly filtersOpen = signal(false);
 
   protected readonly sorting = computed(() =>
     readSorting(SORTS, 'SERVICE_DATE', this.sort(), this.direction()),
   );
-  protected readonly days = computed(() => {
-    const from = day(this.from());
-    const to = day(this.to());
-    // The API refuses a period that ends before it starts.
-    return from !== undefined && to !== undefined && from > to ? { from } : { from, to };
-  });
+  protected readonly days = computed(() => readPeriod(this.from(), this.to()));
 
   protected readonly records = listLoader(
     (): ServiceRecordQuery => ({
@@ -135,20 +132,7 @@ export class ServiceRecordList {
   );
 
   constructor() {
-    addIcons({ addOutline, optionsOutline });
-  }
-
-  protected chooseDay(end: 'from' | 'to', box: HTMLInputElement): void {
-    // While a year is being typed the date is complete, but in the year 2, 20 or 202.
-    if (!box.validity.valid) {
-      return;
-    }
-    const days = { ...this.days(), [end]: box.value || undefined };
-    if (days.from !== undefined && days.to !== undefined && days.from > days.to) {
-      // The day that was chosen last counts. The API refuses a period that ends before it starts.
-      days[end === 'from' ? 'to' : 'from'] = undefined;
-    }
-    this.listAddress.show(days);
+    addIcons({ addOutline });
   }
 
   protected sortBy(sort: ServiceRecordSort): void {
@@ -163,11 +147,4 @@ export class ServiceRecordList {
       mechanicId: undefined,
     });
   }
-}
-
-/** Reads a day from the address, which anyone may have edited. */
-function day(text = ''): string | undefined {
-  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(text) ? text : NaN);
-  // The 31st of February is read as the 3rd of March.
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text) ? text : undefined;
 }

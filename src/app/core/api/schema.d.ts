@@ -402,6 +402,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who did what, and when
+         * @description Roles: OWNER. Newest first. Filters combine. An id that does not exist gives an empty page.
+         */
+        get: operations["listAuditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -702,6 +722,47 @@ export interface components {
             total: number;
             /** Format: int32 */
             version: number;
+        };
+        /** @enum {string} */
+        AuditAction: "CREATED" | "UPDATED" | "DELETED" | "ARCHIVED" | "RESTORED" | "ERASED" | "CUSTOMER_CHANGED" | "MILEAGE_OVERRIDDEN" | "SIGNED_IN" | "PASSWORD_CHANGED" | "EMAIL_CHANGED" | "INVITATION_ACCEPTED" | "EXPORTED" | "SUSPENDED" | "REACTIVATED" | "CLOSED";
+        /** @enum {string} */
+        AuditSubject: "SHOP" | "USER" | "INVITATION" | "CUSTOMER" | "VEHICLE" | "SERVICE_RECORD" | "JOB_TEMPLATE" | "ATTACHMENT" | "SHARE_LINK";
+        /** @enum {string} */
+        AuditActor: "USER" | "SYSTEM" | "PLATFORM_ADMIN";
+        AuditEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            actor: components["schemas"]["AuditActor"];
+            /** @description Set when `actor` is `USER`. */
+            user?: components["schemas"]["MechanicSummary"];
+            action: components["schemas"]["AuditAction"];
+            subject: components["schemas"]["AuditSubject"];
+            /**
+             * Format: uuid
+             * @description May no longer exist.
+             */
+            subjectId: string;
+            changes: components["schemas"]["AuditChange"][];
+            reason?: string;
+        };
+        /** @description Names and free text are never in the log, so for those there is only the name of the field. */
+        AuditChange: {
+            field: string;
+            before?: string;
+            after?: string;
+        };
+        AuditEntryPage: {
+            items: components["schemas"]["AuditEntry"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
         };
     };
     responses: {
@@ -1462,6 +1523,40 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listAuditLog: {
+        parameters: {
+            query?: {
+                /** @description Everything that happened to one customer, vehicle, job or colleague. */
+                subjectId?: string;
+                /** @description Everything that one colleague did. */
+                userId?: string;
+                action?: components["schemas"]["AuditAction"];
+                /** @description First day in the shop's time zone, inclusive */
+                from?: string;
+                /** @description Last day in the shop's time zone, inclusive. Earlier than `from` is a 400. */
+                to?: string;
+                /** @description Zero-based. A page past the end is empty, not an error. */
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEntryPage"];
+                };
+            };
             default: components["responses"]["Error"];
         };
     };

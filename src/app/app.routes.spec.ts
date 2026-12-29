@@ -25,6 +25,7 @@ const PAGES: Record<string, { readonly heading: string; readonly roles: readonly
   'team/:id': { heading: 'Coleg', roles: OWNERS },
   shop: { heading: 'Date service', roles: EVERYONE },
   'shop/edit': { heading: 'Modifică datele service-ului', roles: OWNERS },
+  'audit-log': { heading: 'Jurnal', roles: OWNERS },
   account: { heading: 'Cont', roles: EVERYONE },
   'account/password': { heading: 'Schimbă parola', roles: EVERYONE },
   'no-access': { heading: 'Nu ai acces aici', roles: EVERYONE },

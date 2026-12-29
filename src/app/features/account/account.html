@@ -23,6 +23,9 @@
           </a>
           @if (!wide()) {
             <a class="button button-quiet" routerLink="/shop">{{ t('account.shop') }}</a>
+            @if (session.isOwner()) {
+              <a class="button button-quiet" routerLink="/audit-log">{{ t('log.title') }}</a>
+            }
           }
         </div>
       </section>

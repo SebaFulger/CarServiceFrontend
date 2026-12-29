@@ -25,6 +25,13 @@
         </a>
       </li>
     }
+    @if (wide() && session.isOwner()) {
+      <li>
+        <a routerLink="/audit-log" routerLinkActive ariaCurrentWhenActive="page">
+          <ion-icon name="time-outline" aria-hidden="true" />{{ t('log.title') }}
+        </a>
+      </li>
+    }
     @if (wide()) {
       <li>
         <a routerLink="/shop" routerLinkActive ariaCurrentWhenActive="page">

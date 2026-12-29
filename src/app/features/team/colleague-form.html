@@ -8,6 +8,7 @@
     <app-item-actions
       pageActions
       [heading]="colleague.fullName"
+      [subjectId]="colleague.id"
       [deleteText]="t('colleague.remove')"
       [busy]="removal.busy()"
       (delete)="remove(colleague)"

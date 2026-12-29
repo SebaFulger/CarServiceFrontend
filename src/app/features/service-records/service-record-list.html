@@ -4,91 +4,42 @@
   </a>
 </ng-template>
 
-<ng-template #filters>
-  <div class="filters" id="work-filters">
-    <label>
-      <span>{{ t('work.from') }}</span>
-      <input
-        #firstDay
-        class="control numeric"
-        type="date"
-        min="1900-01-01"
-        max="9999-12-31"
-        [value]="days().from ?? ''"
-        (change)="chooseDay('from', firstDay)"
-      />
-    </label>
-    <label>
-      <span>{{ t('work.to') }}</span>
-      <input
-        #lastDay
-        class="control numeric"
-        type="date"
-        min="1900-01-01"
-        max="9999-12-31"
-        [value]="days().to ?? ''"
-        (change)="chooseDay('to', lastDay)"
-      />
-    </label>
-    @if (people().length > 0) {
-      <label class="who">
-        <span>{{ t('work.who') }}</span>
-        <span class="select">
-          <select
-            #who
-            class="control"
-            (change)="listAddress.show({ mechanicId: who.value || undefined })"
-          >
-            <option value="" [selected]="!mechanicId()">{{ t('work.everyone') }}</option>
-            @for (person of people(); track person.id) {
-              <option [value]="person.id" [selected]="person.id === mechanicId()">
-                {{ person.name }}
-              </option>
-            }
-          </select>
-        </span>
-      </label>
-    }
-    @if (team.problem()) {
-      <p class="who">
-        {{ t('work.teamFailed') }}
-        <button class="link" type="button" (click)="team.reload()">{{ t('action.retry') }}</button>
-      </p>
-    }
-  </div>
-</ng-template>
-
 <app-page [heading]="t('work.title')" [action]="session.canEdit() ? add : undefined">
   <app-search-field
     [label]="t('work.search')"
     [value]="q() ?? ''"
     (searched)="listAddress.show({ q: $event || undefined })"
   />
-  @if (wide()) {
-    <ng-container [ngTemplateOutlet]="filters" />
-  } @else {
-    <div class="toolbar">
-      <button
-        class="button button-quiet"
-        type="button"
-        aria-controls="work-filters"
-        [attr.aria-expanded]="filtersOpen()"
-        (click)="filtersOpen.set(!filtersOpen())"
-      >
-        <ion-icon name="options-outline" aria-hidden="true" />
-        {{ filterCount() > 0 ? t('work.filtering', { count: filterCount() }) : t('work.filter') }}
-      </button>
+  <app-filters
+    [period]="days()"
+    [count]="filterCount()"
+    (periodChosen)="listAddress.show({ from: $event.from, to: $event.to })"
+  >
+    @if (!wide()) {
       <app-sort-select
+        besideFilters
         [options]="sorts"
         [current]="sorting()"
         [labelHidden]="true"
         (sorted)="sortBy($event)"
       />
-    </div>
-    @if (filtersOpen()) {
-      <ng-container [ngTemplateOutlet]="filters" />
     }
-  }
+    @if (people().length > 0) {
+      <app-select-filter
+        [label]="t('work.who')"
+        [everything]="t('work.everyone')"
+        [options]="people()"
+        [value]="mechanicId()"
+        (chosen)="listAddress.show({ mechanicId: $event })"
+      />
+    }
+    @if (team.problem()) {
+      <p class="whole">
+        {{ t('work.teamFailed') }}
+        <button class="link" type="button" (click)="team.reload()">{{ t('action.retry') }}</button>
+      </p>
+    }
+  </app-filters>
   <app-result-count class="visually-hidden" [results]="records" noun="count.jobs" />
 
   @if (records.problem(); as problem) {

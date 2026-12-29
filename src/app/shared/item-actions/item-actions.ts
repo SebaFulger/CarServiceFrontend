@@ -2,14 +2,14 @@ import { ChangeDetectionStrategy, Component, inject, input, output } from '@angu
 import { Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { createOutline, ellipsisVerticalOutline, trashOutline } from 'ionicons/icons';
+import { createOutline, ellipsisVerticalOutline, timeOutline, trashOutline } from 'ionicons/icons';
 import { Texts } from '../../core/i18n/texts';
 import { Viewport } from '../../core/layout/viewport';
 import { MenuItem, Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 
 /**
- * Changing and deleting what a page shows, for those who may: buttons next to the heading on a desktop,
+ * Changing and deleting what a page shows, and who has done that so far, for those who may: buttons next to the heading on a desktop,
  * a menu on a phone.
  */
 @Component({
@@ -20,6 +20,15 @@ import { Session } from '../../core/session/session';
       <!-- Nothing to offer. -->
     } @else if (wide()) {
       @if (session.isOwner()) {
+        <a
+          class="icon-button"
+          routerLink="/audit-log"
+          [queryParams]="{ subjectId: subjectId() }"
+          [title]="t('log.ofThis')"
+          [attr.aria-label]="t('log.ofThis')"
+        >
+          <ion-icon name="time-outline" aria-hidden="true" />
+        </a>
         <button
           class="button button-danger"
           type="button"
@@ -50,6 +59,8 @@ import { Session } from '../../core/session/session';
 export class ItemActions {
   /** What the menu is about, for example the plate. */
   readonly heading = input.required<string>();
+  /** What the log is asked for, when an owner wants to know who changed it. */
+  readonly subjectId = input.required<string>();
   /** Left out where the page itself is the form. */
   readonly edit = input<{ readonly text: string; readonly address: string }>();
   readonly deleteText = input.required<string>();
@@ -64,16 +75,17 @@ export class ItemActions {
   private readonly router = inject(Router);
 
   constructor() {
-    addIcons({ createOutline, ellipsisVerticalOutline, trashOutline });
+    addIcons({ createOutline, ellipsisVerticalOutline, timeOutline, trashOutline });
   }
 
   protected async openMenu(): Promise<void> {
     const edit = this.edit();
-    const items: MenuItem<'edit' | 'delete'>[] = [];
+    const items: MenuItem<'edit' | 'log' | 'delete'>[] = [];
     if (edit !== undefined) {
       items.push({ id: 'edit', text: edit.text, icon: 'create-outline' });
     }
     if (this.session.isOwner()) {
+      items.push({ id: 'log', text: this.t('log.ofThis'), icon: 'time-outline' });
       items.push({
         id: 'delete',
         text: this.deleteText(),
@@ -84,6 +96,8 @@ export class ItemActions {
     const choice = await this.overlays.choose(this.heading(), items);
     if (choice === 'edit' && edit !== undefined) {
       await this.router.navigateByUrl(edit.address);
+    } else if (choice === 'log') {
+      await this.router.navigate(['/audit-log'], { queryParams: { subjectId: this.subjectId() } });
     } else if (choice === 'delete') {
       this.delete.emit();
     }

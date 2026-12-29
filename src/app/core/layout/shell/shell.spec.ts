@@ -15,6 +15,7 @@ describe('Shell', () => {
       'Mașini',
       'Lucrări',
       'Echipă',
+      'Jurnal',
       'Date service',
       'Cont Ioana Șerban Proprietar',
     ]);

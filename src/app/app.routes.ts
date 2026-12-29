@@ -121,6 +121,12 @@ export const routes: Routes = [
         loadComponent: async () => (await import('./features/shop/shop-form')).ShopForm,
       },
       {
+        path: 'audit-log',
+        title: 'log.title' satisfies TextKey,
+        canActivate: [roleGuard('OWNER')],
+        loadComponent: async () => (await import('./features/audit-log/audit-log')).AuditLog,
+      },
+      {
         path: 'account',
         title: 'account.title' satisfies TextKey,
         loadComponent: async () => (await import('./features/account/account')).Account,

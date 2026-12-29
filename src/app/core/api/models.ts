@@ -30,6 +30,13 @@ export type UpdateUserRequest = Schemas['UpdateUserRequest'];
 export type Shop = Schemas['Shop'];
 export type UpdateShopRequest = Schemas['UpdateShopRequest'];
 
+export type AuditAction = Schemas['AuditAction'];
+export type AuditChange = Schemas['AuditChange'];
+export type AuditEntry = Schemas['AuditEntry'];
+export type AuditEntryPage = Schemas['AuditEntryPage'];
+export type AuditQuery = Query<'listAuditLog'>;
+export type AuditSubject = Schemas['AuditSubject'];
+
 export type Vehicle = Schemas['Vehicle'];
 export type VehicleSummary = Schemas['VehicleSummary'];
 export type VehiclePage = Schemas['VehiclePage'];

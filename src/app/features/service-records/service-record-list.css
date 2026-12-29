@@ -6,41 +6,8 @@ app-pager {
   margin-top: var(--space-3);
 }
 
-.toolbar {
-  display: flex;
-  /* Enlarged text needs a line for each. */
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.toolbar app-sort-select {
+app-sort-select {
   flex: 1 1 8rem;
-}
-
-/* Two columns, or one where enlarged text would cut off the days. */
-.filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 40%)), 1fr));
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.filters label > span:first-child {
-  display: block;
-  margin-bottom: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-meta);
-}
-
-.filters .control {
-  min-height: var(--size-touch);
-}
-
-.who {
-  grid-column: 1 / -1;
 }
 
 .rows {
@@ -90,28 +57,6 @@ app-pager {
 }
 
 @media (min-width: 60rem) {
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-5);
-  }
-
-  .filters label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .filters label > span:first-child {
-    margin: 0;
-    white-space: nowrap;
-  }
-
-  .filters .control {
-    width: auto;
-  }
-
   .waiting {
     border: var(--rule);
     background: var(--color-surface);

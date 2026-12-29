@@ -3,6 +3,7 @@
     <app-item-actions
       pageActions
       [heading]="formats.day(record.serviceDate)"
+      [subjectId]="record.id"
       [edit]="{ text: t('workSheet.edit'), address: '/service-records/' + record.id + '/edit' }"
       [deleteText]="t('workSheet.delete')"
       [busy]="deletion.busy()"

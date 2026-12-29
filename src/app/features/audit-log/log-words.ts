@@ -1,0 +1,155 @@
+import { inject, Injectable } from '@angular/core';
+import { AuditAction, AuditChange, AuditEntry, AuditSubject } from '../../core/api/models';
+import { Formats } from '../../core/i18n/formats';
+import { ROLE_TEXTS } from '../../core/i18n/role-texts';
+import { TextKey } from '../../core/i18n/text-key';
+import { Texts } from '../../core/i18n/texts';
+
+/** What someone did, where the action alone would not say what it was about. */
+const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
+  'CREATED SHOP': 'log.did.createdShop',
+  'UPDATED SHOP': 'log.did.updatedShop',
+  'UPDATED USER': 'log.did.updatedColleague',
+  'DELETED USER': 'log.did.deletedColleague',
+  'CREATED INVITATION': 'log.did.invited',
+  'UPDATED INVITATION': 'log.did.invitedAgain',
+  'DELETED INVITATION': 'log.did.withdrewInvitation',
+  'CREATED VEHICLE': 'log.did.createdVehicle',
+  'UPDATED VEHICLE': 'log.did.updatedVehicle',
+  'DELETED VEHICLE': 'log.did.deletedVehicle',
+  'CREATED SERVICE_RECORD': 'log.did.createdWork',
+  'UPDATED SERVICE_RECORD': 'log.did.updatedWork',
+  'DELETED SERVICE_RECORD': 'log.did.deletedWork',
+};
+
+/** Everything that the API of today can log. A newer one may know more. */
+const ACTIONS: Partial<Record<string, TextKey>> = {
+  CREATED: 'log.did.created',
+  UPDATED: 'log.did.updated',
+  DELETED: 'log.did.deleted',
+  ARCHIVED: 'log.did.archived',
+  RESTORED: 'log.did.restored',
+  ERASED: 'log.did.erased',
+  CUSTOMER_CHANGED: 'log.did.changedOwner',
+  MILEAGE_OVERRIDDEN: 'log.did.overrodeMileage',
+  SIGNED_IN: 'log.did.signedIn',
+  PASSWORD_CHANGED: 'log.did.changedPassword',
+  EMAIL_CHANGED: 'log.did.changedEmail',
+  INVITATION_ACCEPTED: 'log.did.joined',
+  EXPORTED: 'log.did.exported',
+  SUSPENDED: 'log.did.suspended',
+  REACTIVATED: 'log.did.reactivated',
+  CLOSED: 'log.did.closed',
+} satisfies Record<AuditAction, TextKey>;
+
+/** The fields of the API as people call them, in the middle of a sentence. */
+const FIELDS: Partial<Record<string, TextKey>> = {
+  active: 'log.field.active',
+  address: 'log.field.address',
+  brand: 'log.field.brand',
+  city: 'log.field.city',
+  currency: 'log.field.currency',
+  customerName: 'log.field.customerName',
+  customerPhone: 'log.field.customerPhone',
+  description: 'log.field.description',
+  email: 'log.field.email',
+  fullName: 'log.field.name',
+  labourRate: 'log.field.labourRate',
+  language: 'log.field.language',
+  licensePlate: 'log.field.plate',
+  mechanicId: 'log.field.mechanic',
+  mileageKm: 'log.field.mileage',
+  model: 'log.field.model',
+  name: 'log.field.name',
+  phone: 'log.field.phone',
+  reportFooter: 'log.field.reportFooter',
+  role: 'log.field.role',
+  serviceDate: 'log.field.date',
+  taxId: 'log.field.taxId',
+  total: 'log.field.total',
+  vin: 'log.field.vin',
+  website: 'log.field.website',
+  year: 'log.field.year',
+};
+
+/** Turns an entry of the log into words that an owner would use. */
+@Injectable({ providedIn: 'root' })
+export class LogWords {
+  private readonly formats = inject(Formats);
+  private readonly t = inject(Texts).t;
+
+  /** Goes on after `who`, as in "Vlad Stănescu a modificat o lucrare". */
+  deed({ action, subject, subjectId, user }: AuditEntry): string {
+    const own = subject === 'USER' && action === 'UPDATED' && subjectId === user?.id;
+    return this.t(
+      own
+        ? 'log.did.updatedSelf'
+        : (DEEDS[`${action} ${subject}`] ?? ACTIONS[action] ?? 'log.did.updated'),
+    );
+  }
+
+  who({ actor, user }: AuditEntry): string {
+    if (actor === 'USER') {
+      return user?.fullName ?? this.t('work.someone');
+    }
+    return this.t(actor === 'PLATFORM_ADMIN' ? 'log.platform' : 'app.name');
+  }
+
+  /**
+   * What was entered or changed. The log has values only where they cannot say anything about a person.
+   *
+   * @param nameOf Names a colleague, because the log only has their id.
+   */
+  details({ action, changes }: AuditEntry, nameOf: (id: string) => string): string[] {
+    const known = changes.filter(({ before, after }) => (before ?? after) !== undefined);
+    const lines = known.map((change) =>
+      this.t('log.value', { field: this.field(change), value: this.value(change, action, nameOf) }),
+    );
+    // Whatever is new or gone has all of its fields listed. Their names alone say nothing then.
+    const rest = action === 'UPDATED' ? changes.filter((change) => !known.includes(change)) : [];
+    return rest.length === 0
+      ? lines
+      : [...lines, this.t('log.changed', { fields: this.formats.list(this.names(rest)) })];
+  }
+
+  private value(
+    { field, before, after }: AuditChange,
+    action: AuditAction,
+    nameOf: (id: string) => string,
+  ): string {
+    const show = (value: string | undefined) =>
+      value === undefined ? this.t('log.empty') : this.read(field, value, nameOf);
+    return action === 'UPDATED' ? `${show(before)} → ${show(after)}` : show(after ?? before);
+  }
+
+  private read(field: string, value: string, nameOf: (id: string) => string): string {
+    switch (field) {
+      case 'active':
+        return this.t(value === 'true' ? 'team.active' : 'team.inactive');
+      case 'labourRate':
+      case 'total':
+        return this.formats.money(Number(value));
+      case 'language':
+        return this.t(value === 'EN' ? 'language.en' : 'language.ro');
+      case 'mechanicId':
+        return nameOf(value);
+      case 'mileageKm':
+        return this.formats.kilometres(Number(value));
+      case 'role':
+        return this.t((ROLE_TEXTS as Partial<Record<string, TextKey>>)[value] ?? 'log.empty');
+      case 'serviceDate':
+        return this.formats.day(value);
+      default:
+        return value;
+    }
+  }
+
+  private field({ field }: AuditChange): string {
+    return this.t(FIELDS[field] ?? 'log.field.other');
+  }
+
+  /** Several fields may have no name here. One "other details" is enough. */
+  private names(changes: readonly AuditChange[]): string[] {
+    return [...new Set(changes.map((change) => this.field(change)))];
+  }
+}

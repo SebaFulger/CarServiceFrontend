@@ -1,0 +1,214 @@
+import { screen, waitFor, within } from '@testing-library/dom';
+import { loseConnection, nextRequest, queryOf } from '../../../testing/api';
+import { usePhone } from '../../../testing/media';
+import { address, openApp, textOf } from '../../../testing/open-app';
+import { pageOf, TEAM, VEHICLE } from '../../../testing/records';
+import { AuditEntry } from '../../core/api/models';
+
+const LOG = '/api/v1/audit-log';
+const USERS = '/api/v1/users';
+
+const VLAD = { id: 'user-vlad', fullName: 'Vlad Stănescu' };
+const ENTRY: AuditEntry = {
+  id: 'entry-1',
+  // Half past midnight in Romania, and still the day before in UTC.
+  occurredAt: '2026-12-21T22:30:00Z',
+  actor: 'USER',
+  user: VLAD,
+  action: 'UPDATED',
+  subject: 'SERVICE_RECORD',
+  subjectId: 'record-oil',
+  changes: [
+    { field: 'mileageKm', before: '142300', after: '142380' },
+    { field: 'total', before: '600.00', after: '640.50' },
+    { field: 'mechanicId', before: 'user-mihai', after: 'user-gone' },
+    { field: 'description' },
+  ],
+};
+
+describe('AuditLog', () => {
+  /** Opens the log with these entries, for an owner whose team is known. */
+  async function open(entries: readonly AuditEntry[], at = '/audit-log') {
+    const user = await openApp(at, { as: 'OWNER' });
+    (await nextRequest('GET', USERS)).flush(TEAM);
+    const request = await nextRequest('GET', LOG);
+    request.flush(pageOf(entries));
+    return { user, request };
+  }
+
+  /** What the only entry says happened. */
+  async function told(entry: Partial<AuditEntry>): Promise<string> {
+    await open([{ ...ENTRY, changes: [], ...entry }]);
+    const [, row] = await screen.findAllByRole('row');
+    const [, who, what] = within(row).getAllByRole('cell');
+    const details = within(what).queryAllByRole('listitem').map(textOf);
+    const deed = textOf(what).replace(details.join(''), '');
+    return [textOf(who), deed, ...details].join(' ');
+  }
+
+  it('says when, who and what, with values where the log has them', async () => {
+    const { request } = await open([ENTRY]);
+    expect(queryOf(request)).toEqual({ page: '0', size: '20' });
+
+    const [, row] = await screen.findAllByRole('row');
+    const [when, who, what] = within(row).getAllByRole('cell');
+    expect(textOf(when)).toBe('22 dec. 2026, 00:30');
+    expect(textOf(who)).toBe('Vlad Stănescu');
+    expect(textOf(what.querySelector('a') ?? what)).toBe('a modificat o lucrare');
+    expect(within(what).getAllByRole('listitem').map(textOf)).toEqual([
+      'kilometrajul: 142.300 km → 142.380 km',
+      'totalul: 600,00 lei → 640,50 lei',
+      'cine a lucrat: Mihai Rusu → Un coleg',
+      's-au schimbat: ce s-a lucrat',
+    ]);
+  });
+
+  it.each<[string, Partial<AuditEntry>]>([
+    ['Vlad Stănescu și-a modificat datele', { subject: 'USER', subjectId: 'user-vlad' }],
+    ['Vlad Stănescu a modificat datele unui coleg', { subject: 'USER', subjectId: 'user-mihai' }],
+    ['Vlad Stănescu a scos un coleg din echipă', { action: 'DELETED', subject: 'USER' }],
+    ['Vlad Stănescu a intrat în cont', { action: 'SIGNED_IN', subject: 'USER' }],
+    [
+      'Administratorul CarService a suspendat accesul service-ului Motiv: Factură neplătită',
+      {
+        actor: 'PLATFORM_ADMIN',
+        user: undefined,
+        action: 'SUSPENDED',
+        subject: 'SHOP',
+        reason: 'Factură neplătită',
+      },
+    ],
+    [
+      'Vlad Stănescu a adăugat o lucrare data: 18 dec. 2026 totalul: 640,50 lei',
+      {
+        action: 'CREATED',
+        changes: [
+          { field: 'serviceDate', after: '2026-12-18' },
+          { field: 'description' },
+          { field: 'total', after: '640.50' },
+        ],
+      },
+    ],
+    [
+      'Vlad Stănescu a modificat datele unui coleg rolul: Mecanic → Proprietar contul: Activ → Dezactivat',
+      {
+        subject: 'USER',
+        subjectId: 'user-mihai',
+        changes: [
+          { field: 'role', before: 'MECHANIC', after: 'OWNER' },
+          { field: 'active', before: 'true', after: 'false' },
+        ],
+      },
+    ],
+    [
+      'Vlad Stănescu a modificat datele service-ului tariful pe oră: necompletat → 150,00 lei limba: Română → English s-au schimbat: telefonul și alte date',
+      {
+        subject: 'SHOP',
+        changes: [
+          { field: 'labourRate', after: '150.00' },
+          { field: 'language', before: 'RO', after: 'EN' },
+          { field: 'phone' },
+          { field: 'openingHours' },
+          { field: 'motto' },
+        ],
+      },
+    ],
+    // What only a newer API sends.
+    [
+      'Vlad Stănescu a modificat ceva',
+      { action: 'PAINTED' as 'UPDATED', subject: 'WALL' as 'SHOP', subjectId: 'wall-1' },
+    ],
+  ])('says "%s"', async (text, entry) => {
+    expect(await told(entry)).toBe(text);
+  });
+
+  it('leads to what was changed, but not to what was deleted', async () => {
+    const vehicle = { subject: 'VEHICLE', subjectId: 'vehicle-logan' } as const;
+    await open([
+      { ...ENTRY, ...vehicle, id: 'entry-2', action: 'DELETED' },
+      { ...ENTRY, ...vehicle, action: 'CREATED' },
+    ]);
+
+    const added = await screen.findByRole('link', { name: 'a adăugat o mașină' });
+    expect(added.getAttribute('href')).toBe('/vehicles/vehicle-logan');
+    expect(screen.getByText('a șters o mașină').closest('a')).toBeNull();
+  });
+
+  it('looks for a person, a kind of change and a period', async () => {
+    const { user } = await open([ENTRY], '/audit-log?from=2026-12-01&page=2');
+
+    await screen.findByRole('option', { name: 'Mihai Rusu (dezactivat)' });
+    await user.selectOptions(screen.getByLabelText('Cine'), 'user-mihai');
+    (await nextRequest('GET', LOG)).flush(pageOf([ENTRY]));
+    await user.selectOptions(screen.getByLabelText('Ce s-a întâmplat'), 'DELETED');
+
+    const request = await nextRequest('GET', LOG);
+    expect(queryOf(request)).toEqual({
+      from: '2026-12-01',
+      userId: 'user-mihai',
+      action: 'DELETED',
+      page: '0',
+      size: '20',
+    });
+    expect(address()).toBe('/audit-log?from=2026-12-01&userId=user-mihai&action=DELETED');
+
+    request.flush(pageOf<AuditEntry>([]));
+    expect(await screen.findByText('Nimic nu se potrivește')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Arată tot jurnalul' }));
+    expect(queryOf(await nextRequest('GET', LOG))).toEqual({ page: '0', size: '20' });
+  });
+
+  it('does not send what someone has written into the address and the API would refuse', async () => {
+    const { request } = await open([], '/audit-log?action=PAINTED&from=2026-02-31');
+
+    expect(queryOf(request)).toEqual({ page: '0', size: '20' });
+    expect(await screen.findByText('Nimic încă')).toBeTruthy();
+  });
+
+  it('opens from a car with only what happened to it, and leads back there', async () => {
+    const user = await openApp('/vehicles/vehicle-logan', { as: 'OWNER' });
+    (await nextRequest('GET', '/api/v1/vehicles/vehicle-logan')).flush(VEHICLE);
+    await user.click(await screen.findByRole('link', { name: 'Jurnalul fișei' }));
+
+    const request = await nextRequest('GET', LOG);
+    expect(queryOf(request)).toMatchObject({ subjectId: 'vehicle-logan' });
+    request.flush(pageOf([{ ...ENTRY, subject: 'VEHICLE', subjectId: 'vehicle-logan' }]));
+
+    expect(await screen.findByText('Vezi jurnalul unei singure fișe.')).toBeTruthy();
+    const back = await screen.findByRole('link', { name: 'Înapoi la Fișa mașinii' });
+    expect(back.getAttribute('href')).toBe('/vehicles/vehicle-logan');
+  });
+
+  it('says what went wrong and tries again', async () => {
+    const user = await openApp('/audit-log', { as: 'OWNER' });
+    loseConnection(await nextRequest('GET', LOG));
+
+    await user.click(await screen.findByRole('button', { name: 'Încearcă din nou' }));
+    (await nextRequest('GET', LOG)).flush(pageOf([ENTRY]));
+
+    expect(await screen.findByRole('link', { name: 'a modificat o lucrare' })).toBeTruthy();
+  });
+
+  it('is a list on a phone, with its filters behind a button', async () => {
+    usePhone();
+    const { user } = await open([ENTRY]);
+
+    await screen.findByText('Vlad Stănescu');
+    const [, , , , entry] = screen.getAllByRole('listitem');
+    expect(textOf(entry)).toMatch(/^22 dec\. 2026, 00:30 Vlad Stănescu a modificat o lucrare/);
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByLabelText('Cine')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Filtrează' }));
+    expect(await screen.findByLabelText('Cine')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Înapoi la Cont' })).toBeTruthy();
+  });
+
+  it.each(['MECHANIC', 'READ_ONLY'] as const)('is closed to %s', async (role) => {
+    await openApp('/audit-log', { as: role });
+
+    expect(await screen.findByRole('heading', { name: 'Nu ai acces aici' })).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'Jurnal' })).toBeNull();
+    });
+  });
+});

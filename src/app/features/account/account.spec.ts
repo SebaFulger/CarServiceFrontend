@@ -37,6 +37,15 @@ describe('Account', () => {
 
     const shop = await screen.findByRole('link', { name: 'Date service' });
     expect(shop.getAttribute('href')).toBe('/shop');
+    expect(screen.queryByRole('link', { name: 'Jurnal' })).toBeNull();
+  });
+
+  it('leads an owner with a phone to the log', async () => {
+    usePhone();
+    await openApp('/account', { as: 'OWNER' });
+
+    const log = await screen.findByRole('link', { name: 'Jurnal' });
+    expect(log.getAttribute('href')).toBe('/audit-log');
   });
 
   it('signs out', async () => {

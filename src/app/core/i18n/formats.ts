@@ -23,6 +23,16 @@ export class Formats {
     () =>
       new Intl.DateTimeFormat(this.language.locale(), { ...SHORT_DAY, timeZone: this.timeZone() }),
   );
+  private readonly momentWithTimeFormat = computed(
+    () =>
+      new Intl.DateTimeFormat(this.language.locale(), {
+        ...SHORT_DAY,
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: this.timeZone(),
+      }),
+  );
+  private readonly listFormat = computed(() => new Intl.ListFormat(this.language.locale()));
   private readonly wholeFormat = computed(() => new Intl.NumberFormat(this.language.locale()));
   private readonly amountFormat = computed(
     () =>
@@ -57,6 +67,16 @@ export class Formats {
   /** The day of a moment such as `createdAt`, in the time zone of the shop. */
   dayOf(moment: string): string {
     return this.momentFormat().format(new Date(moment));
+  }
+
+  /** A moment to the minute, in the time zone of the shop. */
+  moment(moment: string): string {
+    return this.momentWithTimeFormat().format(new Date(moment));
+  }
+
+  /** Several things in one sentence: a, b și c. */
+  list(items: readonly string[]): string {
+    return this.listFormat().format(items);
   }
 
   /** Today in the shop. After midnight in Romania it is still yesterday in UTC. */

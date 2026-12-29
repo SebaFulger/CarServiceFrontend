@@ -8,6 +8,7 @@ import {
   peopleOutline,
   personCircleOutline,
   storefrontOutline,
+  timeOutline,
 } from 'ionicons/icons';
 import { ROLE_TEXTS } from '../../i18n/role-texts';
 import { Texts } from '../../i18n/texts';
@@ -42,6 +43,7 @@ export class Shell {
       peopleOutline,
       personCircleOutline,
       storefrontOutline,
+      timeOutline,
     });
     inject(Overlays).preload();
 

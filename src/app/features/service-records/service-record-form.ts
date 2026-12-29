@@ -24,6 +24,7 @@ import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
+import { colleagueOptions } from '../../shared/filters/colleague-options';
 import { Field, FieldMessages } from '../../shared/forms/field';
 import { FieldControl } from '../../shared/forms/field-control';
 import { FormActions } from '../../shared/forms/form-actions';
@@ -34,7 +35,6 @@ import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
-import { colleagueOptions } from './colleague-options';
 import { amountRule, kilometresRule, readAmount, readKilometres, Reading } from './numbers';
 import { VehiclePicker } from './vehicle-picker';
 
