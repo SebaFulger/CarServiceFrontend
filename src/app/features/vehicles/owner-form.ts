@@ -103,12 +103,11 @@ export class OwnerForm {
     return this.mode() === 'CORRECTION' ? this.t('owner.right') : this.t('owner.next');
   });
   /** A sale leaves past work alone. Anything else reaches it, and a bill is changed only by an owner. */
-  protected readonly forbidden = computed(() => {
-    if (this.mode() !== 'CORRECTION') {
-      return undefined;
-    }
-    return this.first() ? this.t('owner.invoicedFirst') : this.t('owner.invoiced');
-  });
+  protected readonly explained = computed(() =>
+    this.mode() === 'CORRECTION'
+      ? { FORBIDDEN: this.t(this.first() ? 'owner.invoicedFirst' : 'owner.invoiced') }
+      : {},
+  );
   protected readonly back = computed(() => ({
     address: `/vehicles/${this.id()}`,
     name: this.t('vehicle.title'),

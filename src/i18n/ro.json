@@ -111,6 +111,11 @@
       "one": "{{ count }} zi",
       "few": "{{ count }} zile",
       "other": "{{ count }} de zile"
+    },
+    "shops": {
+      "one": "{{ count }} service",
+      "few": "{{ count }} service-uri",
+      "other": "{{ count }} de service-uri"
     }
   },
   "pager": {
@@ -1117,5 +1122,54 @@
     "questionText": "Toată echipa iese acum din cont. Îl putem redeschide timp de 30 de zile. După aceea se șterge tot.",
     "button": "Închide contul",
     "maybeDone": "Nu știm dacă s-a închis. Încearcă din nou. Dacă era deja închis, ajungi la pagina de intrare în cont."
+  },
+  "admin": {
+    "name": "Administrare CarService",
+    "title": "Intră ca administrator",
+    "about": "Doar pentru administratorii platformei. Conturile service-urilor nu merg aici.",
+    "credentials": "Emailul sau parola nu sunt corecte.",
+    "expired": "Sesiunea de administrator ține o oră și s-a încheiat. Intră din nou.",
+    "shops": "Service-uri",
+    "shop": "Service",
+    "search": "Caută după numele service-ului",
+    "state": "Stare",
+    "all": "Toate",
+    "which": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspendate",
+      "CLOSED": "Închise"
+    },
+    "active": "Activ",
+    "suspended": "Suspendat",
+    "closed": "Închis",
+    "created": "Creat",
+    "closedAt": "Închis pe",
+    "lastSignIn": "Ultima intrare",
+    "never": "Nu se știe",
+    "users": "Conturi",
+    "customers": "Clienți",
+    "vehicles": "Mașini",
+    "jobs": "Lucrări",
+    "files": "Fișiere",
+    "sortName": "Nume",
+    "sortCreated": "Data creării",
+    "emptyTitle": "Niciun service încă",
+    "emptyText": "Aici apar service-urile care își fac cont.",
+    "noMatchTitle": "Niciun service nu se potrivește",
+    "noMatchText": "Verifică numele sau alege altă stare.",
+    "showAll": "Arată toate service-urile",
+    "suspend": "Suspendă accesul",
+    "suspendAbout": "Toată echipa iese imediat din cont, iar linkurile trimise clienților nu mai merg. Datele rămân neatinse.",
+    "suspendDone": "Accesul pentru {{ name }} este suspendat.",
+    "reopen": "Redeschide accesul",
+    "reopenAbout": "Echipa poate intra din nou, cu tot ce era în cont.",
+    "reopenDone": "{{ name }} poate intra din nou.",
+    "reopenClosed": "Redeschide contul închis",
+    "reopenClosedAbout": "Un proprietar l-a închis. La 30 de zile după închidere se șterge definitiv. Dacă îl redeschizi, nu se mai șterge și echipa poate intra din nou. Verifică întâi că cererea vine de pe emailul unui proprietar.",
+    "reason": "Motivul",
+    "reasonHint": "Proprietarii îl citesc în jurnalul lor, exact cum îl scrii aici.",
+    "renewed": "Datele sunt cele de acum. Stare: {{ state }}.",
+    "maybeDone": "Nu știm dacă s-a salvat. Uită-te la starea de acum înainte să încerci din nou.",
+    "look": "Vezi starea de acum"
   }
 }

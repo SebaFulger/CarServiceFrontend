@@ -60,6 +60,8 @@ const LINK_PAGES: Record<string, string> = {
   'accept-invitation': EMAIL,
   s: 'Deschide din nou linkul',
 };
+/** For platform admins. It has nothing to do with the shops, see `features/admin/`. */
+const ADMIN_PAGE = 'admin';
 
 function pathsOf(tree: Routes): string[] {
   return tree.flatMap(({ path = '', children }) => (children ? pathsOf(children) : [path]));
@@ -90,6 +92,7 @@ describe('routes', () => {
         ...Object.keys(PAGES),
         ...Object.keys(PUBLIC_PAGES),
         ...Object.keys(LINK_PAGES),
+        ADMIN_PAGE,
         '**',
       ].sort(),
     );

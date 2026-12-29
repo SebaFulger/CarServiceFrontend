@@ -38,7 +38,7 @@ import { SaveForm } from '../../shared/forms/save-form';
 import {
   maxLength,
   maxTextLength,
-  overrideReason,
+  reason,
   required,
   toLine,
   toOptionalLine,
@@ -146,7 +146,7 @@ export class VehicleForm {
         this.goesDown(value) && !this.session.isOwner() ? { OUT_OF_ORDER: true } : null,
     ]),
     mileageOverrideReason: this.builder.control('', [
-      overrideReason,
+      reason,
       (control: AbstractControl<string>) => (this.reasonDue() ? required(control) : null),
     ]),
     fuel: this.builder.control<Fuel | ''>(''),

@@ -1,0 +1,42 @@
+<app-page [heading]="shop()?.name ?? t('admin.shop')" [back]="back()">
+  @if (shop(); as shop) {
+    <div class="shop">
+      <dl class="facts numeric">
+        @for (fact of facts(); track fact.name) {
+          <div>
+            <dt>{{ t(fact.name) }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
+        }
+      </dl>
+
+      <form [formGroup]="form" [appSaveForm]="save">
+        <fieldset>
+          <legend>{{ t(step().title) }}</legend>
+          @if (renewed()) {
+            <app-notice kind="info">
+              {{ t('admin.renewed', { state: t(stateTexts[shop.state]) }) }}
+            </app-notice>
+          }
+          <p>{{ t(step().about) }}</p>
+          <app-field [label]="t('admin.reason')" [hint]="t('admin.reasonHint')">
+            <textarea class="control" formControlName="reason" appControl></textarea>
+          </app-field>
+        </fieldset>
+        @if (loading.problem(); as problem) {
+          <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+        }
+        <app-form-actions
+          [docked]="false"
+          [destructive]="step().suspends"
+          [label]="t(step().button)"
+          [cancel]="back().address"
+          [answerLost]="t('admin.maybeDone')"
+          (reload)="reload()"
+        >
+          <button class="link" type="button" (click)="reload()">{{ t('admin.look') }}</button>
+        </app-form-actions>
+      </form>
+    </div>
+  }
+</app-page>

@@ -41,7 +41,7 @@ import { SaveForm } from '../../shared/forms/save-form';
 import {
   maxLength,
   maxTextLength,
-  overrideReason,
+  reason,
   required,
   toOptionalLine,
 } from '../../shared/forms/validators';
@@ -141,7 +141,7 @@ export class ServiceRecordForm {
     vehicle: [null as VehicleSummary | null, chosen],
     serviceDate: ['', [required, (control: AbstractControl<string>) => this.dayRule(control)]],
     mileageKm: ['', [required, kilometresRule]],
-    mileageOverrideReason: ['', overrideReason],
+    mileageOverrideReason: ['', reason],
     mechanicId: ['', required],
     status: this.builder.control<ServiceRecordStatus>('DONE'),
     description: ['', [required, maxTextLength(4000)]],

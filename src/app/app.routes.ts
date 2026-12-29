@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { TextKey } from './core/i18n/text-key';
+import { ON_DEMAND } from './core/layout/preload-when-signed-in';
 import { unsavedChangesGuard } from './core/layout/unsaved-changes';
 import { roleGuard, settledGuard, signedInGuard, signedOutGuard } from './core/session/guards';
 
@@ -275,6 +276,12 @@ export const routes: Routes = [
         loadComponent: async () => (await import('./features/no-access/no-access')).NoAccess,
       },
     ],
+  },
+  {
+    path: 'admin',
+    title: 'admin.name' satisfies TextKey,
+    data: { [ON_DEMAND]: true },
+    loadChildren: async () => (await import('./features/admin/admin.routes')).adminRoutes,
   },
   {
     path: '**',

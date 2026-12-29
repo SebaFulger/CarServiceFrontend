@@ -47,6 +47,11 @@ export class SaveForm {
     this.form.ngSubmit.pipe(takeUntilDestroyed()).subscribe(() => void this.submit());
   }
 
+  /** The page has found out by itself what the problem was about, and stays open. */
+  forget(): void {
+    this.attempt.forget();
+  }
+
   private async submit(): Promise<void> {
     if (this.busy() || this.saved()) {
       return;

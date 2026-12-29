@@ -47,8 +47,8 @@ export const phone = matches(/^[0-9+()./ -]{5,30}$/);
 const SHORTEST_REASON = 3;
 const LONGEST_REASON = 500;
 
-/** Why a mileage is right that does not fit what is known. */
-export const overrideReason = lineRule((line) => {
+/** Why something is done that others will ask about, such as a mileage that does not fit what is known. */
+export const reason = lineRule((line) => {
   if (line.length < SHORTEST_REASON) {
     return { TOO_SHORT: true };
   }

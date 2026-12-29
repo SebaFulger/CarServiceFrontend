@@ -109,5 +109,13 @@ export type SharedReport = Schemas['SharedReport'];
 export type SharedJob = Schemas['SharedJob'];
 export type WorkExportQuery = Query<'exportServiceRecords'>;
 
+export type AdminSession = Schemas['AdminSession'];
+export type AdminShop = Schemas['AdminShop'];
+export type AdminShopPage = Schemas['AdminShopPage'];
+export type AdminShopQuery = Query<'listShops'>;
+export type AdminShopSort = Schemas['AdminShopSort'];
+export type ChangeShopStateRequest = Schemas['ChangeShopStateRequest'];
+export type ShopState = Schemas['ShopState'];
+
 /** What is said about a file when it is sent. */
 export type NewAttachment = Query<'uploadAttachment'>;

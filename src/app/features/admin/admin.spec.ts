@@ -1,0 +1,306 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { screen, waitFor, within } from '@testing-library/dom';
+import { UserEvent } from '@testing-library/user-event';
+import { currentUser, sessionOf } from '../../../testing/api';
+import { fakeFetch, FetchCall } from '../../../testing/fake-fetch';
+import { usePhone } from '../../../testing/media';
+import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
+import { pageOf } from '../../../testing/records';
+import { AdminShop } from '../../core/api/models';
+import { AppRestart } from '../../core/layout/app-restart';
+import { Session } from '../../core/session/session';
+
+const API = '/api/v1/admin';
+const TOKEN = 'opaque-admin-token';
+const REASON = 'Trimite linkuri false clienților.';
+
+const NORD: AdminShop = {
+  id: 'shop-nord',
+  name: 'Atelier Nord',
+  state: 'ACTIVE',
+  createdAt: '2026-03-02T08:00:00Z',
+  lastSignInAt: '2026-12-29T07:00:00Z',
+  users: 4,
+  customers: 312,
+  vehicles: 401,
+  serviceRecords: 1240,
+  storedBytes: 84_000_000,
+  version: 5,
+};
+const SUD: AdminShop = {
+  ...NORD,
+  id: 'shop-sud',
+  name: 'Service Sud',
+  state: 'CLOSED',
+  closedAt: '2026-12-10T08:00:00Z',
+  lastSignInAt: undefined,
+  version: 9,
+};
+
+describe('the admin area', () => {
+  let network: ReturnType<typeof fakeFetch>;
+
+  beforeEach(() => {
+    network = fakeFetch();
+  });
+
+  function refuse(call: FetchCall, status: number, code: string, fieldErrors: object[] = []): void {
+    call.answer(status, { status, code, message: '', fieldErrors, requestId: 'request-1' });
+  }
+
+  async function signIn(user: UserEvent): Promise<FetchCall> {
+    await user.type(await screen.findByLabelText('Email'), ' admin@carservice.test ');
+    await user.type(screen.getByLabelText('Parolă'), 'parola-de-admin{Enter}');
+    return network.next('POST', `${API}/sessions`);
+  }
+
+  async function enter(user: UserEvent): Promise<void> {
+    (await signIn(user)).answer(201, { token: TOKEN, expiresAt: '2026-12-30T11:00:00Z' });
+  }
+
+  async function openList(shops = [NORD, SUD], at = '/admin'): Promise<UserEvent> {
+    const user = await openApp(at);
+    await enter(user);
+    (await network.next('GET', `${API}/shops`)).answer(200, pageOf(shops));
+    return user;
+  }
+
+  async function openShop(name: string): Promise<UserEvent> {
+    const user = await openList();
+    await user.click(await screen.findByRole('link', { name }));
+    await screen.findByRole('heading', { level: 1, name });
+    return user;
+  }
+
+  it('lets nobody in without an account of its own', async () => {
+    const user = await openApp('/admin');
+    const call = await signIn(user);
+    expect(call.body).toEqual({ email: 'admin@carservice.test', password: 'parola-de-admin' });
+    refuse(call, 401, 'INVALID_CREDENTIALS');
+
+    // Nobody registers here, so the text does not speak of it.
+    expect(textOf(await screen.findByRole('alert'))).toBe('Emailul sau parola nu sunt corecte.');
+    expect(screen.getByLabelText<HTMLInputElement>('Parolă').value).toBe('parola-de-admin');
+    expect(network.all).toHaveLength(1);
+  });
+
+  it('shows names and numbers, and sends the token in the header only', async () => {
+    await openList();
+
+    const [, nord, sud] = await screen.findAllByRole('row');
+    expect(within(nord).getAllByRole('cell').map(textOf)).toEqual([
+      'Atelier Nord',
+      'Activ',
+      '2 mar. 2026',
+      '29 dec. 2026',
+      '4',
+      '312',
+      '401',
+      '1.240',
+      '84 MB',
+    ]);
+    expect(textOf(sud)).toContain('Închis');
+    expect(textOf(sud)).toContain('Nu se știe');
+
+    const [login, list] = network.all;
+    expect(login.headers.has('Authorization')).toBe(false);
+    expect(list.headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
+    expect(Object.fromEntries(list.url.searchParams)).toEqual({
+      sort: 'CREATED_AT',
+      direction: 'DESC',
+      page: '0',
+      size: '20',
+    });
+  });
+
+  it('never meets the session of a shop in the same browser', async () => {
+    const elsewhere = vi.fn();
+    const channel = new BroadcastChannel('carservice.session');
+    channel.addEventListener('message', elsewhere);
+    localStorage.setItem('carservice.session', 'session-of-user-ioana');
+    document.cookie = 'XSRF-TOKEN=csrf-1; path=/';
+    // Only with "#" is the address there before the app starts, as it is in a browser.
+    await openList([NORD, SUD], '/admin#');
+    await screen.findByRole('link', { name: 'Atelier Nord' });
+
+    // The shop is not signed in here, not signed out elsewhere, and not told anything.
+    TestBed.inject(HttpTestingController).verify();
+    expect(TestBed.inject(Session).status()).toBe('anonymous');
+    expect(localStorage.getItem('carservice.session')).toBe('session-of-user-ioana');
+    expect(elsewhere).not.toHaveBeenCalled();
+    for (const { init, headers } of network.all) {
+      expect(init.credentials).toBe('omit');
+      expect(headers.has('X-XSRF-TOKEN')).toBe(false);
+    }
+    const kept = JSON.stringify([
+      Object.entries(localStorage),
+      Object.entries(sessionStorage),
+      history.state,
+    ]);
+    expect(kept + document.cookie + address()).not.toContain(TOKEN);
+
+    // Another tab gets a new token for the shop.
+    channel.postMessage({
+      type: 'renewed',
+      session: sessionOf(currentUser(), 'token-of-shop'),
+      expiresAt: Date.now() + 900_000,
+    });
+    expect(TestBed.inject(Session).accessToken).toBeUndefined();
+  });
+
+  it('starts the app again for someone who comes from the pages of a shop', async () => {
+    await openApp('/account', { as: 'OWNER' });
+    await screen.findByRole('heading', { level: 1, name: 'Cont' });
+    const restart = vi.spyOn(TestBed.inject(AppRestart), 'at').mockImplementation(() => undefined);
+
+    await TestBed.inject(Router).navigateByUrl('/admin');
+
+    expect(restart).toHaveBeenCalledExactlyOnceWith('/admin');
+    expect(screen.queryByText('Administrare CarService')).toBeNull();
+    expect(network.all).toEqual([]);
+  });
+
+  it('forgets the token when the area is left', async () => {
+    await openList();
+    await screen.findByRole('link', { name: 'Atelier Nord' });
+    await TestBed.inject(Router).navigateByUrl('/sign-in');
+
+    const last = await network.next('DELETE', `${API}/sessions/current`);
+    expect(last.headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
+    await TestBed.inject(Router).navigateByUrl('/admin');
+    expect(await screen.findByRole('heading', { name: 'Intră ca administrator' })).toBeTruthy();
+  });
+
+  it('signs out at once, whatever the server says', async () => {
+    const user = await openList();
+    await user.click(await screen.findByRole('button', { name: 'Ieși din cont' }));
+
+    await screen.findByRole('heading', { name: 'Intră ca administrator' });
+    expect(screen.queryByText('Atelier Nord')).toBeNull();
+    expect(screen.queryByText(/ține o oră/)).toBeNull();
+    (await network.next('DELETE', `${API}/sessions/current`)).lose();
+  });
+
+  it('closes by itself after an hour', async () => {
+    const user = await openApp('/admin');
+    const call = await signIn(user);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    call.answer(201, { token: TOKEN, expiresAt: '1999-01-01T00:00:00Z' });
+    await vi.advanceTimersByTimeAsync(59 * 60_000);
+    expect(screen.queryByText(/ține o oră/)).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    vi.useRealTimers();
+
+    expect(await screen.findByText(/Sesiunea de administrator ține o oră/)).toBeTruthy();
+  });
+
+  it('searches and filters, with the state in the address and the search not', async () => {
+    const user = await openList();
+    await user.type(await screen.findByRole('searchbox'), 'nord{Enter}');
+    const search = await network.next('GET', `${API}/shops`);
+    expect(search.url.searchParams.get('q')).toBe('nord');
+    search.answer(200, pageOf([NORD]));
+    await user.click(screen.getByRole('radio', { name: 'Suspendate' }));
+
+    const filtered = await network.next('GET', `${API}/shops`);
+    expect(filtered.url.searchParams.get('state')).toBe('SUSPENDED');
+    expect(address()).toBe('/admin?state=SUSPENDED');
+    filtered.answer(200, pageOf([]));
+    await user.click(await screen.findByRole('button', { name: 'Arată toate service-urile' }));
+    const all = await network.next('GET', `${API}/shops`);
+    expect(all.url.searchParams.has('q')).toBe(false);
+    expect(all.url.searchParams.has('state')).toBe(false);
+  });
+
+  it('says when there is nothing yet, and offers to try again after a failure', async () => {
+    const user = await openApp('/admin');
+    await enter(user);
+    (await network.next('GET', `${API}/shops`)).lose();
+    await user.click(await screen.findByRole('button', { name: 'Încearcă din nou' }));
+    (await network.next('GET', `${API}/shops`)).answer(200, pageOf([]));
+
+    expect(await screen.findByRole('heading', { name: 'Niciun service încă' })).toBeTruthy();
+  });
+
+  it('shows the same shops as a list on a phone', async () => {
+    usePhone();
+    await openList();
+
+    const link = await screen.findByRole('link', { name: /Atelier Nord/ });
+    expect(textOf(link)).toBe('Atelier Nord 401 mașini, 1.240 de lucrări Activ');
+  });
+
+  it('suspends a shop for a reason in words', async () => {
+    const user = await openShop('Atelier Nord');
+    const button = screen.getByRole('button', { name: 'Suspendă accesul' });
+    await user.click(button);
+    const reason = screen.getByLabelText('Motivul');
+    await waitFor(() => {
+      expect(mistakeIn(reason)).toBe('Completează acest câmp.');
+    });
+    await user.type(reason, REASON);
+    await user.click(button);
+
+    const call = await network.next('POST', `${API}/shops/shop-nord/suspend`);
+    expect(call.body).toEqual({ reason: REASON, version: 5 });
+    call.answer(200, { ...NORD, state: 'SUSPENDED', version: 6 });
+    // The list is loaded again, so it has the new state.
+    (await network.next('GET', `${API}/shops`)).answer(200, pageOf([NORD]));
+    expect(address()).toBe('/admin');
+    await waitFor(() => {
+      expect(document.querySelector('ion-toast')?.message).toBe(
+        'Accesul pentru Atelier Nord este suspendat.',
+      );
+    });
+  });
+
+  it('opens a closed shop again', async () => {
+    const user = await openShop('Service Sud');
+    expect(textOf(document.body)).toContain('Închis pe10 dec. 2026');
+    await user.type(screen.getByLabelText('Motivul'), 'Au cerut-o pe email.');
+    await user.click(screen.getByRole('button', { name: 'Redeschide contul închis' }));
+
+    const call = await network.next('POST', `${API}/shops/shop-sud/reactivate`);
+    expect(call.body).toEqual({ reason: 'Au cerut-o pe email.', version: 9 });
+  });
+
+  it('keeps the reason when the shop has changed meanwhile, and shows how it is now', async () => {
+    const user = await openShop('Atelier Nord');
+    await user.type(screen.getByLabelText('Motivul'), REASON);
+    await user.click(screen.getByRole('button', { name: 'Suspendă accesul' }));
+    refuse(await network.next('POST', `${API}/shops/shop-nord/suspend`), 409, 'STALE_VERSION');
+
+    await user.click(await screen.findByRole('button', { name: 'Încarcă varianta salvată' }));
+    const now = await network.next('GET', `${API}/shops`);
+    expect(now.url.searchParams.get('q')).toBe('Atelier Nord');
+    now.answer(200, pageOf([SUD, { ...NORD, version: 7 }]));
+    expect(await screen.findByText('Datele sunt cele de acum. Stare: Activ.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Suspendă accesul' }));
+    const again = await network.next('POST', `${API}/shops/shop-nord/suspend`);
+    expect(again.body).toEqual({ reason: REASON, version: 7 });
+  });
+
+  it('keeps the reason through the end of a session', async () => {
+    const user = await openShop('Atelier Nord');
+    await user.type(screen.getByLabelText('Motivul'), REASON);
+    await user.click(screen.getByRole('button', { name: 'Suspendă accesul' }));
+    refuse(await network.next('POST', `${API}/shops/shop-nord/suspend`), 401, 'UNAUTHENTICATED');
+
+    await screen.findByText(/Sesiunea de administrator ține o oră/);
+    await enter(user);
+    const reason = await screen.findByLabelText<HTMLTextAreaElement>('Motivul');
+    expect(reason.value).toBe(REASON);
+  });
+
+  it('goes to the list when the page of a shop is loaded again', async () => {
+    await openList([NORD], '/admin/shops/shop-nord');
+
+    await screen.findByRole('link', { name: 'Atelier Nord' });
+    expect(address()).toBe('/admin');
+  });
+});
