@@ -1,0 +1,106 @@
+import { screen, waitFor } from '@testing-library/dom';
+import { bodyOf, loseConnection, nextRequest, refuse } from '../../../testing/api';
+import { address, openApp, textOf } from '../../../testing/open-app';
+import { CUSTOMER } from '../../../testing/records';
+
+const CUSTOMERS = '/api/v1/customers';
+const CUSTOMER_URL = `${CUSTOMERS}/customer-stefan`;
+
+describe('CustomerForm', () => {
+  function input(label: string | RegExp): HTMLInputElement {
+    return screen.getByLabelText<HTMLInputElement>(label);
+  }
+
+  function consent(name: RegExp): HTMLInputElement {
+    return screen.getByRole<HTMLInputElement>('checkbox', { name });
+  }
+
+  function save(): HTMLElement {
+    return screen.getByRole('button', { name: 'Salvează clientul' });
+  }
+
+  async function openNew() {
+    const user = await openApp('/customers/new', { as: 'MECHANIC' });
+    await screen.findByRole('heading', { name: 'Client nou' });
+    return user;
+  }
+
+  async function openEdit() {
+    const user = await openApp('/customers/customer-stefan/edit', { as: 'MECHANIC' });
+    (await nextRequest('GET', CUSTOMER_URL)).flush(CUSTOMER);
+    await screen.findByLabelText('Numele persoanei sau al firmei');
+    return user;
+  }
+
+  it('needs only a name, and takes no consent for granted', async () => {
+    const user = await openNew();
+    await user.type(input('Numele persoanei sau al firmei'), ' Transilvania  Livrări SRL ');
+    await user.click(save());
+
+    const create = await nextRequest('POST', CUSTOMERS);
+    expect(bodyOf(create)).toEqual({
+      name: 'Transilvania Livrări SRL',
+      smsConsent: false,
+      emailConsent: false,
+      marketingConsent: false,
+    });
+    create.flush(CUSTOMER);
+    await waitFor(() => {
+      expect(address()).toBe('/customers/customer-stefan');
+    });
+  });
+
+  it('shows what is there, and sends all of it with the version', async () => {
+    const user = await openEdit();
+    expect(consent(/SMS despre mașină/).checked).toBe(true);
+    expect(consent(/Oferte/).checked).toBe(false);
+
+    await user.click(consent(/SMS despre mașină/));
+    await user.click(consent(/Oferte/));
+    await user.selectOptions(input(/Cum vrea să fie contactat/), 'Telefon');
+    await user.clear(input(/Adresă/));
+    await user.click(save());
+
+    const update = await nextRequest('PUT', CUSTOMER_URL);
+    expect(bodyOf(update)).toEqual({
+      name: 'Ștefan Țurcanu',
+      phone: '0744 118 203',
+      email: 'stefan.turcanu@posta.test',
+      preferredChannel: 'PHONE',
+      notes: 'Sună după ora 16.',
+      smsConsent: false,
+      emailConsent: false,
+      marketingConsent: true,
+      version: 6,
+    });
+  });
+
+  it('keeps what was typed when someone else saved first', async () => {
+    const user = await openEdit();
+    await user.clear(input(/Note/));
+    await user.type(input(/Note/), 'Vine cu trailer');
+    await user.click(save());
+    refuse(await nextRequest('PUT', CUSTOMER_URL), 409, 'STALE_VERSION');
+
+    expect(textOf(await screen.findByRole('alert'))).toContain('Altcineva a salvat modificări');
+    expect(input(/Note/).value).toBe('Vine cu trailer');
+    await user.click(screen.getByRole('button', { name: 'Încarcă varianta salvată' }));
+    (await nextRequest('GET', CUSTOMER_URL)).flush({ ...CUSTOMER, version: 7 });
+    await waitFor(() => {
+      expect(input(/Note/).value).toBe('Sună după ora 16.');
+    });
+  });
+
+  it('sends people to the list before they save a new customer twice', async () => {
+    const user = await openNew();
+    await user.type(input('Numele persoanei sau al firmei'), 'Ion Popescu');
+    await user.click(save());
+    loseConnection(await nextRequest('POST', CUSTOMERS));
+
+    const notice = await screen.findByRole('alert');
+    expect(textOf(notice)).toContain('Verifică în lista de clienți dacă apare deja');
+    const list = screen.getByRole('link', { name: /Deschide lista de clienți/ });
+    expect(list.getAttribute('target')).toBe('_blank');
+    expect(input('Numele persoanei sau al firmei').value).toBe('Ion Popescu');
+  });
+});

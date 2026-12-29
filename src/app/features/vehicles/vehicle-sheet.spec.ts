@@ -19,24 +19,6 @@ describe('VehicleSheet', () => {
     return user;
   }
 
-  it.each([
-    ['0744 118 203 / 0264 555 018', 'tel:0744118203'],
-    ['0264/555.018', 'tel:0264555018'],
-    ['+40 744 118 203', 'tel:+40744118203'],
-    ['0744/118/203', 'tel:0744118203'],
-    ['/0744118203', 'tel:0744118203'],
-    ['0264/555018/0744118203', 'tel:0264555018'],
-    ['+40 (0)744 118 203', 'tel:+40744118203'],
-    ['(+40)(0)744 118 203 / 0264 555 018', 'tel:+40744118203'],
-    ['(0744) 118 203', 'tel:0744118203'],
-  ])('calls the first number of "%s"', async (customerPhone, link) => {
-    await openApp('/vehicles/vehicle-logan', { as: 'READ_ONLY' });
-    (await nextRequest('GET', VEHICLE_URL)).flush({ ...VEHICLE, customerPhone });
-
-    const call = await screen.findByRole('link', { name: customerPhone });
-    expect(call.getAttribute('href')).toBe(link);
-  });
-
   it('shows the car, a number to call and the work done', async () => {
     await open('OWNER');
 

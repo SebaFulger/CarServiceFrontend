@@ -1,0 +1,40 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { apiUrl, queryParams } from './api-url';
+import {
+  CreateCustomerRequest,
+  Customer,
+  CustomerPage,
+  CustomerQuery,
+  UpdateCustomerRequest,
+} from './models';
+
+@Injectable({ providedIn: 'root' })
+export class CustomersApi {
+  private readonly http = inject(HttpClient);
+
+  list(query: CustomerQuery): Observable<CustomerPage> {
+    return this.http.get<CustomerPage>(apiUrl('/customers'), { params: queryParams(query) });
+  }
+
+  get(id: string): Observable<Customer> {
+    return this.http.get<Customer>(apiUrl('/customers', id));
+  }
+
+  create(body: CreateCustomerRequest): Observable<Customer> {
+    return this.http.post<Customer>(apiUrl('/customers'), body);
+  }
+
+  update(id: string, body: UpdateCustomerRequest): Observable<Customer> {
+    return this.http.put<Customer>(apiUrl('/customers', id), body);
+  }
+
+  archive(id: string): Observable<Customer> {
+    return this.http.post<Customer>(`${apiUrl('/customers', id)}/archive`, null);
+  }
+
+  restore(id: string): Observable<Customer> {
+    return this.http.post<Customer>(`${apiUrl('/customers', id)}/restore`, null);
+  }
+}

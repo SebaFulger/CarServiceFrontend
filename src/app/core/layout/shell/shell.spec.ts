@@ -13,6 +13,7 @@ describe('Shell', () => {
   it('offers the team only to an owner', async () => {
     expect(await menu('OWNER')).toEqual([
       'Mașini',
+      'Clienți',
       'Lucrări',
       'Echipă',
       'Jurnal',
@@ -27,6 +28,7 @@ describe('Shell', () => {
   ])('leaves the team out for %s', async (role, name) => {
     expect(await menu(role)).toEqual([
       'Mașini',
+      'Clienți',
       'Lucrări',
       'Date service',
       `Cont Ioana Șerban ${name}`,

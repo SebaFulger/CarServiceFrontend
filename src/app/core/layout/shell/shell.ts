@@ -7,6 +7,7 @@ import {
   clipboardOutline,
   peopleOutline,
   personCircleOutline,
+  personOutline,
   storefrontOutline,
   timeOutline,
 } from 'ionicons/icons';
@@ -42,6 +43,7 @@ export class Shell {
       clipboardOutline,
       peopleOutline,
       personCircleOutline,
+      personOutline,
       storefrontOutline,
       timeOutline,
     });

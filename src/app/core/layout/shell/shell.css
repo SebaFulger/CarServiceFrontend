@@ -38,7 +38,7 @@ main {
 
 ul {
   display: grid;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
 }
 
@@ -52,7 +52,11 @@ a {
   color: var(--color-text-muted);
   font-size: var(--font-size-tab);
   font-weight: var(--weight-label);
+  text-align: center;
   text-decoration: none;
+  /* Five words side by side need this as soon as someone enlarges the text. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 a:focus-visible {
@@ -117,6 +121,7 @@ ion-icon {
     justify-content: flex-start;
     gap: var(--space-3);
     min-height: var(--size-touch);
+    text-align: start;
     padding-inline: var(--space-3);
     border-radius: var(--radius);
     color: var(--color-text);

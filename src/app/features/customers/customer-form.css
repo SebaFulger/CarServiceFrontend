@@ -1,0 +1,12 @@
+.hint {
+  color: var(--color-text-muted);
+}
+
+.consents {
+  border-top: var(--rule);
+}
+
+app-form-actions .link {
+  display: block;
+  min-height: var(--size-touch);
+}

@@ -55,11 +55,7 @@
             @if (vehicle.customerPhone; as phone) {
               <div>
                 <dt>{{ t('vehicle.phone') }}</dt>
-                <dd>
-                  <a class="link call" [href]="phoneLink(phone)">
-                    <ion-icon name="call-outline" aria-hidden="true" />{{ phone }}
-                  </a>
-                </dd>
+                <dd><app-phone-link [phone]="phone" /></dd>
               </div>
             }
           </dl>

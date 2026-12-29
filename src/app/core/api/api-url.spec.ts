@@ -9,8 +9,8 @@ describe('apiUrl', () => {
 
 describe('queryParams', () => {
   it('leaves out what is not set and escapes a phone number with a country code', () => {
-    const params = queryParams({ q: '+40 744', from: undefined, page: 0 });
+    const params = queryParams({ q: '+40 744', from: undefined, page: 0, archived: false });
 
-    expect(params.toString()).toBe('q=%2B40%20744&page=0');
+    expect(params.toString()).toBe('q=%2B40%20744&page=0&archived=false');
   });
 });

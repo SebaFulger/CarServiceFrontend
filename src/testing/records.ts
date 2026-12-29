@@ -1,5 +1,6 @@
 import {
   AuditEntry,
+  Customer,
   InvitationPreview,
   ServiceRecord,
   ServiceRecordPage,
@@ -9,6 +10,21 @@ import {
   Vehicle,
   VehiclePage,
 } from '../app/core/api/models';
+
+export const CUSTOMER: Customer = {
+  id: 'customer-stefan',
+  name: 'Ștefan Țurcanu',
+  phone: '0744 118 203',
+  email: 'stefan.turcanu@posta.test',
+  address: 'Str. Fabricii 12, Cluj-Napoca',
+  notes: 'Sună după ora 16.',
+  preferredChannel: 'SMS',
+  smsConsentAt: '2026-12-01T08:00:00Z',
+  vehicleCount: 2,
+  createdAt: '2026-12-01T08:00:00Z',
+  updatedAt: '2026-12-01T08:00:00Z',
+  version: 6,
+};
 
 export const VEHICLE: Vehicle = {
   id: 'vehicle-logan',

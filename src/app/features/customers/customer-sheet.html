@@ -1,0 +1,94 @@
+<app-page [heading]="t('customer.title')" [back]="back()">
+  @if (customer.data(); as customer) {
+    <app-item-actions
+      pageActions
+      [heading]="customer.name"
+      [subjectId]="customer.id"
+      [edit]="{ text: t('customer.edit'), address: '/customers/' + customer.id + '/edit' }"
+      [other]="
+        customer.archivedAt ? undefined : { text: t('customer.archive'), icon: 'archive-outline' }
+      "
+      [busy]="change.busy()"
+      (otherChosen)="archive(customer)"
+    />
+  }
+
+  @if (change.problem(); as problem) {
+    <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+  }
+
+  @if (customer.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="customer.reload()" />
+  } @else if (customer.data(); as customer) {
+    @if (customer.archivedAt; as since) {
+      <app-notice kind="info">
+        {{ t('customer.archivedSince', { day: formats.dayOf(since) }) }}
+        @if (session.canEdit()) {
+          <button
+            class="link"
+            type="button"
+            [attr.aria-disabled]="change.busy() || null"
+            (click)="restore(customer)"
+          >
+            {{ t('customer.restore') }}
+          </button>
+        }
+      </app-notice>
+    }
+    <section>
+      <h2>{{ customer.name }}</h2>
+      <dl class="facts numeric">
+        @if (customer.phone; as phone) {
+          <div>
+            <dt>{{ t('customer.phone') }}</dt>
+            <dd><app-phone-link [phone]="phone" /></dd>
+          </div>
+        }
+        @if (customer.email; as email) {
+          <div>
+            <dt>{{ t('customer.email') }}</dt>
+            <dd>
+              <a class="link email" [href]="'mailto:' + email">{{ email }}</a>
+            </dd>
+          </div>
+        }
+        @if (customer.preferredChannel; as channel) {
+          <div>
+            <dt>{{ t('customer.channel') }}</dt>
+            <dd>{{ t(channelTexts[channel]) }}</dd>
+          </div>
+        }
+        @if (customer.address; as address) {
+          <div>
+            <dt>{{ t('customer.address') }}</dt>
+            <dd>{{ address }}</dd>
+          </div>
+        }
+        <div>
+          <dt>{{ t('customer.consents') }}</dt>
+          <dd>
+            @for (consent of consentsOf(customer); track consent) {
+              <p>{{ consent }}</p>
+            } @empty {
+              {{ t('customer.noConsents') }}
+            }
+          </dd>
+        </div>
+        @if (customer.notes; as notes) {
+          <div class="notes">
+            <dt>{{ t('customer.notes') }}</dt>
+            <dd>{{ notes }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+  } @else {
+    <div class="waiting" aria-hidden="true">
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+    </div>
+    <p class="visually-hidden" role="status">{{ t('action.loading') }}</p>
+  }
+</app-page>

@@ -8,9 +8,11 @@ export function apiUrl(path: string, id?: string): string {
 }
 
 /** Leaves out what is not set. `HttpParams` would send the text "undefined". */
-export function queryParams(query: Record<string, string | number | undefined>): HttpParams {
+export function queryParams(
+  query: Record<string, string | number | boolean | undefined>,
+): HttpParams {
   const set = Object.entries(query).filter(
-    (entry): entry is [string, string | number] => entry[1] !== undefined,
+    (entry): entry is [string, string | number | boolean] => entry[1] !== undefined,
   );
   return new HttpParams({ fromObject: Object.fromEntries(set) });
 }

@@ -50,6 +50,14 @@ export type AuditEntryPage = Schemas['AuditEntryPage'];
 export type AuditQuery = Query<'listAuditLog'>;
 export type AuditSubject = Schemas['AuditSubject'];
 
+export type Customer = Schemas['Customer'];
+export type CustomerPage = Schemas['CustomerPage'];
+export type CustomerQuery = Query<'listCustomers'>;
+export type CustomerSort = Schemas['CustomerSort'];
+export type ContactChannel = Schemas['ContactChannel'];
+export type CreateCustomerRequest = Schemas['CreateCustomerRequest'];
+export type UpdateCustomerRequest = Schemas['UpdateCustomerRequest'];
+
 export type Vehicle = Schemas['Vehicle'];
 export type VehicleSummary = Schemas['VehicleSummary'];
 export type VehiclePage = Schemas['VehiclePage'];

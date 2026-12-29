@@ -96,6 +96,19 @@ describe('AuditLog', () => {
         ],
       },
     ],
+    [
+      'Vlad Stănescu a modificat datele unui client SMS despre mașină: nu → da s-au schimbat: telefonul, notele și cum vrea să fie contactat',
+      {
+        subject: 'CUSTOMER',
+        subjectId: 'customer-stefan',
+        changes: [
+          { field: 'smsConsent', before: 'false', after: 'true' },
+          { field: 'phone' },
+          { field: 'notes' },
+          { field: 'preferredChannel' },
+        ],
+      },
+    ],
     // What only a newer API sends.
     [
       'Vlad Stănescu a modificat ceva',
@@ -183,7 +196,7 @@ describe('AuditLog', () => {
     const { user } = await open([LOG_ENTRY]);
 
     await screen.findByText('Vlad Stănescu');
-    const [, , , , entry] = screen.getAllByRole('listitem');
+    const [, , , , , entry] = screen.getAllByRole('listitem');
     expect(textOf(entry)).toMatch(/^22 dec\. 2026, 00:30 Vlad Stănescu a modificat o lucrare/);
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByLabelText('Cine')).toBeNull();

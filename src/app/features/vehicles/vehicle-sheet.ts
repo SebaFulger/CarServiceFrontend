@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addOutline, callOutline } from 'ionicons/icons';
+import { addOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 import { Attempt } from '../../core/api/attempt';
 import { listLoader, loader } from '../../core/api/loader';
@@ -23,13 +23,9 @@ import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { Pager } from '../../shared/pager/pager';
 import { ResultCount } from '../../shared/pager/result-count';
+import { PhoneLink } from '../../shared/phone-link/phone-link';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
-
-/** A shorter one is only a part, as before the slash in "0264/555018". */
-const SHORTEST_NUMBER = 9;
-/** The zero in "+40 (0)744 118 203" is for calls within the country. */
-const ZERO_AFTER_COUNTRY_CODE = /^([\s(]*(?:\+|00)[\d\s().-]*?)\(0\)/;
 
 @Component({
   selector: 'app-vehicle-sheet',
@@ -40,6 +36,7 @@ const ZERO_AFTER_COUNTRY_CODE = /^([\s(]*(?:\+|00)[\d\s().-]*?)\(0\)/;
     Notice,
     Page,
     Pager,
+    PhoneLink,
     Plate,
     ProblemMessage,
     ResultCount,
@@ -83,7 +80,7 @@ export class VehicleSheet {
   }));
 
   constructor() {
-    addIcons({ addOutline, callOutline });
+    addIcons({ addOutline });
     const title = inject(PageTitle);
     effect(() => {
       const vehicle = this.vehicle.data();
@@ -92,17 +89,6 @@ export class VehicleSheet {
         title.showSubject(this.t('vehicle.subject', { plate: this.plate(), car }));
       }
     });
-  }
-
-  /** Calls the first number where two are noted, as in "0744 118 203 / 0264 555 018". */
-  protected phoneLink(phone: string): string {
-    let number = '';
-    for (const part of phone.replace(ZERO_AFTER_COUNTRY_CODE, '$1').split('/')) {
-      if (number.replace('+', '').length < SHORTEST_NUMBER) {
-        number += part.replace(/[^+\d]/g, '');
-      }
-    }
-    return `tel:${number}`;
   }
 
   protected async delete(vehicle: Vehicle): Promise<void> {

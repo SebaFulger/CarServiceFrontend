@@ -93,6 +93,34 @@ export const routes: Routes = [
           (await import('./features/service-records/service-record-form')).ServiceRecordForm,
       },
       {
+        path: 'customers',
+        title: 'customers.title' satisfies TextKey,
+        loadComponent: async () =>
+          (await import('./features/customers/customer-list')).CustomerList,
+      },
+      {
+        path: 'customers/new',
+        title: 'customerForm.createTitle' satisfies TextKey,
+        canActivate: [roleGuard('OWNER', 'MECHANIC')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/customers/customer-form')).CustomerForm,
+      },
+      {
+        path: 'customers/:id',
+        title: 'customer.title' satisfies TextKey,
+        loadComponent: async () =>
+          (await import('./features/customers/customer-sheet')).CustomerSheet,
+      },
+      {
+        path: 'customers/:id/edit',
+        title: 'customerForm.editTitle' satisfies TextKey,
+        canActivate: [roleGuard('OWNER', 'MECHANIC')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/customers/customer-form')).CustomerForm,
+      },
+      {
         path: 'service-records',
         title: 'work.title' satisfies TextKey,
         loadComponent: async () =>

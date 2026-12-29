@@ -18,6 +18,7 @@ const TEXTS: Partial<Record<ProblemCode, TextKey>> = {
   ACCOUNT_DISABLED: 'problem.accountDisabled',
   SHOP_SUSPENDED: 'problem.shopSuspended',
   NOT_FOUND: 'problem.notFound',
+  CUSTOMER_NOT_FOUND: 'problem.customerNotFound',
   VEHICLE_NOT_FOUND: 'problem.vehicleNotFound',
   SERVICE_RECORD_NOT_FOUND: 'problem.serviceRecordNotFound',
   USER_NOT_FOUND: 'problem.userNotFound',

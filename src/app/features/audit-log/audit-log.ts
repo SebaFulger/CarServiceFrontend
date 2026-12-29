@@ -27,6 +27,8 @@ const KINDS: readonly { readonly action: AuditAction; readonly text: TextKey }[]
   { action: 'CREATED', text: 'log.kind.created' },
   { action: 'UPDATED', text: 'log.kind.updated' },
   { action: 'DELETED', text: 'log.kind.deleted' },
+  { action: 'ARCHIVED', text: 'log.kind.archived' },
+  { action: 'RESTORED', text: 'log.kind.restored' },
   { action: 'SIGNED_IN', text: 'log.kind.signedIn' },
   { action: 'PASSWORD_CHANGED', text: 'log.kind.password' },
   { action: 'EMAIL_CHANGED', text: 'log.kind.email' },
@@ -36,6 +38,7 @@ const KINDS: readonly { readonly action: AuditAction; readonly text: TextKey }[]
 /** The pages of what the log is about. */
 const PAGES: Partial<Record<AuditSubject, { readonly path: string; readonly name: TextKey }>> = {
   USER: { path: '/team', name: 'colleague.editTitle' },
+  CUSTOMER: { path: '/customers', name: 'customer.title' },
   VEHICLE: { path: '/vehicles', name: 'vehicle.title' },
   SERVICE_RECORD: { path: '/service-records', name: 'workSheet.title' },
 };

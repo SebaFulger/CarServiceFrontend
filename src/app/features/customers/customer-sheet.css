@@ -1,0 +1,44 @@
+app-notice {
+  margin-bottom: var(--space-4);
+}
+
+app-notice .link {
+  display: block;
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+h2 {
+  margin-bottom: var(--space-4);
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-subject);
+}
+
+/* The target is larger than the line, which stays as high as the ones around it. */
+.email {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}
+
+/* Notes can be long, so they get the whole width and keep the lines they were written in. */
+.facts > .notes {
+  display: block;
+}
+
+.notes dd {
+  margin-top: var(--space-1);
+  text-align: start;
+  white-space: pre-line;
+}
+
+.waiting {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 45rem;
+}

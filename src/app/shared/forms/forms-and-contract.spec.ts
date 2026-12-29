@@ -3,11 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { bodyOf, currentUser, nextRequest, refuse } from '../../../testing/api';
 import { mistakeIn, openApp, textOf } from '../../../testing/open-app';
-import { INVITATION, RECORD, SHOP, VEHICLE, VLAD } from '../../../testing/records';
+import { CUSTOMER, INVITATION, RECORD, SHOP, VEHICLE, VLAD } from '../../../testing/records';
 import {
   AcceptInvitationRequest,
   ChangeEmailRequest,
   ChangePasswordRequest,
+  CreateCustomerRequest,
   CreateServiceRecordRequest,
   CreateVehicleRequest,
   InviteUserRequest,
@@ -17,6 +18,7 @@ import {
   ResetPasswordRequest,
   Role,
   UpdateCurrentUserRequest,
+  UpdateCustomerRequest,
   UpdateServiceRecordRequest,
   UpdateShopRequest,
   UpdateUserRequest,
@@ -79,6 +81,18 @@ const newPassword = (label: string): Typed => ({
   allowed: LONGEST_PASSWORD,
   refused: [`${LONGEST_PASSWORD}a`, 'parola-de-1', ''],
 });
+
+const customer: Record<keyof CreateCustomerRequest, Typed | Given> = {
+  name: text('Numele persoanei sau al firmei', 120),
+  phone: phone(/Telefon/),
+  email: { ...email, label: /^Email \(/, refused: email.refused.filter(Boolean) },
+  address: text(/Adresă/, 200, true),
+  notes: text(/Note/, 2000, true),
+  preferredChannel: { sent: undefined },
+  smsConsent: { sent: false },
+  emailConsent: { sent: false },
+  marketingConsent: { sent: false },
+};
 
 const vehicle: Record<keyof CreateVehicleRequest, Typed> = {
   licensePlate: {
@@ -255,6 +269,26 @@ const FORMS = {
       version: { sent: 5 },
     },
   } satisfies Form<UpdateShopRequest>,
+  CreateCustomerRequest: {
+    page: '/customers/new',
+    as: 'MECHANIC',
+    button: 'Salvează clientul',
+    send: ['POST', '/api/v1/customers'],
+    body: customer,
+  } satisfies Form<CreateCustomerRequest>,
+  UpdateCustomerRequest: {
+    page: '/customers/customer-stefan/edit',
+    as: 'MECHANIC',
+    data: ['/api/v1/customers/customer-stefan', CUSTOMER],
+    button: 'Salvează clientul',
+    send: ['PUT', '/api/v1/customers/customer-stefan'],
+    body: {
+      ...customer,
+      preferredChannel: { sent: 'SMS' },
+      smsConsent: { sent: true },
+      version: { sent: 6 },
+    },
+  } satisfies Form<UpdateCustomerRequest>,
   CreateVehicleRequest: {
     page: '/vehicles/new',
     as: 'MECHANIC',

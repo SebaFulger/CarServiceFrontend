@@ -15,6 +15,8 @@ const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
   'CREATED INVITATION': 'log.did.invited',
   'UPDATED INVITATION': 'log.did.invitedAgain',
   'DELETED INVITATION': 'log.did.withdrewInvitation',
+  'CREATED CUSTOMER': 'log.did.createdCustomer',
+  'UPDATED CUSTOMER': 'log.did.updatedCustomer',
   'CREATED VEHICLE': 'log.did.createdVehicle',
   'UPDATED VEHICLE': 'log.did.updatedVehicle',
   'DELETED VEHICLE': 'log.did.deletedVehicle',
@@ -54,18 +56,23 @@ const FIELDS: Partial<Record<string, TextKey>> = {
   customerPhone: 'log.field.customerPhone',
   description: 'log.field.description',
   email: 'log.field.email',
+  emailConsent: 'log.field.emailConsent',
   fullName: 'log.field.name',
   labourRate: 'log.field.labourRate',
   language: 'log.field.language',
   licensePlate: 'log.field.plate',
+  marketingConsent: 'log.field.marketingConsent',
   mechanicId: 'log.field.mechanic',
   mileageKm: 'log.field.mileage',
   model: 'log.field.model',
   name: 'log.field.name',
+  notes: 'log.field.notes',
   phone: 'log.field.phone',
+  preferredChannel: 'log.field.preferredChannel',
   reportFooter: 'log.field.reportFooter',
   role: 'log.field.role',
   serviceDate: 'log.field.date',
+  smsConsent: 'log.field.smsConsent',
   taxId: 'log.field.taxId',
   total: 'log.field.total',
   vin: 'log.field.vin',
@@ -127,6 +134,10 @@ export class LogWords {
     switch (field) {
       case 'active':
         return this.t(value === 'true' ? 'team.active' : 'team.inactive');
+      case 'emailConsent':
+      case 'marketingConsent':
+      case 'smsConsent':
+        return this.t(value === 'true' ? 'log.yes' : 'log.no');
       case 'labourRate':
       case 'total':
         return this.formats.money(Number(value));

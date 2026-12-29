@@ -1,6 +1,6 @@
 # CarService web app
 
-The app that a small repair shop works in: its vehicles, their service history, the team and the shop details.
+The app that a small repair shop works in: its customers and vehicles, their service history, the team and the shop details.
 It runs in the browser, on phones and on desktops, in Romanian and English.
 
 It is built with Angular 21 and uses Ionic for dialogs, menus and icons. All data comes from the API in the sibling

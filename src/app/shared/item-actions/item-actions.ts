@@ -9,8 +9,8 @@ import { MenuItem, Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 
 /**
- * Changing and deleting what a page shows, and who has done that so far, for those who may: buttons next to the heading on a desktop,
- * a menu on a phone.
+ * Changing and deleting what a page shows, and who has done that so far, for those who may: buttons next
+ * to the heading on a desktop, a menu on a phone.
  */
 @Component({
   selector: 'app-item-actions',
@@ -29,13 +29,25 @@ import { Session } from '../../core/session/session';
         >
           <ion-icon name="time-outline" aria-hidden="true" />
         </a>
+        @if (deleteText(); as text) {
+          <button
+            class="button button-danger"
+            type="button"
+            [attr.aria-disabled]="busy() || null"
+            (click)="delete.emit()"
+          >
+            {{ text }}
+          </button>
+        }
+      }
+      @if (other(); as other) {
         <button
-          class="button button-danger"
+          class="button button-quiet"
           type="button"
           [attr.aria-disabled]="busy() || null"
-          (click)="delete.emit()"
+          (click)="otherChosen.emit()"
         >
-          {{ deleteText() }}
+          {{ other.text }}
         </button>
       }
       @if (edit(); as edit) {
@@ -63,10 +75,14 @@ export class ItemActions {
   readonly subjectId = input.required<string>();
   /** Left out where the page itself is the form. */
   readonly edit = input<{ readonly text: string; readonly address: string }>();
-  readonly deleteText = input.required<string>();
-  /** The deletion is under way. */
+  /** Left out where nothing can be deleted. */
+  readonly deleteText = input<string>();
+  /** Something else that everyone who may edit can do, and can undo. */
+  readonly other = input<{ readonly text: string; readonly icon: string }>();
+  /** One of them is under way. */
   readonly busy = input.required<boolean>();
   readonly delete = output();
+  readonly otherChosen = output();
 
   protected readonly session = inject(Session);
   protected readonly wide = inject(Viewport).wide;
@@ -80,22 +96,26 @@ export class ItemActions {
 
   protected async openMenu(): Promise<void> {
     const edit = this.edit();
-    const items: MenuItem<'edit' | 'log' | 'delete'>[] = [];
+    const other = this.other();
+    const deleteText = this.deleteText();
+    const items: MenuItem<'edit' | 'other' | 'log' | 'delete'>[] = [];
     if (edit !== undefined) {
       items.push({ id: 'edit', text: edit.text, icon: 'create-outline' });
     }
+    if (other !== undefined) {
+      items.push({ id: 'other', ...other });
+    }
     if (this.session.isOwner()) {
       items.push({ id: 'log', text: this.t('log.ofThis'), icon: 'time-outline' });
-      items.push({
-        id: 'delete',
-        text: this.deleteText(),
-        icon: 'trash-outline',
-        destructive: true,
-      });
+      if (deleteText !== undefined) {
+        items.push({ id: 'delete', text: deleteText, icon: 'trash-outline', destructive: true });
+      }
     }
     const choice = await this.overlays.choose(this.heading(), items);
     if (choice === 'edit' && edit !== undefined) {
       await this.router.navigateByUrl(edit.address);
+    } else if (choice === 'other') {
+      this.otherChosen.emit();
     } else if (choice === 'log') {
       await this.router.navigate(['/audit-log'], { queryParams: { subjectId: this.subjectId() } });
     } else if (choice === 'delete') {
