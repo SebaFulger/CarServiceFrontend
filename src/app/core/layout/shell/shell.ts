@@ -12,6 +12,7 @@ import {
 import { ROLE_TEXTS } from '../../i18n/role-texts';
 import { Texts } from '../../i18n/texts';
 import { Overlays } from '../../overlays/overlays';
+import { withoutSearch } from '../../session/return-url';
 import { Session } from '../../session/session';
 import { Viewport } from '../viewport';
 
@@ -48,18 +49,10 @@ export class Shell {
       const reason = this.session.endReason();
       if (reason !== undefined) {
         // Whoever was thrown out may want to return to this page. Whoever left by choice does not.
-        const queryParams = reason === 'ended' ? { returnUrl: this.addressWithoutSearch() } : {};
+        const queryParams =
+          reason === 'ended' ? { returnUrl: withoutSearch(this.router, this.router.url) } : {};
         void this.router.navigate(['/sign-in'], { queryParams });
       }
     });
-  }
-
-  /** A search can contain a customer's name, and someone else may sign in next. */
-  private addressWithoutSearch(): string {
-    const address = this.router.createUrlTree([], {
-      queryParams: { q: undefined, page: undefined },
-      queryParamsHandling: 'merge',
-    });
-    return this.router.serializeUrl(address);
   }
 }

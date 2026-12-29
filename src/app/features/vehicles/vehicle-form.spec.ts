@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import {
   bodyOf,
+  closedElsewhere,
   currentUser,
   loseConnection,
   nextRequest,
@@ -272,7 +273,7 @@ describe('VehicleForm', () => {
     const user = await openEdit();
     await user.type(input('Model'), ' II');
 
-    new BroadcastChannel('carservice.session').postMessage({ type: 'closed', reason: 'ended' });
+    new BroadcastChannel('carservice.session').postMessage(closedElsewhere('ended'));
 
     await waitFor(() => {
       expect(address()).toBe('/sign-in?returnUrl=%2Fvehicles%2Fvehicle-logan%2Fedit');

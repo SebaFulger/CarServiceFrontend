@@ -17,12 +17,13 @@ describe('route guards', () => {
     expect(address()).toBe('/service-records');
   });
 
-  it('send someone whose session has ended to sign in', async () => {
-    await openApp('/vehicles?page=2', { returning: true });
+  it('send someone whose session has ended to sign in, without what they searched for', async () => {
+    await openApp('/vehicles?q=turcanu&sort=YEAR&page=2', { returning: true });
     refuse(await nextRequest('POST', REFRESH), 401, 'SESSION_ENDED');
 
+    // Someone else may sign in next.
     await waitFor(() => {
-      expect(address()).toBe('/sign-in?returnUrl=%2Fvehicles%3Fpage%3D2');
+      expect(address()).toBe('/sign-in?returnUrl=%2Fvehicles%3Fsort%3DYEAR');
     });
   });
 });

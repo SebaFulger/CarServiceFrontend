@@ -1,4 +1,4 @@
-import { afterNextRender, inject, Injectable, Injector } from '@angular/core';
+import { afterNextRender, effect, inject, Injectable, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router } from '@angular/router';
 import type { OverlayEventDetail } from '@ionic/core';
@@ -7,6 +7,7 @@ import { downloadProblem } from '../api/problem';
 import { ProblemTexts } from '../i18n/problem-texts';
 import { Texts } from '../i18n/texts';
 import { Viewport } from '../layout/viewport';
+import { Session } from '../session/session';
 
 interface Question {
   readonly title: string;
@@ -38,6 +39,7 @@ export class Overlays {
   private readonly t = inject(Texts).t;
   private readonly problemTexts = inject(ProblemTexts);
   private readonly wide = inject(Viewport).wide;
+  private readonly session = inject(Session);
   private ionic?: Promise<Ionic>;
   /** The dialog or menu that is open or on its way. */
   private current?: { overlay?: Overlay };
@@ -51,9 +53,14 @@ export class Overlays {
       )
       .subscribe(() => {
         // What was asked belongs to the page that is being left. On a phone, "back" even means "no".
-        void this.current?.overlay?.dismiss();
-        this.current = undefined;
+        this.close();
       });
+    effect(() => {
+      // The next person must not read what the last one has saved or deleted.
+      if (this.session.status() === 'anonymous') {
+        void this.toast?.dismiss();
+      }
+    });
   }
 
   /** A phone that loses its signal later can still ask and tell. */
@@ -78,6 +85,12 @@ export class Overlays {
       () => ({ role: window.confirm(`${title}\n\n${text}`) ? 'confirm' : 'cancel' }),
     );
     return role === 'confirm' || role === 'destructive';
+  }
+
+  /** Takes back a question or a menu, which then means "no". */
+  close(): void {
+    void this.current?.overlay?.dismiss();
+    this.current = undefined;
   }
 
   /** A sheet at the bottom of the screen, where the thumb is. */
@@ -110,6 +123,7 @@ export class Overlays {
 
   /** Says briefly that something has happened. Never the only place for something important. */
   async notify(message: string): Promise<void> {
+    const { sitting } = this.session;
     let ionic;
     try {
       ionic = await this.load();
@@ -130,14 +144,19 @@ export class Overlays {
       );
     });
     void this.toast?.dismiss();
-    this.toast = await this.injector.get(ionic.ToastController).create({
+    const toast = await this.injector.get(ionic.ToastController).create({
       message,
       duration: TOAST_MS,
       position: 'bottom',
       positionAnchor: this.wide() ? undefined : lowestBar(),
       swipeGesture: 'vertical',
     });
-    await this.toast.present();
+    if (sitting.aborted) {
+      toast.remove();
+      return;
+    }
+    this.toast = toast;
+    await toast.present();
   }
 
   /** Shows one dialog or menu at a time. The second tap of a double tap opens nothing and means "no". */

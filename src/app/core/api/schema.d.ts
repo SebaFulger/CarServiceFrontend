@@ -100,7 +100,8 @@ export interface paths {
         /**
          * End the web session
          * @description Ends the session behind the cookie, even if the token was already used, and clears the cookie.
-         *     Succeeds even if there is no session left.
+         *     Succeeds even if there is no session left. If `sessionId` is given and the cookie belongs to another session,
+         *     nothing happens to either: someone else has signed in from another tab in the meantime.
          */
         post: operations["logout"];
         delete?: never;
@@ -456,6 +457,8 @@ export interface components {
             refreshToken: string;
         };
         Session: {
+            /** Format: uuid */
+            sessionId: string;
             accessToken: string;
             /** Format: int32 */
             expiresInSeconds: number;
@@ -870,7 +873,10 @@ export interface operations {
     };
     logout: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The session this page means to end. */
+                sessionId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

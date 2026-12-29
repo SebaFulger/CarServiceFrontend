@@ -1,3 +1,17 @@
+import { Router } from '@angular/router';
+
+/** What someone searched for may be the name or the plate of a customer. */
+const SEARCHED = ['q', 'page', 'plate'];
+
+/** Where to go on after signing in again. It does not say what was searched for: someone else may sign in. */
+export function withoutSearch(router: Router, address: string): string {
+  const tree = router.parseUrl(address);
+  tree.queryParams = Object.fromEntries(
+    Object.entries(tree.queryParams).filter(([name]) => !SEARCHED.includes(name)),
+  );
+  return router.serializeUrl(tree);
+}
+
 /**
  * Keeps an address only if it is a page of this app. The value comes from the address bar, and a crafted
  * link must not decide where someone lands after signing in.

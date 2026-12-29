@@ -11,7 +11,12 @@ export type EndReason = 'signed-out' | 'ended';
 
 type TabMessage =
   | { readonly type: 'renewed'; readonly session: SessionResponse }
-  | { readonly type: 'closed'; readonly reason: EndReason };
+  | {
+      readonly type: 'closed';
+      readonly reason: EndReason;
+      /** Left out by a tab that did not get as far as knowing it. */
+      readonly sessionId?: string;
+    };
 
 /**
  * All tabs share one refresh cookie, so they have to agree on what happens to it. Messages reach only

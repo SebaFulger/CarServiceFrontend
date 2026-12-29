@@ -1,7 +1,7 @@
 import { HttpClient, HttpXsrfTokenExtractor } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, Observable, of, switchMap, throwError } from 'rxjs';
-import { apiUrl } from './api-url';
+import { apiUrl, queryParams } from './api-url';
 import { LoginRequest, RegisterRequest, Registration, SessionResponse } from './models';
 import { toProblem } from './problem';
 
@@ -24,8 +24,12 @@ export class AuthApi {
     );
   }
 
-  logout(): Observable<void> {
-    return this.withCsrfCookie(() => this.http.post<void>(apiUrl('/auth/logout'), undefined));
+  /** Leaves the cookie alone if it belongs to another session by now. */
+  logout(sessionId: string): Observable<void> {
+    const params = queryParams({ sessionId });
+    return this.withCsrfCookie(() =>
+      this.http.post<void>(apiUrl('/auth/logout'), undefined, { params }),
+    );
   }
 
   /**

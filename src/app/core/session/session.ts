@@ -11,7 +11,12 @@ import { EndReason, SessionTabs } from './session-tabs';
 
 type State =
   | { readonly status: 'restoring'; readonly problem?: Problem }
-  | { readonly status: 'authenticated'; readonly accessToken: string; readonly user: CurrentUser }
+  | {
+      readonly status: 'authenticated';
+      readonly sessionId: string;
+      readonly accessToken: string;
+      readonly user: CurrentUser;
+    }
   | { readonly status: 'anonymous'; readonly reason?: EndReason };
 
 const RETRY_DELAY_MS = 1000;
@@ -27,7 +32,10 @@ export class Session {
 
   private readonly state = signal<State>({ status: 'restoring' });
   private sittingEnd = new AbortController();
-  private renewal?: Promise<string | undefined>;
+  private renewal?: {
+    readonly sitting: AbortSignal;
+    readonly token: Promise<string | undefined>;
+  };
   private settle!: () => void;
 
   readonly status = computed(() => this.state().status);
@@ -61,8 +69,11 @@ export class Session {
       }
       if (message.type === 'renewed') {
         this.adopt(message.session);
-      } else {
+      } else if (message.sessionId === this.sessionId) {
         this.close(message.reason);
+      } else {
+        // The other tab has just removed the mark, and this session goes on.
+        this.storage.write('session', 'open');
       }
     });
   }
@@ -79,6 +90,11 @@ export class Session {
   get accessToken(): string | undefined {
     const state = this.state();
     return state.status === 'authenticated' ? state.accessToken : undefined;
+  }
+
+  private get sessionId(): string | undefined {
+    const state = this.state();
+    return state.status === 'authenticated' ? state.sessionId : undefined;
   }
 
   /** Picks up the session of an earlier visit. A visitor without one causes no failing request. */
@@ -106,20 +122,25 @@ export class Session {
   /** Fails when the server cannot be reached, because the session would still be alive there. */
   async signOut(): Promise<void> {
     const { sitting } = this;
+    const over = () => sitting.aborted;
     await this.tabs.exclusively(async () => {
-      if (sitting.aborted) {
-        // The session cookie is the next person's by now.
+      const { sessionId } = this;
+      if (over() || sessionId === undefined) {
         return;
       }
-      await firstValueFrom(this.authApi.logout());
-      this.closeAndTell('signed-out');
+      // Someone else may have signed in from another tab while this one waited, and the lock can be granted
+      // before the message about them arrives. The API then leaves them alone, because of the id.
+      await firstValueFrom(this.authApi.logout(sessionId));
+      if (!over()) {
+        this.closeAndTell('signed-out', sessionId);
+      }
     });
   }
 
   /**
-   * Returns a working access token in place of `stale`. All requests share one refresh, and so do all
-   * tabs: whoever waited for the lock finds the token that another tab has announced meanwhile. There is
-   * none if the sitting has ended by then.
+   * Returns a working access token in place of `stale`. All requests of a sitting share one refresh, and so
+   * do all tabs: whoever waited for the lock finds the token that another tab has announced meanwhile.
+   * There is none if the sitting has ended by then.
    */
   renew(stale: string | undefined): Promise<string | undefined> {
     const current = this.accessToken;
@@ -127,15 +148,26 @@ export class Session {
       return Promise.resolve(current);
     }
     const { sitting } = this;
-    this.renewal ??= this.tabs
-      .exclusively(() => this.refresh(stale, sitting))
-      .finally(() => (this.renewal = undefined));
-    return this.renewal;
+    // One that was started for someone else would end without a token, and sign this person out.
+    if (this.renewal?.sitting !== sitting) {
+      const renewal = {
+        sitting,
+        token: this.tabs
+          .exclusively(() => this.refresh(stale, sitting))
+          .finally(() => {
+            if (this.renewal === renewal) {
+              this.renewal = undefined;
+            }
+          }),
+      };
+      this.renewal = renewal;
+    }
+    return this.renewal.token;
   }
 
   /** The server no longer accepts this user, although a refresh just succeeded. */
   end(): void {
-    this.closeAndTell('ended');
+    this.closeAndTell('ended', this.sessionId);
   }
 
   /** Role, name and shop may change while someone is signed in. */
@@ -189,11 +221,11 @@ export class Session {
     this.tabs.tell({ type: 'renewed', session });
   }
 
-  private adopt({ accessToken, user }: SessionResponse): void {
+  private adopt({ sessionId, accessToken, user }: SessionResponse): void {
     const previous = this.user();
     this.storage.write('session', 'open');
     if (previous === undefined || previous.id === user.id) {
-      this.change({ status: 'authenticated', accessToken, user });
+      this.change({ status: 'authenticated', sessionId, accessToken, user });
     } else {
       this.sittingEnd.abort();
       // The address may hold a search, and with it the name of a customer.
@@ -201,9 +233,9 @@ export class Session {
     }
   }
 
-  private closeAndTell(reason: EndReason): void {
+  private closeAndTell(reason: EndReason, sessionId: string | undefined): void {
     this.close(reason);
-    this.tabs.tell({ type: 'closed', reason });
+    this.tabs.tell({ type: 'closed', reason, sessionId });
   }
 
   private close(reason: EndReason): void {

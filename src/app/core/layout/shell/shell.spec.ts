@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/dom';
+import { closedElsewhere } from '../../../../testing/api';
 import { address, openApp, textOf } from '../../../../testing/open-app';
 import { Role } from '../../api/models';
 
@@ -53,10 +54,7 @@ describe('Shell', () => {
     await openApp('/no-access', { as: 'OWNER' });
     await screen.findByRole('heading', { name: 'Nu ai acces aici' });
 
-    new BroadcastChannel('carservice.session').postMessage({
-      type: 'closed',
-      reason: 'signed-out',
-    });
+    new BroadcastChannel('carservice.session').postMessage(closedElsewhere('signed-out'));
 
     await waitFor(() => {
       expect(address()).toBe('/sign-in');

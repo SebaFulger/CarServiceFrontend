@@ -35,8 +35,14 @@ export function currentUser(role: Role = 'OWNER'): CurrentUser {
   };
 }
 
+/** Everyone has one session here, which is named after them. */
 export function sessionOf(user: CurrentUser, accessToken = 'token-1'): SessionResponse {
-  return { accessToken, expiresInSeconds: 900, user };
+  return { sessionId: `session-of-${user.id}`, accessToken, expiresInSeconds: 900, user };
+}
+
+/** What another tab says when the session of `currentUser` is over. */
+export function closedElsewhere(reason: 'signed-out' | 'ended') {
+  return { type: 'closed', reason, sessionId: 'session-of-user-ioana' };
 }
 
 /** Answers with the error body that every endpoint shares. */

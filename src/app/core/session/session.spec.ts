@@ -1,12 +1,22 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { currentUser, loseConnection, nextRequest, refuse, sessionOf } from '../../../testing/api';
+import {
+  closedElsewhere,
+  currentUser,
+  loseConnection,
+  nextRequest,
+  queryOf,
+  refuse,
+  sessionOf,
+} from '../../../testing/api';
 import { appConfig } from '../../app.config';
 import { AppRestart } from '../layout/app-restart';
 import { Session } from './session';
 
 const REFRESH = '/api/v1/auth/refresh';
 const HINT = 'carservice.session';
+
+const VLAD = { ...currentUser(), id: 'user-vlad' };
 
 describe('Session', () => {
   const restart = { here: vi.fn(), at: vi.fn() };
@@ -177,12 +187,15 @@ describe('Session', () => {
     const logout = await nextRequest('POST', '/api/v1/auth/logout');
     expect(logout.request.headers.get('X-XSRF-TOKEN')).toBe('csrf-1');
     expect(logout.request.headers.has('Authorization')).toBe(false);
+    expect(queryOf(logout)).toEqual({ sessionId: 'session-of-user-ioana' });
     logout.flush(null, { status: 204, statusText: 'No Content' });
     await done;
 
     expect(session.status()).toBe('anonymous');
     expect(session.accessToken).toBeUndefined();
-    expect(received).toEqual([{ type: 'closed', reason: 'signed-out' }]);
+    expect(received).toEqual([
+      { type: 'closed', reason: 'signed-out', sessionId: 'session-of-user-ioana' },
+    ]);
   });
 
   it('does not pretend to have signed out when the server is out of reach', async () => {
@@ -198,7 +211,7 @@ describe('Session', () => {
   it('follows another tab that signs out', async () => {
     const session = await signedIn();
 
-    otherTab().channel.postMessage({ type: 'closed', reason: 'signed-out' });
+    otherTab().channel.postMessage(closedElsewhere('signed-out'));
 
     expect(session.status()).toBe('anonymous');
     expect(session.endReason()).toBe('signed-out');
@@ -237,6 +250,55 @@ describe('Session', () => {
 
     // The cookie belongs to the other person by now, so this would sign them out.
     TestBed.inject(HttpTestingController).expectNone('/api/v1/auth/logout');
+  });
+
+  it('says nothing to the other tabs when someone else signs in while it signs out', async () => {
+    // The lock can be granted before the message about the next person arrives.
+    const session = await signedIn();
+    const { received, channel } = otherTab();
+    const leaving = session.signOut();
+    const logout = await nextRequest('POST', '/api/v1/auth/logout');
+
+    channel.postMessage({ type: 'renewed', session: sessionOf(VLAD, 'token-9') });
+    logout.flush(null);
+    await leaving;
+
+    expect(received).toEqual([]);
+    expect(localStorage.getItem(HINT)).toBe('open');
+  });
+
+  it('stays open when a tab says goodbye to a session that is over already', async () => {
+    const session = returningUser();
+    (await nextRequest('POST', REFRESH)).flush(sessionOf(VLAD));
+    await session.settled;
+    // The other tab has also removed the mark that someone is signed in here.
+    localStorage.removeItem(HINT);
+
+    otherTab().channel.postMessage(closedElsewhere('signed-out'));
+
+    expect(session.user()?.id).toBe('user-vlad');
+    expect(localStorage.getItem(HINT)).toBe('open');
+  });
+
+  it('does not wait for a refresh that was meant for the person before', async () => {
+    let release!: () => void;
+    const lock = new Promise<void>((resolve) => (release = resolve));
+    vi.stubGlobal('navigator', {
+      languages: ['ro'],
+      locks: {
+        request: (_name: string, _options: unknown, work: () => unknown) => lock.then(work),
+      },
+    });
+    const session = returningUser();
+    otherTab().channel.postMessage({ type: 'renewed', session: sessionOf(VLAD, 'token-of-vlad') });
+    await session.settled;
+
+    const renewed = session.renew('token-of-vlad');
+    release();
+    (await nextRequest('POST', REFRESH)).flush(sessionOf(VLAD, 'token-2-of-vlad'));
+
+    expect(await renewed).toBe('token-2-of-vlad');
+    expect(session.status()).toBe('authenticated');
   });
 
   it('starts over without the last search when someone else has signed in from another tab', async () => {

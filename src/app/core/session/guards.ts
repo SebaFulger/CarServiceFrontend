@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, RedirectCommand, Router } from '@angular/router';
 import { Role } from '../api/models';
+import { withoutSearch } from './return-url';
 import { Session } from './session';
 
 export const signedInGuard: CanActivateFn = async (_route, state) => {
@@ -9,7 +10,9 @@ export const signedInGuard: CanActivateFn = async (_route, state) => {
   await session.settled;
   return (
     session.status() === 'authenticated' ||
-    router.createUrlTree(['/sign-in'], { queryParams: { returnUrl: state.url } })
+    router.createUrlTree(['/sign-in'], {
+      queryParams: { returnUrl: withoutSearch(router, state.url) },
+    })
   );
 };
 

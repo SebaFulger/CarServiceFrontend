@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { screen, waitFor } from '@testing-library/dom';
-import { currentUser, nextRequest, sessionOf } from '../../../testing/api';
+import { closedElsewhere, currentUser, nextRequest, sessionOf } from '../../../testing/api';
 import { address, openApp, reloadApp } from '../../../testing/open-app';
 import { pageOf, RECORD, VEHICLE } from '../../../testing/records';
 import { routes } from '../../app.routes';
@@ -96,7 +96,7 @@ describe('Visits', () => {
     const back = { name: 'Înapoi la Lucrări' };
     expect((await screen.findByRole('link', back)).getAttribute('href')).toContain('turcanu');
 
-    new BroadcastChannel('carservice.session').postMessage({ type: 'closed', reason: 'ended' });
+    new BroadcastChannel('carservice.session').postMessage(closedElsewhere('ended'));
     await user.type(await screen.findByLabelText('Email'), 'vlad@atelier-nord.test');
     await user.type(screen.getByLabelText('Parolă'), 'parola{Enter}');
     (await nextRequest('POST', '/api/v1/auth/login')).flush(

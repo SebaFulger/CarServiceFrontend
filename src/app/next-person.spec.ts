@@ -1,8 +1,10 @@
-import { screen } from '@testing-library/dom';
+import { TestBed } from '@angular/core/testing';
+import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
-import { currentUser, nextRequest, refuse, sessionOf } from '../testing/api';
+import { closedElsewhere, currentUser, nextRequest, refuse, sessionOf } from '../testing/api';
 import { address, openApp } from '../testing/open-app';
 import { NO_VEHICLES, pageOf, RECORD, VEHICLE } from '../testing/records';
+import { Overlays } from './core/overlays/overlays';
 
 const RECORDS = '/api/v1/service-records';
 
@@ -37,6 +39,40 @@ describe('the next person', () => {
     await new Promise((shown) => setTimeout(shown, 300));
     expect(document.querySelector('ion-toast')?.message).toBeUndefined();
     expect(address()).toBe('/vehicles');
+  });
+
+  it('is not told what the last one has saved', async () => {
+    const user = await openApp('/service-records/record-oil', { as: 'OWNER' });
+    (await nextRequest('GET', `${RECORDS}/record-oil`)).flush(RECORD);
+    await user.click(await screen.findByRole('button', { name: 'Șterge lucrarea' }));
+    const question = await screen.findByRole('alertdialog');
+    await user.click(within(question).getByRole('button', { name: 'Șterge lucrarea' }));
+    (await nextRequest('DELETE', `${RECORDS}/record-oil`)).flush(null);
+    await waitFor(() => {
+      expect(document.querySelector('ion-toast')).not.toBeNull();
+    });
+
+    new BroadcastChannel('carservice.session').postMessage(closedElsewhere('ended'));
+
+    await screen.findByRole('heading', { name: 'Intră în cont' });
+    // Left alone it would stay for five seconds.
+    await waitFor(
+      () => {
+        expect(document.querySelector('ion-toast')).toBeNull();
+      },
+      { timeout: 2000 },
+    );
+  });
+
+  it('is not told either if the message was only on its way', async () => {
+    await openApp('/vehicles', { as: 'MECHANIC' });
+    await screen.findByRole('heading', { level: 1, name: 'Mașini' });
+
+    const message = TestBed.inject(Overlays).notify('Mașina CJ 12 STF a fost salvată.');
+    new BroadcastChannel('carservice.session').postMessage(closedElsewhere('ended'));
+    await message;
+
+    expect(document.querySelector('ion-toast')).toBeNull();
   });
 
   it('does not find the search of someone whose session has ended', async () => {
