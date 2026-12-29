@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { test as base, BrowserContext, expect } from '@playwright/test';
-import { tokenSentTo } from './mailbox';
+import { APIRequestContext, test as base, BrowserContext, expect, Page } from '@playwright/test';
+import { Mailbox } from './mailbox';
 
 export { expect };
 
@@ -16,30 +16,55 @@ export interface Shop {
 }
 
 interface Fixtures {
+  readonly mailbox: Mailbox;
   /** A shop that no other test knows. */
   readonly shop: Shop;
+  readonly otherShop: Shop;
+  /** A page in another browser, like the phone of a colleague. */
+  readonly otherDevice: Page;
   readonly noHiddenErrors: undefined;
 }
 
+async function openShop(
+  request: APIRequestContext,
+  mailbox: Mailbox,
+  owner: string,
+): Promise<Shop> {
+  const id = randomUUID();
+  const shop = {
+    name: `Service ${id}`,
+    owner: { fullName: owner, email: `${id}@example.test`, password: randomUUID() },
+  };
+  const asked = await request.post('/api/v1/auth/register', {
+    data: { shopName: shop.name, ...shop.owner, language: 'RO' },
+  });
+  expect(
+    asked.status(),
+    'Registering a shop. 429 means that the stack runs without e2e/compose.yaml.',
+  ).toBe(202);
+  const [, token] = (await mailbox.nextLinkTo(shop.owner.email)).split('#');
+  const confirmed = await request.post('/api/v1/auth/register/confirm', { data: { token } });
+  expect(confirmed.status(), 'Confirming the registration').toBe(204);
+  return shop;
+}
+
 export const test = base.extend<Fixtures>({
-  shop: async ({ request }, use) => {
-    const id = randomUUID();
-    const shop = {
-      name: `Service ${id}`,
-      owner: { fullName: 'Ștefan Țurcanu', email: `${id}@example.test`, password: randomUUID() },
-    };
-    const asked = await request.post('/api/v1/auth/register', {
-      data: { shopName: shop.name, ...shop.owner, language: 'RO' },
-    });
-    expect(
-      asked.status(),
-      'Registering a shop. 429 means that the stack runs without e2e/compose.yaml.',
-    ).toBe(202);
-    const confirmed = await request.post('/api/v1/auth/register/confirm', {
-      data: { token: await tokenSentTo(request, shop.owner.email) },
-    });
-    expect(confirmed.status(), 'Confirming the registration').toBe(204);
-    await use(shop);
+  mailbox: async ({ request }, use) => {
+    await use(new Mailbox(request));
+  },
+
+  shop: async ({ request, mailbox }, use) => {
+    await use(await openShop(request, mailbox, 'Ana Țurcanu'));
+  },
+
+  otherShop: async ({ request, mailbox }, use) => {
+    await use(await openShop(request, mailbox, 'Vlad Câmpean'));
+  },
+
+  otherDevice: async ({ browser }, use) => {
+    const context = await browser.newContext();
+    await use(await context.newPage());
+    await context.close();
   },
 
   /**

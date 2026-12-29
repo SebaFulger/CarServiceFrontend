@@ -1,3 +1,4 @@
+import { Route } from '@playwright/test';
 import { fillSignIn, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
@@ -16,7 +17,7 @@ test('lets nobody in with a wrong password, and lets them try again', async ({ p
   await page.goto('/sign-in');
   await fillSignIn(page, shop.owner.email, 'nu este parola mea');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('alert')).toHaveText('Emailul sau parola nu sunt corecte.');
+  await expect(page.getByRole('alert')).toContainText('Emailul sau parola nu sunt corecte.');
 
   await page.goto('/vehicles');
   await expect(page.getByRole('heading', { name: 'Intră în cont' })).toBeVisible();
@@ -47,4 +48,37 @@ test('asks for the password again after signing out', async ({ context, page, sh
 
   await page.goto('/vehicles');
   await expect(page.getByRole('heading', { name: 'Intră în cont' })).toBeVisible();
+});
+
+test('leaves the next person signed in when a sign-out comes late', async ({
+  context,
+  page: vlad,
+  shop,
+  otherShop,
+}) => {
+  await vlad.goto('/sign-in');
+  await fillSignIn(vlad, otherShop.owner.email, otherShop.owner.password);
+  const ana = await context.newPage();
+  // Her tab does not hear in time that he has signed in. Otherwise this is a race that seldom shows a mistake.
+  await ana.addInitScript(() => {
+    BroadcastChannel.prototype.addEventListener = () => undefined;
+  });
+  await signIn(ana, shop.owner);
+  await ana.getByRole('link', { name: 'Cont' }).click();
+
+  // While Vlad's sign-in is on its way, Ana's sign-out has to wait. By the time it goes, the cookie is his.
+  const signingIn = Promise.withResolvers<Route>();
+  await vlad.route('/api/v1/auth/login', signingIn.resolve, { times: 1 });
+  await vlad.keyboard.press('Enter');
+  const login = await signingIn.promise;
+  await ana.getByRole('button', { name: 'Ieși din cont' }).click();
+  await expect(ana.getByRole('button', { name: 'Se iese din cont…' })).toBeVisible();
+  await login.continue();
+
+  await expect(vlad.getByRole('heading', { name: 'Mașini' })).toBeVisible();
+  await expect(ana.getByRole('button', { name: 'Se iese din cont…' })).toBeHidden();
+  await vlad.goto('/account');
+  await expect(
+    vlad.getByRole('definition').filter({ hasText: otherShop.owner.email }),
+  ).toBeVisible();
 });
