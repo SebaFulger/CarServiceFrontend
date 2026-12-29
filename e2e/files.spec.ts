@@ -136,6 +136,8 @@ test('renews a session that is about to end before it sends a photo', async ({
   await signIn(page, shop.owner);
   await page.goto(`/vehicles/${car}`);
   const photo = await takePhoto(page, 1);
+  // Loading the page renews the session too. If the clock moves before that is done, the new token is not old.
+  await expect(page.getByRole('button', { name: 'Alege fișiere' })).toBeVisible();
   // An access token lasts fifteen minutes. nginx refuses an old one while the photo is still being sent, and
   // Safari then sees no answer at all (ADR 0008).
   await page.clock.fastForward('14:30');
