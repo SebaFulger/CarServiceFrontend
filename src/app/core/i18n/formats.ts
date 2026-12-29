@@ -124,7 +124,7 @@ export class Formats {
       style: 'unit',
       unit: large ? 'megabyte' : 'kilobyte',
       maximumFractionDigits: large ? 1 : 0,
-    }).format(large ? bytes / 1_000_000 : Math.max(1, bytes / 1000));
+    }).format(large ? bytes / 1_000_000 : bytes && Math.max(1, bytes / 1000));
   }
 
   money(value: number): string {

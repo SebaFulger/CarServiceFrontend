@@ -43,6 +43,17 @@ describe('Overlays', () => {
     expect(dialogs()).toHaveLength(1);
   });
 
+  it('lets a keyboard scroll a message that is too long for the screen', async () => {
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+    const { user, remove } = await openRecord();
+    await user.click(remove);
+
+    const question = await screen.findByRole('alertdialog');
+    await waitFor(() => {
+      expect(question.querySelector<HTMLElement>('.alert-message')?.tabIndex).toBe(0);
+    });
+  });
+
   it('does not ask again while the question is open, so one "no" is enough', async () => {
     const { user, remove } = await openRecord();
     await user.click(remove);

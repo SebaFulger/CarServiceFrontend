@@ -25,6 +25,11 @@
   font-weight: var(--weight-heading);
 }
 
+/* A grid does not keep its gap below a legend. */
+.consequences legend {
+  margin-bottom: var(--space-3);
+}
+
 .consequences fieldset {
   display: grid;
   gap: var(--space-4);

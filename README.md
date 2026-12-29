@@ -73,6 +73,12 @@ src/
   testing/     helpers for the specs: opening the app, answering its requests, sample records
 ```
 
+## Platform admins
+
+`/admin` is for the people who run the platform. No page links to it. It has its own sign-in, its own HTTP client and no
+part in the session of a shop, and is loaded only when someone opens it. The accounts are made on the server, see the
+runbook of the API.
+
 ## Conventions
 
 - Visible text lives only in `src/i18n/`. A test fails if the two languages do not have the same keys.

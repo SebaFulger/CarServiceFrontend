@@ -70,6 +70,17 @@ describe('Formats', () => {
     expect(romanian.today()).toBe('2026-12-21');
   });
 
+  it('writes the size of files, and nothing as nothing', async () => {
+    const romanian = await formats('ro');
+
+    expect([0, 12, 640_400, 84_000_000].map((bytes) => romanian.fileSize(bytes))).toEqual([
+      '0 kB',
+      '1 kB',
+      '640 kB',
+      '84 MB',
+    ]);
+  });
+
   it.each(['Pacific/Auckland', 'America/Los_Angeles', 'UTC'])(
     'follows the calendar of the shop on a device that is set to %s',
     async (timeZone) => {

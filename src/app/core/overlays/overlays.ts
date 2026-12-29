@@ -182,6 +182,11 @@ export class Overlays {
       }
       mine.overlay = overlay;
       await overlay.present();
+      // With enlarged text the message may have to be scrolled, also by those who use a keyboard.
+      const message = overlay.querySelector<HTMLElement>('.alert-message');
+      if (message !== null && message.scrollHeight > message.clientHeight) {
+        message.tabIndex = 0;
+      }
       // Enter on a question must not do harm.
       overlay.querySelector<HTMLElement>('.alert-button-role-cancel')?.focus();
       return await overlay.onDidDismiss<Data>();

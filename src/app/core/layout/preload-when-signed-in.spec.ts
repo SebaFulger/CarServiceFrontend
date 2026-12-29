@@ -5,6 +5,21 @@ import { NO_VEHICLES } from '../../../testing/records';
 import { routes } from '../../app.routes';
 
 describe('PreloadWhenSignedIn', () => {
+  it('leaves out the pages of a platform admin', async () => {
+    const admin = routes.find(({ path }) => path === 'admin');
+    const load = vi.spyOn(admin as { loadChildren: () => Promise<unknown> }, 'loadChildren');
+    const work = routes
+      .flatMap(({ children = [] }) => children)
+      .find(({ path }) => path === 'audit-log');
+    const last = vi.spyOn(work as { loadComponent: () => Promise<unknown> }, 'loadComponent');
+    await openApp('/vehicles', { as: 'OWNER' });
+
+    await vi.waitFor(() => {
+      expect(last).toHaveBeenCalled();
+    });
+    expect(load).not.toHaveBeenCalled();
+  });
+
   it('fetches a page again that could not be fetched ahead before', async () => {
     const page = routes
       .flatMap(({ children = [] }) => children)
