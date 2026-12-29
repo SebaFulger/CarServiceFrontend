@@ -1,18 +1,21 @@
-# Each group is one pull request a week.
+# Each group is one pull request a week. A new major version comes alone, because it can need work. For Node it does not
+# come at all: the workflows of both repositories have to change with it.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
     groups:
-      npm: { patterns: ['*'] }
+      npm: { patterns: ['*'], update-types: [minor, patch] }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
     groups:
-      base-images: { patterns: ['*'] }
+      base-images: { patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      - { dependency-name: node, update-types: ['version-update:semver-major'] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
     groups:
-      actions: { patterns: ['*'] }
+      actions: { patterns: ['*'], update-types: [minor, patch] }
