@@ -3,6 +3,11 @@ map "${WEB_SENTRY_DSN}" $error_reports_origin {
     "~^(?<report_scheme>https?://)[^@/]+@(?<report_host>[^/]+)/" " $report_scheme$report_host";
     default "";
 }
+# Where photos and documents are, for the policy of the page.
+map "${WEB_FILES_ORIGIN}" $files_origin {
+    "" "";
+    default " ${WEB_FILES_ORIGIN}";
+}
 map $scheme $hsts {
     https "max-age=31536000";
     default "";
