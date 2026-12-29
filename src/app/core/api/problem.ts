@@ -39,8 +39,8 @@ export function toProblem(error: unknown): Problem {
  * A file of the app itself could not be downloaded, and the browser does not say why. A page that has been
  * open for a while most likely asked for a file of a version that is gone, unless there is no signal.
  */
-export function downloadProblem(online: 'OUTDATED' | 'UNAVAILABLE' = 'OUTDATED'): Problem {
-  return { code: navigator.onLine ? online : 'OFFLINE', fieldErrors: [] };
+export function downloadProblem(whenOnline: 'OUTDATED' | 'UNAVAILABLE' = 'OUTDATED'): Problem {
+  return { code: navigator.onLine ? whenOnline : 'OFFLINE', fieldErrors: [] };
 }
 
 /** True when the answer never arrived, so the server may or may not have done the work. */
