@@ -1,0 +1,102 @@
+# Checks the web app, alone and together with the API. Releases come from the API's repository (ADR 0007).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # New vulnerabilities turn up without a change on our side.
+  schedule:
+    - cron: '47 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  web:
+    name: Web app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - &require-key
+        name: Require the key of the API repository
+        env:
+          KEY: ${{ secrets.API_REPO_KEY }}
+        run: |
+          if [[ -z $KEY ]]; then
+            echo "::error title=Missing secret::API_REPO_KEY is not set, see docs/runbook.md in the repository of the API. Dependabot has its own list of secrets."
+            exit 1
+          fi
+      - &checkout-web
+        name: Check out the web app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: car-service-frontend l
+          fetch-depth: 0
+          persist-credentials: false
+      - &checkout-api
+        name: Check out the API
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/CarServiceBackend
+          ref: main
+          ssh-key: ${{ secrets.API_REPO_KEY }}
+          path: CarService l
+          fetch-depth: 0
+          persist-credentials: false
+      - &same-branch
+        name: Take the API branch of the same name, if there is one
+        working-directory: CarService l
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
+            git switch --detach "origin/$BRANCH"
+          fi
+          git log -1 --format='The API is at %H'
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: car-service-frontend l/package-lock.json
+      - name: Install
+        working-directory: car-service-frontend l
+        run: corepack enable npm && npm ci
+      - name: Check
+        run: '"car-service-frontend l/ci/verify.sh"'
+
+  scan:
+    name: Scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *require-key
+      - *checkout-web
+      - *checkout-api
+      - *same-branch
+      - name: Scan the web app
+        run: '"CarService l/ci/scan.sh" source "car-service-frontend l"'
+
+  stack:
+    name: Full stack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *require-key
+      - *checkout-web
+      - *checkout-api
+      - *same-branch
+      - name: Build and check
+        run: '"CarService l/ci/check.sh"'
+      - name: Scan the image
+        run: '"CarService l/ci/scan.sh" image carservice-check-web'

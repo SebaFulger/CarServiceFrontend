@@ -1,0 +1,3 @@
+# Vulnerabilities that are accepted for a while. Each entry needs an id, a statement that says why it does not
+# matter here, and an expired_at at most 90 days ahead. After that date the scan fails again.
+vulnerabilities: []
