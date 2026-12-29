@@ -1,4 +1,4 @@
-add_header Cache-Control no-store always;
+add_header Cache-Control no-store;
 sub_filter_once off;
 sub_filter __CSP_NONCE__ $request_id;
 sub_filter __SENTRY_DSN__ "${WEB_SENTRY_DSN}";
