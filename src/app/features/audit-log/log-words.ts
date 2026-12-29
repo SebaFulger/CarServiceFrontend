@@ -10,6 +10,7 @@ import { Formats } from '../../core/i18n/formats';
 import { ROLE_TEXTS } from '../../core/i18n/role-texts';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
+import { STATUS_TEXTS } from '../../core/i18n/work-texts';
 
 /** What someone did, where the action alone would not say what it was about. */
 const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
@@ -140,16 +141,23 @@ export class LogWords {
    * @param nameOf Names a colleague, because the log only has their id.
    */
   details({ action, changes }: AuditEntry, nameOf: (id: string) => string): string[] {
+    // New work can be saved with a mileage that does not fit, and then nothing was there before.
+    const isNew =
+      action === 'MILEAGE_OVERRIDDEN' && changes.every(({ before }) => before === undefined);
+    const isChange = CHANGES.includes(action) && !isNew;
     const known = changes.filter(
       ({ field, before, after }) => !IDS.includes(field) && (before ?? after) !== undefined,
     );
     const lines = known.map((change) =>
-      this.t('log.value', { field: this.field(change), value: this.value(change, action, nameOf) }),
+      this.t('log.value', {
+        field: this.field(change),
+        value: this.value(change, isChange, nameOf),
+      }),
     );
     // Whatever is new or gone has all of its fields listed. Their names alone say nothing then, and
     // nothing new where the owner of a car is all that changed.
     const rest =
-      CHANGES.includes(action) && !OWNER_CHANGES.includes(action)
+      isChange && !OWNER_CHANGES.includes(action)
         ? changes.filter((change) => !known.includes(change))
         : [];
     return rest.length === 0
@@ -159,12 +167,12 @@ export class LogWords {
 
   private value(
     { field, before, after }: AuditChange,
-    action: AuditAction,
+    isChange: boolean,
     nameOf: (id: string) => string,
   ): string {
     const show = (value: string | undefined) =>
       value === undefined ? this.t('log.empty') : this.read(field, value, nameOf);
-    return CHANGES.includes(action) ? `${show(before)} → ${show(after)}` : show(after ?? before);
+    return isChange ? `${show(before)} → ${show(after)}` : show(after ?? before);
   }
 
   private read(field: string, value: string, nameOf: (id: string) => string): string {
@@ -186,6 +194,8 @@ export class LogWords {
         return this.formats.kilometres(Number(value));
       case 'role':
         return this.t((ROLE_TEXTS as Partial<Record<string, TextKey>>)[value] ?? 'log.empty');
+      case 'status':
+        return this.t((STATUS_TEXTS as Partial<Record<string, TextKey>>)[value] ?? 'log.empty');
       case 'inspectionExpiresOn':
       case 'insuranceExpiresOn':
       case 'roadTaxExpiresOn':

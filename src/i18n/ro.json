@@ -165,7 +165,9 @@
     "rateLimited": "Prea multe cereri într-un timp scurt. Încearcă din nou peste {{ wait }}.",
     "invitationNotFound": "Invitația nu mai există. Poate a fost acceptată sau retrasă între timp.",
     "linkNotValid": "Linkul nu mai este bun.",
-    "currencyLocked": "Moneda nu se mai poate schimba, pentru că ai deja lucrări salvate în cea veche."
+    "currencyLocked": "Moneda nu se mai poate schimba, pentru că ai deja prețuri salvate în cea veche.",
+    "templateNameTaken": "Ai deja o lucrare obișnuită cu acest nume.",
+    "jobTemplateNotFound": "Lucrarea obișnuită nu există sau a fost ștearsă."
   },
   "landing": {
     "title": "Istoricul mașinilor din service",
@@ -331,14 +333,12 @@
     "more": "Kilometraj, VIN, ITP și altele",
     "details": "Detalii",
     "noFuel": "Nu știu",
-    "mileageLower": "Mașina are deja mai mulți kilometri. Doar proprietarul service-ului poate salva mai puțini, cu un motiv.",
-    "reason": "De ce are mai puțini kilometri",
-    "reasonHint": "De exemplu, bord schimbat. Motivul rămâne în jurnal, așa că nu scrie nume sau telefoane.",
-    "reasonShort": "Scrie motivul în câteva cuvinte.",
+    "mileageLower": "Știm deja mai mulți kilometri. Doar proprietarul service-ului poate pune mai puțini sau îi poate șterge, cu un motiv.",
     "papers": "Acte, valabile până la",
     "save": "Salvează mașina",
     "saved": "Mașina {{ plate }} a fost salvată.",
-    "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Salvează din nou. Dacă vezi că ai deja o mașină cu acest număr, s-a salvat de prima dată."
+    "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Salvează din nou. Dacă vezi că ai deja o mașină cu acest număr, s-a salvat de prima dată.",
+    "newOdometer": "Dacă s-a schimbat bordul, trece kilometrajul nou la lucrarea din ziua aceea."
   },
   "owner": {
     "title": "Mașina are alt proprietar",
@@ -450,8 +450,56 @@
     "emptyTitle": "Nicio lucrare încă",
     "emptyText": "Lucrările salvate pentru orice mașină apar aici, cele mai noi primele.",
     "noMatchTitle": "Nicio lucrare nu se potrivește",
-    "noMatchText": "Schimbă textul căutat, perioada sau colegul ales.",
-    "clear": "Arată toate lucrările"
+    "noMatchText": "Schimbă textul căutat sau filtrele.",
+    "clear": "Arată toate lucrările",
+    "status": "Stare",
+    "anyStatus": "Oricare",
+    "warranty": "Garanție",
+    "locked": "Lucrarea este facturată. Doar proprietarul service-ului o mai poate schimba."
+  },
+  "status": {
+    "draft": "Ciornă",
+    "inProgress": "În lucru",
+    "done": "Gata",
+    "invoiced": "Facturată"
+  },
+  "lines": {
+    "title": "Manoperă și piese",
+    "labour": "Manoperă",
+    "part": "Piesă",
+    "addLabour": "Adaugă manoperă",
+    "addPart": "Adaugă piesă",
+    "hint": "Prețurile sunt cele pe care le plătește clientul, cu TVA.",
+    "hintRate": "Prețurile sunt cele pe care le plătește clientul, cu TVA. La manoperă pornim de la tariful pe oră, deci cantitatea înseamnă ore.",
+    "kind": "Fel",
+    "description": "Descriere",
+    "quantity": "Cantitate",
+    "price": "Preț unitar ({{ currency }})",
+    "lineTotal": "Total rând",
+    "nth": "Rândul {{ number }}",
+    "up": "Mută rândul {{ number }} mai sus",
+    "down": "Mută rândul {{ number }} mai jos",
+    "remove": "Șterge rândul {{ number }}",
+    "moved": "Acum este rândul {{ number }} din {{ count }}.",
+    "removed": "Ai șters „{{ line }}”.",
+    "putBack": "Pune înapoi",
+    "putBackNamed": "Pune înapoi „{{ line }}”",
+    "full": "Încap cel mult 50 de rânduri.",
+    "quantityFormat": "Scrie doar cifre, de exemplu 1,5.",
+    "quantityRange": "Scrie un număr între 0,001 și 999999,999.",
+    "quantityDecimals": "Scrie cel mult trei zecimale.",
+    "priceFormat": "Scrie doar suma, de exemplu 875,50.",
+    "priceRange": "Suma este prea mare.",
+    "totalRange": "Totalul este prea mare. Verifică prețurile și cantitățile."
+  },
+  "mileage": {
+    "last": "Ultimul știut: {{ mileage }}",
+    "known": "Mașina are deja {{ mileage }}.",
+    "conflict": "Verifică numărul și data. Doar proprietarul poate salva așa, cu un motiv.",
+    "reason": "De ce este corect așa",
+    "reasonHint": "De exemplu, bord schimbat. Motivul rămâne în jurnal, așa că nu scrie nume sau telefoane.",
+    "reasonShort": "Scrie motivul în câteva cuvinte.",
+    "conflictForOwner": "Verifică numărul și data, sau scrie mai jos de ce este corect așa."
   },
   "workSheet": {
     "title": "Lucrare",
@@ -477,14 +525,14 @@
     "mileageRange": "Scrie cel mult 9.999.999.",
     "who": "Cine a lucrat",
     "done": "Ce s-a lucrat",
-    "total": "Total ({{ currency }})",
-    "totalHint": "Manoperă și piese, cu TVA.",
-    "totalFormat": "Scrie doar suma, de exemplu 875,50.",
-    "totalRange": "Suma este prea mare.",
     "save": "Salvează lucrarea",
     "saved": "Lucrarea pentru {{ plate }} a fost salvată.",
     "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Verifică în istoricul mașinii dacă lucrarea apare deja, apoi salvează din nou doar dacă lipsește.",
-    "openVehicle": "Deschide mașina într-o filă nouă"
+    "openVehicle": "Deschide mașina într-o filă nouă",
+    "lockedTitle": "Nu mai poți schimba lucrarea",
+    "totalBefore": "{{ total }} la ultima salvare.",
+    "totalLater": "Îl calculăm când salvezi lucrarea.",
+    "warrantyHint": "De exemplu, 12 luni la piese."
   },
   "picker": {
     "searching": "Se caută…",
@@ -575,7 +623,7 @@
     "email": "Email",
     "website": "Site",
     "money": "Prețuri",
-    "currencyHint": "Se poate schimba doar până la prima lucrare salvată.",
+    "currencyHint": "Se poate schimba doar până la primul preț salvat într-o lucrare sau într-o lucrare obișnuită.",
     "ron": "Leu (RON)",
     "eur": "Euro (EUR)",
     "labourRate": "Tarif pe oră de manoperă",

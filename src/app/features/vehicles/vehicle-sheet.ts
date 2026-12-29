@@ -6,7 +6,7 @@ import { addOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 import { Attempt } from '../../core/api/attempt';
 import { listLoader, loader } from '../../core/api/loader';
-import { ServiceRecordQuery, Vehicle } from '../../core/api/models';
+import { ServiceRecordItem, ServiceRecordQuery, Vehicle } from '../../core/api/models';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
@@ -75,6 +75,20 @@ export class VehicleSheet {
     }),
     (query) => this.recordsApi.list(query),
   );
+  /** Newest first, with a heading for every year. Someone who looks for a job remembers about when it was. */
+  protected readonly timeline = computed(() => {
+    const parts: { readonly year: string; readonly records: ServiceRecordItem[] }[] = [];
+    for (const record of this.history.data()?.items ?? []) {
+      const year = record.serviceDate.slice(0, 4);
+      const last = parts.at(-1);
+      if (last?.year === year) {
+        last.records.push(record);
+      } else {
+        parts.push({ year, records: [record] });
+      }
+    }
+    return parts;
+  });
   protected readonly plate = computed(() => formatPlate(this.vehicle.data()?.licensePlate ?? ''));
   protected readonly deletion = new Attempt();
 

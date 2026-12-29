@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, currentUser, nextRequest, sessionOf } from '../testing/api';
-import { address, openApp } from '../testing/open-app';
+import { address, openApp, typeAlong } from '../testing/open-app';
 import { NO_RECORDS, pageOf, RECORD, TEAM, VEHICLE } from '../testing/records';
 
 const VEHICLES = '/api/v1/vehicles';
@@ -59,25 +59,35 @@ describe('without a mouse', () => {
     await screen.findByRole('option', { name: /CJ 12 STF/ });
     await user.keyboard('{ArrowDown}{Enter}');
     await expectFocus(() => screen.getByRole('button', { name: 'Schimbă' }));
+    // What the page asks before it can warn of a mileage that is too low.
+    (await nextRequest('GET', RECORDS)).flush(NO_RECORDS);
+    (await nextRequest('GET', `${VEHICLES}/vehicle-logan`)).flush(VEHICLE);
     await tabTo(screen.getByLabelText('Kilometraj'));
     await user.keyboard('142380');
     await tabTo(screen.getByLabelText('Ce s-a lucrat'));
     await user.keyboard('Schimb ulei{Enter}și filtre');
-    await tabTo(screen.getByLabelText('Total (lei)'));
-    await user.keyboard('640{Enter}');
+    await tabTo(screen.getByRole('button', { name: 'Adaugă manoperă' }));
+    await user.keyboard('{Enter}');
+    await expectFocus(() => screen.getByLabelText('Descriere'));
+    // Enter goes from field to field, and after the last one to a new line.
+    await typeAlong(user, 'Manoperă{Enter}1,5{Enter}150{Enter}Verificare{Enter}{Enter}0');
+    await tabTo(screen.getByRole('button', { name: 'Mută rândul 2 mai sus' }));
+    await user.keyboard('{Enter}');
+    await expectFocus(() => screen.getByRole('button', { name: 'Mută rândul 1 mai sus' }));
+    await tabTo(screen.getByRole('button', { name: 'Șterge rândul 1' }));
+    await user.keyboard('{Enter}');
+    await expectFocus(() => screen.getByRole('button', { name: 'Pune înapoi „Verificare”' }));
+    await tabTo(screen.getByRole('button', { name: 'Salvează lucrarea' }));
+    await user.keyboard('{Enter}');
     const create = await nextRequest('POST', RECORDS);
     expect(bodyOf(create)).toMatchObject({
       vehicleId: 'vehicle-logan',
       mileageKm: 142380,
       description: 'Schimb ulei\nși filtre',
-      total: 640,
+      lines: [{ kind: 'LABOR', description: 'Manoperă', quantity: 1.5, unitPrice: 150 }],
     });
     create.flush(RECORD);
 
-    (await nextRequest('GET', RECORDS)).flush(pageOf([RECORD]));
-    await expectFocus(heading('Lucrări'));
-    await tabTo(await screen.findByRole('link', { name: 'Schimb ulei și filtre' }));
-    await user.keyboard('{Enter}');
     (await nextRequest('GET', `${RECORDS}/record-oil`)).flush(RECORD);
     await expectFocus(heading('Lucrare'));
 

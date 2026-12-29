@@ -67,6 +67,24 @@ describe('ServiceRecordList', () => {
     expect(address()).toBe('/service-records?from=2026-12-01&to=2026-12-31&mechanicId=user-vlad');
   });
 
+  it('says how far the work is, and narrows the list to one status', async () => {
+    const user = await open();
+    (await nextSearch()).flush(pageOf([{ ...RECORD, status: 'IN_PROGRESS' as const }]));
+    const row = await screen.findByRole('row', { name: /CJ 12 STF/ });
+    expect(within(row).getByText('În lucru')).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText('Stare'), 'INVOICED');
+
+    expect(queryOf(await nextSearch())).toMatchObject({ status: 'INVOICED', page: '0' });
+    expect(address()).toBe('/service-records?status=INVOICED');
+  });
+
+  it('does not send a status that someone has made up in the address', async () => {
+    await open('?status=PAINTED');
+
+    expect(queryOf(await nextSearch())).not.toHaveProperty('status');
+  });
+
   it('never asks for a period that ends before it starts', async () => {
     await open('?from=2026-12-01&to=2026-12-31');
     (await nextSearch()).flush(pageOf([RECORD]));

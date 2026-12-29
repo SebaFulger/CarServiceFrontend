@@ -47,6 +47,8 @@ export class Field implements AfterContentInit {
   readonly label = input.required<string>();
   readonly hint = input<string>();
   readonly optional = input(false);
+  /** For a field in a column that has its name at the top. */
+  readonly labelHidden = input(false);
   /** Texts for this field where the general one would not say what to do. */
   readonly messages = input<FieldMessages>({});
 

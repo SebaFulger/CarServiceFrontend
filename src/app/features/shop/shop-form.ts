@@ -70,7 +70,7 @@ export class ShopForm {
   protected readonly websiteMessages: FieldMessages = { INVALID_FORMAT: 'field.website' };
   protected readonly rateMessages: FieldMessages = {
     INVALID_FORMAT: 'shop.labourRateFormat',
-    OUT_OF_RANGE: 'workForm.totalRange',
+    OUT_OF_RANGE: 'lines.priceRange',
   };
   private readonly builder = inject(NonNullableFormBuilder);
   protected readonly form = this.builder.group({

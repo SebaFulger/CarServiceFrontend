@@ -1,4 +1,7 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
+import { UserEvent } from '@testing-library/user-event';
 import {
   bodyOf,
   currentUser,
@@ -8,9 +11,9 @@ import {
   refuse,
   sessionOf,
 } from '../../../testing/api';
-import { address, openApp, textOf } from '../../../testing/open-app';
-import { NO_RECORDS, NO_VEHICLES, pageOf, RECORD, TEAM, VEHICLE } from '../../../testing/records';
-import { Role } from '../../core/api/models';
+import { address, drawn, mistakeIn, openApp, textOf } from '../../../testing/open-app';
+import { NO_VEHICLES, pageOf, RECORD, TEAM, VEHICLE } from '../../../testing/records';
+import { Role, ServiceRecordItem } from '../../core/api/models';
 
 const RECORDS = '/api/v1/service-records';
 const RECORD_URL = `${RECORDS}/record-oil`;
@@ -32,6 +35,17 @@ describe('ServiceRecordForm', () => {
 
   function input(label: string | RegExp): HTMLInputElement {
     return screen.getByLabelText<HTMLInputElement>(label);
+  }
+
+  /** A field of one of the lines. */
+  function inLine(number: number, label: string | RegExp): HTMLInputElement {
+    const line = screen.getByRole('group', { name: `Rândul ${number}` });
+    return within(line).getByLabelText<HTMLInputElement>(label);
+  }
+
+  async function press(user: UserEvent, name: string): Promise<void> {
+    await user.click(screen.getByRole('button', { name }));
+    await drawn();
   }
 
   function save(): HTMLElement {
@@ -58,6 +72,11 @@ describe('ServiceRecordForm', () => {
     return user;
   }
 
+  async function fillIn(user: UserEvent): Promise<void> {
+    await user.type(input('Kilometraj'), '142380');
+    await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
+  }
+
   it('records work on the car it was opened from, as done by the mechanic who types it', async () => {
     const user = await openFromVehicle();
     expect(screen.getByText('CJ 12 STF')).toBeTruthy();
@@ -69,10 +88,16 @@ describe('ServiceRecordForm', () => {
 
     await user.type(input('Kilometraj'), '142380');
     await user.type(input('Ce s-a lucrat'), 'Schimb ulei și filtre\nBucșe verificate ');
-    await user.type(input('Total (lei)'), '1980,5');
+    await user.type(input(/Garanție/), ' 12 luni ');
+    await user.click(screen.getByRole('radio', { name: 'În lucru' }));
+    await press(user, 'Adaugă manoperă');
+    await user.type(inLine(1, 'Descriere'), 'Manoperă');
+    await user.clear(inLine(1, 'Cantitate'));
+    await user.type(inLine(1, 'Cantitate'), '1,5');
+    await user.type(inLine(1, /Preț/), '1980,5');
     await user.tab();
     expect(input('Kilometraj').value).toBe('142.380');
-    expect(input('Total (lei)').value).toBe('1.980,50');
+    expect(inLine(1, /Preț/).value).toBe('1.980,50');
     await user.click(save());
 
     const create = await nextRequest('POST', RECORDS);
@@ -82,17 +107,39 @@ describe('ServiceRecordForm', () => {
       serviceDate: '2026-12-22',
       mileageKm: 142380,
       description: 'Schimb ulei și filtre\nBucșe verificate',
-      total: 1980.5,
+      status: 'IN_PROGRESS',
+      warrantyNote: '12 luni',
+      lines: [{ kind: 'LABOR', description: 'Manoperă', quantity: 1.5, unitPrice: 1980.5 }],
     });
     create.flush(RECORD);
 
-    (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
-    expect(address()).toBe('/vehicles/vehicle-logan');
-    await waitFor(() => {
-      expect(document.querySelector('ion-toast')?.message).toBe(
-        'Lucrarea pentru CJ 12 STF a fost salvată.',
-      );
-    });
+    // The page of the work, because it has the total that the server has worked out.
+    (await nextRequest('GET', RECORD_URL)).flush(RECORD);
+    expect(address()).toBe('/service-records/record-oil');
+    expect(await screen.findByText('640,00 lei')).toBeTruthy();
+  });
+
+  it('is done unless someone says otherwise, and may have no lines', async () => {
+    const user = await openFromVehicle();
+    await fillIn(user);
+    await user.click(save());
+
+    expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({ status: 'DONE', lines: [] });
+  });
+
+  it('never shows a total of its own', async () => {
+    const user = await openEdit('MECHANIC');
+    const total = screen.getByText('Total').parentElement ?? document.head;
+    expect(textOf(total)).toBe(
+      'Total640,00 lei la ultima salvare. Îl calculăm când salvezi lucrarea.',
+    );
+
+    await user.clear(inLine(2, 'Cantitate'));
+    await user.type(inLine(2, 'Cantitate'), '10');
+
+    expect(textOf(total)).toBe(
+      'Total640,00 lei la ultima salvare. Îl calculăm când salvezi lucrarea.',
+    );
   });
 
   it('lets an owner say who did the work, themselves at first', async () => {
@@ -104,9 +151,7 @@ describe('ServiceRecordForm', () => {
     expect(who.selectedOptions[0].textContent.trim()).toBe('Ioana Șerban');
 
     await user.selectOptions(who, 'user-vlad');
-    await user.type(input('Kilometraj'), '142380');
-    await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
-    await user.type(input('Total (lei)'), '640');
+    await fillIn(user);
     await user.click(save());
 
     expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({ mechanicId: 'user-vlad' });
@@ -124,46 +169,50 @@ describe('ServiceRecordForm', () => {
     expect(await screen.findByRole('option', { name: 'Vlad Stănescu' })).toBeTruthy();
   });
 
-  it('reads amounts the English way in English', async () => {
+  it('reads and writes numbers the English way in English', async () => {
     const user = await openApp(FROM_VEHICLE, { as: 'MECHANIC', language: 'en' });
     (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
     await user.type(await screen.findByLabelText('Mileage (km)'), '142,380');
     await user.type(input('Work done'), 'Oil change');
-    await user.type(input('Total (RON)'), '1,980.5');
+    await press(user, 'Add part');
+    await user.type(input('Description'), 'Oil');
+    await user.clear(input('Quantity'));
+    await user.type(input('Quantity'), '4,3');
+    await user.type(input('Unit price (RON)'), '1,980.5');
     await user.tab();
-    expect(input('Total (RON)').value).toBe('1,980.50');
+    expect(input('Quantity').value).toBe('4.3');
+    expect(input('Unit price (RON)').value).toBe('1,980.50');
     await user.click(screen.getByRole('button', { name: 'Save work order' }));
 
     expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({
       mileageKm: 142380,
-      total: 1980.5,
+      lines: [{ quantity: 4.3, unitPrice: 1980.5 }],
     });
   });
 
   it('points at everything that is missing and starts with the first', async () => {
     const user = await openFromVehicle();
+    await press(user, 'Adaugă piesă');
 
     await user.click(save());
 
-    expect(await screen.findAllByText('Completează acest câmp.')).toHaveLength(3);
+    // The mileage, the work, and the description and the price of the line.
+    expect(await screen.findAllByText('Completează acest câmp.')).toHaveLength(4);
     await waitFor(() => {
       expect(document.activeElement).toBe(input('Kilometraj'));
     });
   });
 
   it.each([
-    ['Kilometraj', '142380 km', 'Scrie doar cifre.'],
-    ['Kilometraj', '10000000', 'Scrie cel mult 9.999.999.'],
-    ['Total (lei)', '875,505', 'Scrie cel mult două zecimale.'],
-    ['Total (lei)', 'vreo 800', 'Scrie doar suma, de exemplu 875,50.'],
-    ['Total (lei)', '99999999999', 'Suma este prea mare.'],
-  ])('explains a mistake in %s: %s', async (label, typed, text) => {
+    ['142380 km', 'Scrie doar cifre.'],
+    ['10000000', 'Scrie cel mult 9.999.999.'],
+  ])('explains a mistake in the mileage: %s', async (typed, text) => {
     const user = await openFromVehicle();
-    await user.type(input(label), typed);
+    await user.type(input('Kilometraj'), typed);
     await user.tab();
 
     expect(await screen.findByText(text)).toBeTruthy();
-    expect(input(label).value).toBe(typed);
+    expect(input('Kilometraj').value).toBe(typed);
   });
 
   it.each([
@@ -191,17 +240,56 @@ describe('ServiceRecordForm', () => {
     });
   });
 
-  it('takes no corrections while the work is being saved, and any after that fails', async () => {
+  it('puts what the server refuses in a line next to its field, whatever was removed before it', async () => {
     const user = await openEdit('MECHANIC');
-    await user.clear(input('Total (lei)'));
-    await user.type(input('Total (lei)'), '450');
+    await press(user, 'Adaugă piesă');
+    await user.type(inLine(3, 'Descriere'), 'Filtru');
+    await user.type(inLine(3, /Preț/), '45');
+    await press(user, 'Șterge rândul 1');
+    await user.click(save());
+
+    const update = await nextRequest('PUT', RECORD_URL);
+    expect(bodyOf(update)).toMatchObject({
+      lines: [{ description: 'Ulei 5W30' }, { description: 'Filtru' }],
+    });
+    refuse(update, 400, 'VALIDATION_FAILED', { fields: { 'lines[1].quantity': 'OUT_OF_RANGE' } });
+
+    await waitFor(() => {
+      expect(mistakeIn(inLine(2, 'Cantitate'))).toBe('Scrie un număr între 0,001 și 999999,999.');
+      expect(document.activeElement).toBe(inLine(2, 'Cantitate'));
+    });
+    expect(mistakeIn(inLine(1, 'Cantitate'))).toBeUndefined();
+  });
+
+  it('says that the total is too large, which only the server knows, until a line changes', async () => {
+    const user = await openEdit('MECHANIC');
+    await user.click(save());
+    refuse(await nextRequest('PUT', RECORD_URL), 400, 'VALIDATION_FAILED', {
+      fields: { lines: 'OUT_OF_RANGE' },
+    });
+
+    const alert = await screen.findByRole('alert');
+    expect(textOf(alert)).toBe('Totalul este prea mare. Verifică prețurile și cantitățile.');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(alert);
+    });
+    await user.type(inLine(1, 'Cantitate'), '0');
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+  });
+
+  it('takes no corrections while the work is being saved, and keeps all of them when that fails', async () => {
+    const user = await openEdit('MECHANIC');
+    await user.clear(inLine(2, /Preț/));
+    await user.type(inLine(2, /Preț/), '45');
     await user.click(save());
     const update = await nextRequest('PUT', RECORD_URL);
-    expect(bodyOf(update)).toMatchObject({ total: 450 });
 
-    await user.type(input('Total (lei)'), '9');
+    await user.type(inLine(2, /Preț/), '9');
     await user.type(input('Ce s-a lucrat'), ' și aer');
-    expect(input('Total (lei)').value).toBe('450,00');
+    await press(user, 'Șterge rândul 1');
+    expect(inLine(2, /Preț/).value).toBe('45,00');
     expect(input('Ce s-a lucrat').value).toBe('Schimb ulei și filtre');
 
     loseConnection(update);
@@ -209,18 +297,18 @@ describe('ServiceRecordForm', () => {
     await user.type(input('Ce s-a lucrat'), ' și aer');
     await user.click(save());
     expect(bodyOf(await nextRequest('PUT', RECORD_URL))).toMatchObject({
-      total: 450,
       description: 'Schimb ulei și filtre și aer',
+      lines: [{ description: 'Manoperă' }, { description: 'Ulei 5W30', unitPrice: 45 }],
     });
   });
 
   it('corrects a colleague’s work without taking it over', async () => {
     const user = await openEdit('MECHANIC');
     expect(input('Kilometraj').value).toBe('142.380');
-    expect(input('Total (lei)').value).toBe('640,00');
+    expect(inLine(1, 'Cantitate').value).toBe('1,5');
+    expect(inLine(2, /Preț/).value).toBe('83,00');
 
-    await user.clear(input('Total (lei)'));
-    await user.type(input('Total (lei)'), '655');
+    await user.clear(input(/Garanție/));
     await user.click(save());
 
     const update = await nextRequest('PUT', RECORD_URL);
@@ -229,7 +317,11 @@ describe('ServiceRecordForm', () => {
       serviceDate: '2026-12-18',
       mileageKm: 142380,
       description: 'Schimb ulei și filtre',
-      total: 655,
+      status: 'DONE',
+      lines: [
+        { kind: 'LABOR', description: 'Manoperă', quantity: 1.5, unitPrice: 150 },
+        { kind: 'PART', description: 'Ulei 5W30', quantity: 5, unitPrice: 83 },
+      ],
       version: 1,
     });
     update.flush(RECORD);
@@ -254,6 +346,7 @@ describe('ServiceRecordForm', () => {
   it('keeps what was typed when someone else saved first, until the user gives it up', async () => {
     const user = await openEdit('MECHANIC');
     await user.type(input('Ce s-a lucrat'), ' și aer');
+    await press(user, 'Șterge rândul 2');
     await user.click(save());
     refuse(await nextRequest('PUT', RECORD_URL), 409, 'STALE_VERSION');
 
@@ -265,15 +358,14 @@ describe('ServiceRecordForm', () => {
     await waitFor(() => {
       expect(input('Ce s-a lucrat').value).toBe('Altceva');
     });
+    expect(inLine(2, 'Descriere').value).toBe('Ulei 5W30');
     await user.click(save());
     expect(bodyOf(await nextRequest('PUT', RECORD_URL))).toMatchObject({ version: 2 });
   });
 
   it('warns that new work may have been saved when the answer got lost', async () => {
     const user = await openFromVehicle();
-    await user.type(input('Kilometraj'), '142380');
-    await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
-    await user.type(input('Total (lei)'), '640');
+    await fillIn(user);
     await user.click(save());
 
     loseConnection(await nextRequest('POST', RECORDS));
@@ -292,7 +384,8 @@ describe('ServiceRecordForm', () => {
   it('keeps what was typed when the session is renewed in the background', async () => {
     const user = await openFromVehicle('OWNER');
     (await nextRequest('GET', USERS)).flush(TEAM);
-    await user.type(input('Kilometraj'), '142380');
+    await press(user, 'Adaugă piesă');
+    await user.type(inLine(1, 'Descriere'), 'Filtru');
     pickDay('2026-12-20');
 
     new BroadcastChannel('carservice.session').postMessage({
@@ -302,12 +395,12 @@ describe('ServiceRecordForm', () => {
     await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
 
     expect(input('Data').value).toBe('2026-12-20');
-    expect(input('Kilometraj').value).toBe('142.380');
+    expect(inLine(1, 'Descriere').value).toBe('Filtru');
   });
 
   it('asks before it throws away what was typed', async () => {
     const user = await openFromVehicle();
-    await user.type(input('Kilometraj'), '142380');
+    await press(user, 'Adaugă piesă');
 
     await user.click(screen.getByRole('link', { name: 'Înapoi la Fișa mașinii' }));
 
@@ -328,6 +421,249 @@ describe('ServiceRecordForm', () => {
     await openApp(FROM_VEHICLE, { as: 'READ_ONLY' });
 
     expect(await screen.findByRole('heading', { name: 'Nu ai acces aici' })).toBeTruthy();
+  });
+
+  describe('once work is invoiced', () => {
+    const INVOICED = { ...RECORD, status: 'INVOICED' as const };
+
+    function statuses(): string[] {
+      return within(screen.getByRole('group', { name: 'Stare' }))
+        .getAllByRole('radio')
+        .map((radio) => textOf(radio.parentElement ?? radio));
+    }
+
+    it('does not offer a mechanic to say so', async () => {
+      await openEdit('MECHANIC');
+      expect(statuses()).toEqual(['Ciornă', 'În lucru', 'Gata']);
+    });
+
+    it('tells a mechanic why the form is closed to them', async () => {
+      await openApp('/service-records/record-oil/edit', { as: 'MECHANIC' });
+      (await nextRequest('GET', RECORD_URL)).flush(INVOICED);
+
+      expect(await screen.findByText(/Lucrarea este facturată\. Doar proprietarul/)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Salvează lucrarea' })).toBeNull();
+    });
+
+    it('lets an owner take it back', async () => {
+      const user = await openEdit('OWNER', INVOICED);
+      expect(statuses()).toEqual(['Ciornă', 'În lucru', 'Gata', 'Facturată']);
+      await user.click(screen.getByRole('radio', { name: 'Gata' }));
+      await user.click(save());
+
+      expect(bodyOf(await nextRequest('PUT', RECORD_URL))).toMatchObject({ status: 'DONE' });
+    });
+  });
+
+  describe('when the mileage does not fit', () => {
+    const REASON = /De ce este corect așa/;
+
+    function work(id: string, serviceDate: string, mileageKm: number): ServiceRecordItem {
+      const { lines, ...item } = RECORD;
+      expect(lines).toBeTruthy();
+      return { ...item, id, serviceDate, mileageKm };
+    }
+
+    interface Known {
+      readonly known?: number;
+      /** The two newest of the day of the work or later. */
+      readonly since?: readonly ServiceRecordItem[];
+      readonly day?: string;
+    }
+
+    /** Answers what the page asks about the past of the car. */
+    async function answerHistory({ known, since = [], day = '2026-12-22' }: Known): Promise<void> {
+      const newest = await nextRequest('GET', RECORDS);
+      expect(queryOf(newest)).toEqual({
+        vehicleId: 'vehicle-logan',
+        from: day,
+        sort: 'SERVICE_DATE',
+        direction: 'DESC',
+        page: '0',
+        size: '2',
+      });
+      newest.flush(pageOf(since));
+      (await nextRequest('GET', VEHICLE_URL)).flush({ ...VEHICLE, mileageKm: known });
+    }
+
+    async function typeMileage(user: UserEvent, mileage: string): Promise<void> {
+      await user.clear(input('Kilometraj'));
+      await user.type(input('Kilometraj'), mileage);
+      await user.tab();
+    }
+
+    it('says what the last known mileage is', async () => {
+      await openFromVehicle();
+      await answerHistory({ known: 142380 });
+
+      expect(await screen.findByText('Ultimul știut: 142.380 km')).toBeTruthy();
+    });
+
+    it('warns a mechanic of less than the car has, and lets the server decide', async () => {
+      const text = 'Mașina are deja 142.380 km.';
+      const user = await openFromVehicle();
+      await answerHistory({ known: 142380, since: [work('record-3', '2026-12-22', 142380)] });
+      await typeMileage(user, '142.379');
+
+      expect(
+        await screen.findByText(
+          `${text} Verifică numărul și data. Doar proprietarul poate salva așa, cu un motiv.`,
+        ),
+      ).toBeTruthy();
+      expect(mistakeIn(input('Kilometraj'))).toBeUndefined();
+      expect(screen.queryByLabelText(REASON)).toBeNull();
+      await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
+      await user.click(save());
+
+      const create = await nextRequest('POST', RECORDS);
+      expect(bodyOf(create)).not.toHaveProperty('mileageOverrideReason');
+      refuse(create, 409, 'MILEAGE_CONFLICT', { fields: { mileageKm: 'OUT_OF_ORDER' } });
+      await waitFor(() => {
+        expect(mistakeIn(input('Kilometraj'))).toMatch(/Doar proprietarul poate salva/);
+      });
+      expect(screen.getByText(text)).toBeTruthy();
+    });
+
+    it.each<[string, Known, string]>([
+      ['as much as the car has', { known: 142380 }, '142.380'],
+      ['anything where nothing is known', {}, '5'],
+      [
+        'an older day, which only the server can judge',
+        { known: 500, day: '2026-12-10', since: [work('record-2', '2026-12-15', 500)] },
+        '2',
+      ],
+    ])('has nothing against %s', async (_case, known, mileage) => {
+      const user = await openFromVehicle();
+      if (known.day !== undefined) {
+        await answerHistory({});
+        pickDay(known.day);
+      }
+      await answerHistory(known);
+      await typeMileage(user, mileage);
+
+      await waitFor(() => {
+        expect(input('Kilometraj').value).toBe(mileage);
+      });
+      expect(screen.queryByText(/^Mașina are deja/)).toBeNull();
+    });
+
+    it('looks again when the day changes after the mileage', async () => {
+      const user = await openFromVehicle();
+      await answerHistory({ known: 142380 });
+      await typeMileage(user, '98.000');
+      expect(await screen.findByText(/^Mașina are deja/)).toBeTruthy();
+
+      pickDay('2026-12-10');
+      await answerHistory({
+        known: 142380,
+        day: '2026-12-10',
+        since: [work('record-2', '2026-12-15', 142380)],
+      });
+
+      await waitFor(() => {
+        expect(screen.queryByText(/^Mașina are deja/)).toBeNull();
+      });
+    });
+
+    it('offers an owner to say why before saving, and insists once the server has refused', async () => {
+      const user = await openFromVehicle('OWNER');
+      await answerHistory({ known: 142380 });
+      await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
+      await typeMileage(user, '98.000');
+      expect(await screen.findByLabelText(REASON)).toBeTruthy();
+      expect(screen.getByText('Mașina are deja 142.380 km.')).toBeTruthy();
+      await user.click(save());
+      const create = await nextRequest('POST', RECORDS);
+      expect(bodyOf(create)).not.toHaveProperty('mileageOverrideReason');
+      refuse(create, 409, 'MILEAGE_CONFLICT', { fields: { mileageKm: 'OUT_OF_ORDER' } });
+
+      const reason = await screen.findByLabelText(REASON);
+      await waitFor(() => {
+        expect(mistakeIn(reason)).toBe('Completează acest câmp.');
+      });
+      expect(mistakeIn(input('Kilometraj'))).toMatch(/scrie mai jos de ce este corect așa/);
+      await user.click(save());
+      TestBed.inject(HttpTestingController).expectNone({ method: 'POST', url: RECORDS });
+
+      await user.type(reason, ' Bord  schimbat ');
+      await user.click(save());
+
+      expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({
+        mileageKm: 98000,
+        mileageOverrideReason: 'Bord schimbat',
+      });
+    });
+
+    it('forgets the reason once the mileage fits', async () => {
+      const user = await openFromVehicle('OWNER');
+      await answerHistory({ known: 142380 });
+      await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
+      await typeMileage(user, '98.000');
+      await user.type(await screen.findByLabelText(REASON), 'Bord schimbat');
+      await typeMileage(user, '142.400');
+      await user.click(save());
+
+      expect(bodyOf(await nextRequest('POST', RECORDS))).not.toHaveProperty(
+        'mileageOverrideReason',
+      );
+    });
+
+    it('asks an owner for the reason when only the server knew', async () => {
+      const user = await openFromVehicle('OWNER');
+      await fillIn(user);
+      await user.click(save());
+      refuse(await nextRequest('POST', RECORDS), 409, 'MILEAGE_CONFLICT', {
+        fields: { mileageKm: 'OUT_OF_ORDER' },
+      });
+
+      const reason = await screen.findByLabelText(REASON);
+      await user.type(reason, 'Bord schimbat');
+      await user.click(save());
+
+      expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({
+        mileageKm: 142380,
+        mileageOverrideReason: 'Bord schimbat',
+      });
+    });
+
+    it('tells a mechanic when only the server knew, and never sends a reason for them', async () => {
+      const user = await openFromVehicle();
+      await fillIn(user);
+      await user.click(save());
+      refuse(await nextRequest('POST', RECORDS), 409, 'MILEAGE_CONFLICT', {
+        fields: { mileageKm: 'OUT_OF_ORDER' },
+      });
+
+      await waitFor(() => {
+        expect(mistakeIn(input('Kilometraj'))).toMatch(/Doar proprietarul poate salva/);
+      });
+      expect(screen.queryByLabelText(REASON)).toBeNull();
+    });
+
+    it('does not ask again about work that is saved like that', async () => {
+      const user = await openEdit('MECHANIC');
+      await answerHistory({ known: 200000, day: '2026-12-18' });
+      await user.type(input('Ce s-a lucrat'), ' și aer');
+      await user.click(save());
+
+      expect(bodyOf(await nextRequest('PUT', RECORD_URL))).toMatchObject({ mileageKm: 142380 });
+    });
+
+    it('does not compare work with itself, but warns a mechanic who lowers it', async () => {
+      const user = await openEdit('MECHANIC');
+      await answerHistory({
+        known: 142380,
+        day: '2026-12-18',
+        since: [work('record-oil', '2026-12-18', 142380)],
+      });
+      await typeMileage(user, '142.000');
+
+      expect(await screen.findByText(/^Mașina are deja 142\.380 km\./)).toBeTruthy();
+      await typeMileage(user, '142.500');
+      await waitFor(() => {
+        expect(screen.queryByText(/^Mașina are deja/)).toBeNull();
+      });
+    });
   });
 
   describe('opened from the list', () => {
@@ -452,11 +788,10 @@ describe('ServiceRecordForm', () => {
       expect(await screen.findAllByText(/Verifică internetul/)).not.toHaveLength(0);
     });
 
-    it('needs a car and returns to the list once everything is saved', async () => {
+    it('needs a car and shows the work once everything is saved', async () => {
       const { user, box } = await openFromList();
       await user.type(input('Kilometraj'), '142380');
       await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
-      await user.type(input('Total (lei)'), '640');
       await user.click(save());
       await waitFor(() => {
         expect(document.activeElement).toBe(box);
@@ -471,8 +806,8 @@ describe('ServiceRecordForm', () => {
       const create = await nextRequest('POST', RECORDS);
       expect(bodyOf(create)).toMatchObject({ vehicleId: 'vehicle-logan' });
       create.flush(RECORD);
-      (await nextRequest('GET', RECORDS)).flush(NO_RECORDS);
-      expect(address()).toBe('/service-records');
+      (await nextRequest('GET', RECORD_URL)).flush(RECORD);
+      expect(address()).toBe('/service-records/record-oil');
     });
   });
 });

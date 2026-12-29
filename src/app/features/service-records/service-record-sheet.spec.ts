@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/dom';
 import { nextRequest, refuse } from '../../../testing/api';
-import { address, openApp } from '../../../testing/open-app';
+import { usePhone } from '../../../testing/media';
+import { address, openApp, textOf } from '../../../testing/open-app';
 import { NO_RECORDS, pageOf, RECORD, VEHICLE } from '../../../testing/records';
 import { Role } from '../../core/api/models';
 
@@ -35,6 +36,41 @@ describe('ServiceRecordSheet', () => {
     expect(document.title).toBe('CJ 12 STF · 18 dec. 2026 · CarService');
   });
 
+  it('shows each line with its sum, and the total, as the server has worked them out', async () => {
+    await open('READ_ONLY');
+
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    expect(rows.map((row) => within(row).getAllByRole('cell').map(textOf))).toEqual([
+      ['Manoperă', 'Manoperă', '1,5', '150,00', '225,00 lei'],
+      ['Piesă', 'Ulei 5W30', '5', '83,00', '415,00 lei'],
+    ]);
+    expect(screen.getByText('12 luni la piese')).toBeTruthy();
+    expect(screen.getByText('Gata')).toBeTruthy();
+  });
+
+  it('shows the lines as a list on a phone', async () => {
+    usePhone();
+    await open('READ_ONLY');
+
+    expect(screen.getAllByRole('listitem').map(textOf)).toContain(
+      'Ulei 5W30415,00 lei Piesă, 5 × 83,00 lei',
+    );
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it.each<[Role, boolean, boolean]>([
+    ['OWNER', true, false],
+    ['MECHANIC', false, true],
+    ['READ_ONLY', false, false],
+  ])('once invoiced, is open to an owner only: %s', async (role, mayEdit, explained) => {
+    await openApp('/service-records/record-oil', { as: role });
+    (await nextRequest('GET', RECORD_URL)).flush({ ...LONG, status: 'INVOICED' });
+    await screen.findByText('Facturată');
+
+    expect(screen.queryByRole('link', { name: 'Modifică lucrarea' }) !== null).toBe(mayEdit);
+    expect(screen.queryByText(/Lucrarea este facturată/) !== null).toBe(explained);
+  });
+
   it.each<[Role, string[]]>([
     ['OWNER', ['Modifică lucrarea', 'Șterge lucrarea']],
     ['MECHANIC', ['Modifică lucrarea']],
@@ -46,6 +82,9 @@ describe('ServiceRecordSheet', () => {
       (name) => screen.queryByRole('link', { name }) ?? screen.queryByRole('button', { name }),
     );
     expect(offered).toEqual(expected);
+    // Beside the heading, and not in the content below it.
+    const edit = screen.queryByRole('link', { name: 'Modifică lucrarea' });
+    expect(edit?.closest('header')).not.toBeNull();
   });
 
   it('deletes the work order after naming it', async () => {

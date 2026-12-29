@@ -3,6 +3,7 @@ import {
   Customer,
   InvitationPreview,
   ServiceRecord,
+  ServiceRecordItem,
   ServiceRecordPage,
   Shop,
   User,
@@ -55,6 +56,12 @@ export const RECORD: ServiceRecord = {
   serviceDate: '2026-12-18',
   mileageKm: 142380,
   description: 'Schimb ulei și filtre',
+  status: 'DONE',
+  warrantyNote: '12 luni la piese',
+  lines: [
+    { kind: 'LABOR', description: 'Manoperă', quantity: 1.5, unitPrice: 150, lineTotal: 225 },
+    { kind: 'PART', description: 'Ulei 5W30', quantity: 5, unitPrice: 83, lineTotal: 415 },
+  ],
   total: 640,
   createdAt: '2026-12-18T10:00:00Z',
   updatedAt: '2026-12-18T10:00:00Z',
@@ -138,7 +145,7 @@ export const INVITATION: InvitationPreview = {
 };
 
 export const NO_VEHICLES: VehiclePage = pageOf<Vehicle>([]);
-export const NO_RECORDS: ServiceRecordPage = pageOf<ServiceRecord>([]);
+export const NO_RECORDS: ServiceRecordPage = pageOf<ServiceRecordItem>([]);
 
 export const SHOP: Shop = {
   id: 'shop-nord',

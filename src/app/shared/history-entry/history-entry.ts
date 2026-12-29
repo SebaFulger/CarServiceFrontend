@@ -2,17 +2,22 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { RouterLink } from '@angular/router';
 import { ServiceRecord, VehicleSummary } from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
+import { Texts } from '../../core/i18n/texts';
 import { Plate } from '../plate/plate';
+import { WorkStatus } from '../work-status/work-status';
 
 export type HistoryItem = Pick<
   ServiceRecord,
   'serviceDate' | 'mileageKm' | 'description' | 'total'
-> & { readonly mechanic: Pick<ServiceRecord['mechanic'], 'fullName'> };
+> &
+  Partial<Pick<ServiceRecord, 'status' | 'warrantyNote'>> & {
+    readonly mechanic: Pick<ServiceRecord['mechanic'], 'fullName'>;
+  };
 
 /** One piece of work in the history of a car. It adapts to the room it gets, not to the screen. */
 @Component({
   selector: 'app-history-entry',
-  imports: [Plate, RouterLink],
+  imports: [Plate, RouterLink, WorkStatus],
   template: `
     <div class="entry numeric" [class.with-vehicle]="vehicle()">
       @if (vehicle(); as vehicle) {
@@ -25,13 +30,24 @@ export type HistoryItem = Pick<
         <time [attr.datetime]="item().serviceDate">{{ formats.day(item().serviceDate) }}</time>
         <span>{{ formats.kilometres(item().mileageKm) }}</span>
       </p>
-      <p class="work">
-        @if (link(); as link) {
-          <a [routerLink]="link">{{ item().description }}</a>
-        } @else {
-          {{ item().description }}
+      <div class="work">
+        <p>
+          @if (link(); as link) {
+            <a [routerLink]="link">{{ item().description }}</a>
+          } @else {
+            {{ item().description }}
+          }
+        </p>
+        @if (item().warrantyNote; as warranty) {
+          <span class="warranty">{{ t('work.warranty') }}: {{ warranty }}</span>
         }
-      </p>
+        <!-- Nearly everything in a history is done, so only the rest says how far it is. -->
+        @if (item().status; as status) {
+          @if (status !== 'DONE') {
+            <app-work-status [status]="status" />
+          }
+        }
+      </div>
       <div class="end">
         <p class="who">{{ item().mechanic.fullName }}</p>
         <p class="total">{{ formats.money(item().total) }}</p>
@@ -49,4 +65,5 @@ export class HistoryEntry {
   readonly link = input<string>();
 
   protected readonly formats = inject(Formats);
+  protected readonly t = inject(Texts).t;
 }

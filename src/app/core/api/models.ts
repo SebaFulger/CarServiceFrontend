@@ -74,8 +74,14 @@ export type Fuel = Schemas['Fuel'];
 export type VinCheck = Schemas['VinCheck'];
 
 export type ServiceRecord = Schemas['ServiceRecord'];
+export type ServiceRecordItem = Schemas['ServiceRecordItem'];
+export type ServiceRecordStatus = Schemas['ServiceRecordStatus'];
+export type WorkLine = Schemas['WorkLine'];
+export type WorkLineKind = Schemas['WorkLineKind'];
 export type ServiceRecordPage = Schemas['ServiceRecordPage'];
 export type ServiceRecordQuery = Query<'listServiceRecords'>;
 export type ServiceRecordSort = Schemas['ServiceRecordSort'];
 export type CreateServiceRecordRequest = Schemas['CreateServiceRecordRequest'];
 export type UpdateServiceRecordRequest = Schemas['UpdateServiceRecordRequest'];
+
+export type JobTemplateLine = Schemas['JobTemplateLine'];

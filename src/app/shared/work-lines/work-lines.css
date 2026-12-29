@@ -1,0 +1,156 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.names {
+  padding-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--weight-label);
+}
+
+.end {
+  text-align: end;
+}
+
+ol {
+  border-top: var(--rule);
+}
+
+li {
+  padding-block: var(--space-3) var(--space-4);
+  border-bottom: var(--rule);
+}
+
+/* On a phone: what it is and what can be done with it, then its name, then the two numbers side by side. */
+.grid {
+  display: grid;
+  grid-template:
+    'kind actions' auto
+    'description description' auto
+    'quantity price' auto / minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.kind {
+  grid-area: kind;
+}
+
+.description {
+  grid-area: description;
+}
+
+.quantity {
+  grid-area: quantity;
+  align-self: start;
+}
+
+.price {
+  grid-area: price;
+  align-self: start;
+}
+
+.numeric {
+  text-align: end;
+}
+
+.actions {
+  display: flex;
+  grid-area: actions;
+  justify-content: flex-end;
+}
+
+.icon-button {
+  color: var(--color-text-muted);
+}
+
+.icon-button[aria-disabled] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.remove {
+  color: var(--color-danger);
+}
+
+.removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  padding-block: var(--space-1);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.removed .link {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+}
+
+.add {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.add .button {
+  min-height: var(--size-control);
+}
+
+.add .button[aria-disabled] {
+  cursor: default;
+}
+
+.add ion-icon {
+  font-size: var(--font-size-icon);
+}
+
+.full {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.error {
+  margin-top: var(--space-2);
+  color: var(--color-danger);
+  font-weight: var(--weight-label);
+}
+
+/* Enlarged text leaves no room for two things side by side. */
+@container (max-width: 16rem) {
+  .grid {
+    grid-template: 'actions' 'kind' 'description' 'quantity' 'price' / minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 60rem) {
+  li {
+    padding-block: var(--space-2);
+  }
+
+  .grid {
+    grid-template:
+      'kind description quantity price actions' / 8.5rem minmax(0, 1fr)
+      6.5rem 9rem auto;
+    align-items: start;
+  }
+
+  /* As wide as the three buttons that stand there in every line. */
+  .names::after {
+    content: '';
+    width: calc(3 * var(--size-touch));
+  }
+
+  .add {
+    display: flex;
+  }
+}

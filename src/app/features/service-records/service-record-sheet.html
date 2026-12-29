@@ -1,5 +1,5 @@
 <app-page [heading]="t('workSheet.title')" [back]="back()">
-  @if (record.data(); as record) {
+  @if (editable(); as record) {
     <app-item-actions
       pageActions
       [heading]="formats.day(record.serviceDate)"
@@ -22,7 +22,14 @@
       <app-plate [number]="record.vehicle.licensePlate" />
       <span>{{ record.vehicle.brand }} {{ record.vehicle.model }}</span>
     </a>
+    @if (locked()) {
+      <app-notice kind="info">{{ t('work.locked') }}</app-notice>
+    }
     <dl class="facts numeric">
+      <div>
+        <dt>{{ t('work.status') }}</dt>
+        <dd><app-work-status [status]="record.status" /></dd>
+      </div>
       <div>
         <dt>{{ t('work.date') }}</dt>
         <dd>{{ formats.longDay(record.serviceDate) }}</dd>
@@ -47,11 +54,61 @@
         <dt>{{ t('work.done') }}</dt>
         <dd>{{ record.description }}</dd>
       </div>
-      <div class="total">
-        <dt>{{ t('work.total') }}</dt>
-        <dd>{{ formats.money(record.total) }}</dd>
-      </div>
+      @if (record.warrantyNote; as warranty) {
+        <div>
+          <dt>{{ t('work.warranty') }}</dt>
+          <dd>{{ warranty }}</dd>
+        </div>
+      }
     </dl>
+    <section class="lines numeric">
+      <h2>{{ t('lines.title') }}</h2>
+      @if (record.lines.length > 0) {
+        @if (wide()) {
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('lines.kind') }}</th>
+                <th class="what" scope="col">{{ t('lines.description') }}</th>
+                <th class="end" scope="col">{{ t('lines.quantity') }}</th>
+                <th class="end" scope="col">
+                  {{ t('lines.price', { currency: formats.currencyName() }) }}
+                </th>
+                <th class="end" scope="col">{{ t('lines.lineTotal') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of record.lines; track $index) {
+                <tr>
+                  <td class="fixed">{{ t(kindTexts[line.kind]) }}</td>
+                  <td>{{ line.description }}</td>
+                  <td class="end fixed">{{ formats.quantity(line.quantity) }}</td>
+                  <td class="end fixed">{{ formats.amount(line.unitPrice) }}</td>
+                  <td class="end fixed">{{ formats.money(line.lineTotal) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <ul>
+            @for (line of record.lines; track $index) {
+              <li>
+                <span class="what">{{ line.description }}</span>
+                <strong>{{ formats.money(line.lineTotal) }}</strong>
+                <span class="how">
+                  {{ t(kindTexts[line.kind]) }}, {{ formats.quantity(line.quantity) }} ×
+                  {{ formats.money(line.unitPrice) }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      }
+      <p class="total">
+        <span>{{ t('work.total') }}</span>
+        <strong>{{ formats.money(record.total) }}</strong>
+      </p>
+    </section>
   } @else {
     <div class="waiting" aria-hidden="true">
       <span class="skeleton skeleton-plate"></span>

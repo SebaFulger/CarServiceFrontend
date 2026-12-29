@@ -338,26 +338,43 @@ describe('VehicleForm', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('leaves fewer kilometres than so far to an owner', async () => {
-    const user = await openEdit('MECHANIC');
+  it.each(['14.238', ' '])(
+    'leaves it to an owner to go from more kilometres to "%s"',
+    async (mileage) => {
+      const user = await openEdit('MECHANIC');
+      await user.clear(input(/Kilometraj/));
+      await user.type(input(/Kilometraj/), mileage);
+      await user.click(save());
+
+      await waitFor(() => {
+        expect(mistakeIn(input(/Kilometraj/))).toMatch(/^Știm deja mai mulți kilometri\./);
+      });
+      TestBed.inject(HttpTestingController).expectNone(VEHICLE_URL);
+    },
+  );
+
+  it('asks an owner why a mileage that was known is gone', async () => {
+    const user = await openEdit('OWNER');
     await user.clear(input(/Kilometraj/));
-    await user.type(input(/Kilometraj/), '14.238');
+    await user.click(save());
+    await user.type(await screen.findByLabelText('De ce este corect așa'), 'Trecut la altă mașină');
     await user.click(save());
 
-    await waitFor(() => {
-      expect(mistakeIn(input(/Kilometraj/))).toMatch(/^Mașina are deja mai mulți kilometri\./);
-    });
-    TestBed.inject(HttpTestingController).expectNone(VEHICLE_URL);
+    const body = bodyOf(await nextRequest('PUT', VEHICLE_URL));
+    expect(body).toMatchObject({ mileageOverrideReason: 'Trecut la altă mașină' });
+    expect(body).not.toHaveProperty('mileageKm');
   });
 
   it('asks an owner why there are fewer kilometres, and only then', async () => {
     const user = await openEdit('OWNER');
-    expect(screen.queryByLabelText('De ce are mai puțini kilometri')).toBeNull();
+    expect(screen.queryByLabelText('De ce este corect așa')).toBeNull();
     await user.clear(input(/Kilometraj/));
     await user.type(input(/Kilometraj/), '98.000');
     await user.click(save());
 
-    const reason = await screen.findByLabelText('De ce are mai puțini kilometri');
+    const reason = await screen.findByLabelText('De ce este corect așa');
+    // Work entered later for a day before it would bring back the old one.
+    expect(screen.getByText(/trece kilometrajul nou la lucrarea din ziua aceea/)).toBeTruthy();
     await waitFor(() => {
       expect(document.activeElement).toBe(reason);
     });

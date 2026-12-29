@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  signal,
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -13,12 +14,14 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
-import { ServiceRecord, VehicleSummary } from '../../core/api/models';
+import { ServiceRecord, ServiceRecordStatus, VehicleSummary } from '../../core/api/models';
+import { toProblem } from '../../core/api/problem';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { UsersApi } from '../../core/api/users-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
+import { STATUS_TEXTS } from '../../core/i18n/work-texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
@@ -30,19 +33,29 @@ import { FieldControl } from '../../shared/forms/field-control';
 import { FormActions } from '../../shared/forms/form-actions';
 import { FormSkeleton } from '../../shared/forms/form-skeleton';
 import { SaveForm } from '../../shared/forms/save-form';
-import { maxTextLength, required } from '../../shared/forms/validators';
+import {
+  maxLength,
+  maxTextLength,
+  overrideReason,
+  required,
+  toOptionalLine,
+} from '../../shared/forms/validators';
+import { Message } from '../../shared/message/message';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
 import {
-  amountRule,
   kilometresRule,
   readAmount,
   readKilometres,
-  Reading,
   tidy,
+  valueOf,
 } from '../../shared/forms/numbers';
+import { Segmented } from '../../shared/segmented/segmented';
+import { LineEditor } from '../../shared/work-lines/line-editor';
+import { WorkLines } from '../../shared/work-lines/work-lines';
+import { MileageCheck } from './mileage-check';
 import { VehiclePicker } from './vehicle-picker';
 
 /** Older than any work a shop still keeps. An earlier date is a slip while typing the year. */
@@ -50,7 +63,8 @@ const FIRST_DAY = '1950-01-01';
 
 /**
  * Records work, or corrects it. Opened from a car, that car is already chosen. Owners say who did the
- * work. A mechanic's work is always their own, and correcting a colleague's work leaves it with them.
+ * work. A mechanic's work is always their own, and correcting a colleague's work leaves it with them. Once it
+ * is invoiced, only an owner may change it.
  */
 @Component({
   selector: 'app-service-record-form',
@@ -59,13 +73,16 @@ const FIRST_DAY = '1950-01-01';
     FieldControl,
     FormActions,
     FormSkeleton,
+    Message,
     Page,
     Plate,
     ProblemMessage,
     ReactiveFormsModule,
     RouterLink,
     SaveForm,
+    Segmented,
     VehiclePicker,
+    WorkLines,
   ],
   templateUrl: './service-record-form.html',
   styleUrl: './service-record-form.css',
@@ -94,23 +111,35 @@ export class ServiceRecordForm {
     INVALID_FORMAT: 'workForm.dateFormat',
     OUT_OF_RANGE: 'workForm.dateRange',
   };
-  protected readonly mileageMessages: FieldMessages = {
+  protected readonly mileageMessages = computed((): FieldMessages => ({
     INVALID_FORMAT: 'workForm.mileageFormat',
     OUT_OF_RANGE: 'workForm.mileageRange',
-  };
-  protected readonly totalMessages: FieldMessages = {
-    INVALID_FORMAT: 'workForm.totalFormat',
-    OUT_OF_RANGE: 'workForm.totalRange',
-  };
+    OUT_OF_ORDER: this.session.isOwner() ? 'mileage.conflictForOwner' : 'mileage.conflict',
+  }));
+  protected readonly reasonMessages: FieldMessages = { TOO_SHORT: 'mileage.reasonShort' };
 
-  protected readonly form = inject(NonNullableFormBuilder).group({
+  protected readonly lines = new LineEditor();
+  private readonly builder = inject(NonNullableFormBuilder);
+  protected readonly form = this.builder.group({
     vehicle: [null as VehicleSummary | null, chosen],
     serviceDate: ['', [required, (control: AbstractControl<string>) => this.dayRule(control)]],
     mileageKm: ['', [required, kilometresRule]],
+    mileageOverrideReason: ['', overrideReason],
     mechanicId: ['', required],
+    status: this.builder.control<ServiceRecordStatus>('DONE'),
     description: ['', [required, maxTextLength(4000)]],
-    total: ['', [required, amountRule(() => this.formats.groupMark())]],
+    warrantyNote: ['', maxLength(200)],
+    lines: this.lines.array,
   });
+  protected readonly status = toSignal(this.form.controls.status.valueChanges, {
+    initialValue: this.form.controls.status.value,
+  });
+  /** What a mechanic may not set is not offered to them. */
+  protected readonly statuses = computed(() =>
+    (Object.keys(STATUS_TEXTS) as ServiceRecordStatus[])
+      .filter((status) => status !== 'INVOICED' || this.session.isOwner())
+      .map((value) => ({ value, text: this.t(STATUS_TEXTS[value]) })),
+  );
   private readonly typedDay = toSignal(this.form.controls.serviceDate.valueChanges, {
     initialValue: '',
   });
@@ -134,6 +163,11 @@ export class ServiceRecordForm {
   /** Once work is recorded it stays with its car. */
   protected readonly fixedVehicle = computed(
     (): VehicleSummary | undefined => this.record.data()?.vehicle ?? this.vehicle.data(),
+  );
+
+  /** The server says no to a mechanic, so they do not fill in a form for nothing. */
+  protected readonly locked = computed(
+    () => this.record.data()?.status === 'INVOICED' && !this.session.isOwner(),
   );
 
   protected readonly team = loader(
@@ -172,8 +206,47 @@ export class ServiceRecordForm {
     initialValue: null,
   });
 
+  private readonly check = new MileageCheck(
+    computed(() => this.car()?.id),
+    this.typedDay,
+    this.record.data,
+  );
+  /** The mileage once it is typed in full. The first digits of any number are too few kilometres. */
+  private readonly settledMileage = signal('');
+  /** What the server has refused. Its word counts, and what is said before is only a warning. */
+  private readonly refused = signal('');
+  private readonly isRefused = computed(
+    () => this.refused() !== '' && this.refused() === this.attemptOf(this.settledMileage()),
+  );
+  /** Why the mileage does not fit, as far as anyone knows. */
+  protected readonly conflict = computed(() => {
+    const mileage = readKilometres(this.settledMileage());
+    const known = 'value' in mileage ? this.check.conflictWith(mileage.value) : undefined;
+    return known ?? (this.isRefused() ? this.t('problem.mileageConflict') : undefined);
+  });
+  /** Says as well what a mechanic can do, until the field itself says it. */
+  protected readonly warning = computed(() => {
+    const conflict = this.conflict() ?? '';
+    return conflict === '' || this.session.isOwner() || this.isRefused()
+      ? conflict
+      : `${conflict} ${this.t('mileage.conflict')}`;
+  });
+  protected readonly reasonOffered = computed(
+    () => this.session.isOwner() && this.conflict() !== undefined,
+  );
+  protected readonly reasonRequired = computed(() => this.session.isOwner() && this.isRefused());
+  protected readonly knownMileage = computed(() => {
+    const known = this.check.known();
+    return known === undefined
+      ? undefined
+      : this.t('mileage.last', { mileage: this.formats.kilometres(known) });
+  });
+
   constructor() {
     inject(UnsavedChanges).watch(this.form);
+    this.form.controls.mileageOverrideReason.addValidators((control: AbstractControl<string>) =>
+      this.reasonRequired() ? required(control) : null,
+    );
     effect(() => {
       const record = this.record.data();
       const vehicle = this.vehicle.data() ?? null;
@@ -190,36 +263,61 @@ export class ServiceRecordForm {
 
   protected readonly save: Work = async (stillOpen) => {
     const { vehicle, ...typed } = this.form.getRawValue();
+    this.settledMileage.set(typed.mileageKm);
     const work = {
       mechanicId: typed.mechanicId,
       serviceDate: typed.serviceDate,
       mileageKm: valueOf(readKilometres(typed.mileageKm)),
       description: typed.description.trim(),
-      total: valueOf(readAmount(typed.total, this.formats.groupMark())),
+      status: typed.status,
+      warrantyNote: toOptionalLine(typed.warrantyNote),
+      lines: this.lines.read((price) => valueOf(readAmount(price, this.formats.groupMark()))),
+      // Whoever may not give a reason is refused with one.
+      mileageOverrideReason: this.reasonOffered()
+        ? toOptionalLine(typed.mileageOverrideReason)
+        : undefined,
     };
     const record = this.record.data();
-    const saved = await firstValueFrom(
-      record === undefined
-        ? this.recordsApi.create({ ...work, vehicleId: vehicle?.id ?? '' })
-        : this.recordsApi.update(record.id, { ...work, version: record.version }),
-    );
+    let saved: ServiceRecord;
+    try {
+      saved = await firstValueFrom(
+        record === undefined
+          ? this.recordsApi.create({ ...work, vehicleId: vehicle?.id ?? '' })
+          : this.recordsApi.update(record.id, { ...work, version: record.version }),
+      );
+    } catch (error) {
+      if (toProblem(error).code === 'MILEAGE_CONFLICT') {
+        this.refused.set(this.attemptOf(typed.mileageKm));
+        this.form.controls.mileageOverrideReason.updateValueAndValidity();
+      }
+      throw error;
+    }
     this.form.markAsPristine();
     if (stillOpen()) {
-      await this.visits.returnTo(this.back().address, { replaceUrl: true });
+      await this.visits.returnTo(`/service-records/${saved.id}`, { replaceUrl: true });
+    } else {
+      // Those who stay see it on the page of the work.
+      const plate = formatPlate(saved.vehicle.licensePlate);
+      await this.overlays.notify(this.t('workForm.saved', { plate }));
     }
-    const plate = formatPlate(saved.vehicle.licensePlate);
-    await this.overlays.notify(this.t('workForm.saved', { plate }));
   };
 
-  protected tidyMileage(): void {
-    const { mileageKm } = this.form.controls;
-    tidy(mileageKm, readKilometres(mileageKm.value), (value) => this.formats.whole(value));
+  protected choose(status: ServiceRecordStatus): void {
+    this.form.controls.status.setValue(status);
+    this.form.controls.status.markAsDirty();
   }
 
-  protected tidyTotal(): void {
-    const { total } = this.form.controls;
-    const reading = readAmount(total.value, this.formats.groupMark());
-    tidy(total, reading, (value) => this.formats.amount(value));
+  protected mileageTyped(): void {
+    const { mileageKm } = this.form.controls;
+    tidy(mileageKm, readKilometres(mileageKm.value), (value) => this.formats.whole(value));
+    this.settledMileage.set(mileageKm.value);
+  }
+
+  /** The car, the day and the mileage are what the server judges. */
+  private attemptOf(mileage: string): string {
+    const reading = readKilometres(mileage);
+    const value = 'value' in reading ? reading.value : '';
+    return [this.car()?.id, this.typedDay(), value].join(' ');
   }
 
   private start(vehicle: VehicleSummary | null): void {
@@ -228,17 +326,21 @@ export class ServiceRecordForm {
       serviceDate: this.formats.today(),
       mechanicId: this.session.user()?.id,
     });
+    this.lines.reset([]);
   }
 
-  private fill({ vehicle, mechanic, mileageKm, total, ...record }: ServiceRecord): void {
+  private fill({ vehicle, mechanic, mileageKm, lines, ...record }: ServiceRecord): void {
     this.form.reset({
       vehicle,
       serviceDate: record.serviceDate,
       mileageKm: this.formats.whole(mileageKm),
       mechanicId: mechanic.id,
+      status: record.status,
       description: record.description,
-      total: this.formats.amount(total),
+      warrantyNote: record.warrantyNote,
     });
+    this.lines.reset(lines);
+    this.settledMileage.set(this.form.controls.mileageKm.value);
   }
 
   private dayRule({ value }: AbstractControl<string>) {
@@ -254,11 +356,4 @@ export class ServiceRecordForm {
 
 function chosen({ value }: AbstractControl<VehicleSummary | null>) {
   return value === null ? { REQUIRED: true } : null;
-}
-
-function valueOf(reading: Reading): number {
-  if ('error' in reading) {
-    throw new Error(`The form was sent with ${reading.error}`);
-  }
-  return reading.value;
 }

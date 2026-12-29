@@ -34,6 +34,8 @@ const oddRecord = {
   vehicle: { ...RECORD.vehicle, brand: ODD, model: ODD },
   mechanic: { id: 'user-vlad', fullName: ODD },
   description: ODD,
+  warrantyNote: ODD,
+  lines: [{ ...RECORD.lines[0], description: ODD }],
 };
 const oddColleague = { ...VLAD, fullName: ODD };
 
@@ -73,7 +75,7 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
         [`${VEHICLES}/vehicle-logan`, oddVehicle],
         [RECORDS, pageOf([oddRecord])],
       ],
-      shown: 9,
+      shown: 10,
     },
     {
       page: '/customers',
@@ -89,8 +91,13 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
       ],
       shown: 7,
     },
-    { page: '/service-records', data: [[RECORDS, pageOf([oddRecord])]], shown: 4 },
-    { page: '/service-records/record-oil', data: [[`${RECORDS}/record-oil`, oddRecord]], shown: 4 },
+    {
+      page: '/service-records',
+      data: [[RECORDS, pageOf([oddRecord])]],
+      shown: 4,
+      onPhone: 5,
+    },
+    { page: '/service-records/record-oil', data: [[`${RECORDS}/record-oil`, oddRecord]], shown: 6 },
     {
       page: '/audit-log',
       data: [['/api/v1/audit-log', pageOf([{ ...LOG_ENTRY, user: oddColleague, reason: ODD }])]],

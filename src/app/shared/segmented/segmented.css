@@ -1,6 +1,10 @@
+/* Inside a form it is one of the fields, so it does not take the look of a heading there. */
 legend {
+  width: auto;
   margin-bottom: var(--space-2);
   padding: 0;
+  border: 0;
+  font-size: inherit;
   font-weight: var(--weight-label);
 }
 

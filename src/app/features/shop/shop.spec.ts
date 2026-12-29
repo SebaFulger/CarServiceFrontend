@@ -156,7 +156,7 @@ describe('ShopForm', () => {
     refuse(await nextRequest('PUT', SHOP_URL), 409, 'CURRENCY_LOCKED');
 
     expect(textOf(await screen.findByRole('alert'))).toBe(
-      'Moneda nu se mai poate schimba, pentru că ai deja lucrări salvate în cea veche.',
+      'Moneda nu se mai poate schimba, pentru că ai deja prețuri salvate în cea veche.',
     );
   });
 

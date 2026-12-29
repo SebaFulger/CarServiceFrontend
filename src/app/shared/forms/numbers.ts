@@ -4,6 +4,7 @@ import { lineRule, toLine } from './validators';
 
 const MAX_KILOMETRES = 9_999_999;
 const MAX_INTEGER_DIGITS = 10;
+const MAX_QUANTITY_DIGITS = 6;
 
 export type Reading = { readonly value: number } | { readonly error: FieldErrorCode };
 
@@ -47,7 +48,37 @@ export function readAmount(typed: string, groupMark: string): Reading {
     : { value: Number(`${digits}.${decimals}`) };
 }
 
+/**
+ * Reads how many hours or pieces: 2, 1,5 or 0.333. Nobody writes thousands of them, so unlike in an amount
+ * a dot or a comma is always the one before the decimals, whatever the keyboard offers.
+ */
+export function readQuantity(typed: string): Reading {
+  const match = /^(\d*)(?:[.,](\d*))?$/.exec(toLine(typed));
+  const [, whole = '', decimals = ''] = match ?? [];
+  if (whole + decimals === '') {
+    return { error: 'INVALID_FORMAT' };
+  }
+  if (decimals.length > 3) {
+    return { error: 'TOO_MANY_DECIMALS' };
+  }
+  const digits = whole.replace(/^0+/, '');
+  const value = Number(`${digits}.${decimals}`);
+  return digits.length > MAX_QUANTITY_DIGITS || !/[1-9]/.test(whole + decimals)
+    ? { error: 'OUT_OF_RANGE' }
+    : { value };
+}
+
+/** For a form that has been checked. */
+export function valueOf(reading: Reading): number {
+  if ('error' in reading) {
+    throw new Error(`The form was sent with ${reading.error}`);
+  }
+  return reading.value;
+}
+
 export const kilometresRule = lineRule((line) => mistake(readKilometres(line)));
+
+export const quantityRule = lineRule((line) => mistake(readQuantity(line)));
 
 /** The mark is asked for each time, because the language can change. */
 export const amountRule = (groupMark: () => string) =>

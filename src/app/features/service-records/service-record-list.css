@@ -45,7 +45,7 @@ app-sort-select {
   display: none;
 }
 
-@media (min-width: 75rem) {
+@media (min-width: 90rem) {
   .car {
     display: table-cell;
     width: 15%;

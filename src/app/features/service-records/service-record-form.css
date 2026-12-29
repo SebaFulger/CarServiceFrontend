@@ -16,17 +16,59 @@
   text-align: end;
 }
 
+/* Stands between the mileage and the reason for it. */
+.conflict {
+  color: var(--color-warn);
+  font-weight: var(--weight-label);
+}
+
+/* Where people look for a sum. It says when there will be one. */
 .total {
-  font-size: var(--font-size-lead);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--rule-section);
+}
+
+.total strong {
+  font-size: var(--font-size-section);
   font-weight: var(--weight-strong);
+}
+
+.total p {
+  flex: 1 1 12rem;
+  color: var(--color-text-muted);
 }
 
 .note {
   color: var(--color-text-muted);
-  font-size: var(--font-size-meta);
+}
+
+/* Takes no room without a text, but is still there for a screen reader to hear the next one. */
+.conflict:empty {
+  position: absolute;
+}
+
+.note .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
 app-form-actions .link {
   display: block;
   min-height: var(--size-touch);
+}
+
+@media (min-width: 60rem) {
+  .lines {
+    grid-column: 1 / -1;
+  }
 }

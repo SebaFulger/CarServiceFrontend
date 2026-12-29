@@ -38,6 +38,7 @@ import { SaveForm } from '../../shared/forms/save-form';
 import {
   maxLength,
   maxTextLength,
+  overrideReason,
   required,
   toLine,
   toOptionalLine,
@@ -50,7 +51,7 @@ import { SEARCH_PAUSE_MS } from '../../shared/search-field/search-limits';
 import { CustomerChoice } from './customer-choice';
 import { CustomerFields } from './customer-fields';
 import { FUEL_TEXTS } from './fuel-texts';
-import { plateRule, readVin, reasonRule, vinRule, yearRule } from './vehicle-rules';
+import { plateRule, readVin, vinRule, yearRule } from './vehicle-rules';
 
 /** The days until which the papers of a car are good. */
 const PAPERS = [
@@ -122,7 +123,7 @@ export class VehicleForm {
     OUT_OF_RANGE: 'workForm.mileageRange',
     OUT_OF_ORDER: 'vehicleForm.mileageLower',
   };
-  protected readonly reasonMessages: FieldMessages = { TOO_SHORT: 'vehicleForm.reasonShort' };
+  protected readonly reasonMessages: FieldMessages = { TOO_SHORT: 'mileage.reasonShort' };
   protected readonly dayMessages: FieldMessages = {
     INVALID_FORMAT: 'workForm.dateFormat',
     OUT_OF_RANGE: 'workForm.dateRange',
@@ -145,7 +146,7 @@ export class VehicleForm {
         this.goesDown(value) && !this.session.isOwner() ? { OUT_OF_ORDER: true } : null,
     ]),
     mileageOverrideReason: this.builder.control('', [
-      reasonRule,
+      overrideReason,
       (control: AbstractControl<string>) => (this.reasonDue() ? required(control) : null),
     ]),
     fuel: this.builder.control<Fuel | ''>(''),
@@ -163,7 +164,7 @@ export class VehicleForm {
     ...this.choice.controls,
     ...this.details,
   });
-  /** Fewer kilometres than so far take a reason, and an owner to give it. */
+  /** Fewer kilometres than so far, or none any more, take a reason and an owner to give it. */
   protected readonly reasonNeeded = signal(false);
   /** On a phone. Whoever corrects a car has most likely come for one of the details. */
   protected readonly detailsOpen = signal(false);
@@ -274,10 +275,12 @@ export class VehicleForm {
     mileageOverrideReason.updateValueAndValidity();
   }
 
+  /** Leaving a known mileage out counts as well, or two changes would do what one may not. */
   private goesDown(typed: string): boolean {
     const known = this.vehicle.data()?.mileageKm;
     const mileage = readKilometres(typed);
-    return known !== undefined && 'value' in mileage && mileage.value < known;
+    const lower = 'value' in mileage ? known !== undefined && mileage.value < known : false;
+    return lower || (known !== undefined && typed.trim() === '');
   }
 
   private reasonDue(): boolean {

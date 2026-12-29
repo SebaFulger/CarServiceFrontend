@@ -20,6 +20,13 @@
         (sorted)="sortBy($event)"
       />
     }
+    <app-select-filter
+      [label]="t('work.status')"
+      [everything]="t('work.anyStatus')"
+      [options]="statuses()"
+      [value]="chosenStatus()"
+      (chosen)="listAddress.show({ status: $event })"
+    />
     @if (people().length > 0) {
       <app-select-filter
         [label]="t('work.who')"
@@ -53,6 +60,7 @@
                 <th scope="col">{{ t('work.plate') }}</th>
                 <th class="car" scope="col">{{ t('work.car') }}</th>
                 <th class="work" scope="col">{{ t('work.done') }}</th>
+                <th scope="col">{{ t('work.status') }}</th>
                 <th class="mechanic" scope="col">{{ t('work.who') }}</th>
                 <th
                   class="end"
@@ -83,6 +91,7 @@
                       record.description
                     }}</a>
                   </td>
+                  <td class="fixed"><app-work-status [status]="record.status" /></td>
                   <td>{{ record.mechanic.fullName }}</td>
                   <td class="end fixed">{{ formats.kilometres(record.mileageKm) }}</td>
                   <td class="end fixed">{{ formats.money(record.total) }}</td>

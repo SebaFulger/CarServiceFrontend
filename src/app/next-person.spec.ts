@@ -30,7 +30,6 @@ describe('the next person', () => {
     (await nextRequest('GET', '/api/v1/vehicles/vehicle-logan')).flush(VEHICLE);
     await user.type(await screen.findByLabelText('Kilometraj'), '142380');
     await user.type(screen.getByLabelText('Ce s-a lucrat'), 'Schimb ulei');
-    await user.type(screen.getByLabelText('Total (lei)'), '640');
     await user.click(screen.getByRole('button', { name: 'Salvează lucrarea' }));
     const slow = await nextRequest('POST', RECORDS);
 

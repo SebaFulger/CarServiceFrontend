@@ -41,6 +41,14 @@ export class Formats {
         maximumFractionDigits: 2,
       }),
   );
+  // Without groups: "1.500" could be a thousand and a half, or one and a half.
+  private readonly quantityFormat = computed(
+    () =>
+      new Intl.NumberFormat(this.language.locale(), {
+        maximumFractionDigits: 3,
+        useGrouping: false,
+      }),
+  );
   private readonly kilometreFormat = computed(
     () => new Intl.NumberFormat(this.language.locale(), { style: 'unit', unit: 'kilometer' }),
   );
@@ -93,6 +101,11 @@ export class Formats {
 
   whole(value: number): string {
     return this.wholeFormat().format(value);
+  }
+
+  /** How many hours or pieces: 1,5. */
+  quantity(value: number): string {
+    return this.quantityFormat().format(value);
   }
 
   /** What groups thousands: a dot in Romanian, a comma in English. */

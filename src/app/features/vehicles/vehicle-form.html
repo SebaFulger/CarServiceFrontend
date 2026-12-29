@@ -121,6 +121,7 @@
             <app-field
               [label]="t('vehicle.mileage')"
               [optional]="true"
+              [hint]="reasonNeeded() ? t('vehicleForm.newOdometer') : undefined"
               [messages]="mileageMessages"
             >
               <input
@@ -146,8 +147,8 @@
           </div>
           @if (reasonNeeded()) {
             <app-field
-              [label]="t('vehicleForm.reason')"
-              [hint]="t('vehicleForm.reasonHint')"
+              [label]="t('mileage.reason')"
+              [hint]="t('mileage.reasonHint')"
               [messages]="reasonMessages"
             >
               <input

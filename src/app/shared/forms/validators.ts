@@ -44,6 +44,17 @@ export const email = matches(
 );
 export const phone = matches(/^[0-9+()./ -]{5,30}$/);
 
+const SHORTEST_REASON = 3;
+const LONGEST_REASON = 500;
+
+/** Why a mileage is right that does not fit what is known. */
+export const overrideReason = lineRule((line) => {
+  if (line.length < SHORTEST_REASON) {
+    return { TOO_SHORT: true };
+  }
+  return line.length > LONGEST_REASON ? { TOO_LONG: { limit: LONGEST_REASON } } : null;
+});
+
 const PASSWORD_MIN_LENGTH = 12;
 const PASSWORD_MAX_BYTES = 72;
 

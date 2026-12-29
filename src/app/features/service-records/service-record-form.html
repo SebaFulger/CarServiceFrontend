@@ -4,6 +4,8 @@
 >
   @if (subject().problem(); as problem) {
     <app-problem-message [problem]="problem" (retry)="subject().reload()" />
+  } @else if (locked()) {
+    <app-message [heading]="t('workForm.lockedTitle')" [text]="t('work.locked')" />
   } @else if (ready()) {
     <form class="form" [formGroup]="form" [appSaveForm]="save">
       <fieldset>
@@ -29,7 +31,11 @@
               [max]="formats.today()"
             />
           </app-field>
-          <app-field [label]="t('workForm.mileage')" [messages]="mileageMessages">
+          <app-field
+            [label]="t('workForm.mileage')"
+            [hint]="knownMileage()"
+            [messages]="mileageMessages()"
+          >
             <input
               class="control numeric amount"
               type="text"
@@ -37,14 +43,27 @@
               formControlName="mileageKm"
               appControl
               autocomplete="off"
-              (blur)="tidyMileage()"
+              (blur)="mileageTyped()"
             />
           </app-field>
         </div>
-      </fieldset>
-
-      <fieldset>
-        <legend [class.visually-hidden]="!wide()">{{ t('workForm.what') }}</legend>
+        <p class="conflict" role="status">{{ warning() }}</p>
+        @if (reasonOffered()) {
+          <app-field
+            [label]="t('mileage.reason')"
+            [optional]="!reasonRequired()"
+            [hint]="t('mileage.reasonHint')"
+            [messages]="reasonMessages"
+          >
+            <input
+              class="control"
+              type="text"
+              formControlName="mileageOverrideReason"
+              appControl
+              autocomplete="off"
+            />
+          </app-field>
+        }
         @if (session.isOwner()) {
           <div>
             <app-field [label]="t('workForm.who')">
@@ -66,24 +85,50 @@
             }
           </div>
         }
+        <app-segmented
+          [legend]="t('work.status')"
+          [options]="statuses()"
+          [value]="status()"
+          (chosen)="choose($event)"
+        />
+      </fieldset>
+
+      <fieldset>
+        <legend [class.visually-hidden]="!wide()">{{ t('workForm.what') }}</legend>
         <app-field [label]="t('workForm.done')">
-          <textarea class="control" rows="5" formControlName="description" appControl></textarea>
+          <textarea class="control" rows="4" formControlName="description" appControl></textarea>
         </app-field>
         <app-field
-          [label]="t('workForm.total', { currency: formats.currencyName() })"
-          [hint]="t('workForm.totalHint')"
-          [messages]="totalMessages"
+          [label]="t('work.warranty')"
+          [optional]="true"
+          [hint]="t('workForm.warrantyHint')"
         >
           <input
-            class="control numeric amount total"
+            class="control"
             type="text"
-            inputmode="decimal"
-            formControlName="total"
+            formControlName="warrantyNote"
             appControl
             autocomplete="off"
-            (blur)="tidyTotal()"
+            autocapitalize="sentences"
           />
         </app-field>
+      </fieldset>
+
+      <fieldset class="lines">
+        <legend>{{ t('lines.title') }}</legend>
+        <p class="note">{{ session.shop()?.labourRate ? t('lines.hintRate') : t('lines.hint') }}</p>
+        <app-work-lines [editor]="lines" />
+        <div class="total">
+          <strong>{{ t('work.total') }}</strong>
+          <p>
+            @if (record.data(); as record) {
+              <span class="numeric">{{
+                t('workForm.totalBefore', { total: formats.money(record.total) })
+              }}</span>
+            }
+            {{ t('workForm.totalLater') }}
+          </p>
+        </div>
       </fieldset>
 
       <app-form-actions

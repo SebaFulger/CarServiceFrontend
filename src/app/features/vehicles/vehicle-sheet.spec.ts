@@ -3,13 +3,13 @@ import { loseConnection, nextRequest, queryOf, refuse } from '../../../testing/a
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
 import { NO_RECORDS, NO_VEHICLES, pageOf, RECORD, VEHICLE } from '../../../testing/records';
-import { Role } from '../../core/api/models';
+import { Role, ServiceRecordItem, ServiceRecordPage } from '../../core/api/models';
 
 const VEHICLE_URL = '/api/v1/vehicles/vehicle-logan';
 const RECORDS = '/api/v1/service-records';
 
 describe('VehicleSheet', () => {
-  async function open(as: Role, records = pageOf([RECORD])) {
+  async function open(as: Role, records: ServiceRecordPage = pageOf([RECORD])) {
     const user = await openApp('/vehicles/vehicle-logan', { as });
     (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
     const history = await nextRequest('GET', RECORDS);
@@ -60,6 +60,39 @@ describe('VehicleSheet', () => {
     await waitFor(() => {
       expect(document.title).toBe('CJ 12 STF · Dacia Logan MCV · CarService');
     });
+  });
+
+  it('is a timeline with a heading for every year, and says what is not done yet', async () => {
+    const work = (id: string, serviceDate: string, rest: Partial<ServiceRecordItem>) => ({
+      ...RECORD,
+      id,
+      serviceDate,
+      description: id,
+      warrantyNote: undefined,
+      ...rest,
+    });
+    await open(
+      'READ_ONLY',
+      pageOf([
+        work('Plăcuțe', '2026-12-18', { status: 'IN_PROGRESS' }),
+        work('Ulei', '2026-03-02', { status: 'DONE', warrantyNote: '6 luni' }),
+        work('Distribuție', '2024-05-06', { status: 'INVOICED' }),
+      ]),
+    );
+
+    await screen.findByRole('heading', { name: '2026' });
+    const parts = screen.getAllByRole('heading', { level: 3 }).map((heading) => {
+      const list = heading.nextElementSibling as HTMLElement;
+      return [textOf(heading), ...within(list).getAllByRole('listitem').map(textOf)];
+    });
+    expect(parts).toEqual([
+      [
+        '2026',
+        expect.stringMatching(/Plăcuțe ?În lucru/),
+        expect.stringMatching(/Ulei ?Garanție: 6 luni ?Vlad/),
+      ],
+      ['2024', expect.stringMatching(/Distribuție ?Facturată/)],
+    ]);
   });
 
   it('leaves out what nobody knows', async () => {

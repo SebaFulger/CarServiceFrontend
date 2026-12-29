@@ -46,9 +46,25 @@ time {
   font-size: var(--font-size-meta);
 }
 
-/* Long notes are cut here and shown in full on the page of the work itself. */
 .work {
   grid-area: work;
+  min-width: 0;
+}
+
+.warranty {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+  overflow-wrap: anywhere;
+}
+
+app-work-status {
+  margin-top: var(--space-1);
+}
+
+/* Long notes are cut here and shown in full on the page of the work itself. */
+.work p {
   display: -webkit-box;
   overflow: hidden;
   overflow-wrap: anywhere;

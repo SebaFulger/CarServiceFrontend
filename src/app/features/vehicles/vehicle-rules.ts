@@ -29,13 +29,3 @@ export const yearRule = (today: () => string) =>
     const nextYear = Number.parseInt(today(), 10) + 1;
     return year < FIRST_YEAR || year > nextYear ? { OUT_OF_RANGE: true } : null;
   });
-
-const SHORTEST_REASON = 3;
-const LONGEST_REASON = 500;
-
-export const reasonRule = lineRule((line) => {
-  if (line.length < SHORTEST_REASON) {
-    return { TOO_SHORT: true };
-  }
-  return line.length > LONGEST_REASON ? { TOO_LONG: { limit: LONGEST_REASON } } : null;
-});

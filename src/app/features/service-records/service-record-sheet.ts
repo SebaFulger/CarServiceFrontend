@@ -8,20 +8,24 @@ import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { Formats } from '../../core/i18n/formats';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
+import { KIND_TEXTS } from '../../core/i18n/work-texts';
 import { PageTitle } from '../../core/layout/page-title';
+import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
 import { Overlays } from '../../core/overlays/overlays';
+import { Session } from '../../core/session/session';
 import { ItemActions } from '../../shared/item-actions/item-actions';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
+import { WorkStatus } from '../../shared/work-status/work-status';
 
 /** One work order in full: a list shows only the beginning of a long note. */
 @Component({
   selector: 'app-service-record-sheet',
-  imports: [ItemActions, Notice, Page, Plate, ProblemMessage, RouterLink],
+  imports: [ItemActions, Notice, Page, Plate, ProblemMessage, RouterLink, WorkStatus],
   templateUrl: './service-record-sheet.html',
   styleUrl: './service-record-sheet.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,12 +36,23 @@ export class ServiceRecordSheet {
   protected readonly formats = inject(Formats);
   protected readonly problemTexts = inject(ProblemTexts);
   protected readonly t = inject(Texts).t;
+  protected readonly wide = inject(Viewport).wide;
+  protected readonly kindTexts = KIND_TEXTS;
+  private readonly session = inject(Session);
   private readonly recordsApi = inject(ServiceRecordsApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
 
   protected readonly record = loader(this.id, (id) => this.recordsApi.get(id));
   protected readonly deletion = new Attempt();
+  /** Once work is invoiced, a mechanic can only look at it. Nobody expects to change it who never could. */
+  protected readonly locked = computed(
+    () =>
+      this.record.data()?.status === 'INVOICED' &&
+      this.session.canEdit() &&
+      !this.session.isOwner(),
+  );
+  protected readonly editable = computed(() => (this.locked() ? undefined : this.record.data()));
 
   /** Back to the car, for someone who came from there. */
   protected readonly back = computed(() => {

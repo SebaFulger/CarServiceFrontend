@@ -76,6 +76,19 @@ export function address(): string {
   return TestBed.inject(Location).path();
 }
 
+/** Waits until the page shows what has just happened. */
+export async function drawn(): Promise<void> {
+  await new Promise((done) => setTimeout(done));
+}
+
+/** Types as people do, who see where Enter has led them before they go on. */
+export async function typeAlong(user: UserEvent, keys: string): Promise<void> {
+  for (const part of keys.split(/(?<=\{Enter\})/)) {
+    await user.keyboard(part);
+    await drawn();
+  }
+}
+
 /** What an element says, without the line breaks of the template. */
 export function textOf(element: Element): string {
   return element.textContent.replace(/\s+/g, ' ').trim();

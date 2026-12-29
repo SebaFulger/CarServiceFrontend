@@ -1,7 +1,7 @@
 @if (group()) {
   <p class="label" [id]="labelId">{{ label() }}</p>
 } @else {
-  <label [for]="id">
+  <label [for]="id" [class.visually-hidden]="labelHidden()">
     {{ label() }}
     @if (optional()) {
       <span>{{ t('field.optional') }}</span>

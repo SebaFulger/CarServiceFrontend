@@ -50,9 +50,60 @@ app-notice {
   white-space: pre-line;
 }
 
-.facts .total dd {
+.lines {
+  max-width: 45rem;
+  margin-top: var(--space-6);
+  container-type: inline-size;
+}
+
+.lines h2 {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-section);
+  font-size: var(--font-size-section);
+}
+
+.lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.how {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.table {
+  border-top: 0;
+}
+
+.table .what {
+  width: 45%;
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  padding-block: var(--space-3);
+}
+
+.total strong {
+  margin-inline-start: auto;
   font-size: var(--font-size-search);
-  font-weight: var(--weight-strong);
+}
+
+/* Enlarged text leaves no room for an amount beside a name. */
+@container (max-width: 13rem) {
+  .lines li {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .waiting {
@@ -64,5 +115,9 @@ app-notice {
 @media (min-width: 60rem) {
   .facts > .done {
     gap: var(--space-5);
+  }
+
+  .total {
+    padding-inline: var(--space-4);
   }
 }

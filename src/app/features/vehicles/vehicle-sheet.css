@@ -107,6 +107,13 @@ dl > .notes {
   font-size: var(--font-size-meta);
 }
 
+.history h3 {
+  padding-block: var(--space-4) var(--space-1);
+  border-bottom: var(--rule);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body);
+}
+
 .none {
   padding-block: var(--space-4);
   color: var(--color-text-muted);

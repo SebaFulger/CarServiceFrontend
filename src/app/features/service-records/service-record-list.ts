@@ -4,11 +4,12 @@ import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { addOutline } from 'ionicons/icons';
 import { listLoader, loader } from '../../core/api/loader';
-import { ServiceRecordQuery, ServiceRecordSort } from '../../core/api/models';
+import { ServiceRecordQuery, ServiceRecordSort, ServiceRecordStatus } from '../../core/api/models';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { UsersApi } from '../../core/api/users-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
+import { STATUS_TEXTS } from '../../core/i18n/work-texts';
 import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { ListSearches } from '../../core/layout/list-searches';
 import { Viewport } from '../../core/layout/viewport';
@@ -30,12 +31,15 @@ import { RowLink } from '../../shared/table/row-link';
 import { SortHeader } from '../../shared/table/sort-header';
 import { SortSelect } from '../../shared/table/sort-select';
 import { nextSorting, readSorting, SortOptions } from '../../shared/table/sorting';
+import { WorkStatus } from '../../shared/work-status/work-status';
 
 const SORTS: SortOptions<ServiceRecordSort> = {
   SERVICE_DATE: { text: 'work.date', direction: 'DESC' },
   MILEAGE_KM: { text: 'work.mileage', direction: 'DESC' },
   TOTAL: { text: 'work.total', direction: 'DESC' },
 };
+
+const STATUSES = Object.keys(STATUS_TEXTS) as ServiceRecordStatus[];
 
 /** All the work of the shop, whatever the car. */
 @Component({
@@ -56,6 +60,7 @@ const SORTS: SortOptions<ServiceRecordSort> = {
     SelectFilter,
     SortHeader,
     SortSelect,
+    WorkStatus,
   ],
   templateUrl: './service-record-list.html',
   styleUrl: './service-record-list.css',
@@ -66,6 +71,7 @@ export class ServiceRecordList {
   readonly from = input<string>();
   readonly to = input<string>();
   readonly mechanicId = input<string>();
+  readonly status = input<string>();
   readonly sort = input<string>();
   readonly direction = input<string>();
   readonly page = input<string>();
@@ -86,6 +92,13 @@ export class ServiceRecordList {
     readSorting(SORTS, 'SERVICE_DATE', this.sort(), this.direction()),
   );
   protected readonly days = computed(() => readPeriod(this.from(), this.to()));
+  protected readonly statuses = computed(() =>
+    STATUSES.map((id) => ({ id, name: this.t(STATUS_TEXTS[id]) })),
+  );
+  /** Anyone may have edited the address, and the API refuses a status that it does not know. */
+  protected readonly chosenStatus = computed(() =>
+    STATUSES.find((status) => status === this.status()),
+  );
 
   protected readonly records = listLoader(
     (): ServiceRecordQuery => ({
@@ -93,6 +106,7 @@ export class ServiceRecordList {
       ...this.days(),
       q: toOptionalLine(this.q()),
       mechanicId: toOptionalLine(this.mechanicId() ?? ''),
+      status: this.chosenStatus(),
       page: pageIndex(this.page()),
       size: PAGE_SIZE,
     }),
@@ -126,7 +140,7 @@ export class ServiceRecordList {
   /** The two ends of a period count as one. */
   protected readonly filterCount = computed(() => {
     const { from, to } = this.days();
-    return [from ?? to, this.mechanicId()].filter(Boolean).length;
+    return [from ?? to, this.mechanicId(), this.chosenStatus()].filter(Boolean).length;
   });
   protected readonly narrowed = computed(() => this.filterCount() > 0 || this.q().trim() !== '');
 
@@ -149,6 +163,7 @@ export class ServiceRecordList {
       from: undefined,
       to: undefined,
       mechanicId: undefined,
+      status: undefined,
     });
   }
 }

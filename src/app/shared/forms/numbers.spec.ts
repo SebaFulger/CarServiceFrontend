@@ -1,4 +1,4 @@
-import { readAmount, readKilometres } from './numbers';
+import { readAmount, readKilometres, readQuantity } from './numbers';
 
 describe('readAmount', () => {
   it.each([
@@ -59,6 +59,40 @@ describe('readAmount', () => {
       const sent = JSON.stringify(reading);
       expect(sent).toBe(`{"value":${typed.replace(',', '.')}}`);
     }
+  });
+});
+
+describe('readQuantity', () => {
+  it.each([
+    ['1', 1],
+    ['1,5', 1.5],
+    ['1.5', 1.5],
+    // In an amount this would be a thousand and a half.
+    ['1.500', 1.5],
+    ['0,333', 0.333],
+    [',5', 0.5],
+    ['2,', 2],
+    ['007', 7],
+    ['0,001', 0.001],
+    ['999999,999', 999999.999],
+    [' 4,3 ', 4.3],
+  ])('reads %s as %d', (typed, value) => {
+    expect(readQuantity(typed)).toEqual({ value });
+  });
+
+  it.each([
+    ['0', 'OUT_OF_RANGE'],
+    ['0,000', 'OUT_OF_RANGE'],
+    ['1000000', 'OUT_OF_RANGE'],
+    ['1,2345', 'TOO_MANY_DECIMALS'],
+    ['1.000,5', 'INVALID_FORMAT'],
+    ['1 000', 'INVALID_FORMAT'],
+    ['-1', 'INVALID_FORMAT'],
+    ['2 ore', 'INVALID_FORMAT'],
+    [',', 'INVALID_FORMAT'],
+    ['', 'INVALID_FORMAT'],
+  ])('refuses "%s" with %s', (typed, error) => {
+    expect(readQuantity(typed)).toEqual({ error });
   });
 });
 

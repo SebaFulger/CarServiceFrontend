@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormGroup, FormGroupDirective } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, FormGroupDirective } from '@angular/forms';
 import { Attempt, Work } from '../../core/api/attempt';
 import { FieldError } from '../../core/api/models';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
@@ -53,9 +53,7 @@ export class SaveForm {
     }
     const { control: form } = this.form;
     // Errors from the server stay until a field changes. Their cause may be gone, so ask again.
-    Object.values(form.controls).forEach((control) => {
-      control.updateValueAndValidity();
-    });
+    checkAgain(form);
     this.attempt.forget();
     if (form.valid) {
       await this.send(form);
@@ -64,7 +62,8 @@ export class SaveForm {
     if (form.invalid && !this.page.destroyed) {
       afterNextRender(
         () => {
-          this.element.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+          const mistake = '[aria-invalid="true"], [data-mistake]';
+          this.element.querySelector<HTMLElement>(mistake)?.focus();
         },
         { injector: this.injector },
       );
@@ -99,11 +98,35 @@ export class SaveForm {
 
   /** Not everything that is sent has a field that could say what is wrong with it. */
   private place({ field, code }: FieldError, form: FormGroup): boolean {
-    const control = (form.controls as Partial<Record<string, AbstractControl>>)[field];
+    const control = find(form, field);
     if (control === undefined || !this.fields.isShown(control)) {
       return false;
     }
     control.setErrors({ [code]: true });
     return true;
   }
+}
+
+function checkAgain(control: AbstractControl): void {
+  if (control instanceof FormGroup || control instanceof FormArray) {
+    Object.values(control.controls as Record<string, AbstractControl>).forEach(checkAgain);
+  }
+  control.updateValueAndValidity({ onlySelf: true });
+}
+
+/**
+ * Finds what the API calls `lines[2].quantity`. What is disabled is not sent, so it does not count.
+ */
+function find(form: AbstractControl, field: string): AbstractControl | undefined {
+  return field
+    .split(/[.[\]]+/)
+    .filter(Boolean)
+    .reduce<AbstractControl | undefined>((parent, name) => {
+      if (parent instanceof FormArray) {
+        return parent.controls.filter(({ enabled }) => enabled).at(Number(name));
+      }
+      return parent instanceof FormGroup
+        ? (parent.controls as Partial<Record<string, AbstractControl>>)[name]
+        : undefined;
+    }, form);
 }

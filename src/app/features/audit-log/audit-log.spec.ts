@@ -147,6 +147,28 @@ describe('AuditLog', () => {
         changes: [{ field: 'customerId', before: 'customer-stefan', after: 'customer-ion' }],
       },
     ],
+    [
+      'Vlad Stănescu a salvat un kilometraj care nu se potrivea cu istoricul data: 29 dec. 2026 kilometrajul: 12.000 km Motiv: Bord schimbat',
+      {
+        action: 'MILEAGE_OVERRIDDEN',
+        changes: [
+          { field: 'serviceDate', after: '2026-12-29' },
+          { field: 'mileageKm', after: '12000' },
+          { field: 'description' },
+        ],
+        reason: 'Bord schimbat',
+      },
+    ],
+    [
+      'Vlad Stănescu a modificat o lucrare starea: În lucru → Gata numărul de rânduri: 2 → 3 s-au schimbat: garanția',
+      {
+        changes: [
+          { field: 'status', before: 'IN_PROGRESS', after: 'DONE' },
+          { field: 'lines', before: '2', after: '3' },
+          { field: 'warrantyNote' },
+        ],
+      },
+    ],
     // What only a newer API sends.
     [
       'Vlad Stănescu a modificat ceva',

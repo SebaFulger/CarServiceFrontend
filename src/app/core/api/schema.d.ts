@@ -625,7 +625,8 @@ export interface paths {
         put?: never;
         /**
          * Add a vehicle
-         * @description Roles: OWNER, MECHANIC. 404 `CUSTOMER_NOT_FOUND` if the customer does not exist in the shop.
+         * @description Roles: OWNER, MECHANIC. 404 `CUSTOMER_NOT_FOUND` if the customer does not exist in the shop. An archived customer
+         *     may get a vehicle, and stays archived.
          */
         post: operations["createVehicle"];
         delete?: never;
@@ -699,8 +700,8 @@ export interface paths {
         /**
          * Change a vehicle
          * @description Roles: OWNER, MECHANIC. The customer has an operation of its own. 409 `MILEAGE_CONFLICT` if `mileageKm` is lower
-         *     than the last known one. An owner can save it anyway with `mileageOverrideReason`; anyone else who sends a
-         *     reason gets 403.
+         *     than the last known one, or left out although one is known. An owner can save it anyway with
+         *     `mileageOverrideReason`; anyone else who sends a reason gets 403.
          */
         put: operations["updateVehicle"];
         post?: never;
@@ -723,7 +724,8 @@ export interface paths {
         };
         /**
          * List and search work
-         * @description Roles: any. Filters combine. A vehicle or mechanic id that does not exist in the shop gives an empty page.
+         * @description Roles: any. Filters combine. An id that does not exist in the shop gives an empty page. With `vehicleId` this is
+         *     the timeline of a vehicle.
          */
         get: operations["listServiceRecords"];
         put?: never;
@@ -733,7 +735,13 @@ export interface paths {
          *     any colleague. A mechanic may only name themselves, and gets 403 otherwise.
          *     404 `VEHICLE_NOT_FOUND` or `USER_NOT_FOUND` if one of them does not exist in the shop.
          *
-         *     The customer is the one the vehicle has now.
+         *     The customer is the one the vehicle has now. The total is the sum of the lines, each rounded to two decimals,
+         *     half up. A mechanic who sets `INVOICED` gets 403.
+         *
+         *     409 `MILEAGE_CONFLICT` if an earlier day has a higher mileage or a later day a lower one, or if this becomes the
+         *     newest job and would lower the last known mileage of the vehicle. So of two jobs on the same day the second may
+         *     not have less. An owner can save it anyway with `mileageOverrideReason`, which goes into the audit log. Anyone
+         *     else who sends a reason gets 403.
          */
         post: operations["createServiceRecord"];
         delete?: never;
@@ -760,6 +768,9 @@ export interface paths {
          * Correct a service record
          * @description Roles: OWNER, MECHANIC. The vehicle does not change. Only an owner may change `mechanicId`; a mechanic who sends
          *     a different one gets 403. A colleague who has since been removed may stay on the record.
+         *     The lines are replaced as a whole. Any status may follow any other, but only an owner may set `INVOICED` or
+         *     change a record that has it; a mechanic gets 403. The mileage is checked as for a new record, but only if the
+         *     mileage or the day changes. That also holds for correcting a mileage that was typed too high: it takes an owner.
          */
         put: operations["updateServiceRecord"];
         post?: never;
@@ -768,6 +779,82 @@ export interface paths {
          * @description Roles: OWNER.
          */
         delete: operations["deleteServiceRecord"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/job-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the common jobs
+         * @description Roles: any. By name.
+         */
+        get: operations["listJobTemplates"];
+        put?: never;
+        /**
+         * Add a common job
+         * @description Roles: OWNER. 409 `TEMPLATE_NAME_TAKEN`; case and diacritics do not make a name different.
+         */
+        post: operations["createJobTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/job-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a common job
+         * @description Roles: any.
+         */
+        get: operations["getJobTemplate"];
+        /**
+         * Change a common job
+         * @description Roles: OWNER. Work that was filled in from it does not change.
+         */
+        put: operations["updateJobTemplate"];
+        post?: never;
+        /**
+         * Delete a common job
+         * @description Roles: OWNER.
+         */
+        delete: operations["deleteJobTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find customers, vehicles and jobs as you type
+         * @description Roles: any. At most five of each. Every word has to match, with the same rules as the vehicle search. Customers
+         *     by name, phone and email, without the archived ones; vehicles as in their list; jobs by description, newest
+         *     first.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -808,7 +895,7 @@ export interface components {
             requestId: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR";
+        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR";
         FieldError: {
             /** @description JSON property, query parameter or path parameter, spelled as the client sent it. */
             field: string;
@@ -1301,13 +1388,16 @@ export interface components {
             id: string;
             vehicle: components["schemas"]["VehicleSummary"];
             mechanic: components["schemas"]["MechanicSummary"];
-            customer?: components["schemas"]["CustomerSummary"];
             /** Format: date */
             serviceDate: string;
+            customer?: components["schemas"]["CustomerSummary"];
             /** Format: int32 */
             mileageKm: number;
             description: string;
-            /** @description In the shop's currency. */
+            status: components["schemas"]["ServiceRecordStatus"];
+            warrantyNote?: string;
+            lines: components["schemas"]["WorkLine"][];
+            /** @description Sum of the lines in the shop's currency. */
             total: number;
             /** Format: date-time */
             createdAt: string;
@@ -1316,8 +1406,49 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        /** @description A service record in a list, without its lines. */
+        ServiceRecordItem: {
+            /** Format: uuid */
+            id: string;
+            vehicle: components["schemas"]["VehicleSummary"];
+            customer?: components["schemas"]["CustomerSummary"];
+            mechanic: components["schemas"]["MechanicSummary"];
+            /** Format: date */
+            serviceDate: string;
+            /** Format: int32 */
+            mileageKm: number;
+            description: string;
+            status: components["schemas"]["ServiceRecordStatus"];
+            warrantyNote?: string;
+            total: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            version: number;
+        };
+        /** @enum {string} */
+        ServiceRecordStatus: "DRAFT" | "IN_PROGRESS" | "DONE" | "INVOICED";
+        /** @enum {string} */
+        WorkLineKind: "LABOR" | "PART";
+        WorkLine: {
+            kind: components["schemas"]["WorkLineKind"];
+            description: string;
+            quantity: number;
+            unitPrice: number;
+            lineTotal: number;
+        };
+        WorkLineInput: {
+            kind: components["schemas"]["WorkLineKind"];
+            description: string;
+            /** @description At most three decimals. */
+            quantity: number;
+            /** @description At most two decimals. */
+            unitPrice: number;
+        };
         ServiceRecordPage: {
-            items: components["schemas"]["ServiceRecord"][];
+            items: components["schemas"]["ServiceRecordItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -1340,8 +1471,14 @@ export interface components {
             /** Format: int32 */
             mileageKm: number;
             description: string;
-            /** @description At most two decimals. */
-            total: number;
+            status: components["schemas"]["ServiceRecordStatus"];
+            warrantyNote?: string;
+            /**
+             * @description In the order they are shown. May be empty or left out. An error in one is reported on `lines[2].quantity`. If
+             *     the total would be over 9999999999.99, the error is `OUT_OF_RANGE` on `lines`.
+             */
+            lines?: components["schemas"]["WorkLineInput"][];
+            mileageOverrideReason?: components["schemas"]["MileageOverrideReason"];
         };
         /** @description Same field rules as `CreateServiceRecordRequest`. */
         UpdateServiceRecordRequest: {
@@ -1355,9 +1492,83 @@ export interface components {
             /** Format: int32 */
             mileageKm: number;
             description: string;
-            total: number;
+            status: components["schemas"]["ServiceRecordStatus"];
+            warrantyNote?: string;
+            /**
+             * @description In the order they are shown. May be empty or left out. An error in one is reported on `lines[2].quantity`. If
+             *     the total would be over 9999999999.99, the error is `OUT_OF_RANGE` on `lines`.
+             */
+            lines?: components["schemas"]["WorkLineInput"][];
+            mileageOverrideReason?: components["schemas"]["MileageOverrideReason"];
             /** Format: int32 */
             version: number;
+        };
+        JobTemplate: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description?: string;
+            warrantyNote?: string;
+            lines: components["schemas"]["JobTemplateLine"][];
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            version: number;
+        };
+        JobTemplateLine: {
+            kind: components["schemas"]["WorkLineKind"];
+            description: string;
+            /** @description At most three decimals. */
+            quantity: number;
+            /** @description At most two decimals. Without it, labour takes the shop's rate and a part waits for its price. */
+            unitPrice?: number;
+        };
+        JobTemplatePage: {
+            items: components["schemas"]["JobTemplate"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        CreateJobTemplateRequest: {
+            name: string;
+            description?: string;
+            warrantyNote?: string;
+            lines?: components["schemas"]["JobTemplateLine"][];
+        };
+        /** @description Same field rules as `CreateJobTemplateRequest`. */
+        UpdateJobTemplateRequest: {
+            name: string;
+            description?: string;
+            warrantyNote?: string;
+            lines?: components["schemas"]["JobTemplateLine"][];
+            /** Format: int32 */
+            version: number;
+        };
+        SearchResults: {
+            customers: components["schemas"]["CustomerSummary"][];
+            vehicles: components["schemas"]["FoundVehicle"][];
+            serviceRecords: components["schemas"]["FoundServiceRecord"][];
+        };
+        FoundVehicle: {
+            /** Format: uuid */
+            id: string;
+            licensePlate: string;
+            brand: string;
+            model: string;
+            customerName?: string;
+        };
+        FoundServiceRecord: {
+            /** Format: uuid */
+            id: string;
+            vehicle: components["schemas"]["VehicleSummary"];
+            /** Format: date */
+            serviceDate: string;
+            description: string;
         };
         /** @enum {string} */
         AuditAction: "CREATED" | "UPDATED" | "DELETED" | "ARCHIVED" | "RESTORED" | "ERASED" | "CUSTOMER_CHANGED" | "CUSTOMER_CORRECTED" | "MILEAGE_OVERRIDDEN" | "SIGNED_IN" | "PASSWORD_CHANGED" | "EMAIL_CHANGED" | "INVITATION_ACCEPTED" | "EXPORTED" | "SUSPENDED" | "REACTIVATED" | "CLOSED";
@@ -1436,9 +1647,9 @@ export interface components {
             };
         };
         /**
-         * @description `EMAIL_TAKEN`, `LICENSE_PLATE_TAKEN` and `VIN_TAKEN` name the field in `fieldErrors` with code `TAKEN`,
-         *     `MILEAGE_CONFLICT` with code `OUT_OF_ORDER`.
-         *     `STALE_VERSION`, `LAST_OWNER` and `CURRENCY_LOCKED` concern the whole resource.
+         * @description `EMAIL_TAKEN`, `LICENSE_PLATE_TAKEN`, `VIN_TAKEN` and `TEMPLATE_NAME_TAKEN` name the field in `fieldErrors` with
+         *     code `TAKEN`, `MILEAGE_CONFLICT` with code `OUT_OF_ORDER`. `STALE_VERSION`, `LAST_OWNER` and `CURRENCY_LOCKED`
+         *     concern the whole resource.
          */
         Conflict: {
             headers: {
@@ -2520,7 +2731,10 @@ export interface operations {
                  */
                 q?: string;
                 vehicleId?: string;
+                /** @description Who brought the vehicle in. */
+                customerId?: string;
                 mechanicId?: string;
+                status?: components["schemas"]["ServiceRecordStatus"];
                 /** @description First service date, inclusive */
                 from?: string;
                 /** @description Last service date, inclusive. Earlier than `from` is a 400. */
@@ -2572,6 +2786,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };
@@ -2647,6 +2862,155 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listJobTemplates: {
+        parameters: {
+            query?: {
+                /** @description Zero-based. A page past the end is empty, not an error. */
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of templates, with their lines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobTemplatePage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createJobTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateJobTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Template created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobTemplate"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getJobTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobTemplate"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateJobTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateJobTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Template updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobTemplate"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteJobTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was found */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
             default: components["responses"]["Error"];
         };
     };

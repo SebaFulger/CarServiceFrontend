@@ -166,12 +166,11 @@ const work: Record<keyof Omit<UpdateServiceRecordRequest, 'version'>, Typed | Gi
     refused: ['10.000.000', '-1', '142380,5', 'mult', ''],
   },
   description: text('Ce s-a lucrat', 4000),
-  total: {
-    label: 'Total (lei)',
-    allowed: '9.999.999.999,99',
-    sent: 9_999_999_999.99,
-    refused: ['10.000.000.000', '640,505', '-1', 'gratis', ''],
-  },
+  status: { sent: 'DONE' },
+  warrantyNote: text(/Garanție/, 200, true),
+  // What is in a line is checked in `work-lines.spec.ts`.
+  lines: { sent: [] },
+  mileageOverrideReason: { sent: undefined },
 };
 
 /** Every request body of the contract that the web app sends. */
@@ -387,7 +386,7 @@ const FORMS = {
   UpdateServiceRecordRequest: {
     page: '/service-records/record-oil/edit',
     as: 'MECHANIC',
-    data: ['/api/v1/service-records/record-oil', RECORD],
+    data: ['/api/v1/service-records/record-oil', { ...RECORD, lines: [] }],
     button: 'Salvează lucrarea',
     send: ['PUT', '/api/v1/service-records/record-oil'],
     body: { ...work, mechanicId: { sent: 'user-vlad' }, version: { sent: 1 } },
