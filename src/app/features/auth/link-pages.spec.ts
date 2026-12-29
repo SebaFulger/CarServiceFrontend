@@ -2,7 +2,7 @@ import { Route } from '@angular/router';
 import { screen, waitFor } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, currentUser, loseConnection, nextRequest, refuse } from '../../../testing/api';
-import { address, openApp, textOf } from '../../../testing/open-app';
+import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { INVITATION } from '../../../testing/records';
 import { routes } from '../../app.routes';
 
@@ -12,6 +12,9 @@ const REGISTRATION = `${AUTH}/register/lookup`;
 const CREATE = `${AUTH}/register/confirm`;
 const LOOKUP = `${AUTH}/invitations/lookup`;
 const ACCEPT = `${AUTH}/invitations/accept`;
+const EMAIL_LOOKUP = `${AUTH}/email-change/lookup`;
+const EMAIL_CHANGE = `${AUTH}/email-change/confirm`;
+const PASSWORD_OF_ACCOUNT = 'Parola contului tău din acest service';
 const PASSWORD = 'patru cuvinte la intamplare';
 
 function press(user: UserEvent, name: string): Promise<void> {
@@ -24,6 +27,13 @@ async function openRegistration(user: UserEvent, email = 'ioana@atelier-nord.tes
   (await nextRequest('POST', REGISTRATION)).flush({ email });
   await user.type(await screen.findByLabelText('Numele service-ului'), 'Atelier  Nord ');
   await user.type(screen.getByLabelText('Numele tău'), 'Ioana Șerban');
+}
+
+/** Goes behind the link that confirms another email. */
+async function openEmailChange(user: UserEvent): Promise<void> {
+  await user.click(await screen.findByRole('button', { name: 'Continuă' }));
+  (await nextRequest('POST', EMAIL_LOOKUP)).flush({ shopName: 'Atelier Nord' });
+  await screen.findByLabelText(PASSWORD_OF_ACCOUNT);
 }
 
 const LINKS = [
@@ -51,15 +61,16 @@ const LINKS = [
   },
   {
     page: '/confirm-email',
-    url: `${AUTH}/email-change/confirm`,
+    url: EMAIL_CHANGE,
     changed: 'email',
     done: 'Emailul este schimbat',
     button: 'Confirmă emailul',
     fill: async (user: UserEvent) => {
-      await screen.findByRole('heading', { level: 1, name: 'Confirmă emailul nou' });
+      await openEmailChange(user);
+      await user.type(screen.getByLabelText(PASSWORD_OF_ACCOUNT), PASSWORD);
       await press(user, 'Confirmă emailul');
     },
-    body: { token: 'token-1' },
+    body: { token: 'token-1', password: PASSWORD },
     dead: /cere din nou schimbarea din pagina Cont/,
     way: 'Mergi la Cont',
   },
@@ -251,6 +262,66 @@ describe('ConfirmRegistration', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Numele service-ului').value).toBe(
       'Atelier  Nord ',
     );
+  });
+});
+
+describe('ConfirmEmail', () => {
+  it('says whose account it is about before it asks for the password', async () => {
+    const user = await openApp('/confirm-email#token-1');
+    await screen.findByRole('heading', { level: 1, name: 'Confirmă emailul nou' });
+    expect(screen.queryByLabelText(PASSWORD_OF_ACCOUNT)).toBeNull();
+    await openEmailChange(user);
+
+    expect(screen.getByRole('definition').textContent).toBe('Atelier Nord');
+    expect(
+      screen.getByText(
+        'Nu îți creezi un cont aici. Dacă nu lucrezi în acest service, nu face nimic.',
+      ),
+    ).toBeTruthy();
+    const password = screen.getByLabelText(PASSWORD_OF_ACCOUNT);
+    expect(password.getAttribute('autocomplete')).toBe('current-password');
+  });
+
+  it('says that the link is dead before anyone types a password', async () => {
+    const user = await openApp('/confirm-email#token-1');
+    await user.click(await screen.findByRole('button', { name: 'Continuă' }));
+    refuse(await nextRequest('POST', EMAIL_LOOKUP), 404, 'LINK_NOT_VALID');
+
+    expect(await screen.findByRole('heading', { name: 'Linkul nu mai este bun' })).toBeTruthy();
+  });
+
+  it('stays open after a wrong password, and works with the right one', async () => {
+    const user = await openApp('/confirm-email#token-1');
+    await openEmailChange(user);
+    const password = screen.getByLabelText(PASSWORD_OF_ACCOUNT);
+    await user.type(password, 'alta parola');
+    await press(user, 'Confirmă emailul');
+    refuse(await nextRequest('POST', EMAIL_CHANGE), 400, 'VALIDATION_FAILED', {
+      fields: { password: 'INCORRECT_PASSWORD' },
+    });
+
+    await waitFor(() => {
+      expect(mistakeIn(password)).toBe('Parola nu este corectă.');
+    });
+    await user.clear(password);
+    await user.type(password, PASSWORD);
+    await press(user, 'Confirmă emailul');
+    expect(bodyOf(await nextRequest('POST', EMAIL_CHANGE))).toEqual({
+      token: 'token-1',
+      password: PASSWORD,
+    });
+  });
+
+  it('says how long to wait after too many wrong ones', async () => {
+    const user = await openApp('/confirm-email#token-1');
+    await openEmailChange(user);
+    await user.type(screen.getByLabelText(PASSWORD_OF_ACCOUNT), PASSWORD);
+    await press(user, 'Confirmă emailul');
+    refuse(await nextRequest('POST', EMAIL_CHANGE), 429, 'TOO_MANY_ATTEMPTS', {
+      headers: { 'Retry-After': '900' },
+    });
+
+    expect(textOf(await screen.findByRole('alert'))).toContain('peste 15 minute');
   });
 });
 

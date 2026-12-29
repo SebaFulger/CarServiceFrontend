@@ -1047,5 +1047,12 @@
     "customersFile": "Customers {{ day }}.csv",
     "vehiclesFile": "Vehicles {{ day }}.csv",
     "workFile": "Work {{ day }}.csv"
+  },
+  "emailChange": {
+    "text": "First see which shop the account belongs to whose email is being changed.",
+    "shop": "Shop",
+    "warning": "You are not creating an account here. If you do not work at this shop, do nothing.",
+    "password": "Password of your account at this shop",
+    "incorrect": "The password is not correct."
   }
 }

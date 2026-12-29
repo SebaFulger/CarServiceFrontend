@@ -1047,5 +1047,12 @@
     "customersFile": "Clienti {{ day }}.csv",
     "vehiclesFile": "Masini {{ day }}.csv",
     "workFile": "Lucrari {{ day }}.csv"
+  },
+  "emailChange": {
+    "text": "Vezi întâi la ce service este contul al cărui email se schimbă.",
+    "shop": "Service",
+    "warning": "Nu îți creezi un cont aici. Dacă nu lucrezi în acest service, nu face nimic.",
+    "password": "Parola contului tău din acest service",
+    "incorrect": "Parola nu este corectă."
   }
 }

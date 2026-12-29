@@ -4,7 +4,9 @@ import { catchError, Observable, of, switchMap, throwError } from 'rxjs';
 import { apiUrl, queryParams } from './api-url';
 import {
   AcceptInvitationRequest,
+  ConfirmEmailChangeRequest,
   ConfirmRegistrationRequest,
+  EmailChangePreview,
   InvitationPreview,
   LinkRequest,
   LoginRequest,
@@ -43,7 +45,11 @@ export class AuthApi {
     return this.http.post<void>(apiUrl('/auth/password-reset/confirm'), body);
   }
 
-  confirmEmailChange(body: LinkRequest): Observable<void> {
+  lookUpEmailChange(body: LinkRequest): Observable<EmailChangePreview> {
+    return this.http.post<EmailChangePreview>(apiUrl('/auth/email-change/lookup'), body);
+  }
+
+  confirmEmailChange(body: ConfirmEmailChangeRequest): Observable<void> {
     return this.http.post<void>(apiUrl('/auth/email-change/confirm'), body);
   }
 

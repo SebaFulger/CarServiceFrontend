@@ -111,6 +111,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/email-change/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Whose email a link would change */
+        post: operations["lookUpEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/email-change/confirm": {
         parameters: {
             query?: never;
@@ -122,8 +139,11 @@ export interface paths {
         put?: never;
         /**
          * Confirm a new email address
-         * @description From then on the user signs in with the new address, and the old one gets an email that says so. Sessions stay.
-         *     404 `LINK_NOT_VALID` also if the address has got an account in the meantime.
+         * @description Needs the password of the account whose email changes, so whoever reads the mailbox cannot be made to take over a
+         *     stranger's account. A wrong one is a 400 on `password` with `INCORRECT_PASSWORD`. It counts towards the lock of
+         *     that account and does not use up the link. From then on the user signs in with the new address, and the old one
+         *     gets an email that says so. Sessions stay. 404 `LINK_NOT_VALID` also if the address has got an account in the
+         *     meantime.
          */
         post: operations["confirmEmailChange"];
         delete?: never;
@@ -356,8 +376,8 @@ export interface paths {
          * Ask for another email address
          * @description Roles: any. Always 202 once the password is right, whether or not the address has an account. The new address
          *     gets a link, valid for one hour. Nothing changes until it is used. A wrong password is a 400 on
-         *     `currentPassword`, and counts towards the same lock as sign-in. 429 `RATE_LIMITED` after 3 requests of the shop
-         *     for one address in an hour, or 10 in a day.
+         *     `currentPassword`, and counts towards the same lock as sign-in. 429 `RATE_LIMITED` after 3 requests of this
+         *     user for one address in an hour, or 10 in a day.
          */
         post: operations["requestEmailChange"];
         delete?: never;
@@ -1248,6 +1268,13 @@ export interface components {
         };
         LinkRequest: {
             token: string;
+        };
+        EmailChangePreview: {
+            shopName: string;
+        };
+        ConfirmEmailChangeRequest: {
+            token: string;
+            password: string;
         };
         PasswordResetRequest: {
             email: components["schemas"]["Email"];
@@ -2245,7 +2272,7 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
-    confirmEmailChange: {
+    lookUpEmailChange: {
         parameters: {
             query?: never;
             header?: never;
@@ -2258,6 +2285,32 @@ export interface operations {
             };
         };
         responses: {
+            /** @description The shop of the account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangePreview"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEmailChangeRequest"];
+            };
+        };
+        responses: {
             /** @description Email changed */
             204: {
                 headers: {
@@ -2266,6 +2319,7 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
             default: components["responses"]["Error"];
         };
     };
