@@ -166,6 +166,39 @@ describe('OwnerForm', () => {
     });
   });
 
+  it.each([
+    [
+      'a correction',
+      VEHICLE,
+      'O lucrare facturată are acest client. Doar proprietarul service-ului îl poate schimba.',
+    ],
+    [
+      'a first owner',
+      { ...VEHICLE, customer: undefined },
+      'O lucrare facturată nu are client. Doar proprietarul service-ului i-l poate trece.',
+    ],
+  ])('says why %s that would change a bill is refused', async (_case, vehicle, text) => {
+    await open(vehicle);
+    if (vehicle.customer !== undefined) {
+      await user.click(meaning(/trecut greșit/));
+    }
+    await choose(/Ion Popescu/);
+    await user.click(screen.getByRole('button', { name: /^(Schimbă|Salvează) proprietarul$/ }));
+    refuse(await nextRequest('PUT', `${VEHICLE_URL}/customer`), 403, 'FORBIDDEN');
+
+    expect(textOf(await screen.findByRole('alert'))).toBe(text);
+  });
+
+  it('keeps the general text for a sale, which changes no past work', async () => {
+    await open();
+    await user.click(meaning(/vândută/));
+    await choose(/Ion Popescu/);
+    await save();
+    refuse(await nextRequest('PUT', `${VEHICLE_URL}/customer`), 403, 'FORBIDDEN');
+
+    expect(textOf(await screen.findByRole('alert'))).toMatch(/^Rolul tău nu îți permite asta/);
+  });
+
   it('sends people to the car before they try again without an answer', async () => {
     await open();
     await user.click(meaning(/vândută/));

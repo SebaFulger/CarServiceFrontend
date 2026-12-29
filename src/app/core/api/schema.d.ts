@@ -674,6 +674,9 @@ export interface paths {
          *     modes. 404 `CUSTOMER_NOT_FOUND` if the customer does not exist in the shop. An archived customer may get a
          *     vehicle, and stays archived. The audit log has `CUSTOMER_CHANGED` for a transfer and `CUSTOMER_CORRECTED` for a
          *     correction.
+         *
+         *     403 also for a mechanic if an `INVOICED` job would get another customer by this. Nothing changes then, and an
+         *     owner can do it.
          */
         put: operations["changeVehicleCustomer"];
         post?: never;
@@ -738,9 +741,10 @@ export interface paths {
          *     The customer is the one the vehicle has now. The total is the sum of the lines, each rounded to two decimals,
          *     half up. A mechanic who sets `INVOICED` gets 403.
          *
-         *     409 `MILEAGE_CONFLICT` if an earlier day has a higher mileage or a later day a lower one, or if this becomes the
-         *     newest job and would lower the last known mileage of the vehicle. So of two jobs on the same day the second may
-         *     not have less. An owner can save it anyway with `mileageOverrideReason`, which goes into the audit log. Anyone
+         *     409 `MILEAGE_CONFLICT` if the mileage does not fit. The newest job, by day and then by order of entry, may not have
+         *     less than the last known mileage of the vehicle. A job for an older day is compared with the nearest earlier and
+         *     the nearest later day that has work, and has to lie between the two. If the later one has less, the odometer was
+         *     replaced in between, and it may belong to either. So after a new odometer nobody needs a reason again. An owner can save it anyway with `mileageOverrideReason`, which goes into the audit log. Anyone
          *     else who sends a reason gets 403.
          */
         post: operations["createServiceRecord"];

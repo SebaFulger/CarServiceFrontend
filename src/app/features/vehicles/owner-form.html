@@ -51,6 +51,7 @@
         [label]="car.customer ? t('owner.save') : t('owner.firstSave')"
         [cancel]="back().address"
         [answerLost]="t('owner.maybeSaved')"
+        [forbidden]="forbidden()"
         (reload)="vehicle.reload()"
       >
         <!-- In a new tab, because leaving this page would lose what was typed. -->

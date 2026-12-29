@@ -376,7 +376,9 @@
     "firstSave": "Salvează proprietarul",
     "saved": "Mașina {{ plate }} este acum la {{ name }}.",
     "savedUnknown": "Mașina {{ plate }} nu mai are client.",
-    "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Vezi în fișa mașinii dacă proprietarul s-a schimbat, apoi salvează din nou doar dacă nu."
+    "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Vezi în fișa mașinii dacă proprietarul s-a schimbat, apoi salvează din nou doar dacă nu.",
+    "invoiced": "O lucrare facturată are acest client. Doar proprietarul service-ului îl poate schimba.",
+    "invoicedFirst": "O lucrare facturată nu are client. Doar proprietarul service-ului i-l poate trece."
   },
   "customers": {
     "title": "Clienți",

@@ -29,6 +29,8 @@ export class FormActions {
    * harm or mislead. The content of this element stands next to it.
    */
   readonly answerLost = input<string>();
+  /** Why the server says no here to someone whose role allows the rest, where the general text would mislead. */
+  readonly forbidden = input<string>();
   /** The person gives up their changes for the ones that someone else has saved. */
   readonly reload = output();
 
@@ -52,6 +54,7 @@ export class FormActions {
   });
   protected readonly problem = computed(() => {
     const problem = this.form.problem();
-    return problem && (this.uncertain() ?? this.problemTexts.describe(problem));
+    const forbidden = problem?.code === 'FORBIDDEN' ? this.forbidden() : undefined;
+    return problem && (this.uncertain() ?? forbidden ?? this.problemTexts.describe(problem));
   });
 }

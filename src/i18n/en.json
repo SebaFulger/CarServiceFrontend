@@ -376,7 +376,9 @@
     "firstSave": "Save the owner",
     "saved": "Vehicle {{ plate }} is now with {{ name }}.",
     "savedUnknown": "Vehicle {{ plate }} has no customer any more.",
-    "maybeSaved": "The connection was lost before the answer. See on the page of the vehicle whether the owner has changed, and save again only if not."
+    "maybeSaved": "The connection was lost before the answer. See on the page of the vehicle whether the owner has changed, and save again only if not.",
+    "invoiced": "An invoiced work order has this customer. Only the shop owner can change them.",
+    "invoicedFirst": "An invoiced work order has no customer. Only the shop owner can add one to it."
   },
   "customers": {
     "title": "Customers",
