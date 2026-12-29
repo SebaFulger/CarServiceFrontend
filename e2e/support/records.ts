@@ -31,8 +31,6 @@ export class Records {
       description: 'Schimb ulei',
       status: 'DONE',
       lines: [{ kind: 'PART', description: 'Ulei', quantity: 1, unitPrice: 390.5 }],
-      // For the API before work had lines.
-      total: 390.5,
     });
   }
 

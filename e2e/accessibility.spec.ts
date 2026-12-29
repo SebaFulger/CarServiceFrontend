@@ -187,7 +187,7 @@ for (const { locale, ...words } of LANGUAGES) {
       await expectAccessible(page);
 
       await page.goto(`/vehicles/${car}/owner`);
-      await page.getByRole('combobox').fill('ana');
+      await page.getByRole('main').getByRole('combobox').fill('ana');
       await expect(page.getByRole('option', { name: customer.name })).toBeVisible();
       await expectAccessible(page);
 

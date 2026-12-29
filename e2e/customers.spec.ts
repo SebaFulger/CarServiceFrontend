@@ -49,13 +49,17 @@ for (const { what, option, named } of [
     await page.getByRole('link', { name: 'Lucrare nouă' }).click();
     await page.getByRole('textbox', { name: 'Kilometraj' }).fill('125000');
     await page.getByRole('textbox', { name: 'Ce s-a lucrat' }).fill('Schimb ulei');
-    await page.getByRole('textbox', { name: 'Total' }).fill('390,50');
+    await page.getByRole('button', { name: 'Adaugă manoperă' }).click();
+    await page.getByRole('textbox', { name: 'Descriere' }).fill('Schimb ulei și filtru');
+    await page.getByRole('textbox', { name: 'Preț unitar (lei)' }).fill('390,50');
     await page.getByRole('button', { name: 'Salvează lucrarea' }).click();
+    await expect(page.getByRole('heading', { name: 'Lucrare', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Dacia Logan' }).click();
     await expect(page.getByRole('heading', { name: 'Dacia Logan' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Mașina are alt proprietar' }).click();
     await page.getByRole('radio', { name: option }).check();
-    await page.getByRole('combobox').fill('0755');
+    await page.getByRole('main').getByRole('combobox').fill('0755');
     await page.getByRole('option', { name: 'Vlad Câmpean' }).click();
     await page.getByRole('button', { name: 'Schimbă proprietarul' }).click();
     await expect(page.getByRole('heading', { name: 'Dacia Logan' })).toBeVisible();

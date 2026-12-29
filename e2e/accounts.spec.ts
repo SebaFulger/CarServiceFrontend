@@ -60,7 +60,7 @@ test('ends every session with a new password', async ({ page, otherDevice, shop,
   await page.getByRole('button', { name: 'Intră în cont' }).click();
   await expect(page.getByRole('heading', { name: 'Mașini' })).toBeVisible();
 
-  await otherDevice.getByRole('link', { name: 'Lucrări' }).click();
+  await otherDevice.getByRole('link', { name: 'Lucrări', exact: true }).click();
   await expect(otherDevice.getByRole('heading', { name: 'Intră în cont' })).toBeVisible();
 });
 
