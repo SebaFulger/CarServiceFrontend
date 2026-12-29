@@ -5,7 +5,7 @@ import { addIcons } from 'ionicons';
 import { addOutline, callOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 import { Attempt } from '../../core/api/attempt';
-import { loader } from '../../core/api/loader';
+import { listLoader, loader } from '../../core/api/loader';
 import { ServiceRecordQuery, Vehicle } from '../../core/api/models';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
@@ -64,7 +64,7 @@ export class VehicleSheet {
   private readonly visits = inject(Visits);
 
   protected readonly vehicle = loader(this.id, (id) => this.vehiclesApi.get(id));
-  protected readonly history = loader(
+  protected readonly history = listLoader(
     (): ServiceRecordQuery => ({
       vehicleId: this.id(),
       sort: 'SERVICE_DATE',
@@ -73,7 +73,6 @@ export class VehicleSheet {
       size: PAGE_SIZE,
     }),
     (query) => this.recordsApi.list(query),
-    { keepPrevious: true },
   );
   protected readonly plate = computed(() => formatPlate(this.vehicle.data()?.licensePlate ?? ''));
   protected readonly deletion = new Attempt();

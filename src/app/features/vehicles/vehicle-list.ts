@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { addOutline } from 'ionicons/icons';
-import { loader } from '../../core/api/loader';
+import { listLoader } from '../../core/api/loader';
 import { VehicleQuery, VehicleSort } from '../../core/api/models';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
@@ -74,7 +74,7 @@ export class VehicleList {
     readSorting(SORTS, 'CREATED_AT', this.sort(), this.direction()),
   );
 
-  protected readonly vehicles = loader(
+  protected readonly vehicles = listLoader(
     (): VehicleQuery => ({
       ...this.sorting(),
       q: toOptionalLine(this.q() ?? ''),
@@ -82,7 +82,6 @@ export class VehicleList {
       size: PAGE_SIZE,
     }),
     (query) => this.vehiclesApi.list(query),
-    { keepPrevious: true },
   );
 
   /** A plate that is not here yet most likely belongs to a car that has just come in. */

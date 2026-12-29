@@ -13,7 +13,7 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { debounceTime } from 'rxjs';
-import { loader } from '../../core/api/loader';
+import { listLoader } from '../../core/api/loader';
 import { Vehicle, VehicleQuery, VehicleSummary } from '../../core/api/models';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
@@ -55,7 +55,7 @@ export class VehiclePicker implements ControlValueAccessor {
   private readonly search = toSignal(toObservable(this.text).pipe(debounceTime(SEARCH_PAUSE_MS)), {
     initialValue: '',
   });
-  private readonly found = loader(
+  private readonly found = listLoader(
     (): VehicleQuery | undefined =>
       this.open()
         ? {
@@ -67,7 +67,6 @@ export class VehiclePicker implements ControlValueAccessor {
           }
         : undefined,
     (query) => this.vehiclesApi.list(query),
-    { keepPrevious: true },
   );
   protected readonly vehicles = computed(() => this.found.data()?.items ?? []);
   /** The option that the arrow keys have reached. It means nothing in a new list. */

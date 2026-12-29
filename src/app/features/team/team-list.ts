@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { addOutline } from 'ionicons/icons';
-import { loader } from '../../core/api/loader';
+import { listLoader } from '../../core/api/loader';
 import { User, UserQuery, UserSort } from '../../core/api/models';
 import { UsersApi } from '../../core/api/users-api';
 import { Formats } from '../../core/i18n/formats';
@@ -50,10 +50,9 @@ export class TeamList {
   protected readonly sorting = computed(() =>
     readSorting(SORTS, 'FULL_NAME', this.sort(), this.direction()),
   );
-  protected readonly team = loader(
+  protected readonly team = listLoader(
     (): UserQuery => ({ ...this.sorting(), page: pageIndex(this.page()), size: PAGE_SIZE }),
     (query) => this.usersApi.list(query),
-    { keepPrevious: true },
   );
 
   constructor() {

@@ -208,6 +208,29 @@ describe('VehicleList', () => {
     expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('');
   });
 
+  it('does not call the shop empty while the whole list is on its way', async () => {
+    const user = await openApp('/vehicles?q=tesla', { as: 'OWNER' });
+    (await nextSearch()).flush(NO_VEHICLES);
+    await user.click(await screen.findByRole('button', { name: 'Arată toate mașinile' }));
+
+    const all = await nextSearch();
+    expect(screen.queryByRole('heading', { name: 'Nicio mașină încă' })).toBeNull();
+    all.flush(pageOf([VEHICLE]));
+  });
+
+  it('does not say that nothing matches before the answer to a search', async () => {
+    const user = await openApp('/vehicles?q=tesla', { as: 'OWNER' });
+    (await nextSearch()).flush(NO_VEHICLES);
+    const box = await screen.findByRole('searchbox');
+    await user.clear(box);
+    await user.type(box, 'dacia{Enter}');
+
+    const search = await nextSearch();
+    expect(queryOf(search)).toMatchObject({ q: 'dacia' });
+    expect(screen.queryByText(/„dacia”/)).toBeNull();
+    search.flush(pageOf([VEHICLE]));
+  });
+
   it('offers to add the car whose plate was not found', async () => {
     await openApp('/vehicles?q=b%20123%20klm', { as: 'MECHANIC' });
     (await nextSearch()).flush(NO_VEHICLES);

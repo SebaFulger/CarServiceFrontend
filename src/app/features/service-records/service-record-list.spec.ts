@@ -174,7 +174,9 @@ describe('ServiceRecordList', () => {
     await screen.findByRole('heading', { name: 'Nicio lucrare nu se potrivește' });
     await user.click(screen.getByRole('button', { name: 'Arată toate lucrările' }));
 
-    (await nextSearch()).flush(NO_RECORDS);
+    const all = await nextSearch();
+    expect(screen.queryByRole('heading', { name: 'Nicio lucrare încă' })).toBeNull();
+    all.flush(NO_RECORDS);
     expect(address()).toBe('/service-records');
     expect(await screen.findByRole('heading', { name: 'Nicio lucrare încă' })).toBeTruthy();
   });

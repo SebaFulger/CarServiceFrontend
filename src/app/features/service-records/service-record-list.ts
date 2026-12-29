@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { addOutline, optionsOutline } from 'ionicons/icons';
-import { loader } from '../../core/api/loader';
+import { listLoader, loader } from '../../core/api/loader';
 import { ServiceRecordQuery, ServiceRecordSort } from '../../core/api/models';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { UsersApi } from '../../core/api/users-api';
@@ -89,7 +89,7 @@ export class ServiceRecordList {
     return from !== undefined && to !== undefined && from > to ? { from } : { from, to };
   });
 
-  protected readonly records = loader(
+  protected readonly records = listLoader(
     (): ServiceRecordQuery => ({
       ...this.sorting(),
       ...this.days(),
@@ -99,7 +99,6 @@ export class ServiceRecordList {
       size: PAGE_SIZE,
     }),
     (query) => this.recordsApi.list(query),
-    { keepPrevious: true },
   );
 
   /** Only an owner may see the team. */

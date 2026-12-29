@@ -47,6 +47,11 @@
   opacity: 0.6;
 }
 
+/* Most answers are quick. A skeleton that comes and goes at once would only flicker. */
+.waiting {
+  animation: appear 150ms 200ms both;
+}
+
 .skeleton {
   display: block;
   width: 70%;
@@ -59,6 +64,12 @@
 .skeleton-plate {
   width: 7rem;
   height: var(--size-plate);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes skeleton {
