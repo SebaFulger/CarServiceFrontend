@@ -1,5 +1,5 @@
 import { APIRequestContext, Page } from '@playwright/test';
-import { CAMERA, PLACE, takePhoto } from './support/photos';
+import { CAMERA, Photo, PLACE, takePhoto } from './support/photos';
 import { Records } from './support/records';
 import { signIn } from './support/steps';
 import { expect, test } from './support/test';
@@ -25,12 +25,12 @@ async function contentOf(request: APIRequestContext, { url }: StoredFile): Promi
 }
 
 /** The input is behind a button, as the system's own window for choosing files cannot be tested. */
-async function choose(page: Page, files: Parameters<Page['setInputFiles']>[1]): Promise<void> {
+async function choose(page: Page, files: readonly Photo[]): Promise<void> {
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
     page.getByRole('button', { name: 'Alege fișiere' }).click(),
   ]);
-  await chooser.setFiles(files as never);
+  await chooser.setFiles([...files]);
 }
 
 test('stores a photo upright, smaller, and without the place where it was taken', async ({

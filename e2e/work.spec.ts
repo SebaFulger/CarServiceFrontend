@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Page, Request } from '@playwright/test';
 import { signIn } from './support/steps';
 import { expect, test } from './support/test';
 
@@ -164,7 +164,7 @@ test('finds as someone types, and never shows an older answer over a newer one',
   if (await searchPage.isVisible()) {
     await searchPage.click();
   }
-  // The first answer comes back long after the second. The wait at the end is what this test is about.
+  // The first answer comes back long after the second.
   await page.route('**/api/v1/search?*', async (route) => {
     if (new URL(route.request().url()).searchParams.get('q') === 'st') {
       await new Promise((late) => setTimeout(late, 2_000));
@@ -175,12 +175,25 @@ test('finds as someone types, and never shows an older answer over a newer one',
       await route.continue();
     }
   });
+  const isOld = (request: Request) =>
+    request.url().includes('/search?q=st&') || request.url().endsWith('/search?q=st');
+  // The page may call the older one off, or be told and not listen.
+  const over = Promise.race([
+    page.waitForEvent('requestfinished', isOld),
+    page.waitForEvent('requestfailed', isOld),
+  ]);
   await box.pressSequentially('st');
   await page.waitForRequest((request) => request.url().includes('/search?q=st'));
   await box.pressSequentially('efanita');
   const found = page.getByRole('option', { name: /Ștefăniță Țurcanu/ }).first();
   await expect(found).toBeVisible();
-  await page.waitForTimeout(2_500);
+  await over;
+  await page.evaluate(
+    () =>
+      new Promise((drawn) => {
+        requestAnimationFrame(() => requestAnimationFrame(drawn));
+      }),
+  );
   await expect(page.getByText('Răspuns vechi')).toHaveCount(0);
   await expect(found).toBeVisible();
 
@@ -190,7 +203,12 @@ test('finds as someone types, and never shows an older answer over a newer one',
     .first()
     .click();
   const traces = await page.evaluate(() =>
-    JSON.stringify([location.href, history.state, { ...localStorage }, { ...sessionStorage }]),
+    JSON.stringify([
+      location.href,
+      history.state,
+      Object.entries(localStorage),
+      Object.entries(sessionStorage),
+    ]),
   );
   expect(traces).not.toMatch(/stefan|744123456/i);
   await page.goBack();

@@ -19,7 +19,10 @@ export async function takePhoto(page: Page, number: number): Promise<Photo> {
     const canvas = document.createElement('canvas');
     canvas.width = 3000;
     canvas.height = 2000;
-    const context = canvas.getContext('2d')!;
+    const context = canvas.getContext('2d');
+    if (context === null) {
+      throw new Error('There is nothing to draw on');
+    }
     for (let x = 0; x < 30; x++) {
       for (let y = 0; y < 20; y++) {
         context.fillStyle = `hsl(${hue * 50 + x * y} 70% ${20 + ((x * 7 + y * 13 + hue) % 60)}%)`;
