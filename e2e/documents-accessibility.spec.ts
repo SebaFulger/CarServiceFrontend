@@ -150,8 +150,6 @@ for (const { locale, ...words } of LANGUAGES) {
       ]);
       await chooser.setFiles(await takePhoto(page, 2));
       await expect(main.getByRole('img')).toBeVisible();
-      // The message that it is saved fades in, and half-way its text is still pale.
-      await expect(page.locator('ion-toast .toast-wrapper')).toHaveCSS('opacity', '1');
       await expectAccessible(page);
 
       await page.goto('/vehicles');

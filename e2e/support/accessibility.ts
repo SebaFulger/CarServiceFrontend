@@ -15,6 +15,14 @@ export async function expectAccessible(page: Page): Promise<void> {
           .map(({ finished }) => finished.catch(() => undefined)),
       ),
     );
+    // A message at the edge of the screen fades in too, in a tree of its own that the line above does not reach.
+    await expect
+      .poll(() =>
+        page
+          .locator('ion-toast .toast-wrapper')
+          .evaluateAll((toasts) => toasts.map((toast) => getComputedStyle(toast).opacity)),
+      )
+      .not.toContainEqual(expect.stringMatching(/^0/));
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
