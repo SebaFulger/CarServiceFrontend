@@ -1,10 +1,12 @@
 import { screen, waitFor } from '@testing-library/dom';
-import { bodyOf, loseConnection, nextRequest, refuse } from '../../../testing/api';
+import { bodyOf, currentUser, loseConnection, nextRequest, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
 
 const LOGOUT = '/api/v1/auth/logout';
-const PASSWORD = '/api/v1/users/me/password';
+const ME = '/api/v1/users/me';
+const EMAIL = `${ME}/email-change`;
+const PASSWORD = `${ME}/password`;
 
 describe('Account', () => {
   it('shows who is signed in', async () => {
@@ -65,6 +67,81 @@ describe('Account', () => {
 
     expect(textOf(await screen.findByRole('alert'))).toContain('Ești încă în cont.');
     expect(address()).toBe('/account');
+  });
+});
+
+describe('NameForm', () => {
+  async function openForm() {
+    const user = await openApp('/account/name', { as: 'READ_ONLY' });
+    // Somebody else may have changed it since the session began.
+    (await nextRequest('GET', ME)).flush({ ...currentUser('READ_ONLY'), version: 7 });
+    return { user, name: await screen.findByLabelText<HTMLInputElement>('Numele tău') };
+  }
+
+  it('changes the name and shows it in the menu', async () => {
+    const { user, name } = await openForm();
+    await user.type(name, '-Pop');
+    await user.click(screen.getByRole('button', { name: 'Salvează numele' }));
+
+    const update = await nextRequest('PUT', ME);
+    expect(bodyOf(update)).toEqual({ fullName: 'Ioana Șerban-Pop', version: 7 });
+    const renamed = { ...currentUser('READ_ONLY'), fullName: 'Ioana Șerban-Pop', version: 8 };
+    update.flush(renamed);
+    (await nextRequest('GET', ME)).flush(renamed);
+
+    expect(await screen.findByRole('link', { name: /Ioana Șerban-Pop/ })).toBeTruthy();
+    await waitFor(() => {
+      expect(address()).toBe('/account');
+    });
+  });
+
+  it('keeps what was typed when an owner saved first', async () => {
+    const { user, name } = await openForm();
+    await user.type(name, '-Pop');
+    await user.click(screen.getByRole('button', { name: 'Salvează numele' }));
+    refuse(await nextRequest('PUT', ME), 409, 'STALE_VERSION');
+
+    expect(textOf(await screen.findByRole('alert'))).toContain('Altcineva a salvat modificări');
+    expect(name.value).toBe('Ioana Șerban-Pop');
+  });
+});
+
+describe('EmailForm', () => {
+  async function askFor(email: string) {
+    const user = await openApp('/account/email', { as: 'MECHANIC' });
+    await user.type(await screen.findByLabelText('Emailul nou'), email);
+    await user.type(screen.getByLabelText('Parola actuală'), 'parola de acum');
+    await user.click(screen.getByRole('button', { name: 'Trimite linkul' }));
+    return user;
+  }
+
+  it('sends a link to the new address and says which one works until then', async () => {
+    const user = await askFor('ioana@acasa.test');
+    const change = await nextRequest('POST', EMAIL);
+    expect(bodyOf(change)).toEqual({
+      newEmail: 'ioana@acasa.test',
+      currentPassword: 'parola de acum',
+    });
+    change.flush(null, { status: 202, statusText: 'Accepted' });
+
+    await screen.findByRole('heading', { level: 1, name: 'Uită-te în email' });
+    expect(screen.getByText(/^Am trimis un email la ioana@acasa\.test\./)).toBeTruthy();
+    expect(
+      screen.getByText('Până atunci intri în cont tot cu ioana@atelier-nord.test.'),
+    ).toBeTruthy();
+    // Nothing is left to be saved, so nobody is asked about it.
+    await user.click(screen.getByRole('link', { name: 'Înapoi la Cont' }));
+    await screen.findByRole('heading', { level: 1, name: 'Cont' });
+  });
+
+  it('points at a wrong password and keeps the address', async () => {
+    await askFor('ioana@acasa.test');
+    refuse(await nextRequest('POST', EMAIL), 400, 'VALIDATION_FAILED', {
+      fields: { currentPassword: 'INCORRECT_PASSWORD' },
+    });
+
+    expect(await screen.findByText('Parola actuală nu este corectă.')).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>('Emailul nou').value).toBe('ioana@acasa.test');
   });
 });
 

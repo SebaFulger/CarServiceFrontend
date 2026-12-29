@@ -19,6 +19,7 @@ import { ResultCount } from '../../shared/pager/result-count';
 import { RowLink } from '../../shared/table/row-link';
 import { SortHeader } from '../../shared/table/sort-header';
 import { nextSorting, readSorting, SortOptions } from '../../shared/table/sorting';
+import { InvitationList } from './invitation-list';
 
 const SORTS: SortOptions<UserSort> = {
   FULL_NAME: { text: 'team.name', direction: 'ASC' },
@@ -27,7 +28,17 @@ const SORTS: SortOptions<UserSort> = {
 
 @Component({
   selector: 'app-team-list',
-  imports: [IonIcon, Page, Pager, ProblemMessage, ResultCount, RouterLink, RowLink, SortHeader],
+  imports: [
+    InvitationList,
+    IonIcon,
+    Page,
+    Pager,
+    ProblemMessage,
+    ResultCount,
+    RouterLink,
+    RowLink,
+    SortHeader,
+  ],
   templateUrl: './team-list.html',
   styleUrl: './team-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

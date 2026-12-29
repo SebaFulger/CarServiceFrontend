@@ -1,4 +1,5 @@
 import { Location, PlatformLocation } from '@angular/common';
+import { MOCK_PLATFORM_LOCATION_CONFIG } from '@angular/common/testing';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationInitStatus, ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -17,6 +18,9 @@ interface Visit {
   readonly language?: LanguageCode;
 }
 
+/** Where the fake address bar begins. */
+const PAGE = 'http://_empty_';
+
 /** Opens the whole app at an address, with only the network faked. */
 export async function openApp(
   address: string,
@@ -27,10 +31,18 @@ export async function openApp(
     localStorage.setItem('carservice.session', 'open');
     document.cookie = 'XSRF-TOKEN=csrf-1; path=/';
   }
+  // The token of a link from an email has to be there before the app starts, or nobody would take it out.
+  const link = { provide: MOCK_PLATFORM_LOCATION_CONFIG, useValue: { startUrl: PAGE + address } };
   TestBed.configureTestingModule({
-    providers: [...appConfig.providers, provideHttpClientTesting()],
+    providers: [
+      ...appConfig.providers,
+      provideHttpClientTesting(),
+      ...(address.includes('#') ? [link] : []),
+    ],
   });
-  TestBed.inject(Location).go(address);
+  if (!address.includes('#')) {
+    TestBed.inject(Location).go(address);
+  }
   await start(as);
   return userEvent.setup({ delay: null });
 }

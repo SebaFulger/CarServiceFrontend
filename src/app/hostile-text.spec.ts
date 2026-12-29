@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/dom';
 import { nextRequest } from '../testing/api';
 import { usePhone } from '../testing/media';
 import { openApp, textOf } from '../testing/open-app';
-import { pageOf, RECORD, SHOP, VEHICLE, VLAD } from '../testing/records';
+import { INVITATION, LOG_ENTRY, pageOf, RECORD, SHOP, VEHICLE, VLAD } from '../testing/records';
 
 /** Markup, quotes, an entity, a placeholder, an emoji, text from right to left and its control character. */
 const ODD = `<img src=x onerror="alert(1)"> O'Neill &amp; {{ 7 * 7 }} $& 🚗 שלום \u202e`;
@@ -50,6 +50,11 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
     },
     { page: '/service-records', data: [[RECORDS, pageOf([oddRecord])]], shown: 4 },
     { page: '/service-records/record-oil', data: [[`${RECORDS}/record-oil`, oddRecord]], shown: 4 },
+    {
+      page: '/audit-log',
+      data: [['/api/v1/audit-log', pageOf([{ ...LOG_ENTRY, user: oddColleague, reason: ODD }])]],
+      shown: 2,
+    },
     { page: '/team', data: [['/api/v1/users', pageOf([oddColleague, VLAD])]], shown: 1 },
     { page: '/team/user-vlad', data: [['/api/v1/users/user-vlad', oddColleague]], shown: 1 },
     { page: '/shop', data: [['/api/v1/shop', { ...SHOP, name: ODD, address: ODD }]], shown: 2 },
@@ -61,6 +66,20 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
 
     await waitFor(() => {
       expect(times()).toBe(shown);
+    });
+    expect(images()).toEqual([]);
+  });
+
+  it('is shown as it is in an invitation, before anyone has signed in', async () => {
+    const user = await openApp('/accept-invitation#token-1');
+    await user.click(await screen.findByRole('button', { name: 'Vezi invitația' }));
+    (await nextRequest('POST', '/api/v1/auth/invitations/lookup')).flush({
+      ...INVITATION,
+      shopName: ODD,
+    });
+
+    await waitFor(() => {
+      expect(times()).toBe(1);
     });
     expect(images()).toEqual([]);
   });

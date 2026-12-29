@@ -14,10 +14,133 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Create a shop and its first owner
-         * @description Does not sign in. The client signs in with the same email and password right after.
+         * Ask for a new shop
+         * @description Always 202, and always the same work, whether or not the email has an account. Nothing is created yet. The
+         *     email that follows either has a link that creates the shop, valid for 48 hours, or says that the address
+         *     already has an account. Asking again sends a new link.
          */
         post: operations["registerShop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the shop and its first owner
+         * @description Called from a button on the page behind the link, because mail scanners open links by themselves. Does not sign
+         *     in. 404 `LINK_NOT_VALID` also if the email has got an account in the meantime.
+         */
+        post: operations["confirmRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a link that sets a new password
+         * @description Always 202, and always the same work, whether or not the email has an account. Only an address with an account
+         *     gets an email. The link is valid for one hour, and only the newest one works.
+         */
+        post: operations["requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a new password with the link from the email
+         * @description Ends all sessions of the user, lifts a lock after wrong passwords, and does not sign in.
+         */
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email-change/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a new email address
+         * @description From then on the user signs in with the new address, and the old one gets an email that says so. Sessions stay.
+         *     404 `LINK_NOT_VALID` also if the address has got an account in the meantime.
+         */
+        post: operations["confirmEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/invitations/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What the invitation behind a link says */
+        post: operations["lookUpInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join the shop with a name and a password of one's own
+         * @description Does not sign in. 409 `EMAIL_TAKEN` if the address has an account by now. Whoever holds the link owns the
+         *     address, so this tells nothing to anyone else.
+         */
+        post: operations["acceptInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -182,8 +305,34 @@ export interface paths {
          * @description Roles: any.
          */
         get: operations["getCurrentUser"];
-        put?: never;
+        /**
+         * Change one's own name
+         * @description Roles: any.
+         */
+        put: operations["updateCurrentUser"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for another email address
+         * @description Roles: any. Always 202 once the password is right, whether or not the address has an account. The new address
+         *     gets a link, valid for one hour. Nothing changes until it is used. A wrong password is a 400 on
+         *     `currentPassword`, and counts towards the same lock as sign-in.
+         */
+        post: operations["requestEmailChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -224,11 +373,7 @@ export interface paths {
          */
         get: operations["listUsers"];
         put?: never;
-        /**
-         * Add a colleague with an initial password
-         * @description Roles: OWNER.
-         */
-        post: operations["createUser"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -267,6 +412,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invitations that nobody has accepted yet
+         * @description Roles: OWNER. Newest first. Expired ones stay in the list until they are withdrawn or sent again.
+         */
+        get: operations["listInvitations"];
+        put?: never;
+        /**
+         * Invite a colleague by email
+         * @description Roles: OWNER. The link is valid for 7 days. Inviting an address again replaces its invitation and sends a new
+         *     link. 409 `EMAIL_TAKEN` only if the address belongs to someone in this shop. If it has an account elsewhere,
+         *     the answer is the same as for any other address, and the email explains it to the person. At most 20 a day for
+         *     each shop, then 429 `RATE_LIMITED`.
+         */
+        post: operations["inviteUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Withdraw an invitation
+         * @description Roles: OWNER. Its link stops working.
+         */
+        delete: operations["withdrawInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shop": {
         parameters: {
             query?: never;
@@ -281,7 +475,7 @@ export interface paths {
         get: operations["getShop"];
         /**
          * Change shop details
-         * @description Roles: OWNER.
+         * @description Roles: OWNER. 409 `CURRENCY_LOCKED` for another currency once the shop has amounts in the old one.
          */
         put: operations["updateShop"];
         post?: never;
@@ -437,7 +631,7 @@ export interface components {
             requestId: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "USER_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR";
+        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "CURRENCY_LOCKED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR";
         FieldError: {
             /** @description JSON property, query parameter or path parameter, spelled as the client sent it. */
             field: string;
@@ -453,6 +647,10 @@ export interface components {
         Role: "OWNER" | "MECHANIC" | "READ_ONLY";
         /** @enum {string} */
         SortDirection: "ASC" | "DESC";
+        /** @enum {string} */
+        Language: "RO" | "EN";
+        /** Format: email */
+        Email: string;
         /** @description At most 72 bytes in UTF-8, so a letter such as ș counts twice. Known leaked passwords are refused. */
         Password: string;
         Phone: string;
@@ -462,12 +660,28 @@ export interface components {
             /** Format: email */
             email: string;
             password: components["schemas"]["Password"];
+            /** @description Of the emails, and of the shop to begin with. */
+            language: components["schemas"]["Language"];
         };
-        Registration: {
-            /** Format: uuid */
-            shopId: string;
-            /** Format: uuid */
-            userId: string;
+        LinkRequest: {
+            token: string;
+        };
+        PasswordResetRequest: {
+            email: components["schemas"]["Email"];
+        };
+        ResetPasswordRequest: {
+            token: string;
+            newPassword: components["schemas"]["Password"];
+        };
+        InvitationPreview: {
+            shopName: string;
+            email: string;
+            role: components["schemas"]["Role"];
+        };
+        AcceptInvitationRequest: {
+            token: string;
+            fullName: string;
+            password: components["schemas"]["Password"];
         };
         LoginRequest: {
             email: string;
@@ -498,17 +712,35 @@ export interface components {
             email: string;
             role: components["schemas"]["Role"];
             shop: components["schemas"]["ShopSummary"];
+            /** Format: int32 */
+            version: number;
+        };
+        UpdateCurrentUserRequest: {
+            fullName: string;
+            /** Format: int32 */
+            version: number;
+        };
+        ChangeEmailRequest: {
+            newEmail: components["schemas"]["Email"];
+            currentPassword: string;
         };
         ShopSummary: {
             /** Format: uuid */
             id: string;
             name: string;
             city?: string;
-            /** @description ISO 4217 */
-            currency: string;
+            currency: components["schemas"]["Currency"];
             /** @description IANA name */
             timeZone: string;
+            language: components["schemas"]["Language"];
+            /** @description Price of an hour, for new lines of labour. */
+            labourRate?: number;
         };
+        /**
+         * @description ISO 4217
+         * @enum {string}
+         */
+        Currency: "RON" | "EUR";
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: components["schemas"]["Password"];
@@ -540,12 +772,30 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
-        CreateUserRequest: {
-            fullName: string;
-            /** Format: email */
+        InviteUserRequest: {
+            email: components["schemas"]["Email"];
+            role: components["schemas"]["Role"];
+        };
+        Invitation: {
+            /** Format: uuid */
+            id: string;
             email: string;
             role: components["schemas"]["Role"];
-            password: components["schemas"]["Password"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        InvitationPage: {
+            items: components["schemas"]["Invitation"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
         };
         UpdateUserRequest: {
             fullName: string;
@@ -560,12 +810,16 @@ export interface components {
             name: string;
             taxId?: string;
             phone?: string;
+            email?: string;
+            website?: string;
             address?: string;
             city?: string;
-            /** @description ISO 4217. Not editable yet. */
-            currency: string;
-            /** @description IANA name. Not editable yet. */
+            currency: components["schemas"]["Currency"];
+            /** @description IANA name. Not editable. */
             timeZone: string;
+            language: components["schemas"]["Language"];
+            labourRate?: number;
+            reportFooter?: string;
             /** Format: date-time */
             updatedAt: string;
             /** Format: int32 */
@@ -575,8 +829,17 @@ export interface components {
             name: string;
             taxId?: string;
             phone?: components["schemas"]["Phone"];
+            email?: components["schemas"]["Email"];
+            website?: string;
             address?: string;
             city?: string;
+            currency: components["schemas"]["Currency"];
+            /** @description Of emails, and of PDF and CSV files when nothing else is asked for. */
+            language: components["schemas"]["Language"];
+            /** @description At most two decimals. */
+            labourRate?: number;
+            /** @description Printed under each PDF, such as warranty terms. */
+            reportFooter?: string;
             /** Format: int32 */
             version: number;
         };
@@ -784,7 +1047,7 @@ export interface components {
                 "application/json": components["schemas"]["ApiError"];
             };
         };
-        /** @description `VEHICLE_NOT_FOUND`, `SERVICE_RECORD_NOT_FOUND` or `USER_NOT_FOUND` */
+        /** @description `LINK_NOT_VALID`, or one of the codes that end in `_NOT_FOUND` */
         NotFound: {
             headers: {
                 [name: string]: unknown;
@@ -795,7 +1058,7 @@ export interface components {
         };
         /**
          * @description `EMAIL_TAKEN`, `LICENSE_PLATE_TAKEN` and `VIN_TAKEN` name the field in `fieldErrors` with code `TAKEN`.
-         *     `STALE_VERSION` and `LAST_OWNER` concern the whole resource.
+         *     `STALE_VERSION`, `LAST_OWNER` and `CURRENCY_LOCKED` concern the whole resource.
          */
         Conflict: {
             headers: {
@@ -849,15 +1112,158 @@ export interface operations {
             };
         };
         responses: {
+            /** @description An email is on its way */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
             /** @description Shop and owner created */
-            201: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description If there is an account, an email is on its way */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Email changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    lookUpInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Invitation */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Registration"];
+                    "application/json": components["schemas"]["InvitationPreview"];
                 };
             };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    acceptInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description Account created */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
@@ -1053,6 +1459,56 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    updateCurrentUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCurrentUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Current user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentUser"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    requestEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description An email is on its way to the new address */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Error"];
+        };
+    };
     changePassword: {
         parameters: {
             query?: never;
@@ -1101,32 +1557,6 @@ export interface operations {
                     "application/json": components["schemas"]["UserPage"];
                 };
             };
-            default: components["responses"]["Error"];
-        };
-    };
-    createUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateUserRequest"];
-            };
-        };
-        responses: {
-            /** @description User created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["User"];
-                };
-            };
-            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };
@@ -1203,6 +1633,80 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listInvitations: {
+        parameters: {
+            query?: {
+                /** @description Zero-based. A page past the end is empty, not an error. */
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of invitations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationPage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    inviteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Invitation saved, and an email is on its way */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Error"];
+        };
+    };
+    withdrawInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitation withdrawn */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };

@@ -49,9 +49,7 @@ strong {
 
 /* Easy to hit with a thumb, without pushing the lines of the sentence apart. */
 .deed:any-link {
-  display: inline-block;
-  padding-block: calc((var(--size-touch) - 1lh) / 2);
-  margin-block: calc((1lh - var(--size-touch)) / 2);
+  padding-block: calc((var(--size-touch) - 1em) / 2);
 }
 
 .waiting li {

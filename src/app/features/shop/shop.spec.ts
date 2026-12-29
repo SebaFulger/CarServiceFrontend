@@ -15,16 +15,26 @@ describe('ShopSheet', () => {
 
   it('shows everyone the details, and what is still missing', async () => {
     await openApp('/shop', { as: 'READ_ONLY' });
-    (await nextRequest('GET', SHOP_URL)).flush(SHOP);
+    (await nextRequest('GET', SHOP_URL)).flush({
+      ...SHOP,
+      website: 'https://atelier-nord.test',
+      labourRate: 150,
+      reportFooter: 'Garanție 12 luni la manoperă.',
+    });
 
     await screen.findByText('RO 18452093');
     expect(facts()).toEqual([
       ['Numele service-ului', 'Atelier Nord'],
       ['CUI', 'RO 18452093'],
       ['Telefon', '0264 555 018'],
+      ['Email', 'Necompletat'],
+      ['Site', 'https://atelier-nord.test'],
       ['Stradă și număr', 'Necompletat'],
       ['Localitate', 'Cluj-Napoca'],
-      ['Monedă', 'RON'],
+      ['Monedă', 'Leu (RON)'],
+      ['Tarif pe oră de manoperă', '150,00 lei'],
+      ['Limbă', 'Română'],
+      ['Text sub rapoarte', 'Garanție 12 luni la manoperă.'],
     ]);
     expect(screen.queryByRole('link', { name: 'Modifică datele' })).toBeNull();
   });
@@ -89,6 +99,8 @@ describe('ShopForm', () => {
       taxId: 'RO 18452093',
       address: 'Str. Fabricii 12',
       city: 'Cluj-Napoca',
+      currency: 'RON',
+      language: 'RO',
       version: 5,
     });
     update.flush(SHOP);
@@ -103,6 +115,49 @@ describe('ShopForm', () => {
     await waitFor(() => {
       expect(address()).toBe('/shop');
     });
+  });
+
+  it('saves how the shop charges and what it prints', async () => {
+    const user = await openForm();
+    await user.type(input(/Email/), 'contact@atelier-nord.test');
+    await user.type(input(/Site/), 'www.atelier-nord.test');
+    await user.selectOptions(screen.getByLabelText('Monedă'), 'Euro (EUR)');
+    await user.type(input(/Tarif pe oră/), '32,5');
+    await user.selectOptions(screen.getByLabelText('Limbă'), 'English');
+    await user.type(input(/Text sub rapoarte/), ' Garanție 12 luni.{Enter}Piese originale. ');
+    await user.click(save());
+
+    expect(bodyOf(await nextRequest('PUT', SHOP_URL))).toMatchObject({
+      email: 'contact@atelier-nord.test',
+      website: 'https://www.atelier-nord.test',
+      currency: 'EUR',
+      labourRate: 32.5,
+      language: 'EN',
+      reportFooter: 'Garanție 12 luni.\nPiese originale.',
+    });
+  });
+
+  it('shows the rate as it is written here, and leaves it out when it is cleared', async () => {
+    const user = await openApp('/shop/edit', { as: 'OWNER' });
+    (await nextRequest('GET', SHOP_URL)).flush({ ...SHOP, labourRate: 1150.5 });
+    const rate = await screen.findByLabelText<HTMLInputElement>(/Tarif pe oră/);
+    expect(rate.value).toBe('1.150,50');
+
+    await user.clear(rate);
+    await user.click(save());
+
+    expect(bodyOf(await nextRequest('PUT', SHOP_URL))).not.toHaveProperty('labourRate');
+  });
+
+  it('says why the currency cannot change any more', async () => {
+    const user = await openForm();
+    await user.selectOptions(screen.getByLabelText('Monedă'), 'Euro (EUR)');
+    await user.click(save());
+    refuse(await nextRequest('PUT', SHOP_URL), 409, 'CURRENCY_LOCKED');
+
+    expect(textOf(await screen.findByRole('alert'))).toBe(
+      'Moneda nu se mai poate schimba, pentru că ai deja lucrări salvate în cea veche.',
+    );
   });
 
   it('puts what the server refuses next to its field', async () => {

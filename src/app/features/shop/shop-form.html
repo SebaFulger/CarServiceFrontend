@@ -34,6 +34,29 @@
             autocomplete="tel"
           />
         </app-field>
+        <app-field [label]="t('shop.email')" [optional]="true" [messages]="emailMessages">
+          <input
+            class="control"
+            type="email"
+            formControlName="email"
+            appControl
+            autocomplete="email"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+        </app-field>
+        <app-field [label]="t('shop.website')" [optional]="true" [messages]="websiteMessages">
+          <input
+            class="control"
+            type="text"
+            inputmode="url"
+            formControlName="website"
+            appControl
+            autocomplete="url"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+        </app-field>
       </fieldset>
 
       <fieldset>
@@ -55,6 +78,54 @@
             appControl
             autocomplete="address-level2"
           />
+        </app-field>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('shop.money') }}</legend>
+        <app-field [label]="t('shop.currency')" [hint]="t('shop.currencyHint')">
+          <span class="select">
+            <select class="control" formControlName="currency" appControl>
+              @for (currency of currencies; track currency) {
+                <option [value]="currency">{{ t(currencyTexts[currency]) }}</option>
+              }
+            </select>
+          </span>
+        </app-field>
+        <app-field
+          [label]="t('shop.labourRate')"
+          [optional]="true"
+          [hint]="t('shop.labourRateHint')"
+          [messages]="rateMessages"
+        >
+          <input
+            class="control numeric"
+            type="text"
+            inputmode="decimal"
+            formControlName="labourRate"
+            appControl
+            autocomplete="off"
+          />
+        </app-field>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('shop.documents') }}</legend>
+        <app-field [label]="t('shop.language')" [hint]="t('shop.languageHint')">
+          <span class="select">
+            <select class="control" formControlName="language" appControl>
+              @for (language of languages; track language) {
+                <option [value]="language">{{ t(languageTexts[language]) }}</option>
+              }
+            </select>
+          </span>
+        </app-field>
+        <app-field
+          [label]="t('shop.reportFooter')"
+          [optional]="true"
+          [hint]="t('shop.reportFooterHint')"
+        >
+          <textarea class="control" rows="3" formControlName="reportFooter" appControl></textarea>
         </app-field>
       </fieldset>
 

@@ -21,11 +21,14 @@ const TEXTS: Partial<Record<ProblemCode, TextKey>> = {
   VEHICLE_NOT_FOUND: 'problem.vehicleNotFound',
   SERVICE_RECORD_NOT_FOUND: 'problem.serviceRecordNotFound',
   USER_NOT_FOUND: 'problem.userNotFound',
+  INVITATION_NOT_FOUND: 'problem.invitationNotFound',
+  LINK_NOT_VALID: 'problem.linkNotValid',
   EMAIL_TAKEN: 'problem.emailTaken',
   LICENSE_PLATE_TAKEN: 'problem.plateTaken',
   VIN_TAKEN: 'problem.vinTaken',
   STALE_VERSION: 'problem.staleVersion',
   LAST_OWNER: 'problem.lastOwner',
+  CURRENCY_LOCKED: 'problem.currencyLocked',
   PAYLOAD_TOO_LARGE: 'problem.tooLarge',
   TOO_MANY_ATTEMPTS: 'problem.tooManyAttempts',
   RATE_LIMITED: 'problem.rateLimited',
@@ -37,14 +40,21 @@ export class ProblemTexts {
   private readonly texts = inject(Texts);
 
   describe({ code, requestId, retryAfterSeconds }: Problem): string {
-    const { t, count } = this.texts;
+    const { t } = this.texts;
     const key = TEXTS[code];
     if (key === undefined) {
       return requestId === undefined
         ? t('problem.unexpected')
         : t('problem.unexpectedWithId', { requestId });
     }
-    const minutes = Math.max(1, Math.ceil((retryAfterSeconds ?? 0) / 60));
-    return t(key, { wait: count('count.minutes', minutes) });
+    return t(key, { wait: this.wait(retryAfterSeconds ?? 0) });
+  }
+
+  /** Rounded up, so that nobody comes back too early. Invitations are limited for a whole day. */
+  private wait(seconds: number): string {
+    const minutes = Math.max(1, Math.ceil(seconds / 60));
+    return minutes < 120
+      ? this.texts.count('count.minutes', minutes)
+      : this.texts.count('count.hours', Math.ceil(minutes / 60));
   }
 }

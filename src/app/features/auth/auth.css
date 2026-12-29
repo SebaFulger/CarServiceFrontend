@@ -1,22 +1,33 @@
 form,
+section,
 fieldset {
   display: grid;
   gap: var(--space-4);
   min-width: 0;
 }
 
-form {
+form,
+section {
   max-width: var(--width-form);
   margin: var(--space-7) auto 0;
 }
 
 h1 {
   margin-bottom: var(--space-2);
+  overflow-wrap: anywhere;
   font-size: var(--font-size-title);
 }
 
 app-form-actions {
   margin-top: var(--space-1);
+}
+
+.about {
+  color: var(--color-text-muted);
+}
+
+.forgot {
+  text-align: center;
 }
 
 .other {
@@ -27,6 +38,7 @@ app-form-actions {
 }
 
 /* Easy to hit with a thumb, without pushing the lines of the sentence apart. */
+.forgot .link,
 .other .link {
   display: inline-flex;
   align-items: center;
@@ -35,7 +47,8 @@ app-form-actions {
 }
 
 @media (min-width: 60rem) {
-  form {
+  form,
+  section {
     margin-top: var(--space-18);
   }
 }

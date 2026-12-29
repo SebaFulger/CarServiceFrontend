@@ -1,5 +1,5 @@
 import { FieldErrorCode } from '../../core/api/models';
-import { lineRule, toLine } from '../../shared/forms/validators';
+import { lineRule, toLine } from './validators';
 
 const MAX_KILOMETRES = 9_999_999;
 const MAX_INTEGER_DIGITS = 10;

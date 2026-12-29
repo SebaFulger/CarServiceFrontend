@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { PageHeading } from '../../core/layout/page-heading';
+import { Changed } from '../../core/session/email-link';
 import { safeReturnUrl } from '../../core/session/return-url';
 import { Session } from '../../core/session/session';
 import { Field } from '../../shared/forms/field';
@@ -13,6 +15,12 @@ import { SaveForm } from '../../shared/forms/save-form';
 import { required, toLine } from '../../shared/forms/validators';
 import { Notice } from '../../shared/notice/notice';
 import { PublicPage } from '../../shared/public-page/public-page';
+
+const NEWS: ReadonlyMap<string, TextKey> = new Map<Changed, TextKey>([
+  ['account', 'auth.registered'],
+  ['password', 'auth.passwordChanged'],
+  ['email', 'auth.emailChanged'],
+]);
 
 @Component({
   selector: 'app-sign-in',
@@ -35,12 +43,15 @@ import { PublicPage } from '../../shared/public-page/public-page';
 export class SignIn {
   /** Bound to the address: the page that asked for a session. */
   readonly returnUrl = input<string>();
-  /** Bound to the address: set after an account was created but could not be opened. */
-  readonly registered = input<string>();
+  /** Bound to the address: what the link from an email has just changed. */
+  readonly changed = input<string>();
 
   protected readonly t = inject(Texts).t;
   protected readonly session = inject(Session);
   private readonly router = inject(Router);
+
+  /** Anyone may have edited the address. */
+  protected readonly news = computed(() => NEWS.get(this.changed() ?? ''));
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', required],

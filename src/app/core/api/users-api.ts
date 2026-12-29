@@ -3,9 +3,10 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { apiUrl, queryParams } from './api-url';
 import {
+  ChangeEmailRequest,
   ChangePasswordRequest,
-  CreateUserRequest,
   CurrentUser,
+  UpdateCurrentUserRequest,
   UpdateUserRequest,
   User,
   UserPage,
@@ -18,6 +19,15 @@ export class UsersApi {
 
   me(): Observable<CurrentUser> {
     return this.http.get<CurrentUser>(apiUrl('/users/me'));
+  }
+
+  updateMe(body: UpdateCurrentUserRequest): Observable<CurrentUser> {
+    return this.http.put<CurrentUser>(apiUrl('/users/me'), body);
+  }
+
+  /** Sends an email to the new address, whether or not it has an account. Nothing changes until then. */
+  requestEmailChange(body: ChangeEmailRequest): Observable<void> {
+    return this.http.post<void>(apiUrl('/users/me/email-change'), body);
   }
 
   changePassword(body: ChangePasswordRequest): Observable<void> {
@@ -35,10 +45,6 @@ export class UsersApi {
 
   get(id: string): Observable<User> {
     return this.http.get<User>(apiUrl('/users', id));
-  }
-
-  create(body: CreateUserRequest): Observable<User> {
-    return this.http.post<User>(apiUrl('/users'), body);
   }
 
   update(id: string, body: UpdateUserRequest): Observable<User> {

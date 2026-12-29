@@ -132,10 +132,11 @@ export class AuditLog {
     this.entries.data()?.items.find(({ user }) => user?.id === id)?.user?.fullName ??
     this.t('work.someone');
 
-  /** Where to see it, unless this very entry says that it is gone. */
-  protected linkTo({ action, subject, subjectId }: AuditEntry): string | undefined {
+  /** Where to see it, unless this very entry says that it is gone. Signing in leads nowhere. */
+  protected linkTo({ action, subject, subjectId, user }: AuditEntry): string | undefined {
     const page = PAGES[subject];
-    return page === undefined || action === 'DELETED' ? undefined : `${page.path}/${subjectId}`;
+    const nothingToSee = action === 'DELETED' || subjectId === user?.id;
+    return page === undefined || nothingToSee ? undefined : `${page.path}/${subjectId}`;
   }
 
   protected showAll(): void {

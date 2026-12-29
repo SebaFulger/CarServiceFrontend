@@ -8,6 +8,11 @@
   color: var(--color-text-muted);
 }
 
+/* The text for reports may have several lines. */
+dd {
+  white-space: pre-line;
+}
+
 .skeleton {
   width: 9rem;
   height: 1lh;

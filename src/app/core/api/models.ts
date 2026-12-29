@@ -10,24 +10,37 @@ export type ErrorCode = Schemas['ErrorCode'];
 export type FieldError = Schemas['FieldError'];
 export type FieldErrorCode = Schemas['FieldErrorCode'];
 export type Role = Schemas['Role'];
+/** Named like this because `Language` is the service that knows the one on the screen. */
+export type ApiLanguage = Schemas['Language'];
 export type SortDirection = Schemas['SortDirection'];
 
 export type RegisterRequest = Schemas['RegisterRequest'];
-export type Registration = Schemas['Registration'];
+export type LinkRequest = Schemas['LinkRequest'];
+export type PasswordResetRequest = Schemas['PasswordResetRequest'];
+export type ResetPasswordRequest = Schemas['ResetPasswordRequest'];
+export type InvitationPreview = Schemas['InvitationPreview'];
+export type AcceptInvitationRequest = Schemas['AcceptInvitationRequest'];
 export type LoginRequest = Schemas['LoginRequest'];
 export type SessionResponse = Schemas['Session'];
 export type CurrentUser = Schemas['CurrentUser'];
 export type ShopSummary = Schemas['ShopSummary'];
 export type ChangePasswordRequest = Schemas['ChangePasswordRequest'];
+export type UpdateCurrentUserRequest = Schemas['UpdateCurrentUserRequest'];
+export type ChangeEmailRequest = Schemas['ChangeEmailRequest'];
 
 export type User = Schemas['User'];
 export type UserSort = Schemas['UserSort'];
 export type UserPage = Schemas['UserPage'];
 export type UserQuery = Query<'listUsers'>;
-export type CreateUserRequest = Schemas['CreateUserRequest'];
 export type UpdateUserRequest = Schemas['UpdateUserRequest'];
 
+export type Invitation = Schemas['Invitation'];
+export type InvitationPage = Schemas['InvitationPage'];
+export type InviteUserRequest = Schemas['InviteUserRequest'];
+
 export type Shop = Schemas['Shop'];
+export type Currency = Schemas['Currency'];
+
 export type UpdateShopRequest = Schemas['UpdateShopRequest'];
 
 export type AuditAction = Schemas['AuditAction'];

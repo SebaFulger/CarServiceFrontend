@@ -1,23 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { loader } from '../../core/api/loader';
-import { Shop } from '../../core/api/models';
 import { ShopApi } from '../../core/api/shop-api';
+import { Formats } from '../../core/i18n/formats';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { Viewport } from '../../core/layout/viewport';
 import { Session } from '../../core/session/session';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
-
-const FACTS = [
-  { name: 'shop.name', field: 'name' },
-  { name: 'shop.taxId', field: 'taxId' },
-  { name: 'shop.phone', field: 'phone' },
-  { name: 'shop.address', field: 'address' },
-  { name: 'shop.city', field: 'city' },
-  { name: 'shop.currency', field: 'currency' },
-] as const satisfies readonly { readonly name: TextKey; readonly field: keyof Shop }[];
+import { CURRENCY_TEXTS, LANGUAGE_TEXTS } from './shop-texts';
 
 @Component({
   selector: 'app-shop-sheet',
@@ -39,13 +31,11 @@ const FACTS = [
           {{ shop.data() ? '' : t('action.loading') }}
         </p>
         <dl class="facts numeric">
-          @for (fact of facts; track fact.field) {
+          @for (fact of facts(); track fact.name) {
             <div>
               <dt>{{ t(fact.name) }}</dt>
-              @if (shop.data(); as shop) {
-                <dd [class.missing]="!shop[fact.field]">
-                  {{ shop[fact.field] ?? t('shop.missing') }}
-                </dd>
+              @if (shop.data()) {
+                <dd [class.missing]="!fact.value">{{ fact.value ?? t('shop.missing') }}</dd>
               } @else {
                 <dd class="skeleton" aria-hidden="true"></dd>
               }
@@ -61,14 +51,31 @@ const FACTS = [
 export class ShopSheet {
   protected readonly session = inject(Session);
   protected readonly t = inject(Texts).t;
+  private readonly formats = inject(Formats);
   private readonly shopApi = inject(ShopApi);
   private readonly wide = inject(Viewport).wide;
 
-  protected readonly facts = FACTS;
   protected readonly shop = loader(
     () => 'shop',
     () => this.shopApi.get(),
   );
+  protected readonly facts = computed((): { name: TextKey; value: string | undefined }[] => {
+    const shop = this.shop.data();
+    const rate = shop?.labourRate;
+    return [
+      { name: 'shop.name', value: shop?.name },
+      { name: 'shop.taxId', value: shop?.taxId },
+      { name: 'shop.phone', value: shop?.phone },
+      { name: 'shop.email', value: shop?.email },
+      { name: 'shop.website', value: shop?.website },
+      { name: 'shop.address', value: shop?.address },
+      { name: 'shop.city', value: shop?.city },
+      { name: 'shop.currency', value: shop && this.t(CURRENCY_TEXTS[shop.currency]) },
+      { name: 'shop.labourRate', value: rate === undefined ? rate : this.formats.money(rate) },
+      { name: 'shop.language', value: shop && this.t(LANGUAGE_TEXTS[shop.language]) },
+      { name: 'shop.reportFooter', value: shop?.reportFooter },
+    ];
+  });
   /** Phones have no room for it in the menu, so there it opens from the account page. */
   protected readonly back = computed(() =>
     this.wide() ? undefined : { address: '/account', name: this.t('account.title') },

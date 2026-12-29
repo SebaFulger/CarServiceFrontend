@@ -19,7 +19,9 @@ describe('TeamList', () => {
       ['Mihai Rusu', 'mihai@atelier-nord.test', 'Mecanic', 'Dezactivat', '2 mar. 2026'],
       ['Vlad Stănescu', 'vlad@atelier-nord.test', 'Mecanic', 'Activ', '2 mar. 2026'],
     ]);
-    expect(screen.getByRole('link', { name: 'Coleg nou' }).getAttribute('href')).toBe('/team/new');
+    expect(screen.getByRole('link', { name: 'Invită un coleg' }).getAttribute('href')).toBe(
+      '/team/new',
+    );
   });
 
   it('sorts by the day someone was added, newest first', async () => {

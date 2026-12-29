@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { TextKey } from './core/i18n/text-key';
 import { unsavedChangesGuard } from './core/layout/unsaved-changes';
-import { roleGuard, signedInGuard, signedOutGuard } from './core/session/guards';
+import { roleGuard, settledGuard, signedInGuard, signedOutGuard } from './core/session/guards';
 
 export const routes: Routes = [
   {
@@ -22,6 +22,38 @@ export const routes: Routes = [
     title: 'auth.registerTitle' satisfies TextKey,
     canActivate: [signedOutGuard],
     loadComponent: async () => (await import('./features/auth/register')).Register,
+  },
+  {
+    path: 'forgot-password',
+    title: 'forgot.title' satisfies TextKey,
+    canActivate: [signedOutGuard],
+    loadComponent: async () => (await import('./features/auth/forgot-password')).ForgotPassword,
+  },
+  {
+    path: 'confirm-registration',
+    title: 'link.confirmAccount' satisfies TextKey,
+    data: { kind: 'registration' },
+    canActivate: [settledGuard],
+    loadComponent: async () => (await import('./features/auth/confirm-link')).ConfirmLink,
+  },
+  {
+    path: 'confirm-email',
+    title: 'link.confirmEmail' satisfies TextKey,
+    data: { kind: 'email' },
+    canActivate: [settledGuard],
+    loadComponent: async () => (await import('./features/auth/confirm-link')).ConfirmLink,
+  },
+  {
+    path: 'reset-password',
+    title: 'reset.title' satisfies TextKey,
+    canActivate: [settledGuard],
+    loadComponent: async () => (await import('./features/auth/reset-password')).ResetPassword,
+  },
+  {
+    path: 'accept-invitation',
+    title: 'invitation.title' satisfies TextKey,
+    canActivate: [settledGuard],
+    loadComponent: async () => (await import('./features/auth/accept-invitation')).AcceptInvitation,
   },
   {
     path: '',
@@ -96,10 +128,10 @@ export const routes: Routes = [
       },
       {
         path: 'team/new',
-        title: 'colleague.createTitle' satisfies TextKey,
+        title: 'invite.title' satisfies TextKey,
         canActivate: [roleGuard('OWNER')],
         canDeactivate: [unsavedChangesGuard],
-        loadComponent: async () => (await import('./features/team/colleague-form')).ColleagueForm,
+        loadComponent: async () => (await import('./features/team/invite-form')).InviteForm,
       },
       {
         path: 'team/:id',
@@ -130,6 +162,18 @@ export const routes: Routes = [
         path: 'account',
         title: 'account.title' satisfies TextKey,
         loadComponent: async () => (await import('./features/account/account')).Account,
+      },
+      {
+        path: 'account/name',
+        title: 'ownName.title' satisfies TextKey,
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () => (await import('./features/account/name-form')).NameForm,
+      },
+      {
+        path: 'account/email',
+        title: 'ownEmail.title' satisfies TextKey,
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () => (await import('./features/account/email-form')).EmailForm,
       },
       {
         path: 'account/password',

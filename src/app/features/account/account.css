@@ -39,6 +39,7 @@ h2 {
 
   .ways {
     display: flex;
+    flex-wrap: wrap;
   }
 
   .leave {

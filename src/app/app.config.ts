@@ -24,6 +24,7 @@ import { AddressReader } from './core/layout/address-reader';
 import { NavigationFailure } from './core/layout/navigation-failure';
 import { PageTitle } from './core/layout/page-title';
 import { PreloadWhenSignedIn } from './core/layout/preload-when-signed-in';
+import { EmailLink } from './core/session/email-link';
 import { Session } from './core/session/session';
 import { sessionInterceptor } from './core/session/session-interceptor';
 
@@ -52,6 +53,8 @@ export const appConfig: ApplicationConfig = {
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
     ),
     provideTexts(),
+    // The router starts after this, and must not find the token of a link in the address.
+    provideAppInitializer(() => void inject(EmailLink)),
     // The app starts without waiting for the answer. Guards wait for it.
     provideAppInitializer(() => void inject(Session).restore()),
   ],

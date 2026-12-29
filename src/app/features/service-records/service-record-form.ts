@@ -35,7 +35,13 @@ import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
-import { amountRule, kilometresRule, readAmount, readKilometres, Reading } from './numbers';
+import {
+  amountRule,
+  kilometresRule,
+  readAmount,
+  readKilometres,
+  Reading,
+} from '../../shared/forms/numbers';
 import { VehiclePicker } from './vehicle-picker';
 
 /** Older than any work a shop still keeps. An earlier date is a slip while typing the year. */

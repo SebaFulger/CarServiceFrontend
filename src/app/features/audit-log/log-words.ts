@@ -9,6 +9,7 @@ import { Texts } from '../../core/i18n/texts';
 const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
   'CREATED SHOP': 'log.did.createdShop',
   'UPDATED SHOP': 'log.did.updatedShop',
+  'CREATED USER': 'log.did.createdAccount',
   'UPDATED USER': 'log.did.updatedColleague',
   'DELETED USER': 'log.did.deletedColleague',
   'CREATED INVITATION': 'log.did.invited',

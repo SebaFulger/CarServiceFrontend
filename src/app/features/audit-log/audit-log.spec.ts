@@ -2,29 +2,11 @@ import { screen, waitFor, within } from '@testing-library/dom';
 import { loseConnection, nextRequest, queryOf } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
-import { pageOf, TEAM, VEHICLE } from '../../../testing/records';
+import { LOG_ENTRY, pageOf, TEAM, VEHICLE } from '../../../testing/records';
 import { AuditEntry } from '../../core/api/models';
 
 const LOG = '/api/v1/audit-log';
 const USERS = '/api/v1/users';
-
-const VLAD = { id: 'user-vlad', fullName: 'Vlad Stănescu' };
-const ENTRY: AuditEntry = {
-  id: 'entry-1',
-  // Half past midnight in Romania, and still the day before in UTC.
-  occurredAt: '2026-12-21T22:30:00Z',
-  actor: 'USER',
-  user: VLAD,
-  action: 'UPDATED',
-  subject: 'SERVICE_RECORD',
-  subjectId: 'record-oil',
-  changes: [
-    { field: 'mileageKm', before: '142300', after: '142380' },
-    { field: 'total', before: '600.00', after: '640.50' },
-    { field: 'mechanicId', before: 'user-mihai', after: 'user-gone' },
-    { field: 'description' },
-  ],
-};
 
 describe('AuditLog', () => {
   /** Opens the log with these entries, for an owner whose team is known. */
@@ -38,7 +20,7 @@ describe('AuditLog', () => {
 
   /** What the only entry says happened. */
   async function told(entry: Partial<AuditEntry>): Promise<string> {
-    await open([{ ...ENTRY, changes: [], ...entry }]);
+    await open([{ ...LOG_ENTRY, changes: [], ...entry }]);
     const [, row] = await screen.findAllByRole('row');
     const [, who, what] = within(row).getAllByRole('cell');
     const details = within(what).queryAllByRole('listitem').map(textOf);
@@ -47,7 +29,7 @@ describe('AuditLog', () => {
   }
 
   it('says when, who and what, with values where the log has them', async () => {
-    const { request } = await open([ENTRY]);
+    const { request } = await open([LOG_ENTRY]);
     expect(queryOf(request)).toEqual({ page: '0', size: '20' });
 
     const [, row] = await screen.findAllByRole('row');
@@ -66,6 +48,7 @@ describe('AuditLog', () => {
   it.each<[string, Partial<AuditEntry>]>([
     ['Vlad Stănescu și-a modificat datele', { subject: 'USER', subjectId: 'user-vlad' }],
     ['Vlad Stănescu a modificat datele unui coleg', { subject: 'USER', subjectId: 'user-mihai' }],
+    ['Vlad Stănescu și-a creat contul', { action: 'CREATED', subject: 'USER' }],
     ['Vlad Stănescu a scos un coleg din echipă', { action: 'DELETED', subject: 'USER' }],
     ['Vlad Stănescu a intrat în cont', { action: 'SIGNED_IN', subject: 'USER' }],
     [
@@ -125,8 +108,8 @@ describe('AuditLog', () => {
   it('leads to what was changed, but not to what was deleted', async () => {
     const vehicle = { subject: 'VEHICLE', subjectId: 'vehicle-logan' } as const;
     await open([
-      { ...ENTRY, ...vehicle, id: 'entry-2', action: 'DELETED' },
-      { ...ENTRY, ...vehicle, action: 'CREATED' },
+      { ...LOG_ENTRY, ...vehicle, id: 'entry-2', action: 'DELETED' },
+      { ...LOG_ENTRY, ...vehicle, action: 'CREATED' },
     ]);
 
     const added = await screen.findByRole('link', { name: 'a adăugat o mașină' });
@@ -134,12 +117,18 @@ describe('AuditLog', () => {
     expect(screen.getByText('a șters o mașină').closest('a')).toBeNull();
   });
 
+  it('does not lead from what people do to their own account', async () => {
+    await open([{ ...LOG_ENTRY, action: 'SIGNED_IN', subject: 'USER', subjectId: 'user-vlad' }]);
+
+    expect((await screen.findByText('a intrat în cont')).closest('a')).toBeNull();
+  });
+
   it('looks for a person, a kind of change and a period', async () => {
-    const { user } = await open([ENTRY], '/audit-log?from=2026-12-01&page=2');
+    const { user } = await open([LOG_ENTRY], '/audit-log?from=2026-12-01&page=2');
 
     await screen.findByRole('option', { name: 'Mihai Rusu (dezactivat)' });
     await user.selectOptions(screen.getByLabelText('Cine'), 'user-mihai');
-    (await nextRequest('GET', LOG)).flush(pageOf([ENTRY]));
+    (await nextRequest('GET', LOG)).flush(pageOf([LOG_ENTRY]));
     await user.selectOptions(screen.getByLabelText('Ce s-a întâmplat'), 'DELETED');
 
     const request = await nextRequest('GET', LOG);
@@ -172,7 +161,7 @@ describe('AuditLog', () => {
 
     const request = await nextRequest('GET', LOG);
     expect(queryOf(request)).toMatchObject({ subjectId: 'vehicle-logan' });
-    request.flush(pageOf([{ ...ENTRY, subject: 'VEHICLE', subjectId: 'vehicle-logan' }]));
+    request.flush(pageOf([{ ...LOG_ENTRY, subject: 'VEHICLE', subjectId: 'vehicle-logan' }]));
 
     expect(await screen.findByText('Vezi jurnalul unei singure fișe.')).toBeTruthy();
     const back = await screen.findByRole('link', { name: 'Înapoi la Fișa mașinii' });
@@ -184,14 +173,14 @@ describe('AuditLog', () => {
     loseConnection(await nextRequest('GET', LOG));
 
     await user.click(await screen.findByRole('button', { name: 'Încearcă din nou' }));
-    (await nextRequest('GET', LOG)).flush(pageOf([ENTRY]));
+    (await nextRequest('GET', LOG)).flush(pageOf([LOG_ENTRY]));
 
     expect(await screen.findByRole('link', { name: 'a modificat o lucrare' })).toBeTruthy();
   });
 
   it('is a list on a phone, with its filters behind a button', async () => {
     usePhone();
-    const { user } = await open([ENTRY]);
+    const { user } = await open([LOG_ENTRY]);
 
     await screen.findByText('Vlad Stănescu');
     const [, , , , entry] = screen.getAllByRole('listitem');

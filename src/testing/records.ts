@@ -1,4 +1,6 @@
 import {
+  AuditEntry,
+  InvitationPreview,
   ServiceRecord,
   ServiceRecordPage,
   Shop,
@@ -87,6 +89,30 @@ export const TEAM: UserPage = pageOf<User>([
   VLAD,
 ]);
 
+/** One change of the audit log, with and without the values of a field. */
+export const LOG_ENTRY: AuditEntry = {
+  id: 'entry-1',
+  // Half past midnight in Romania, and still the day before in UTC.
+  occurredAt: '2026-12-21T22:30:00Z',
+  actor: 'USER',
+  user: { id: 'user-vlad', fullName: 'Vlad Stănescu' },
+  action: 'UPDATED',
+  subject: 'SERVICE_RECORD',
+  subjectId: 'record-oil',
+  changes: [
+    { field: 'mileageKm', before: '142300', after: '142380' },
+    { field: 'total', before: '600.00', after: '640.50' },
+    { field: 'mechanicId', before: 'user-mihai', after: 'user-gone' },
+    { field: 'description' },
+  ],
+};
+
+export const INVITATION: InvitationPreview = {
+  shopName: 'Atelier Nord',
+  email: 'elena@atelier-nord.test',
+  role: 'MECHANIC',
+};
+
 export const NO_VEHICLES: VehiclePage = pageOf<Vehicle>([]);
 export const NO_RECORDS: ServiceRecordPage = pageOf<ServiceRecord>([]);
 
@@ -98,6 +124,7 @@ export const SHOP: Shop = {
   city: 'Cluj-Napoca',
   currency: 'RON',
   timeZone: 'Europe/Bucharest',
+  language: 'RO',
   updatedAt: '2026-03-02T08:00:00Z',
   version: 5,
 };

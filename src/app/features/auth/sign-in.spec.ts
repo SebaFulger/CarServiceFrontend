@@ -64,7 +64,11 @@ describe('SignIn', () => {
   });
 
   it.each([
-    [401, 'INVALID_CREDENTIALS', 'Emailul sau parola nu sunt corecte.'],
+    [
+      401,
+      'INVALID_CREDENTIALS',
+      'Emailul sau parola nu sunt corecte. Dacă te-ai înregistrat de curând, deschide întâi linkul din emailul primit.',
+    ],
     [403, 'ACCOUNT_DISABLED', 'Contul tău este dezactivat. Vorbește cu proprietarul service-ului.'],
     [403, 'SHOP_SUSPENDED', 'Accesul acestui service este suspendat.'],
     [500, 'INTERNAL_ERROR', 'Ceva nu a mers. Încearcă din nou. Cod eroare: request-1'],
@@ -152,6 +156,31 @@ describe('SignIn', () => {
     await waitFor(() => {
       expect(password.type).toBe('password');
     });
+  });
+
+  it.each([
+    ['account', 'Contul este creat. Intră cu emailul și parola pe care le-ai ales.'],
+    ['password', 'Parola este schimbată. Intră în cont cu cea nouă.'],
+    ['email', 'Emailul este schimbat. Intră în cont cu adresa nouă.'],
+  ])('says what a link has changed: %s', async (changed, text) => {
+    await openApp(`/sign-in?changed=${changed}`);
+    await screen.findByLabelText('Email');
+
+    expect(textOf(screen.getByRole('status'))).toBe(text);
+  });
+
+  it('takes no words from the address', async () => {
+    await openApp('/sign-in?changed=Sun%C4%83%20la%200900');
+
+    await screen.findByLabelText('Email');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('leads to a new password', async () => {
+    await openApp('/sign-in');
+
+    const forgot = await screen.findByRole('link', { name: 'Ai uitat parola?' });
+    expect(forgot.getAttribute('href')).toBe('/forgot-password');
   });
 
   it('explains why someone was sent here', async () => {

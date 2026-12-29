@@ -23,6 +23,12 @@ export const signedOutGuard: CanActivateFn = async () => {
   return session.status() === 'anonymous' || router.createUrlTree(['/vehicles']);
 };
 
+/** For pages that are open to everyone, but have to know whether someone is signed in. */
+export const settledGuard: CanActivateFn = async () => {
+  await inject(Session).settled;
+  return true;
+};
+
 /** Hiding a page is a courtesy, the server decides. The address stays, so the page explains itself. */
 export function roleGuard(...allowed: readonly Role[]): CanActivateFn {
   return () => {

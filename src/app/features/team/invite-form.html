@@ -1,0 +1,34 @@
+<app-page [heading]="t('invite.title')" [back]="back()">
+  <form class="form" [formGroup]="form" [appSaveForm]="invite">
+    <fieldset>
+      <legend>{{ t('invite.who') }}</legend>
+      <app-field
+        [label]="t('colleague.email')"
+        [hint]="t('invite.hint')"
+        [messages]="emailMessages"
+      >
+        <input
+          class="control"
+          type="email"
+          formControlName="email"
+          appControl
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+      </app-field>
+    </fieldset>
+
+    <fieldset>
+      <legend>{{ t('colleague.role') }}</legend>
+      <app-role-options [control]="form.controls.role" />
+    </fieldset>
+
+    <app-form-actions
+      [label]="t('invite.send')"
+      [busyLabel]="t('emailSent.sending')"
+      [cancel]="back().address"
+      [answerLost]="t('invite.maybeSent')"
+    />
+  </form>
+</app-page>

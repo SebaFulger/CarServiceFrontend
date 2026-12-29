@@ -51,6 +51,11 @@
       "few": "{{ count }} minute",
       "other": "{{ count }} de minute"
     },
+    "hours": {
+      "one": "{{ count }} oră",
+      "few": "{{ count }} ore",
+      "other": "{{ count }} de ore"
+    },
     "vehicles": {
       "one": "{{ count }} mașină",
       "few": "{{ count }} mașini",
@@ -109,6 +114,7 @@
     "breachedPassword": "Parola aceasta apare în liste de parole furate. Alege alta.",
     "incorrectPassword": "Parola actuală nu este corectă.",
     "email": "Scrie un email complet, de exemplu nume@exemplu.ro.",
+    "website": "Scrie adresa întreagă, de exemplu www.exemplu.ro.",
     "phone": "Scrie numărul cu cifre, de exemplu 0744 123 456.",
     "newPasswordHint": "Cel puțin 12 caractere. Trei-patru cuvinte alese la întâmplare sunt ușor de ținut minte.",
     "newPasswordTooShort": "Folosește cel puțin 12 caractere.",
@@ -132,7 +138,7 @@
     "unexpectedWithId": "Ceva nu a mers. Încearcă din nou. Cod eroare: {{ requestId }}",
     "validation": "Datele nu au fost acceptate. Verifică ce ai completat.",
     "signedOut": "Sesiunea s-a încheiat. Intră din nou în cont.",
-    "credentials": "Emailul sau parola nu sunt corecte.",
+    "credentials": "Emailul sau parola nu sunt corecte. Dacă te-ai înregistrat de curând, deschide întâi linkul din emailul primit.",
     "forbidden": "Rolul tău nu îți permite asta. Vorbește cu proprietarul service-ului.",
     "stalePage": "Pagina a stat deschisă prea mult. Reîncarc-o și încearcă din nou.",
     "accountDisabled": "Contul tău este dezactivat. Vorbește cu proprietarul service-ului.",
@@ -148,7 +154,10 @@
     "lastOwner": "Service-ul trebuie să aibă cel puțin un proprietar activ. Dă întâi rolul de proprietar altui coleg.",
     "tooLarge": "Textul este prea lung. Scurtează-l și încearcă din nou.",
     "tooManyAttempts": "Prea multe încercări cu parola greșită. Încearcă din nou peste {{ wait }}.",
-    "rateLimited": "Prea multe cereri într-un timp scurt. Încearcă din nou peste {{ wait }}."
+    "rateLimited": "Prea multe cereri într-un timp scurt. Încearcă din nou peste {{ wait }}.",
+    "invitationNotFound": "Invitația nu mai există. Poate a fost acceptată sau retrasă între timp.",
+    "linkNotValid": "Linkul nu mai este bun.",
+    "currencyLocked": "Moneda nu se mai poate schimba, pentru că ai deja lucrări salvate în cea veche."
   },
   "landing": {
     "title": "Istoricul mașinilor din service",
@@ -176,10 +185,62 @@
     "registered": "Contul este creat. Intră cu emailul și parola pe care le-ai ales.",
     "registerTitle": "Creează cont pentru service",
     "register": "Creează contul",
-    "registering": "Se creează contul…",
+    "registering": "Se trimite…",
     "shopName": "Numele service-ului",
     "fullName": "Numele tău",
-    "haveAccount": "Ai deja cont?"
+    "haveAccount": "Ai deja cont?",
+    "confirmSent": "Am trimis un email la {{ email }}. Deschide linkul din el în cel mult 48 de ore, ca să termini înregistrarea. Până atunci nu poți intra în cont.",
+    "passwordChanged": "Parola este schimbată. Intră în cont cu cea nouă.",
+    "emailChanged": "Emailul este schimbat. Intră în cont cu adresa nouă."
+  },
+  "emailSent": {
+    "title": "Uită-te în email",
+    "hint": "Nu a venit în câteva minute? Caută și în Spam sau în Promoții. La aceeași adresă trimitem cel mult trei emailuri pe oră.",
+    "sendAgain": "Trimite din nou",
+    "sending": "Se trimite…",
+    "again": "Am cerut încă un email. Merge doar linkul din cel mai nou.",
+    "change": "Schimbă adresa"
+  },
+  "forgot": {
+    "title": "Ai uitat parola?",
+    "text": "Scrie emailul cu care intri în cont. Îți trimitem un link cu care alegi altă parolă.",
+    "send": "Trimite linkul",
+    "sent": "Dacă există un cont cu adresa {{ email }}, primești acolo un link. Merge o oră.",
+    "notConfirmed": "Te-ai înregistrat și nu ai deschis linkul din primul email? Atunci contul nu există încă. Deschide acel link sau înregistrează service-ul din nou.",
+    "back": "Înapoi la intrarea în cont"
+  },
+  "reset": {
+    "title": "Alege o parolă nouă",
+    "text": "După ce o schimbi, ieși din cont pe toate dispozitivele și intri din nou cu parola nouă."
+  },
+  "link": {
+    "confirmAccount": "Confirmă contul",
+    "confirmAccountText": "Mai este un singur pas. Apasă butonul și contul service-ului tău este gata.",
+    "confirmEmail": "Confirmă emailul nou",
+    "confirmEmailText": "După ce confirmi, intri în cont cu adresa la care ai primit acest link.",
+    "confirmEmailButton": "Confirmă emailul",
+    "confirming": "Se confirmă…",
+    "maybeDone": "Legătura s-a întrerupt înainte de răspuns. Încearcă din nou. Dacă vezi că linkul nu mai este bun, a mers de prima dată.",
+    "missingTitle": "Deschide linkul din email",
+    "missing": "Pagina aceasta merge doar cu linkul întreg din email. Dacă ai reîncărcat-o, deschide linkul din nou.",
+    "deadTitle": "Linkul nu mai este bun",
+    "deadRegistration": "Merge o singură dată, în cel mult 48 de ore, și doar cel din ultimul email. Dacă ai apăsat deja pe el, contul este gata și poți intra. Altfel, înregistrează service-ul din nou.",
+    "deadReset": "Merge o singură dată, în cel mult o oră, și doar cel din ultimul email. Cere altul.",
+    "newReset": "Cere alt link",
+    "deadInvitation": "Merge o singură dată, în cel mult 7 zile. Dacă ți-ai făcut deja contul, intră. Altfel, cere-i proprietarului service-ului să te invite din nou.",
+    "deadEmail": "Merge o singură dată, în cel mult o oră, și doar cel din ultimul email. Dacă ai apăsat deja pe el, emailul este schimbat. Altfel, cere din nou schimbarea din pagina Cont.",
+    "accountDone": "Contul este gata",
+    "passwordDone": "Parola este schimbată",
+    "emailDone": "Emailul este schimbat",
+    "emailDoneText": "De acum intri în cont cu adresa nouă.",
+    "someoneElse": "În acest browser ești în cont ca {{ name }}. Ca să intri cu celălalt cont, ieși întâi din acesta.",
+    "toAccount": "Mergi la Cont"
+  },
+  "invitation": {
+    "title": "Ai o invitație",
+    "text": "Un service te invită în echipa lui din CarService. Vezi cine și cu ce rol, apoi îți alegi parola.",
+    "open": "Vezi invitația",
+    "join": "Intră în echipa {{ shop }}"
   },
   "vehicles": {
     "title": "Mașini",
@@ -306,7 +367,7 @@
   },
   "team": {
     "title": "Echipă",
-    "add": "Coleg nou",
+    "add": "Invită un coleg",
     "name": "Nume",
     "email": "Email",
     "role": "Rol",
@@ -315,24 +376,43 @@
     "inactive": "Dezactivat",
     "added": "Adăugat",
     "you": "{{ name }} (tu)",
-    "alone": "Deocamdată ești doar tu. Adaugă un coleg ca să-și poată trece singur lucrările."
+    "alone": "Deocamdată ești doar tu. Invită un coleg, ca să-și poată trece singur lucrările."
+  },
+  "invite": {
+    "title": "Invită un coleg",
+    "who": "Pe cine inviți",
+    "hint": "Primește un link cu care își alege singur numele și parola. Merge 7 zile.",
+    "send": "Trimite invitația",
+    "sent": "Invitația pleacă spre {{ email }}.",
+    "inTeam": "Cineva din echipă are deja acest email.",
+    "maybeSent": "Legătura s-a întrerupt înainte de răspuns. Trimite din nou: merge doar ultima invitație."
+  },
+  "invitations": {
+    "title": "Invitații trimise",
+    "actions": "Acțiuni",
+    "until": "Merge până pe {{ day }}",
+    "expired": "A expirat pe {{ day }}",
+    "sendAgain": "Trimite din nou",
+    "sendAgainTo": "Trimite din nou invitația pentru {{ email }}",
+    "sentAgain": "Invitația pleacă din nou spre {{ email }}. Merge doar linkul nou.",
+    "withdraw": "Retrage",
+    "withdrawFrom": "Retrage invitația pentru {{ email }}",
+    "withdrawTitle": "Retragi invitația pentru {{ email }}?",
+    "withdrawText": "Linkul din email nu mai merge. Poți trimite altă invitație oricând.",
+    "withdrawn": "Invitația pentru {{ email }} a fost retrasă.",
+    "moreFor": "Mai multe acțiuni pentru {{ email }}",
+    "hint": "Rămân aici până când colegii le acceptă. Dacă durează, întreabă-i ce scrie în email."
   },
   "colleague": {
-    "createTitle": "Coleg nou",
     "editTitle": "Coleg",
     "person": "Date",
     "name": "Nume",
     "email": "Email",
-    "password": "Parola inițială",
-    "passwordHint": "Cel puțin 12 caractere. I-o spui tu, iar colegul și-o poate schimba din pagina Cont.",
     "role": "Rol",
     "active": "Cont activ",
     "activeAbout": "Fără bifă, colegul nu mai poate intra în cont. Lucrările lui rămân.",
     "own": "Acesta este contul tău. Doar alt proprietar îl poate dezactiva sau scoate din echipă.",
-    "add": "Adaugă colegul",
     "save": "Salvează modificările",
-    "added": "{{ name }} poate intra acum în cont.",
-    "maybeAdded": "Legătura s-a întrerupt înainte de răspuns. Încearcă din nou. Dacă vezi că există deja un cont cu acest email, caută colegul în echipă: poate a fost adăugat de prima dată.",
     "saved": "Modificările au fost salvate.",
     "remove": "Scoate din echipă",
     "removeTitle": "Scoți din echipă: {{ name }}?",
@@ -353,7 +433,21 @@
     "currency": "Monedă",
     "missing": "Necompletat",
     "save": "Salvează datele",
-    "saved": "Datele service-ului au fost salvate."
+    "saved": "Datele service-ului au fost salvate.",
+    "email": "Email",
+    "website": "Site",
+    "money": "Prețuri",
+    "currencyHint": "Se poate schimba doar până la prima lucrare salvată.",
+    "ron": "Leu (RON)",
+    "eur": "Euro (EUR)",
+    "labourRate": "Tarif pe oră de manoperă",
+    "labourRateHint": "Cu TVA.",
+    "labourRateFormat": "Scrie doar suma, de exemplu 150.",
+    "documents": "Emailuri și documente",
+    "language": "Limbă",
+    "languageHint": "Pentru emailurile din aplicație și pentru rapoarte.",
+    "reportFooter": "Text sub rapoarte",
+    "reportFooterHint": "Apare la sfârșitul fiecărui raport, de exemplu condițiile de garanție."
   },
   "account": {
     "title": "Cont",
@@ -366,7 +460,22 @@
     "shop": "Date service",
     "signOut": "Ieși din cont",
     "signingOut": "Se iese din cont…",
-    "stillSignedIn": "Ești încă în cont. {{ problem }}"
+    "stillSignedIn": "Ești încă în cont. {{ problem }}",
+    "changeName": "Schimbă numele",
+    "changeEmail": "Schimbă emailul"
+  },
+  "ownName": {
+    "title": "Schimbă numele",
+    "hint": "Așa apari în echipă și pe lucrările tale.",
+    "save": "Salvează numele",
+    "saved": "Numele a fost salvat."
+  },
+  "ownEmail": {
+    "title": "Schimbă emailul",
+    "next": "Emailul nou",
+    "hint": "Îți trimitem acolo un link de confirmare.",
+    "sent": "Am trimis un email la {{ email }}. Deschide linkul din el în cel mult o oră.",
+    "untilThen": "Până atunci intri în cont tot cu {{ email }}."
   },
   "password": {
     "title": "Schimbă parola",
@@ -407,6 +516,7 @@
     "did": {
       "createdShop": "a creat contul service-ului",
       "updatedShop": "a modificat datele service-ului",
+      "createdAccount": "și-a creat contul",
       "updatedSelf": "și-a modificat datele",
       "updatedColleague": "a modificat datele unui coleg",
       "deletedColleague": "a scos un coleg din echipă",

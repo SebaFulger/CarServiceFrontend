@@ -2,8 +2,8 @@
   <form [formGroup]="form" [appSaveForm]="signIn">
     <h1 appPageHeading>{{ t('auth.signIn') }}</h1>
 
-    @if (registered() !== undefined) {
-      <app-notice kind="info">{{ t('auth.registered') }}</app-notice>
+    @if (news(); as news) {
+      <app-notice kind="info">{{ t(news) }}</app-notice>
     } @else if (session.endReason() === 'ended') {
       <app-notice kind="info">{{ t('problem.signedOut') }}</app-notice>
     }
@@ -41,6 +41,10 @@
       [label]="t('auth.signIn')"
       [busyLabel]="t('auth.signingIn')"
     />
+
+    <p class="forgot">
+      <a class="link" routerLink="/forgot-password">{{ t('forgot.title') }}</a>
+    </p>
 
     <p class="other">
       {{ t('auth.noAccount') }}

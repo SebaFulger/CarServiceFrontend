@@ -25,12 +25,14 @@ export function currentUser(role: Role = 'OWNER'): CurrentUser {
     fullName: 'Ioana Șerban',
     email: 'ioana@atelier-nord.test',
     role,
+    version: 4,
     shop: {
       id: 'shop-nord',
       name: 'Atelier Nord',
       city: 'Cluj-Napoca',
       currency: 'RON',
       timeZone: 'Europe/Bucharest',
+      language: 'RO',
     },
   };
 }

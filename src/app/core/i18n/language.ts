@@ -1,6 +1,7 @@
 import { computed, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
+import { ApiLanguage } from '../api/models';
 import { DeviceStorage } from '../storage/device-storage';
 
 export const LANGUAGES = ['ro', 'en'] as const;
@@ -8,6 +9,7 @@ export type LanguageCode = (typeof LANGUAGES)[number];
 
 /** British conventions for English: day before month, and a comma between thousands. */
 const LOCALES: Record<LanguageCode, string> = { ro: 'ro-RO', en: 'en-GB' };
+const API_LANGUAGES: Record<LanguageCode, ApiLanguage> = { ro: 'RO', en: 'EN' };
 
 @Injectable({ providedIn: 'root' })
 export class Language {
@@ -18,6 +20,11 @@ export class Language {
 
   readonly current = this.active.asReadonly();
   readonly locale = computed(() => LOCALES[this.active()]);
+
+  /** As the API writes it. */
+  forApi(): ApiLanguage {
+    return API_LANGUAGES[this.active()];
+  }
 
   /** An earlier choice on this device, else the first browser language we speak, else Romanian. */
   async start(): Promise<void> {

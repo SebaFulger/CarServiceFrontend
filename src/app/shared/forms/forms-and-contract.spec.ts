@@ -1,17 +1,22 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
-import { bodyOf, nextRequest, refuse } from '../../../testing/api';
+import { bodyOf, currentUser, nextRequest, refuse } from '../../../testing/api';
 import { mistakeIn, openApp, textOf } from '../../../testing/open-app';
-import { RECORD, SHOP, VEHICLE, VLAD } from '../../../testing/records';
+import { INVITATION, RECORD, SHOP, VEHICLE, VLAD } from '../../../testing/records';
 import {
+  AcceptInvitationRequest,
+  ChangeEmailRequest,
   ChangePasswordRequest,
   CreateServiceRecordRequest,
-  CreateUserRequest,
   CreateVehicleRequest,
+  InviteUserRequest,
   LoginRequest,
+  PasswordResetRequest,
   RegisterRequest,
+  ResetPasswordRequest,
   Role,
+  UpdateCurrentUserRequest,
   UpdateServiceRecordRequest,
   UpdateShopRequest,
   UpdateUserRequest,
@@ -37,7 +42,11 @@ interface Form<Body> {
   readonly as?: Role;
   /** What the page loads before it shows the form. */
   readonly data?: readonly [url: string, answer: object];
+  /** What has to be done first to see the form. */
+  readonly open?: () => Promise<void>;
   readonly button: string;
+  /** What the button says meanwhile, if not that something is being saved. */
+  readonly busy?: string;
   readonly send: readonly [method: string, url: string];
   /** One entry for every property of the request body in the contract. */
   readonly body: Record<keyof Body, Typed | Given>;
@@ -54,6 +63,8 @@ function phone(label: string | RegExp): Typed {
   return { label, allowed, refused: [`${allowed}8`, '0744', '0744 118 203 int. 4'] };
 }
 
+/** 200 characters. */
+const LONGEST_WEBSITE = `https://${x(189)}.ro`;
 /** 254 characters, within the limits for each part of an address. */
 const LONGEST_EMAIL = `${x(64)}@${x(63)}.${x(63)}.${x(58)}.ro`;
 const email: Typed = {
@@ -119,14 +130,43 @@ const FORMS = {
   RegisterRequest: {
     page: '/register',
     button: 'Creează contul',
+    busy: 'Se trimite…',
     send: ['POST', '/api/v1/auth/register'],
     body: {
       shopName: text('Numele service-ului', 120),
       fullName: text('Numele tău', 120),
       email,
       password: newPassword('Parolă'),
+      language: { sent: 'RO' },
     },
   } satisfies Form<RegisterRequest>,
+  PasswordResetRequest: {
+    page: '/forgot-password',
+    button: 'Trimite linkul',
+    send: ['POST', '/api/v1/auth/password-reset'],
+    body: { email },
+  } satisfies Form<PasswordResetRequest>,
+  ResetPasswordRequest: {
+    page: '/reset-password#token-1',
+    button: 'Schimbă parola',
+    send: ['POST', '/api/v1/auth/password-reset/confirm'],
+    body: { token: { sent: 'token-1' }, newPassword: newPassword('Parola nouă') },
+  } satisfies Form<ResetPasswordRequest>,
+  AcceptInvitationRequest: {
+    page: '/accept-invitation#token-1',
+    open: async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Vezi invitația' }));
+      (await nextRequest('POST', '/api/v1/auth/invitations/lookup')).flush(INVITATION);
+    },
+    button: 'Creează contul',
+    busy: 'Se trimite…',
+    send: ['POST', '/api/v1/auth/invitations/accept'],
+    body: {
+      token: { sent: 'token-1' },
+      fullName: text('Numele tău', 120),
+      password: newPassword('Parolă'),
+    },
+  } satisfies Form<AcceptInvitationRequest>,
   LoginRequest: {
     page: '/sign-in',
     button: 'Intră în cont',
@@ -146,18 +186,32 @@ const FORMS = {
       newPassword: newPassword('Parola nouă'),
     },
   } satisfies Form<ChangePasswordRequest>,
-  CreateUserRequest: {
+  UpdateCurrentUserRequest: {
+    page: '/account/name',
+    as: 'READ_ONLY',
+    data: ['/api/v1/users/me', currentUser('READ_ONLY')],
+    button: 'Salvează numele',
+    send: ['PUT', '/api/v1/users/me'],
+    body: { fullName: text('Numele tău', 120), version: { sent: 4 } },
+  } satisfies Form<UpdateCurrentUserRequest>,
+  ChangeEmailRequest: {
+    page: '/account/email',
+    as: 'READ_ONLY',
+    button: 'Trimite linkul',
+    send: ['POST', '/api/v1/users/me/email-change'],
+    body: {
+      newEmail: { ...email, label: 'Emailul nou' },
+      currentPassword: { label: 'Parola actuală', allowed: x(200), refused: [''] },
+    },
+  } satisfies Form<ChangeEmailRequest>,
+  InviteUserRequest: {
     page: '/team/new',
     as: 'OWNER',
-    button: 'Adaugă colegul',
-    send: ['POST', '/api/v1/users'],
-    body: {
-      fullName: text('Nume', 120),
-      email,
-      password: newPassword('Parola inițială'),
-      role: { sent: 'MECHANIC' },
-    },
-  } satisfies Form<CreateUserRequest>,
+    button: 'Trimite invitația',
+    busy: 'Se trimite…',
+    send: ['POST', '/api/v1/invitations'],
+    body: { email, role: { sent: 'MECHANIC' } },
+  } satisfies Form<InviteUserRequest>,
   UpdateUserRequest: {
     page: '/team/user-vlad',
     as: 'OWNER',
@@ -183,6 +237,21 @@ const FORMS = {
       phone: phone(/Telefon/),
       address: text(/Stradă și număr/, 200, true),
       city: text(/Localitate/, 80, true),
+      email: { ...email, label: /Email/, refused: email.refused.filter(Boolean) },
+      website: {
+        label: /Site/,
+        allowed: LONGEST_WEBSITE,
+        refused: [`${LONGEST_WEBSITE}x`, 'atelier', 'www atelier.ro', 'ftp://atelier.ro'],
+      },
+      currency: { sent: 'RON' },
+      labourRate: {
+        label: /Tarif pe oră/,
+        allowed: '9.999.999.999,99',
+        sent: 9_999_999_999.99,
+        refused: ['10.000.000.000', '150,505', '-1', 'mult'],
+      },
+      language: { sent: 'RO' },
+      reportFooter: text(/Text sub rapoarte/, 500, true),
       version: { sent: 5 },
     },
   } satisfies Form<UpdateShopRequest>,
@@ -253,6 +322,7 @@ describe.each(Object.entries<Form<object>>(FORMS))('the form for %s', (_name, fo
     if (form.data !== undefined) {
       (await nextRequest('GET', form.data[0])).flush(form.data[1]);
     }
+    await form.open?.();
     await screen.findByRole('button', { name: form.button });
     typed.forEach(([, entry]) => {
       fill(entry, entry.allowed);
@@ -321,7 +391,7 @@ describe.each(Object.entries<Form<object>>(FORMS))('the form for %s', (_name, fo
     for (const [name] of given) {
       save();
       const request = await nextRequest(...form.send);
-      await screen.findByRole('button', { name: 'Se salvează…' });
+      await screen.findByRole('button', { name: form.busy ?? 'Se salvează…' });
       refuse(request, 400, 'VALIDATION_FAILED', { fields: { [name]: 'INVALID_VALUE' } });
 
       await screen.findByRole('button', { name: form.button });

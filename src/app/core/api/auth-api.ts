@@ -2,7 +2,16 @@ import { HttpClient, HttpXsrfTokenExtractor } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, Observable, of, switchMap, throwError } from 'rxjs';
 import { apiUrl, queryParams } from './api-url';
-import { LoginRequest, RegisterRequest, Registration, SessionResponse } from './models';
+import {
+  AcceptInvitationRequest,
+  InvitationPreview,
+  LinkRequest,
+  LoginRequest,
+  PasswordResetRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+  SessionResponse,
+} from './models';
 import { toProblem } from './problem';
 
 @Injectable({ providedIn: 'root' })
@@ -10,8 +19,34 @@ export class AuthApi {
   private readonly http = inject(HttpClient);
   private readonly csrfToken = inject(HttpXsrfTokenExtractor);
 
-  register(body: RegisterRequest): Observable<Registration> {
-    return this.http.post<Registration>(apiUrl('/auth/register'), body);
+  /** Sends an email, whether or not the address has an account. Nothing is created yet. */
+  register(body: RegisterRequest): Observable<void> {
+    return this.http.post<void>(apiUrl('/auth/register'), body);
+  }
+
+  confirmRegistration(body: LinkRequest): Observable<void> {
+    return this.http.post<void>(apiUrl('/auth/register/confirm'), body);
+  }
+
+  /** Does not say whether the address has an account. */
+  requestPasswordReset(body: PasswordResetRequest): Observable<void> {
+    return this.http.post<void>(apiUrl('/auth/password-reset'), body);
+  }
+
+  resetPassword(body: ResetPasswordRequest): Observable<void> {
+    return this.http.post<void>(apiUrl('/auth/password-reset/confirm'), body);
+  }
+
+  confirmEmailChange(body: LinkRequest): Observable<void> {
+    return this.http.post<void>(apiUrl('/auth/email-change/confirm'), body);
+  }
+
+  lookUpInvitation(body: LinkRequest): Observable<InvitationPreview> {
+    return this.http.post<InvitationPreview>(apiUrl('/auth/invitations/lookup'), body);
+  }
+
+  acceptInvitation(body: AcceptInvitationRequest): Observable<void> {
+    return this.http.post<void>(apiUrl('/auth/invitations/accept'), body);
   }
 
   login(body: LoginRequest): Observable<SessionResponse> {

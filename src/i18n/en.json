@@ -51,6 +51,11 @@
       "few": "{{ count }} minutes",
       "other": "{{ count }} minutes"
     },
+    "hours": {
+      "one": "{{ count }} hour",
+      "few": "{{ count }} hours",
+      "other": "{{ count }} hours"
+    },
     "vehicles": {
       "one": "{{ count }} vehicle",
       "few": "{{ count }} vehicles",
@@ -109,6 +114,7 @@
     "breachedPassword": "This password appears in lists of stolen passwords. Choose another one.",
     "incorrectPassword": "The current password is not correct.",
     "email": "Enter a full email address, for example name@example.com.",
+    "website": "Enter the whole address, for example www.example.com.",
     "phone": "Enter the number in digits, for example 0744 123 456.",
     "newPasswordHint": "At least 12 characters. Three or four random words are easy to remember.",
     "newPasswordTooShort": "Use at least 12 characters.",
@@ -132,7 +138,7 @@
     "unexpectedWithId": "Something went wrong. Try again. Error code: {{ requestId }}",
     "validation": "The details were not accepted. Check what you entered.",
     "signedOut": "Your session has ended. Sign in again.",
-    "credentials": "The email or password is not correct.",
+    "credentials": "The email or password is not correct. If you registered recently, open the link in the email we sent you first.",
     "forbidden": "Your role does not allow this. Talk to the shop owner.",
     "stalePage": "This page has been open for too long. Reload it and try again.",
     "accountDisabled": "Your account is deactivated. Talk to the shop owner.",
@@ -148,7 +154,10 @@
     "lastOwner": "The shop must keep at least one active owner. Make a colleague an owner first.",
     "tooLarge": "The text is too long. Shorten it and try again.",
     "tooManyAttempts": "Too many attempts with a wrong password. Try again in {{ wait }}.",
-    "rateLimited": "Too many requests in a short time. Try again in {{ wait }}."
+    "rateLimited": "Too many requests in a short time. Try again in {{ wait }}.",
+    "invitationNotFound": "This invitation no longer exists. It may have been accepted or withdrawn in the meantime.",
+    "linkNotValid": "This link no longer works.",
+    "currencyLocked": "The currency cannot be changed any more, because you already have work orders in the old one."
   },
   "landing": {
     "title": "Vehicle history for repair shops",
@@ -176,10 +185,62 @@
     "registered": "Your account is ready. Sign in with the email and password you chose.",
     "registerTitle": "Create an account for your shop",
     "register": "Create account",
-    "registering": "Creating your account…",
+    "registering": "Sending…",
     "shopName": "Shop name",
     "fullName": "Your name",
-    "haveAccount": "Already have an account?"
+    "haveAccount": "Already have an account?",
+    "confirmSent": "We sent an email to {{ email }}. Open the link in it within 48 hours to finish signing up. You cannot sign in until then.",
+    "passwordChanged": "Your password is changed. Sign in with the new one.",
+    "emailChanged": "Your email is changed. Sign in with the new address."
+  },
+  "emailSent": {
+    "title": "Check your email",
+    "hint": "Nothing after a few minutes? Look in Spam or Promotions too. We send at most three emails an hour to the same address.",
+    "sendAgain": "Send again",
+    "sending": "Sending…",
+    "again": "We asked for another email. Only the link in the newest one works.",
+    "change": "Change address"
+  },
+  "forgot": {
+    "title": "Forgot your password?",
+    "text": "Enter the email you sign in with. We send you a link to choose another password.",
+    "send": "Send the link",
+    "sent": "If there is an account with the address {{ email }}, a link is on its way there. It works for one hour.",
+    "notConfirmed": "Did you register without opening the link in the first email? Then the account does not exist yet. Open that link, or register your shop again.",
+    "back": "Back to signing in"
+  },
+  "reset": {
+    "title": "Choose a new password",
+    "text": "Once you change it, you are signed out on all devices and sign in again with the new password."
+  },
+  "link": {
+    "confirmAccount": "Confirm your account",
+    "confirmAccountText": "One last step. Press the button and your shop’s account is ready.",
+    "confirmEmail": "Confirm your new email",
+    "confirmEmailText": "Once you confirm, you sign in with the address that got this link.",
+    "confirmEmailButton": "Confirm email",
+    "confirming": "Confirming…",
+    "maybeDone": "The connection dropped before we got an answer. Try again. If it says that the link no longer works, the first attempt worked.",
+    "missingTitle": "Open the link in your email",
+    "missing": "This page only works with the full link from the email. If you reloaded it, open the link again.",
+    "deadTitle": "This link no longer works",
+    "deadRegistration": "It works once, within 48 hours, and only the one in the latest email. If you have already used it, your account is ready and you can sign in. Otherwise register your shop again.",
+    "deadReset": "It works once, within one hour, and only the one in the latest email. Ask for another one.",
+    "newReset": "Ask for another link",
+    "deadInvitation": "It works once, within 7 days. If you have already created your account, sign in. Otherwise ask the shop owner to invite you again.",
+    "deadEmail": "It works once, within one hour, and only the one in the latest email. If you have already used it, your email is changed. Otherwise ask for the change again on the Account page.",
+    "accountDone": "The account is ready",
+    "passwordDone": "The password is changed",
+    "emailDone": "The email is changed",
+    "emailDoneText": "From now on you sign in with the new address.",
+    "someoneElse": "In this browser you are signed in as {{ name }}. To sign in with the other account, sign out of this one first.",
+    "toAccount": "Go to Account"
+  },
+  "invitation": {
+    "title": "You are invited",
+    "text": "A shop invites you to its team on CarService. See who and with which role, then choose your password.",
+    "open": "See the invitation",
+    "join": "Join the team of {{ shop }}"
   },
   "vehicles": {
     "title": "Vehicles",
@@ -306,7 +367,7 @@
   },
   "team": {
     "title": "Team",
-    "add": "New colleague",
+    "add": "Invite a colleague",
     "name": "Name",
     "email": "Email",
     "role": "Role",
@@ -315,24 +376,43 @@
     "inactive": "Deactivated",
     "added": "Added",
     "you": "{{ name }} (you)",
-    "alone": "It is just you for now. Add a colleague so that they can record their own work."
+    "alone": "It is just you for now. Invite a colleague so that they can record their own work."
+  },
+  "invite": {
+    "title": "Invite a colleague",
+    "who": "Who you invite",
+    "hint": "They get a link to choose their own name and password. It works for 7 days.",
+    "send": "Send invitation",
+    "sent": "The invitation is on its way to {{ email }}.",
+    "inTeam": "Someone on the team already has this email.",
+    "maybeSent": "The connection dropped before we got an answer. Send it again: only the last invitation works."
+  },
+  "invitations": {
+    "title": "Invitations sent",
+    "actions": "Actions",
+    "until": "Works until {{ day }}",
+    "expired": "Expired on {{ day }}",
+    "sendAgain": "Send again",
+    "sendAgainTo": "Send the invitation for {{ email }} again",
+    "sentAgain": "The invitation is on its way to {{ email }} again. Only the new link works.",
+    "withdraw": "Withdraw",
+    "withdrawFrom": "Withdraw the invitation for {{ email }}",
+    "withdrawTitle": "Withdraw the invitation for {{ email }}?",
+    "withdrawText": "The link in the email stops working. You can send another invitation at any time.",
+    "withdrawn": "The invitation for {{ email }} was withdrawn.",
+    "moreFor": "More actions for {{ email }}",
+    "hint": "They stay here until your colleagues accept them. If it takes long, ask them what the email says."
   },
   "colleague": {
-    "createTitle": "New colleague",
     "editTitle": "Colleague",
     "person": "Details",
     "name": "Name",
     "email": "Email",
-    "password": "Initial password",
-    "passwordHint": "At least 12 characters. You tell it to your colleague, who can change it on the Account page.",
     "role": "Role",
     "active": "Active account",
     "activeAbout": "Untick it and this colleague can no longer sign in. Their work stays.",
     "own": "This is your own account. Only another owner can deactivate it or remove it from the team.",
-    "add": "Add colleague",
     "save": "Save changes",
-    "added": "{{ name }} can sign in now.",
-    "maybeAdded": "The connection dropped before we got an answer. Try again. If it says that there is already an account with this email, look for your colleague in the team: the first attempt may have worked.",
     "saved": "The changes were saved.",
     "remove": "Remove from team",
     "removeTitle": "Remove {{ name }} from the team?",
@@ -353,7 +433,21 @@
     "currency": "Currency",
     "missing": "Not filled in",
     "save": "Save details",
-    "saved": "The shop details were saved."
+    "saved": "The shop details were saved.",
+    "email": "Email",
+    "website": "Website",
+    "money": "Prices",
+    "currencyHint": "It can only be changed until you save the first work order.",
+    "ron": "Leu (RON)",
+    "eur": "Euro (EUR)",
+    "labourRate": "Labour rate per hour",
+    "labourRateHint": "Including VAT.",
+    "labourRateFormat": "Enter only the amount, for example 150.",
+    "documents": "Emails and documents",
+    "language": "Language",
+    "languageHint": "For the emails from the app and for reports.",
+    "reportFooter": "Text below reports",
+    "reportFooterHint": "Printed at the end of every report, such as your warranty terms."
   },
   "account": {
     "title": "Account",
@@ -366,7 +460,22 @@
     "shop": "Shop details",
     "signOut": "Sign out",
     "signingOut": "Signing out…",
-    "stillSignedIn": "You are still signed in. {{ problem }}"
+    "stillSignedIn": "You are still signed in. {{ problem }}",
+    "changeName": "Change name",
+    "changeEmail": "Change email"
+  },
+  "ownName": {
+    "title": "Change name",
+    "hint": "This is how you appear on the team and on your work.",
+    "save": "Save name",
+    "saved": "Your name was saved."
+  },
+  "ownEmail": {
+    "title": "Change email",
+    "next": "New email",
+    "hint": "We send a link there to confirm it.",
+    "sent": "We sent an email to {{ email }}. Open the link in it within one hour.",
+    "untilThen": "Until then you still sign in with {{ email }}."
   },
   "password": {
     "title": "Change password",
@@ -407,6 +516,7 @@
     "did": {
       "createdShop": "created the shop’s account",
       "updatedShop": "changed the shop details",
+      "createdAccount": "created their account",
       "updatedSelf": "changed their own details",
       "updatedColleague": "changed a colleague’s details",
       "deletedColleague": "removed a colleague from the team",

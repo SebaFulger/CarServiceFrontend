@@ -1,0 +1,74 @@
+@if (invitations.problem(); as problem) {
+  <h2>{{ t('invitations.title') }}</h2>
+  <app-problem-message [problem]="problem" (retry)="invitations.reload()" />
+} @else if (open().length > 0) {
+  <h2>{{ t('invitations.title') }}</h2>
+  @if (action.problem(); as problem) {
+    <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+  }
+  @if (wide()) {
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">{{ t('team.email') }}</th>
+          <th scope="col">{{ t('team.role') }}</th>
+          <th scope="col">{{ t('team.state') }}</th>
+          <th scope="col">
+            <span class="visually-hidden">{{ t('invitations.actions') }}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody class="numeric">
+        @for (invitation of open(); track invitation.id) {
+          <tr>
+            <td>{{ invitation.email }}</td>
+            <td>{{ t(roleTexts[invitation.role]) }}</td>
+            <td [class.expired]="invitation.expired">{{ invitation.state }}</td>
+            <td class="actions">
+              <button
+                class="link"
+                type="button"
+                [attr.aria-label]="t('invitations.sendAgainTo', { email: invitation.email })"
+                [attr.aria-disabled]="action.busy() || null"
+                (click)="sendAgain(invitation)"
+              >
+                {{ t('invitations.sendAgain') }}
+              </button>
+              <button
+                class="link"
+                type="button"
+                [attr.aria-label]="t('invitations.withdrawFrom', { email: invitation.email })"
+                [attr.aria-disabled]="action.busy() || null"
+                (click)="withdraw(invitation)"
+              >
+                {{ t('invitations.withdraw') }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <ul class="numeric">
+      @for (invitation of open(); track invitation.id) {
+        <li>
+          <span class="person">
+            <strong>{{ invitation.email }}</strong>
+            <span>{{ t(roleTexts[invitation.role]) }}</span>
+            <span [class.expired]="invitation.expired">{{ invitation.state }}</span>
+          </span>
+          <button
+            class="icon-button"
+            type="button"
+            aria-haspopup="dialog"
+            [attr.aria-label]="t('invitations.moreFor', { email: invitation.email })"
+            (click)="openMenu(invitation)"
+          >
+            <ion-icon name="ellipsis-vertical-outline" aria-hidden="true" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  <p class="hint">{{ t('invitations.hint') }}</p>
+}

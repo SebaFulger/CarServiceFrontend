@@ -21,12 +21,14 @@ const PAGES: Record<string, { readonly heading: string; readonly roles: readonly
   'service-records/:id': { heading: 'Lucrare', roles: EVERYONE },
   'service-records/:id/edit': { heading: 'Modifică lucrarea', roles: EDITORS },
   team: { heading: 'Echipă', roles: OWNERS },
-  'team/new': { heading: 'Coleg nou', roles: OWNERS },
+  'team/new': { heading: 'Invită un coleg', roles: OWNERS },
   'team/:id': { heading: 'Coleg', roles: OWNERS },
   shop: { heading: 'Date service', roles: EVERYONE },
   'shop/edit': { heading: 'Modifică datele service-ului', roles: OWNERS },
   'audit-log': { heading: 'Jurnal', roles: OWNERS },
   account: { heading: 'Cont', roles: EVERYONE },
+  'account/name': { heading: 'Schimbă numele', roles: EVERYONE },
+  'account/email': { heading: 'Schimbă emailul', roles: EVERYONE },
   'account/password': { heading: 'Schimbă parola', roles: EVERYONE },
   'no-access': { heading: 'Nu ai acces aici', roles: EVERYONE },
 };
@@ -35,7 +37,10 @@ const PUBLIC_PAGES: Record<string, string> = {
   '': 'Tot istoricul mașinii, după numărul de înmatriculare',
   'sign-in': 'Intră în cont',
   register: 'Creează cont pentru service',
+  'forgot-password': 'Ai uitat parola?',
 };
+/** Behind the links in emails. Open to everyone, whoever is signed in. Here without a token. */
+const LINK_PAGES = ['confirm-registration', 'confirm-email', 'reset-password', 'accept-invitation'];
 
 function pathsOf(tree: Routes): string[] {
   return tree.flatMap(({ path = '', children }) => (children ? pathsOf(children) : [path]));
@@ -62,7 +67,7 @@ describe('routes', () => {
 
   it('are all covered here', () => {
     expect(pathsOf(routes).sort()).toEqual(
-      [...Object.keys(PAGES), ...Object.keys(PUBLIC_PAGES), '**'].sort(),
+      [...Object.keys(PAGES), ...Object.keys(PUBLIC_PAGES), ...LINK_PAGES, '**'].sort(),
     );
   });
 
@@ -78,6 +83,10 @@ describe('routes', () => {
       await goTo(path);
       expect(address()).toBe('/vehicles');
     }
+    for (const path of LINK_PAGES) {
+      await goTo(path);
+      await expectPage('Deschide linkul din email');
+    }
   });
 
   it('send a visitor to sign in, and remember where they wanted to go', async () => {
@@ -91,6 +100,10 @@ describe('routes', () => {
     for (const [path, heading] of Object.entries(PUBLIC_PAGES)) {
       await goTo(path);
       await expectPage(heading);
+    }
+    for (const path of LINK_PAGES) {
+      await goTo(path);
+      await expectPage('Deschide linkul din email');
     }
   });
 });

@@ -1,0 +1,50 @@
+<app-page [heading]="sentTo() ? t('emailSent.title') : t('ownEmail.title')" [back]="back()">
+  @if (sentTo(); as email) {
+    <app-email-sent
+      [text]="t('ownEmail.sent', { email })"
+      [resend]="request"
+      (editAddress)="sentTo.set(undefined)"
+    >
+      <p>{{ t('ownEmail.untilThen', { email: session.user()?.email ?? '' }) }}</p>
+    </app-email-sent>
+  } @else {
+    <form class="form" [formGroup]="form" [appSaveForm]="request">
+      <fieldset>
+        <legend class="visually-hidden">{{ t('ownEmail.title') }}</legend>
+        <app-field
+          [label]="t('ownEmail.next')"
+          [hint]="t('ownEmail.hint')"
+          [messages]="emailMessages"
+        >
+          <input
+            class="control"
+            type="email"
+            formControlName="newEmail"
+            appControl
+            autocomplete="email"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+        </app-field>
+        <!-- Tells a password manager whose password this is. -->
+        <input type="text" autocomplete="username" [value]="session.user()?.email" hidden />
+        <app-field [label]="t('password.current')">
+          <app-revealable>
+            <input
+              class="control"
+              type="password"
+              formControlName="currentPassword"
+              appControl
+              autocomplete="current-password"
+            />
+          </app-revealable>
+        </app-field>
+      </fieldset>
+      <app-form-actions
+        [label]="t('forgot.send')"
+        [busyLabel]="t('emailSent.sending')"
+        [cancel]="back().address"
+      />
+    </form>
+  }
+</app-page>
