@@ -37,6 +37,11 @@ export class Session {
     readonly token: Promise<string | undefined>;
   };
   private settle!: () => void;
+  /**
+   * What this tab has found or left on the device to say that someone is signed in. Someone else may have put
+   * their own in its place since, and that one is not for this tab to remove.
+   */
+  private mark: string | null = null;
 
   readonly status = computed(() => this.state().status);
   readonly user = computed(() => {
@@ -71,9 +76,6 @@ export class Session {
         this.adopt(message.session);
       } else if (message.sessionId === this.sessionId) {
         this.close(message.reason);
-      } else {
-        // The other tab has just removed the mark, and this session goes on.
-        this.storage.write('session', 'open');
       }
     });
   }
@@ -99,7 +101,8 @@ export class Session {
 
   /** Picks up the session of an earlier visit. A visitor without one causes no failing request. */
   async restore(): Promise<void> {
-    if (this.storage.read('session') === null) {
+    this.mark = this.storage.read('session');
+    if (this.mark === null) {
       this.change({ status: 'anonymous' });
       return;
     }
@@ -224,7 +227,8 @@ export class Session {
 
   private adopt({ sessionId, accessToken, user }: SessionResponse): void {
     const previous = this.user();
-    this.storage.write('session', 'open');
+    this.storage.write('session', sessionId);
+    this.mark = this.storage.read('session');
     if (previous === undefined || previous.id === user.id) {
       this.change({ status: 'authenticated', sessionId, accessToken, user });
     } else {
@@ -240,7 +244,9 @@ export class Session {
   }
 
   private close(reason: EndReason): void {
-    this.storage.remove('session');
+    if (this.storage.read('session') === this.mark) {
+      this.storage.remove('session');
+    }
     this.change({ status: 'anonymous', reason });
   }
 

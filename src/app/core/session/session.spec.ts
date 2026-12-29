@@ -152,7 +152,7 @@ describe('Session', () => {
     await signedIn();
 
     const stored = [localStorage, sessionStorage].map((storage) => JSON.stringify(storage));
-    expect(stored).toEqual(['{"carservice.session":"open"}', '{}']);
+    expect(stored).toEqual(['{"carservice.session":"session-of-user-ioana"}', '{}']);
     expect(document.cookie).not.toContain('token-1');
   });
 
@@ -193,6 +193,7 @@ describe('Session', () => {
 
     expect(session.status()).toBe('anonymous');
     expect(session.accessToken).toBeUndefined();
+    expect(localStorage.getItem(HINT)).toBeNull();
     expect(received).toEqual([
       { type: 'closed', reason: 'signed-out', sessionId: 'session-of-user-ioana' },
     ]);
@@ -212,6 +213,7 @@ describe('Session', () => {
     await done;
 
     expect(session.status()).toBe('anonymous');
+    expect(localStorage.getItem(HINT)).toBeNull();
   });
 
   it('does not pretend to have signed out when the server is out of reach', async () => {
@@ -280,20 +282,41 @@ describe('Session', () => {
     await leaving;
 
     expect(received).toEqual([]);
-    expect(localStorage.getItem(HINT)).toBe('open');
+    expect(localStorage.getItem(HINT)).toBe('session-of-user-vlad');
+  });
+
+  it('leaves the mark of whoever has signed in since, although nothing is heard of them', async () => {
+    // Their tab is closed, or has only just begun to load, so it cannot put the mark back.
+    const session = await signedIn();
+    const leaving = session.signOut();
+    const logout = await nextRequest('POST', '/api/v1/auth/logout');
+    localStorage.setItem(HINT, 'session-of-user-vlad');
+    logout.flush(null);
+    await leaving;
+
+    expect(session.status()).toBe('anonymous');
+    expect(localStorage.getItem(HINT)).toBe('session-of-user-vlad');
+  });
+
+  it('leaves it as well when an earlier session turns out to be over', async () => {
+    const session = returningUser();
+    const refresh = await nextRequest('POST', REFRESH);
+    localStorage.setItem(HINT, 'session-of-user-vlad');
+    refuse(refresh, 401, 'SESSION_ENDED');
+    await session.settled;
+
+    expect(localStorage.getItem(HINT)).toBe('session-of-user-vlad');
   });
 
   it('stays open when a tab says goodbye to a session that is over already', async () => {
     const session = returningUser();
     (await nextRequest('POST', REFRESH)).flush(sessionOf(VLAD));
     await session.settled;
-    // The other tab has also removed the mark that someone is signed in here.
-    localStorage.removeItem(HINT);
 
     otherTab().channel.postMessage(closedElsewhere('signed-out'));
 
     expect(session.user()?.id).toBe('user-vlad');
-    expect(localStorage.getItem(HINT)).toBe('open');
+    expect(localStorage.getItem(HINT)).toBe('session-of-user-vlad');
   });
 
   it('does not wait for a refresh that was meant for the person before', async () => {
