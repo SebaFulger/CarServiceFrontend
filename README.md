@@ -44,10 +44,16 @@ code are not in the image; `npm run build` on the same commit writes them again.
 | `npm start`                            | Starts the dev server                                                  |
 | `npm test -- --watch=false`            | Runs the unit tests once                                               |
 | `npm test -- --watch=false --coverage` | The same, with a coverage report in `coverage/`                        |
+| `npm run e2e`                          | Runs the browser tests against the whole stack, see below              |
 | `npm run lint`                         | Checks the code and the accessibility of the templates                 |
 | `npm run format`                       | Formats everything; `npm run format:check` only checks                 |
 | `npm run build`                        | Builds for production into `dist/`, with source maps for error reports |
 | `npm run api:types`                    | Regenerates the API types after `../CarService l/openapi.yaml` changes |
+
+The browser tests in `e2e/` run against the whole stack. Start it in `CarService l`, with higher limits, because every
+test registers a shop: `docker compose -f compose.yaml -f "../car-service-frontend l/e2e/compose.yaml" up --build -d --wait`.
+Get the browsers once with `npx playwright install chromium webkit`. If the ports are not the usual ones, `E2E_URL` is the
+address of the site and `E2E_MAIL_URL` that of Mailpit.
 
 `ci/verify.sh` runs all the checks of the code that the workflow runs. The web app is published together with the API, by
 the workflow in the repository of the API.
@@ -56,6 +62,7 @@ the workflow in the repository of the API.
 
 ```text
 public/        files that are served as they are
+e2e/           the browser tests: what a person does, step by step
 src/
   app/
     core/      what exists once: API services, session, languages, theme, layout, dialogs, error reports

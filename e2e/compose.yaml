@@ -1,0 +1,8 @@
+# Every test registers a shop of its own and signs in, all from one address. Added to compose.yaml of the API.
+services:
+  api:
+    environment:
+      APP_RATELIMITS_ACCOUNTREQUESTSPERHOUR: 10000
+      APP_RATELIMITS_LINKSPERMINUTE: 10000
+      APP_RATELIMITS_SIGNINSPERMINUTE: 10000
+      APP_RATELIMITS_REFRESHESPERMINUTE: 10000

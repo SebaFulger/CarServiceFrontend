@@ -1,0 +1,75 @@
+import { randomUUID } from 'node:crypto';
+import { test as base, BrowserContext, expect } from '@playwright/test';
+import { tokenSentTo } from './mailbox';
+
+export { expect };
+
+export interface Person {
+  readonly fullName: string;
+  readonly email: string;
+  readonly password: string;
+}
+
+export interface Shop {
+  readonly name: string;
+  readonly owner: Person;
+}
+
+interface Fixtures {
+  /** A shop that no other test knows. */
+  readonly shop: Shop;
+  readonly noHiddenErrors: undefined;
+}
+
+export const test = base.extend<Fixtures>({
+  shop: async ({ request }, use) => {
+    const id = randomUUID();
+    const shop = {
+      name: `Service ${id}`,
+      owner: { fullName: 'Ștefan Țurcanu', email: `${id}@example.test`, password: randomUUID() },
+    };
+    const asked = await request.post('/api/v1/auth/register', {
+      data: { shopName: shop.name, ...shop.owner, language: 'RO' },
+    });
+    expect(
+      asked.status(),
+      'Registering a shop. 429 means that the stack runs without e2e/compose.yaml.',
+    ).toBe(202);
+    const confirmed = await request.post('/api/v1/auth/register/confirm', {
+      data: { token: await tokenSentTo(request, shop.owner.email) },
+    });
+    expect(confirmed.status(), 'Confirming the registration').toBe(204);
+    await use(shop);
+  },
+
+  /**
+   * Fails a test for what a person would not notice, in every window it opens. Do not take screenshots: for them
+   * Playwright adds an empty style element to the page, and in WebKit that violates the content security policy.
+   */
+  noHiddenErrors: [
+    async ({ browser }, use) => {
+      const errors: string[] = [];
+      const watch = (context: BrowserContext) => {
+        // A violation of the content security policy is an error in the console too.
+        context.on('console', (message) => {
+          // Browsers also report every refused request here. Those are judged by their status below.
+          if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
+            errors.push(`console: ${message.text()}`);
+          }
+        });
+        context.on('weberror', (error) => errors.push(`uncaught: ${error.error().message}`));
+        context.on('response', (response) => {
+          const allowed = new URL(response.url()).pathname.startsWith('/api/') ? 499 : 399;
+          if (response.status() > allowed) {
+            errors.push(`${response.status()}: ${response.url()}`);
+          }
+        });
+      };
+      browser.on('context', watch);
+      await use(undefined);
+      browser.off('context', watch);
+      expect(errors, 'Errors that the person did not see').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
