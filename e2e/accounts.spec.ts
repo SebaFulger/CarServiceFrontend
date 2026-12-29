@@ -111,6 +111,15 @@ test('signs in with another email once it is confirmed', async ({ page, shop, ma
   );
 
   await page.goto(await mailbox.nextLinkTo(email));
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  // Whoever got this email by mistake has to see whose account it is, and cannot confirm it.
+  await expect(page.getByRole('main')).toContainText('Nu îți creezi un cont aici.');
+  await expect(page.getByRole('definition').filter({ hasText: shop.name })).toBeVisible();
+  const password = page.getByLabel('Parola contului tău din acest service');
+  await password.fill('a stranger does not know it');
+  await page.getByRole('button', { name: 'Confirmă emailul' }).click();
+  await expect(page.getByText('Parola nu este corectă.')).toBeVisible();
+  await password.fill(shop.owner.password);
   await page.getByRole('button', { name: 'Confirmă emailul' }).click();
   await expect(page.getByRole('heading', { name: 'Emailul este schimbat' })).toBeVisible();
   await page.getByRole('link', { name: 'Mergi la Cont' }).click();
