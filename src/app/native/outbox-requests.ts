@@ -23,12 +23,13 @@ import { apiUrl, queryParams } from '../core/api/api-url';
 import { Attachment, NewAttachment, ServiceRecord } from '../core/api/models';
 import { isConnectionProblem, toProblem } from '../core/api/problem';
 import { onlyOnce } from '../core/api/request-key';
+import { workOf } from '../core/api/work';
 import { Session } from '../core/session/session';
 import { FROM_OUTBOX } from './from-outbox';
 import { PhoneClock } from './phone-clock';
 import { Entry, WaitingPhoto } from './waiting-work';
 import { whileSignedIn } from './while-signed-in';
-import { withChanges, workOf } from './work-changes';
+import { withChanges } from './work-changes';
 
 const UPLOAD_TIMEOUT_MS = 600_000;
 

@@ -2,9 +2,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { RECORD } from '../../testing/records';
 import { ServiceRecord } from '../core/api/models';
 import { Problem } from '../core/api/problem';
+import { workOf } from '../core/api/work';
 import * as rules from './outbox-rules';
 import { ChangedWork, Entry, NewWork, shownWork, State, WaitingPhoto } from './waiting-work';
-import { Changes, withChanges, workOf } from './work-changes';
+import { Changes, withChanges } from './work-changes';
 
 const JOB = 'waiting-new';
 const DAY = 24 * 60 * 60_000;

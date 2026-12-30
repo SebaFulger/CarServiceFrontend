@@ -6,7 +6,8 @@ import {
   VehicleSummary,
 } from '../core/api/models';
 import { Problem } from '../core/api/problem';
-import { Changes, LineInput, Work } from './work-changes';
+import { LineInput, Work } from '../core/api/work';
+import { Changes } from './work-changes';
 
 /** The ids that this phone gives to what is not on the server yet. */
 const WAITING = 'waiting-';

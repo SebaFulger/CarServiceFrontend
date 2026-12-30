@@ -10,6 +10,7 @@ import {
   VehicleSummary,
 } from '../core/api/models';
 import { toProblem } from '../core/api/problem';
+import { Work, workOf } from '../core/api/work';
 import { Outbox, Waiting } from '../core/device/outbox';
 import { NoRoom, OutboxFiles, OutboxFolders } from './outbox-files';
 import { Answer, fail, OutboxRequests, refusal } from './outbox-requests';
@@ -17,7 +18,7 @@ import * as rules from './outbox-rules';
 import { PhoneClock } from './phone-clock';
 import { PhoneCopy } from './phone-copy';
 import { ChangedWork, Entry, NewWork, shownWork, waitingId, WaitingPhoto } from './waiting-work';
-import { changesBetween, withChanges, Work, workOf } from './work-changes';
+import { changesBetween, withChanges } from './work-changes';
 
 /** Until the next attempt. After that every ten minutes, and at once when a signal comes back. */
 const PAUSES_S = [5, 30, 120, 600];
@@ -392,7 +393,9 @@ export class PhoneOutbox implements Outbox {
         entry.kind === 'photo'
           ? toAttachment(entry, stay.user, file ? URL.createObjectURL(file) : '')
           : entry.shown;
-      const made = formOf(stay, entry.recordId, { progress, staysBehind }, answer);
+      // The form of a photo waits for that alone, and not for its job.
+      const recordId = entry.kind === 'photo' ? undefined : entry.recordId;
+      const made = formOf(stay, recordId, { progress, staysBehind }, answer);
       form = made;
       stay.forms.update((forms) => new Map(forms).set(id, made));
       return rules.save(queue, entry);

@@ -7,8 +7,10 @@ import { openWorkApp, WorkApp } from '../../testing/work-app';
 import { CurrentUser, ServiceRecord } from '../core/api/models';
 import { toProblem } from '../core/api/problem';
 import { newRequestKey } from '../core/api/request-key';
+import { sameLines, Work, workOf } from '../core/api/work';
 import { Waiting } from '../core/device/outbox';
-import { Work, workOf } from './work-changes';
+import { goingOn } from '../features/service-records/job-draft';
+import { KeptJob } from '../shared/kept-job/kept-job';
 
 const phone = new FakePhone('ios');
 
@@ -60,6 +62,13 @@ interface Form {
   wasFull: boolean;
   /** Its button turns, so nobody can press it again. */
   isBusy: boolean;
+}
+
+/** What the phone has written down of a form when it stopped the app. */
+interface Draft {
+  readonly by: string;
+  readonly form: Form & { readonly record: ServiceRecord };
+  readonly kept: KeptJob;
 }
 
 /** What the page offers to send again as it is. */
@@ -163,6 +172,7 @@ class Day {
   private readonly stopped = new Set<string>();
   private jobs = 0;
   private form?: Form;
+  private draft?: Draft;
   readonly story: string[] = [];
 
   constructor(day: number) {
@@ -259,21 +269,53 @@ class Day {
     if (this.files.isDead) {
       this.story.push('the phone has stopped the app');
       // What was being saved is with the queue, and no form offers it again.
-      const form = this.form?.isBusy === true ? undefined : this.form;
-      const me = this.me();
-      const sent = form?.record && this.app.outbox.kept.get(form.record);
+      if (this.form?.record !== undefined && !this.form.isBusy) {
+        this.writeDown(this.form, this.form.record);
+      }
       this.app.kill();
       await this.start();
-      if (form?.record !== undefined && this.me() === me) {
-        // As `JobDraft` does it, which writes down what the form has shown and sent.
-        this.story.push(`  goes on with the form of ${form.job}`);
-        const record = structuredClone(form.record);
-        if (sent !== undefined) {
-          this.app.outbox.kept.set(record, structuredClone(sent));
-        }
-        this.form = { ...form, record, key: newRequestKey() };
-      }
     }
+  }
+
+  /** As `JobDraft` does it. */
+  private writeDown(form: Form, record: ServiceRecord): void {
+    const { description, mileageKm, lines = [] } = form.work;
+    const sent = this.app.outbox.kept.get(record);
+    const seen = [workOf(record), ...(sent === undefined ? [] : [sent])];
+    const typed = {
+      ...(seen.some((work) => work.description !== description) && { description }),
+      ...(seen.some((work) => work.mileageKm !== mileageKm) && { mileageKm }),
+    };
+    const hasNewLines = seen.some((work) => !sameLines(work.lines, lines));
+    this.draft = structuredClone({
+      by: this.me(),
+      form: { ...form, record, refused: [...form.refused] },
+      kept: {
+        address: '',
+        plate: '',
+        record,
+        sent,
+        typed,
+        lines: hasNewLines ? [] : undefined,
+      },
+    });
+  }
+
+  /** The person has done other things meanwhile, maybe with the same job. */
+  private async goOn(): Promise<void> {
+    const { draft } = this;
+    if (draft?.by !== this.me() || !(await this.openForm(draft.form.record.id))) {
+      return;
+    }
+    const now = this.form?.record;
+    if (now === undefined) {
+      return;
+    }
+    this.draft = undefined;
+    const { form, kept } = draft;
+    const record = goingOn(now, kept);
+    const lines = kept.lines === undefined ? workOf(record).lines : form.work.lines;
+    this.form = { ...form, record, work: { ...workOf(record), ...kept.typed, lines } };
   }
 
   private async signIn(user: CurrentUser): Promise<void> {
@@ -318,6 +360,7 @@ class Day {
     const steps: [number, string, () => void | Promise<void>][] = [
       [5, 'writes a new job', () => this.writeNewJob()],
       [5, 'opens a job', () => this.openJob()],
+      [5, 'goes on with a form from before', () => this.goOn()],
       [7, 'writes on', () => this.writeOn()],
       [
         2,
@@ -517,6 +560,7 @@ class Day {
   private async send(form: Form, added: string[] = [], isReplaced = false): Promise<void> {
     const { records } = this.app;
     const { record, work, key } = form;
+    const again = this.insistOn(form.work);
     form.isBusy = true;
     const saving = firstValueFrom(
       record === undefined
@@ -531,6 +575,9 @@ class Day {
           this.setFate(text, isReplaced ? 'taken back' : 'saved');
         });
         added.forEach((text) => {
+          this.setFate(text, 'saved');
+        });
+        again.forEach((text) => {
           this.setFate(text, 'saved');
         });
         if (this.form === form) {
@@ -628,6 +675,8 @@ class Day {
       return;
     }
     this.noteStopped();
+    // It is on another page.
+    this.form = undefined;
     const { outbox } = this.app;
     const { id, state, editable, problem, recordId = '', lines, text } = entry;
     const code = problem?.code ?? '';
@@ -846,6 +895,19 @@ class Day {
       ...[...records.values()].flatMap(textsOf),
       ...photos.map(({ fileName }) => fileName),
     ].filter((other) => other === text).length;
+  }
+
+  /** What was given up on another page still stood in this form, so whoever saves that wants it after all. */
+  private insistOn({ description, lines = [] }: Work): string[] {
+    const texts = [...wordsOf(description), ...lines.map((line) => line.description)];
+    return texts.filter((text) => {
+      const about = this.texts.get(text);
+      const isWantedAgain = about?.by === this.me() && about.fate === 'given up';
+      if (isWantedAgain) {
+        about.fate = 'typed';
+      }
+      return isWantedAgain;
+    });
   }
 
   /** What was given up stays so, whatever happens to it later. */

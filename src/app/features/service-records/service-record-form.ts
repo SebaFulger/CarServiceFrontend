@@ -65,7 +65,7 @@ import { WorkLines } from '../../shared/work-lines/work-lines';
 import { MileageCheck } from './mileage-check';
 import { TemplatePicker } from './template-picker';
 import { WaitingWork } from '../../shared/waiting/waiting-work';
-import { JobDraft } from './job-draft';
+import { goingOn, JobDraft } from './job-draft';
 import { UsualJob } from './usual-job';
 import { VehiclePicker } from './vehicle-picker';
 
@@ -253,7 +253,7 @@ export class ServiceRecordForm {
     const id = this.id();
     const vehicleId = this.vehicleId();
     return {
-      plate: this.form.controls.vehicle.value?.licensePlate ?? '',
+      car: this.form.controls.vehicle.value,
       record: this.shown,
       address:
         id !== undefined
@@ -279,7 +279,7 @@ export class ServiceRecordForm {
       untracked(() => {
         const kept = this.ready() ? this.draft.take() : undefined;
         if (record !== undefined) {
-          this.shown = kept?.record ?? record;
+          this.shown = kept === undefined ? record : goingOn(record, kept);
           this.fill(this.shown);
         } else if (this.id() === undefined) {
           this.start(vehicle);

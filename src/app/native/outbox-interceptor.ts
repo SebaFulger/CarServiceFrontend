@@ -21,6 +21,7 @@ import {
   VehicleSummary,
 } from '../core/api/models';
 import { isConnectionProblem, toProblem } from '../core/api/problem';
+import { Work } from '../core/api/work';
 import { SHOWN } from '../core/device/outbox';
 import { finder, searchKey } from './copy-search';
 import { FROM_OUTBOX } from './from-outbox';
@@ -28,7 +29,6 @@ import { withoutLines, workFilter } from './offline-answers';
 import { PhoneCopy } from './phone-copy';
 import { PhoneOutbox } from './phone-outbox';
 import { entryOf, isWaitingId } from './waiting-work';
-import { Work } from './work-changes';
 
 const ID = /waiting-[0-9a-f-]{36}/;
 

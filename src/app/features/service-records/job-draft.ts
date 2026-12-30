@@ -1,7 +1,8 @@
 import { DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
-import { ServiceRecord } from '../../core/api/models';
+import { ServiceRecord, VehicleSummary } from '../../core/api/models';
+import { sameLines, Work, workOf } from '../../core/api/work';
 import { OUTBOX } from '../../core/device/outbox';
 import { PAGE_MEMORY } from '../../core/device/page-memory';
 import { KeptJob } from '../../shared/kept-job/kept-job';
@@ -9,7 +10,7 @@ import { LineEditor } from '../../shared/work-lines/line-editor';
 
 interface Page {
   readonly address: string;
-  readonly plate: string;
+  readonly car: VehicleSummary | null;
   /** What the form was filled in from. Left out for a new job. */
   readonly record?: ServiceRecord;
 }
@@ -24,6 +25,8 @@ export class JobDraft {
   private isKept = false;
   /** The queue has it, and sends it after a start as well. Offered again, it would become a second job. */
   private isSaving = false;
+  /** The app went to the background meanwhile. */
+  private hasLeft = false;
 
   constructor(
     private readonly form: FormGroup,
@@ -40,7 +43,7 @@ export class JobDraft {
     });
   }
 
-  /** What was left for this page. It is the turn of the form then, so nobody else is told of it. */
+  /** What was left for this page. It is up to the form now, so nobody else is told of it. */
   take(): KeptJob | undefined {
     const job = this.memory?.left().job as KeptJob | undefined;
     if (job?.address !== this.page().address) {
@@ -48,13 +51,10 @@ export class JobDraft {
     }
     this.memory?.forget('job');
     this.isKept = true;
-    if (job.record !== undefined && job.sent !== undefined) {
-      this.outbox?.kept.set(job.record, job.sent);
-    }
     return job;
   }
 
-  /** Call it once the form is filled in from the job as the person saw it. */
+  /** Call it once the form is filled in from what `goingOn` gives. */
   putBack({ typed, lines }: KeptJob): void {
     this.form.patchValue(typed);
     for (const name of Object.keys(typed)) {
@@ -82,10 +82,12 @@ export class JobDraft {
       this.drop();
       return answer;
     } catch (error) {
-      if (wasKept || this.isKept) {
+      if (wasKept || this.hasLeft) {
         this.keep();
       }
       throw error;
+    } finally {
+      this.hasLeft = false;
     }
   }
 
@@ -97,24 +99,68 @@ export class JobDraft {
   }
 
   private keep(): void {
-    this.isKept = true;
     if (this.isSaving) {
       // Only if it comes back.
+      this.hasLeft = true;
       return;
     }
-    const { address, plate, record } = this.page();
+    this.isKept = true;
+    const { address, car, record } = this.page();
     const typed = Object.entries(this.form.controls).filter(
       ([, control]) => control !== this.lines.array && (record === undefined || control.dirty),
     );
     const job: KeptJob = {
       address,
-      plate,
+      plate: car?.licensePlate ?? '',
       // Nobody has to know the customer to go on.
       record: record && { ...record, customer: undefined },
       sent: record && this.outbox?.kept.get(record),
-      typed: Object.fromEntries(typed.map(([name, { value }]) => [name, value as unknown])),
+      typed: {
+        ...Object.fromEntries(typed.map(([name, { value }]) => [name, value as unknown])),
+        ...(record === undefined && { vehicle: car && summaryOf(car) }),
+      },
       lines: this.lines.array.dirty ? this.lines.text() : undefined,
     };
     this.memory?.write('job', job);
   }
 }
+
+/** A page has more of a car than its form needs, with its notes and its owner. */
+function summaryOf({ id, licensePlate, brand, model }: VehicleSummary): VehicleSummary {
+  return { id, licensePlate, brand, model };
+}
+
+/**
+ * The job from which a form goes on after a stop. It is the job as it is now, but whatever the person has typed over is as
+ * they saw it. So the form shows what will be saved, and the queue finds out if a colleague has written there since.
+ *
+ * What the form had sent itself is no news. That is still there if the queue has kept it, and gone if somebody has given
+ * it up meanwhile.
+ */
+export function goingOn(
+  now: ServiceRecord,
+  { record, sent, typed, lines }: KeptJob,
+): ServiceRecord {
+  if (record === undefined) {
+    return now;
+  }
+  const current = workOf(now);
+  const seen = [workOf(record), ...(sent === undefined ? [] : [sent])];
+  const isNews = (field: keyof Work) =>
+    field === 'lines'
+      ? lines !== undefined && !seen.some((work) => sameLines(work.lines, current.lines))
+      : field in typed && !seen.some((work) => work[field] === current[field]);
+  const unseen = Object.fromEntries(
+    FIELDS.filter(isNews).map((field) => [field, record[field]]),
+  ) as Partial<ServiceRecord>;
+  return { ...now, ...unseen, mechanic: isNews('mechanicId') ? record.mechanic : now.mechanic };
+}
+
+const FIELDS = [
+  'serviceDate',
+  'mileageKm',
+  'description',
+  'status',
+  'warrantyNote',
+  'lines',
+] as const;

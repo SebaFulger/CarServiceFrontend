@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ServiceRecord } from '../core/api/models';
 import { Problem, toProblem } from '../core/api/problem';
+import { sameLines, Work, workOf } from '../core/api/work';
 import { Replaced } from '../core/device/outbox';
 import {
   ChangedWork,
@@ -11,16 +12,7 @@ import {
   State,
   WaitingJob,
 } from './waiting-work';
-import {
-  Changes,
-  changesBetween,
-  join,
-  Joined,
-  sameLines,
-  withChanges,
-  Work,
-  workOf,
-} from './work-changes';
+import { Changes, changesBetween, join, Joined, withChanges } from './work-changes';
 
 /** The server remembers a key for 30 days. The rest is for clocks and for slow lines. */
 const REMEMBERED_MS = 28 * 24 * 60 * 60_000;

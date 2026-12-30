@@ -17,7 +17,8 @@ import { FakePageMemory } from '../../../testing/fake-page-memory';
 import { address, drawn, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { NO_VEHICLES, pageOf, RECORD, TEAM, TEMPLATE, VEHICLE } from '../../../testing/records';
 import { JobTemplate, Role, ServiceRecord, ServiceRecordItem } from '../../core/api/models';
-import { OUTBOX, SentWork } from '../../core/device/outbox';
+import { Work } from '../../core/api/work';
+import { OUTBOX, SHOWN } from '../../core/device/outbox';
 import { PAGE_MEMORY } from '../../core/device/page-memory';
 
 const RECORDS = '/api/v1/service-records';
@@ -486,6 +487,12 @@ describe('ServiceRecordForm', () => {
       await press(user, 'Adaugă piesă');
       await user.type(inLine(1, 'Descriere'), 'Filtru');
       memory.leaving.next();
+      expect(memory.written.job).toMatchObject({
+        typed: { vehicle: { id: VEHICLE.id, licensePlate: VEHICLE.licensePlate } },
+      });
+      // The page has got the whole car, with its owner.
+      expect(JSON.stringify(memory.written.job)).not.toContain(VEHICLE.vin);
+      expect(JSON.stringify(memory.written.job)).not.toContain('customer');
 
       const later = await startAgain();
       expect(await screen.findByText(/Lucrarea pentru CJ 12 STF a rămas nesalvată/)).toBeTruthy();
@@ -507,74 +514,74 @@ describe('ServiceRecordForm', () => {
       });
     });
 
-    it('goes on with a job as the person saw it, so that the queue can tell what a colleague has changed since', async () => {
-      const user = await openEdit('MECHANIC');
-      await user.type(input('Ce s-a lucrat'), ' de aer');
-      memory.leaving.next();
-
-      const later = await startAgain();
-      await later.click(await screen.findByRole('link', { name: 'Continuă' }));
-      const changed = { ...RECORD, warrantyNote: '24 luni', version: 2 };
-      (await nextRequest('GET', RECORD_URL)).flush(changed);
+    /** Goes on with the job, which is now like this, and saves it. Returns the request. */
+    async function goOnWith(now: Partial<ServiceRecord>, isBack: () => boolean) {
+      const user = await startAgain();
+      await user.click(await screen.findByRole('link', { name: 'Continuă' }));
+      (await nextRequest('GET', RECORD_URL)).flush({ ...RECORD, ...now, version: 2 });
       await waitFor(() => {
-        expect(input('Ce s-a lucrat').value).toBe('Schimb ulei și filtre de aer');
+        expect(isBack()).toBe(true);
       });
-      await later.click(save());
-      expect(bodyOf(await nextRequest('PUT', RECORD_URL))).toMatchObject({
-        description: 'Schimb ulei și filtre de aer',
-        version: RECORD.version,
-      });
-    });
-
-    /** Goes on with the job after a colleague has saved it, and saves it. Returns what the person was told on the way. */
-    async function goOnAfter(colleague: Partial<ServiceRecord>, kept: () => string) {
-      const later = await startAgain();
-      await later.click(await screen.findByRole('link', { name: 'Continuă' }));
-      (await nextRequest('GET', RECORD_URL)).flush({ ...RECORD, ...colleague, version: 2 });
-      await waitFor(() => {
-        expect(kept()).not.toBe('');
-      });
-      await drawn();
-      const seen = textOf(document.body);
-      await later.click(save());
-      const { version } = bodyOf(await nextRequest('PUT', RECORD_URL)) as { version: number };
-      return { seen, version };
+      await user.click(save());
+      return nextRequest('PUT', RECORD_URL);
     }
 
-    /**
-     * Nobody's text goes without a word (ADR 0017). Either the form says what stands there now, or it saves on top of the
-     * version that the person has seen, and then the queue finds out and says so.
-     */
-    it('does not replace the text of a colleague without a word', async () => {
+    it('puts only what was typed into a job that a colleague has changed since', async () => {
       const user = await openEdit('MECHANIC');
       await user.type(input('Ce s-a lucrat'), ' de aer');
       memory.leaving.next();
 
-      const { seen, version } = await goOnAfter({ description: 'Scris de colegă' }, () =>
-        input('Ce s-a lucrat').value.replace(/^(?!.* de aer$).*$/, ''),
+      const request = await goOnWith({ warrantyNote: '24 luni' }, () =>
+        input('Ce s-a lucrat').value.endsWith(' de aer'),
       );
-      expect(seen.includes('Scris de colegă') || version === RECORD.version).toBe(true);
+      expect(bodyOf(request)).toMatchObject({
+        description: 'Schimb ulei și filtre de aer',
+        warrantyNote: '24 luni',
+        version: 2,
+      });
     });
 
-    /** The last write would drop a part from a bill, so the phone asks (ADR 0017). */
-    it('does not drop the lines of a colleague without a question', async () => {
+    /** Nobody's text goes without a word (ADR 0017): the queue compares the job with what the form says it has shown. */
+    it('says that it has not shown the text that a colleague has written since', async () => {
+      const user = await openEdit('MECHANIC');
+      await user.type(input('Ce s-a lucrat'), ' de aer');
+      memory.leaving.next();
+
+      const { request } = await goOnWith({ description: 'Scris de colegă' }, () =>
+        input('Ce s-a lucrat').value.endsWith(' de aer'),
+      );
+      expect(request.context.get(SHOWN)).toMatchObject({ description: RECORD.description });
+    });
+
+    it('says that it has not shown the line that a colleague has added since', async () => {
       const user = await openEdit('MECHANIC');
       await press(user, 'Adaugă piesă');
       await user.type(inLine(3, 'Descriere'), 'Garnitură');
       await user.type(inLine(3, 'Preț unitar (lei)'), '10');
       memory.leaving.next();
 
-      const theirs = {
-        kind: 'PART' as const,
-        description: 'Volantă',
-        quantity: 1,
-        unitPrice: 900,
-        lineTotal: 900,
-      };
-      const { seen, version } = await goOnAfter({ lines: [...RECORD.lines, theirs] }, () =>
-        inLine(3, 'Descriere').value.replace(/^(?!Garnitură$).*$/, ''),
+      const [line] = RECORD.lines;
+      const theirs = { ...line, description: 'Volantă' };
+      const { request } = await goOnWith(
+        { lines: [...RECORD.lines, theirs] },
+        () => inLine(3, 'Descriere').value === 'Garnitură',
       );
-      expect(seen.includes('Volantă') || version === RECORD.version).toBe(true);
+      expect(request.context.get(SHOWN)).toMatchObject({ lines: RECORD.lines });
+    });
+
+    it('takes what it has sent itself, and the queue has kept, for no news', async () => {
+      outbox = new FakeOutbox();
+      TestBed.overrideProvider(OUTBOX, { useValue: outbox });
+      const user = await openEdit('MECHANIC');
+      const sent = { description: 'Trimis' } as Work;
+      vi.spyOn(outbox.kept, 'get').mockReturnValue(sent);
+      await user.type(input('Ce s-a lucrat'), ' de aer');
+      memory.leaving.next();
+
+      const { request } = await goOnWith({ description: 'Trimis' }, () =>
+        input('Ce s-a lucrat').value.endsWith(' de aer'),
+      );
+      expect(request.context.get(SHOWN)).toMatchObject({ description: 'Trimis' });
     });
 
     /** The queue has it, and sends it after the start. Going on with it would make a second job. */
@@ -587,28 +594,6 @@ describe('ServiceRecordForm', () => {
       memory.leaving.next();
 
       expect(memory.written.job).toBeUndefined();
-    });
-
-    it('writes down what the queue has kept of a save that was refused, and gives it back', async () => {
-      outbox = new FakeOutbox();
-      TestBed.overrideProvider(OUTBOX, { useValue: outbox });
-      const user = await openEdit('MECHANIC');
-      const sent = { description: 'Trimis' } as SentWork;
-      vi.spyOn(outbox.kept, 'get').mockReturnValue(sent);
-      await user.type(input('Ce s-a lucrat'), ' de aer');
-      memory.leaving.next();
-      expect(memory.written.job).toMatchObject({ sent });
-
-      const giveBack = vi.spyOn(outbox.kept, 'set');
-      const later = await startAgain();
-      await later.click(await screen.findByRole('link', { name: 'Continuă' }));
-      (await nextRequest('GET', RECORD_URL)).flush(RECORD);
-      await waitFor(() => {
-        expect(giveBack).toHaveBeenCalledExactlyOnceWith(
-          expect.objectContaining({ id: RECORD.id }),
-          expect.objectContaining({ description: 'Trimis' }),
-        );
-      });
     });
 
     it('writes it down after all if it is refused while the app is away', async () => {

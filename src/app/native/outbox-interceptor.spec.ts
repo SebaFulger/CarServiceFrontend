@@ -9,9 +9,11 @@ import { openWorkApp, WorkApp } from '../../testing/work-app';
 import { ServiceRecord, ServiceRecordStatus } from '../core/api/models';
 import { toProblem } from '../core/api/problem';
 import { newRequestKey } from '../core/api/request-key';
+import { Work, workOf } from '../core/api/work';
 import { OUTBOX } from '../core/device/outbox';
+import { goingOn } from '../features/service-records/job-draft';
+import { KeptJob } from '../shared/kept-job/kept-job';
 import { WaitingWork } from '../shared/waiting/waiting-work';
-import { Work, workOf } from './work-changes';
 
 const phone = new FakePhone('ios');
 const VLAD = { ...currentUser('MECHANIC'), id: 'user-vlad', email: 'vlad@atelier-nord.test' };
@@ -319,36 +321,57 @@ describe('saving through the queue', () => {
       const { id } = server.add();
       const shown = await firstValueFrom(records().get(id));
       server.reachable = false;
-      await save(shown, { mileageKm: 1, lines: [] });
+      await save(shown, { mileageKm: 1 });
       server.reachable = true;
       await outbox().sendAll();
       return firstValueFrom(records().get(id));
     }
 
-    it.each([false, true])(
-      'a part that is taken out again is not on the bill (the phone has stopped the app in between: %s)',
-      async (isStopped) => {
-        let shown = await refusedChange();
-        await expect(save(shown, { mileageKm: 2, lines: [LINE] })).rejects.toMatchObject({
-          error: { code: 'MILEAGE_CONFLICT' },
-        });
-        if (isStopped) {
-          // What the page has written down and gives back.
-          const sent = outbox().kept.get(shown);
-          app.kill();
-          app = await openWorkApp(server);
-          await app.signIn(currentUser('MECHANIC'));
-          shown = structuredClone(shown);
-          if (sent !== undefined) {
-            outbox().kept.set(shown, sent);
-          }
-        }
-        await save(shown, { mileageKm: 143500, lines: [] });
-        await outbox().sendAll();
+    const withPart = (job: ServiceRecord, mileageKm: number) => ({
+      mileageKm,
+      lines: [...(workOf(job).lines ?? []), LINE],
+    });
 
-        expect(server.records.get(shown.id)).toMatchObject({ mileageKm: 143500, lines: [] });
-      },
-    );
+    /** Another part and wrong kilometres are refused as well. Then the phone stops the app. */
+    async function refusedAndStopped(): Promise<KeptJob> {
+      const record = await refusedChange();
+      await expect(save(record, withPart(record, 2))).rejects.toMatchObject({
+        error: { code: 'MILEAGE_CONFLICT' },
+      });
+      const sent = outbox().kept.get(record);
+      app.kill();
+      app = await openWorkApp(server);
+      await app.signIn(currentUser('MECHANIC'));
+      const typed = { mileageKm: '2' };
+      return structuredClone({ address: '', plate: '', record, sent, typed, lines: [] });
+    }
+
+    it('a part that is taken out again is not on the bill', async () => {
+      const shown = await refusedChange();
+      await expect(save(shown, withPart(shown, 2))).rejects.toBeDefined();
+      await save(shown, { mileageKm: 143500 });
+      await outbox().sendAll();
+      expect(server.records.get(shown.id)?.lines).toHaveLength(RECORD.lines.length);
+    });
+
+    it('nor if the phone has stopped the app in between', async () => {
+      const draft = await refusedAndStopped();
+      const now = await firstValueFrom(records().get(draft.record?.id ?? ''));
+      const lines = workOf(RECORD).lines;
+      await save(goingOn(now, draft), { mileageKm: 143500, lines });
+      await outbox().sendAll();
+      expect(server.records.get(now.id)?.lines).toHaveLength(RECORD.lines.length);
+    });
+
+    it('a part is saved that the form still shows, although what was refused is given up by now', async () => {
+      const draft = await refusedAndStopped();
+      await outbox().giveUp(outbox().entries()[0].id);
+      const now = await firstValueFrom(records().get(draft.record?.id ?? ''));
+      await save(goingOn(now, draft), withPart(now, 143500));
+      await outbox().sendAll();
+      expect(outbox().entries()).toEqual([]);
+      expect(server.records.get(now.id)?.lines).toMatchObject([...now.lines, LINE]);
+    });
 
     it('nobody hears that a text was replaced which they have seen and continued', async () => {
       const { id } = await refusedChange();

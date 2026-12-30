@@ -7,8 +7,8 @@ import { RECORD, VEHICLE } from '../../testing/records';
 import { openWorkApp, WorkApp } from '../../testing/work-app';
 import { CurrentUser, ServiceRecord } from '../core/api/models';
 import { newRequestKey } from '../core/api/request-key';
+import { Work, workOf } from '../core/api/work';
 import type { PhoneOutbox } from './phone-outbox';
-import { Work, workOf } from './work-changes';
 
 const phone = new FakePhone('android');
 const VLAD: CurrentUser = {

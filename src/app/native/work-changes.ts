@@ -1,11 +1,7 @@
-import { ServiceRecord, UpdateServiceRecordRequest } from '../core/api/models';
-import { components } from '../core/api/schema';
+import { ServiceRecord } from '../core/api/models';
+import { sameLines, Work, workOf } from '../core/api/work';
 import { Replaced } from '../core/device/outbox';
 
-export type LineInput = components['schemas']['WorkLineInput'];
-
-/** What a person can change about a job, without the number that says which version they have seen. */
-export type Work = Omit<UpdateServiceRecordRequest, 'version'>;
 /**
  * Only what they have changed, as it lies in a file: a text that was emptied is `null`, because a file does not keep
  * `undefined`.
@@ -20,24 +16,6 @@ const FIELDS = [
   'status',
   'warrantyNote',
 ] as const;
-
-export function workOf(record: ServiceRecord): Work {
-  const { mechanic, serviceDate, mileageKm, description, status, warrantyNote, lines } = record;
-  return {
-    mechanicId: mechanic.id,
-    serviceDate,
-    mileageKm,
-    description,
-    status,
-    warrantyNote,
-    lines: lines.map(({ kind, description, quantity, unitPrice }) => ({
-      kind,
-      description,
-      quantity,
-      unitPrice,
-    })),
-  };
-}
 
 /** What a form has changed about the job that it was opened with. */
 export function changesBetween(before: Work, after: Work): Changes {
@@ -89,20 +67,4 @@ export function join(was: Work, changes: Changes, latest: ServiceRecord): Joined
 export function withChanges(work: Work, changes: Changes): Work {
   const changed = Object.entries(changes).map(([field, value]) => [field, value ?? undefined]);
   return { ...work, ...(Object.fromEntries(changed) as Partial<Work>) };
-}
-
-export function sameLines(
-  one: readonly LineInput[] | undefined,
-  other: readonly LineInput[] | undefined,
-): boolean {
-  const written = (lines: readonly LineInput[] = []) =>
-    JSON.stringify(
-      lines.map(({ kind, description, quantity, unitPrice }) => [
-        kind,
-        description,
-        quantity,
-        unitPrice,
-      ]),
-    );
-  return written(one) === written(other);
 }

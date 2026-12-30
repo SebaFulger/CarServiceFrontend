@@ -3,6 +3,7 @@ import { InjectionToken, Signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ServiceRecord, UpdateServiceRecordRequest, WorkLineInput } from '../api/models';
 import { Problem } from '../api/problem';
+import { Work } from '../api/work';
 
 /** Something that is saved on the phone and has yet to reach the server (ADR 0017). */
 export interface Waiting {
@@ -39,8 +40,6 @@ export interface Replaced {
   readonly text: string;
 }
 
-export type SentWork = Omit<UpdateServiceRecordRequest, 'version'>;
-
 /** The queue of a phone. It takes what is saved and sends it by itself. Pages only show it and pass on decisions. */
 export interface Outbox {
   /** In the order they were made. Without what a form is still waiting for. */
@@ -55,7 +54,7 @@ export interface Outbox {
    * What a form has sent about a job that was refused, and waits here all the same, by the job as that form has shown it.
    * Whatever the form sends next is a change of this.
    */
-  readonly kept: WeakMap<ServiceRecord, SentWork>;
+  readonly kept: WeakMap<ServiceRecord, Work>;
   /** Resolves when everything that was saved until now is written on the phone. */
   settled(): Promise<void>;
   retry(id: string): void;

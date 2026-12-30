@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ServiceRecord } from '../../core/api/models';
-import { SentWork } from '../../core/device/outbox';
+import { Work } from '../../core/api/work';
 import { PAGE_MEMORY } from '../../core/device/page-memory';
 import { Texts } from '../../core/i18n/texts';
 import { pathOf } from '../../core/layout/path-of';
@@ -19,7 +19,7 @@ export interface KeptJob {
   /** The job as the person saw it, or what a colleague has written since would be replaced without a word. */
   readonly record?: ServiceRecord;
   /** What the form has sent and the queue has kept, although it was refused. */
-  readonly sent?: SentWork;
+  readonly sent?: Work;
   /** What was typed, by the names of the fields. */
   readonly typed: Readonly<Record<string, unknown>>;
   /** Left out if nobody has touched them. */

@@ -5,7 +5,7 @@ import { RECORD } from '../../testing/records';
 import { openWorkApp, WorkApp } from '../../testing/work-app';
 import { ServiceRecord } from '../core/api/models';
 import { newRequestKey } from '../core/api/request-key';
-import { Work, workOf } from './work-changes';
+import { Work, workOf } from '../core/api/work';
 
 const phone = new FakePhone('ios');
 

@@ -1,6 +1,7 @@
 import { RECORD } from '../../testing/records';
 import { ServiceRecord } from '../core/api/models';
-import { changesBetween, join, workOf } from './work-changes';
+import { workOf } from '../core/api/work';
+import { changesBetween, join } from './work-changes';
 
 const OIL = { kind: 'PART', description: 'Ulei 5W30', quantity: 5, unitPrice: 83 } as const;
 const WORK = workOf(RECORD);
