@@ -43,6 +43,13 @@ export class EmailLink {
     });
   }
 
+  /** A link that has opened the app on a phone. Its token was never in our address, only its page belongs there. */
+  receive(token: string): void {
+    this.token = token;
+    this.links.update((count) => count + 1);
+    this.condition.set('ready');
+  }
+
   /** Call it when the page of a link opens. What became of an earlier link is of no interest there. */
   open(): void {
     this.condition.set(this.token === undefined ? 'missing' : 'ready');
@@ -76,9 +83,7 @@ export class EmailLink {
     const [address, token] = this.location.path(true).split('#', 2);
     if (token) {
       this.location.replaceState(address, '', this.location.getState());
-      this.token = token;
-      this.links.update((count) => count + 1);
-      this.condition.set('ready');
+      this.receive(token);
     }
   }
 

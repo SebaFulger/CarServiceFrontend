@@ -7,6 +7,7 @@ import { screen, waitFor } from '@testing-library/dom';
 import { bodyOf, nextRequest, refuse } from '../../../testing/api';
 import { address, openApp } from '../../../testing/open-app';
 import { Visits } from '../layout/visits';
+import { EmailLink } from './email-link';
 
 const TOKEN = 'q7Hk-one_time-token';
 const OTHER = 'zX3-a_newer-token';
@@ -64,6 +65,19 @@ describe('EmailLink', () => {
     TestBed.inject(ErrorHandler).handleError(new Error('a bug on this page'));
 
     expect(JSON.stringify([logged.mock.calls, handled.mock.calls])).not.toContain(TOKEN);
+  });
+
+  it('takes a link that has opened the app on a phone, also over an earlier one', async () => {
+    const user = await openApp(`/confirm-registration#${TOKEN}`);
+    await user.click(await screen.findByRole('button', { name: 'Continuă' }));
+    refuse(await nextRequest('POST', LOOKUP), 404, 'LINK_NOT_VALID');
+    await screen.findByRole('heading', { name: 'Linkul nu mai este bun' });
+
+    TestBed.inject(EmailLink).receive(OTHER);
+
+    await user.click(await screen.findByRole('button', { name: 'Continuă' }));
+    expect(bodyOf(await nextRequest('POST', LOOKUP))).toEqual({ token: OTHER });
+    expect(traces()).not.toContain(OTHER);
   });
 
   it('takes a second link that is pasted into the same tab', async () => {
