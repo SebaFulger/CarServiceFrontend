@@ -1,0 +1,93 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  ElementRef,
+  inject,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { Capacitor } from '@capacitor/core';
+import { Overlays } from '../core/overlays/overlays';
+import { Locked } from '../shared/cover/locked';
+import { Outdated as OutdatedPage } from '../shared/cover/outdated';
+import { Outdated } from './outdated';
+import { builtIn } from './page';
+import { PhoneLock } from './phone-lock';
+
+/**
+ * What lies over every page and every dialog: the lock, or word that the app is too old. A modal dialog of the browser
+ * is on top of everything by itself, and keeps fingers, keys and screen readers away from what is behind it.
+ */
+@Component({
+  selector: 'app-cover',
+  imports: [Locked, OutdatedPage],
+  template: `
+    <dialog #screen (cancel)="$event.preventDefault()" (close)="stayOpen()">
+      @if (outdated.yes()) {
+        <app-outdated [store]="store !== undefined" (openStore)="openStore()" />
+      } @else if (lock.state() === 'locked') {
+        <app-locked
+          [failed]="lock.failed()"
+          [busy]="lock.asking()"
+          (unlock)="lock.unlock()"
+          (usePassword)="lock.usePassword()"
+        />
+      }
+    </dialog>
+  `,
+  styleUrl: './cover.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Cover {
+  protected readonly lock = inject(PhoneLock);
+  protected readonly outdated = inject(Outdated);
+  protected readonly store = storePage();
+  private readonly overlays = inject(Overlays);
+  private readonly screen = viewChild.required<ElementRef<HTMLDialogElement>>('screen');
+
+  constructor() {
+    effect(() => {
+      const screen = this.screen().nativeElement;
+      if (!this.needed()) {
+        screen.close();
+      } else if (!screen.open) {
+        // A dialog of the page would fight for the focus.
+        this.overlays.close();
+        screen.showModal();
+      }
+    });
+    effect(() => {
+      if (this.lock.state() === 'locked' && !this.outdated.yes()) {
+        // Asks once. The answer must not lead to the next question.
+        untracked(() => void this.lock.unlock());
+      }
+    });
+  }
+
+  /** Pressing Escape twice closes a dialog, whatever the page says. */
+  protected stayOpen(): void {
+    if (this.needed()) {
+      this.screen().nativeElement.showModal();
+    }
+  }
+
+  protected openStore(): void {
+    if (this.store !== undefined) {
+      location.assign(this.store);
+    }
+  }
+
+  private needed(): boolean {
+    return this.outdated.yes() || this.lock.state() !== 'open';
+  }
+}
+
+/** The page of the app in the store. Apple gives it a number with the first upload. */
+function storePage(): string | undefined {
+  if (Capacitor.getPlatform() === 'android') {
+    return 'https://play.google.com/store/apps/details?id=ro.carservice.app';
+  }
+  const id = builtIn('app-store-id');
+  return id === '' ? undefined : `https://apps.apple.com/app/id${id}`;
+}
