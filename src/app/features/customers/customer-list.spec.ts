@@ -1,5 +1,9 @@
 import { TestRequest } from '@angular/common/http/testing';
+import { ErrorHandler, Type } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Route } from '@angular/router';
 import { screen, waitFor, within } from '@testing-library/dom';
+import { EMPTY, Subject } from 'rxjs';
 import {
   closedElsewhere,
   currentUser,
@@ -9,9 +13,12 @@ import {
   sessionOf,
 } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
-import { address, openApp, textOf } from '../../../testing/open-app';
+import { address, drawn, openApp, textOf } from '../../../testing/open-app';
 import { CUSTOMER, pageOf } from '../../../testing/records';
+import { routes } from '../../app.routes';
 import { Customer } from '../../core/api/models';
+import { PreloadWhenSignedIn } from '../../core/layout/preload-when-signed-in';
+import { CustomerSheet } from './customer-sheet';
 
 const CUSTOMERS = '/api/v1/customers';
 const NOBODY = pageOf<Customer>([]);
@@ -63,6 +70,48 @@ describe('CustomerList', () => {
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: /SRL.*flota@livrari\.test.*1 mașină/s })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Client nou' })).toBeTruthy();
+  });
+
+  describe('while the script of the next page is on its way', () => {
+    /** Opens the second page, types and taps a row before the search has started. */
+    async function tapRightAfterTyping() {
+      vi.spyOn(PreloadWhenSignedIn.prototype, 'preload').mockReturnValue(EMPTY);
+      const sheet = routes
+        .flatMap(({ children = [] }) => children)
+        .find(({ path }) => path === 'customers/:id') as Required<Route>;
+      const script = new Subject<Type<unknown>>();
+      vi.spyOn(sheet, 'loadComponent').mockReturnValue(script);
+      const user = await openApp('/customers?page=2', { as: 'OWNER' });
+      (await nextSearch()).flush(pageOf([CUSTOMER], { page: 1, totalItems: 21 }));
+      const row = await screen.findByRole('link', { name: 'Ștefan Țurcanu' });
+      await user.type(screen.getByRole('searchbox'), 'stefan');
+      await user.click(row);
+      // The search starts nevertheless, and has nothing on the second page.
+      const search = await nextSearch();
+      expect(queryOf(search)).toMatchObject({ q: 'stefan' });
+      search.flush(pageOf<Customer>([], { page: 1, totalItems: 1 }));
+      await drawn();
+      return script;
+    }
+
+    it('lets nothing of a search hold back whoever has tapped a row', async () => {
+      const script = await tapRightAfterTyping();
+      script.next(CustomerSheet);
+      script.complete();
+
+      expect(await nextRequest('GET', '/api/v1/customers/customer-stefan')).toBeTruthy();
+      expect(address()).toBe('/customers/customer-stefan');
+    });
+
+    it('shows the search from its first page after all if that page does not open', async () => {
+      const script = await tapRightAfterTyping();
+      vi.spyOn(TestBed.inject(ErrorHandler), 'handleError').mockReturnValue();
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      script.error(new TypeError('Failed to fetch'));
+
+      expect(queryOf(await nextSearch())).toMatchObject({ q: 'stefan', page: '0' });
+      expect(address()).toBe('/customers');
+    });
   });
 
   it('keeps what was searched for out of the address, but not out of mind', async () => {

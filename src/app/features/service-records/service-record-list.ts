@@ -150,7 +150,7 @@ export class ServiceRecordList {
 
   protected search(text: string): void {
     this.q.set(text);
-    this.listAddress.show({});
+    this.listAddress.startOver();
   }
 
   protected sortBy(sort: ServiceRecordSort): void {

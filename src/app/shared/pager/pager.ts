@@ -63,7 +63,7 @@ export class Pager {
       // The only item of the last page may have been deleted, or the address may be an old one.
       const { items, totalPages } = this.page();
       if (items.length === 0 && totalPages > 0) {
-        this.listAddress.turnTo(totalPages - 1, { replaceUrl: true });
+        this.listAddress.correctTo(totalPages - 1);
       }
     });
   }

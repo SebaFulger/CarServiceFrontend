@@ -92,7 +92,7 @@ export class ShopList {
 
   protected searchFor(text: string): void {
     this.q.set(text);
-    this.listAddress.show({});
+    this.listAddress.startOver();
   }
 
   protected show(state: string): void {

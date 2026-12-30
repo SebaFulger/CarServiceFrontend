@@ -98,7 +98,7 @@ export class VehicleList {
 
   protected search(text: string): void {
     this.q.set(text);
-    this.listAddress.show({});
+    this.listAddress.startOver();
   }
 
   protected sortBy(sort: VehicleSort): void {
