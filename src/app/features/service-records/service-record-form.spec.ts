@@ -15,7 +15,7 @@ import {
 import { FakePageMemory } from '../../../testing/fake-page-memory';
 import { address, drawn, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { NO_VEHICLES, pageOf, RECORD, TEAM, TEMPLATE, VEHICLE } from '../../../testing/records';
-import { JobTemplate, Role, ServiceRecordItem } from '../../core/api/models';
+import { JobTemplate, Role, ServiceRecord, ServiceRecordItem } from '../../core/api/models';
 import { PAGE_MEMORY } from '../../core/device/page-memory';
 
 const RECORDS = '/api/v1/service-records';
@@ -517,6 +517,57 @@ describe('ServiceRecordForm', () => {
         warrantyNote: '24 luni',
         version: 2,
       });
+    });
+
+    /** Goes on with the job after a colleague has saved it, and saves it. Returns what the person was told on the way. */
+    async function goOnAfter(colleague: Partial<ServiceRecord>, kept: () => string) {
+      const later = await startAgain();
+      await later.click(await screen.findByRole('link', { name: 'Continuă' }));
+      (await nextRequest('GET', RECORD_URL)).flush({ ...RECORD, ...colleague, version: 2 });
+      await waitFor(() => {
+        expect(kept()).not.toBe('');
+      });
+      await drawn();
+      const seen = textOf(document.body);
+      await later.click(save());
+      const { version } = bodyOf(await nextRequest('PUT', RECORD_URL)) as { version: number };
+      return { seen, version };
+    }
+
+    /**
+     * Nobody's text goes without a word (ADR 0017). Either the form says what stands there now, or it saves on top of the
+     * version that the person has seen, and then the queue finds out and says so.
+     */
+    it('does not replace the text of a colleague without a word', async () => {
+      const user = await openEdit('MECHANIC');
+      await user.type(input('Ce s-a lucrat'), ' de aer');
+      memory.leaving.next();
+
+      const { seen, version } = await goOnAfter({ description: 'Scris de colegă' }, () =>
+        input('Ce s-a lucrat').value.replace(/^(?!.* de aer$).*$/, ''),
+      );
+      expect(seen.includes('Scris de colegă') || version === RECORD.version).toBe(true);
+    });
+
+    /** The last write would drop a part from a bill, so the phone asks (ADR 0017). */
+    it('does not drop the lines of a colleague without a question', async () => {
+      const user = await openEdit('MECHANIC');
+      await press(user, 'Adaugă piesă');
+      await user.type(inLine(3, 'Descriere'), 'Garnitură');
+      await user.type(inLine(3, 'Preț unitar (lei)'), '10');
+      memory.leaving.next();
+
+      const theirs = {
+        kind: 'PART' as const,
+        description: 'Volantă',
+        quantity: 1,
+        unitPrice: 900,
+        lineTotal: 900,
+      };
+      const { seen, version } = await goOnAfter({ lines: [...RECORD.lines, theirs] }, () =>
+        inLine(3, 'Descriere').value.replace(/^(?!Garnitură$).*$/, ''),
+      );
+      expect(seen.includes('Volantă') || version === RECORD.version).toBe(true);
     });
 
     it('forgets it when the person does not want it any more', async () => {
