@@ -35,6 +35,7 @@ public class TextReader extends Plugin {
     @PluginMethod
     public void read(PluginCall call) {
         byte[] data = Base64.decode(call.getString("image", ""), Base64.DEFAULT);
+        CameraPhotos.delete(getContext());
         Bitmap photo = BitmapFactory.decodeByteArray(data, 0, data.length);
         if (photo == null) {
             call.reject("No image");
