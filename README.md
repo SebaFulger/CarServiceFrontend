@@ -53,7 +53,10 @@ code are not in the image; `npm run build` on the same commit writes them again.
 The browser tests in `e2e/` run against the whole stack. Start it in `CarService l`, with higher limits, because every
 test registers a shop: `docker compose -f compose.yaml -f "../car-service-frontend l/e2e/compose.yaml" up --build -d --wait`.
 Get the browsers once with `npx playwright install chromium webkit`. If the ports are not the usual ones, `E2E_URL` is the
-address of the site and `E2E_MAIL_URL` that of Mailpit.
+address of the site and `E2E_MAIL_URL` that of Mailpit. The stack has to run in Docker on the same machine: a platform
+admin is one row that `e2e/support/admin.ts` writes into its database, because no route of the API makes one.
+All tests share one address, and nginx takes 100 connections and three uploads at once from it. A browser opens six
+connections without HTTPS, so close the windows that a test no longer needs.
 
 `ci/verify.sh` runs all the checks of the code that the workflow runs. The web app is published together with the API, by
 the workflow in the repository of the API.
