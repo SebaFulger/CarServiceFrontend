@@ -16,6 +16,8 @@ const NONCE_BYTES = 12;
 export class PersonFolder {
   /** The number of the newest file under each name. */
   private readonly newest = new Map<string, number>();
+  /** The names that were read and make no sense. */
+  private readonly unfinished = new Set<string>();
 
   private constructor(
     private readonly path: string,
@@ -62,6 +64,14 @@ export class PersonFolder {
     return [...this.newest.keys()];
   }
 
+  /**
+   * The phone stopped the app while it wrote the first file of this name, so nobody was told that it was kept. A file
+   * that the phone does not hand out at the moment is not one of them. Ask after `read`.
+   */
+  isUnfinished(name: string): boolean {
+    return this.unfinished.has(name);
+  }
+
   async write(name: string, content: Blob): Promise<void> {
     const nonce = crypto.getRandomValues(new Uint8Array(NONCE_BYTES));
     const sealed = await crypto.subtle.encrypt(
@@ -77,6 +87,7 @@ export class PersonFolder {
       recursive: true,
     });
     this.newest.set(name, before + 1);
+    this.unfinished.delete(name);
     await this.deleteOlder(name, before);
   }
 
@@ -85,6 +96,7 @@ export class PersonFolder {
     for (let number = this.newest.get(name) ?? 0; number > 0; number--) {
       const content = await this.readVersion(name, number);
       if (content !== undefined) {
+        this.unfinished.delete(name);
         return content;
       }
     }
@@ -94,16 +106,21 @@ export class PersonFolder {
   async delete(name: string): Promise<void> {
     const newest = this.newest.get(name) ?? 0;
     this.newest.delete(name);
+    this.unfinished.delete(name);
     await this.deleteOlder(name, newest);
   }
 
   private async readVersion(name: string, number: number): Promise<ArrayBuffer | undefined> {
+    let data: string;
     try {
-      const { data } = await Filesystem.readFile({
-        path: `${this.path}/${name}.${number}`,
-        directory,
-      });
-      const bytes = fromBase64(data as string);
+      const file = await Filesystem.readFile({ path: `${this.path}/${name}.${number}`, directory });
+      data = file.data as string;
+    } catch {
+      // An older one is gone already.
+      return undefined;
+    }
+    try {
+      const bytes = fromBase64(data);
       const nonce = bytes.slice(0, NONCE_BYTES);
       return await crypto.subtle.decrypt(
         this.lock(name, nonce),
@@ -111,7 +128,7 @@ export class PersonFolder {
         bytes.slice(NONCE_BYTES),
       );
     } catch {
-      // It was not written to its end, or an older one is gone already.
+      this.unfinished.add(name);
       return undefined;
     }
   }

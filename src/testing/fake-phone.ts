@@ -52,6 +52,10 @@ export class FakePhone {
   vaultFails = false;
   /** Whether the person lets the app use the camera. */
   camera: 'allowed' | 'unknown' | 'refused' = 'allowed';
+  /** Lets a test do something while a file is on its way. */
+  beforeWriting: (path: string) => Promise<void> = () => Promise.resolve();
+  /** Files that are there, but that the phone does not hand out. */
+  readonly unreadable = new Set<string>();
   /** Whether the system shows notifications, and what the person says when it asks. */
   notifications: 'prompt' | 'granted' | 'denied' = 'prompt';
   allowsNotifications = true;
@@ -72,6 +76,9 @@ export class FakePhone {
       nativePromise: async (_plugin, method, options = {}) => {
         await Promise.resolve();
         this.calls.push({ method, options });
+        if (method === 'writeFile') {
+          await this.beforeWriting(options['path'] as string);
+        }
         return this.answer(method, options);
       },
       nativeCallback: (_plugin, _method, options, callback) => {
@@ -120,6 +127,8 @@ export class FakePhone {
   reset(): void {
     this.vault.clear();
     this.files.clear();
+    this.unreadable.clear();
+    this.beforeWriting = () => Promise.resolve();
     this.listeners.clear();
     this.calls.length = 0;
     this.finger = '';
@@ -160,7 +169,7 @@ export class FakePhone {
         this.files.set(path, options);
         return { uri: `file:///${path}` };
       case 'readFile':
-        if (!this.files.has(path)) {
+        if (!this.files.has(path) || this.unreadable.has(path)) {
           throw failure(NO_FILE);
         }
         return { data: this.files.get(path)?.['data'] };

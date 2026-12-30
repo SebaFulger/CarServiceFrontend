@@ -62,6 +62,7 @@ const REPLACED = 'replaced';
 const ARRIVED = 'arrived';
 
 type Answer = ServiceRecord | Attachment;
+type Opened = Promise<PersonFolder | undefined>;
 type Outcome =
   | { readonly answer: Answer; readonly status: number }
   | { readonly refused: HttpErrorResponse }
@@ -73,6 +74,13 @@ export interface Loaded {
   readonly before?: ServiceRecord;
   /** The same with what waited for it at that moment, as the form has shown it. */
   readonly shown?: ServiceRecord;
+}
+
+interface SubmitOptions {
+  /** The entry whose place this one takes. */
+  readonly instead?: string;
+  readonly progress?: Listener['progress'];
+  readonly opened?: Opened;
 }
 
 interface Listener {
@@ -105,8 +113,11 @@ export class PhoneOutbox implements Outbox {
   /** The entries that have a listener. */
   private readonly atForm = signal<ReadonlySet<string>>(new Set());
   private readonly pictures = new Map<string, string>();
+  /** Photos whose entry comes in a moment. */
+  private readonly beingAdded = new Set<string>();
   private user?: CurrentUser;
-  private opened: Promise<PersonFolder | undefined> = Promise.resolve(undefined);
+  /** Another one for every session, so whoever has waited can tell whether it is still the same. */
+  private opened: Opened = Promise.resolve(undefined);
   private running?: Promise<void>;
   private again = false;
   private pauses = 0;
@@ -235,7 +246,7 @@ export class PhoneOutbox implements Outbox {
     if (ahead.kind === 'new') {
       const { vehicleId } = ahead.creation;
       const creation = { ...withChanges(ahead.creation, changes), vehicleId };
-      return this.submit({ ...ahead, ...corrected, creation, shown }, shown, ahead.id);
+      return this.submit({ ...ahead, ...corrected, creation, shown }, shown, { instead: ahead.id });
     }
     // The form may not have shown what is under the entry by now, so its fields are counted from what it did show.
     const seen = Object.keys(changes).map((field) => [field, basis[field as keyof Work]]);
@@ -249,7 +260,7 @@ export class PhoneOutbox implements Outbox {
     };
     const latest = ahead.theirs ?? ahead.before;
     const entry = latest === undefined ? merged : await this.joined(latest, merged);
-    return this.submit(entry, entry.shown, ahead.id);
+    return this.submit(entry, entry.shown, { instead: ahead.id });
   }
 
   async addPhoto(
@@ -271,14 +282,15 @@ export class PhoneOutbox implements Outbox {
       contentType: file.type,
       sizeBytes: file.size,
     };
-    const folder = await this.opened;
-    await folder?.write(PHOTO + key, file);
-    return this.submit(
-      entry,
-      this.toAttachment(entry, URL.createObjectURL(file)),
-      undefined,
-      progress,
-    );
+    this.beingAdded.add(key);
+    const { opened } = this;
+    try {
+      await (await opened)?.write(PHOTO + key, file);
+      const shown = this.toAttachment(entry, URL.createObjectURL(file));
+      return await this.submit(entry, shown, { progress, opened });
+    } finally {
+      this.beingAdded.delete(key);
+    }
   }
 
   /** The id on the server, or the same one if it is not there yet. */
@@ -414,11 +426,14 @@ export class PhoneOutbox implements Outbox {
   private async submit(
     entry: Entry,
     shown: Answer,
-    instead?: string,
-    progress: Listener['progress'] = () => undefined,
+    { instead, progress = () => undefined, opened = this.opened }: SubmitOptions = {},
   ): Promise<HttpResponse<unknown>> {
     this.atForm.update((ids) => new Set([...ids, entry.id]));
-    await this.save(entry, instead);
+    await this.save(entry, instead, opened);
+    if (opened !== this.opened) {
+      // It lies in the folder of the person and goes when they are back.
+      return new HttpResponse({ status: 200, body: shown });
+    }
     const outcome = new Promise<Outcome>((resolve) => {
       let timer: ReturnType<typeof setTimeout>;
       const wait = () => {
@@ -483,6 +498,10 @@ export class PhoneOutbox implements Outbox {
           continue;
         }
         const result = await this.attempt(entry);
+        if (result === 'over') {
+          this.again = this.user !== undefined;
+          break;
+        }
         if (result === 'not-now') {
           this.pause(this.waitOf);
           for (const listener of [...this.listeners.values()]) {
@@ -524,7 +543,9 @@ export class PhoneOutbox implements Outbox {
    * - `later`: the server has failed at this one, and may do better with the next.
    * - `not-now`: nothing can be sent at the moment.
    */
-  private async attempt(first: Entry): Promise<'done' | 'later' | 'not-now'> {
+  /** `over`: the session has ended meanwhile. The entry stays as it is, and the server does it only once. */
+  private async attempt(first: Entry): Promise<'done' | 'later' | 'not-now' | 'over'> {
+    const { opened } = this;
     let entry = first;
     this.sending.set(entry.id);
     try {
@@ -534,10 +555,19 @@ export class PhoneOutbox implements Outbox {
       }
       for (let joins = 0; ; joins++) {
         try {
-          const { answer, status } = await this.send(entry);
+          if (opened !== this.opened) {
+            return 'over';
+          }
+          const { answer, status } = await this.send(entry, opened);
+          if (opened !== this.opened) {
+            return 'over';
+          }
           await this.finish(entry, answer, status);
           return 'done';
         } catch (error) {
+          if (opened !== this.opened) {
+            return 'over';
+          }
           if (!(error instanceof HttpErrorResponse)) {
             throw error;
           }
@@ -554,6 +584,9 @@ export class PhoneOutbox implements Outbox {
         }
       }
     } catch (error) {
+      if (opened !== this.opened) {
+        return 'over';
+      }
       if (error instanceof HttpErrorResponse) {
         // The newest version could not be fetched.
         return await this.fail(entry, error);
@@ -564,14 +597,14 @@ export class PhoneOutbox implements Outbox {
     }
   }
 
-  private async send(entry: Entry): Promise<{ answer: Answer; status: number }> {
+  private async send(entry: Entry, opened: Opened): Promise<{ answer: Answer; status: number }> {
     const options = {
       context: new HttpContext().set(FROM_OUTBOX, true),
       headers: onlyOnce(entry.id),
       observe: 'response',
     } as const;
     if (entry.kind === 'photo') {
-      return this.sendPhoto(entry, options.context);
+      return this.sendPhoto(entry, options.context, opened);
     }
     const { status, body } = await firstValueFrom(
       entry.kind === 'new'
@@ -588,9 +621,11 @@ export class PhoneOutbox implements Outbox {
   private async sendPhoto(
     entry: WaitingPhoto,
     context: HttpContext,
+    opened: Opened,
   ): Promise<{ answer: Answer; status: number }> {
-    const file = await (await this.opened)?.read(PHOTO + entry.id);
-    if (file === undefined) {
+    const file = await (await opened)?.read(PHOTO + entry.id);
+    // It must not go out in the name of whoever has signed in meanwhile.
+    if (file === undefined || opened !== this.opened) {
       return refuse(400, 'FILE_NOT_ACCEPTED');
     }
     const { recordId, attachmentKind: kind, fileName, vehicle } = entry;
@@ -690,7 +725,8 @@ export class PhoneOutbox implements Outbox {
         context: new HttpContext().set(FROM_OUTBOX, true),
       }),
     );
-    return this.putInto(latest, entry);
+    // Given up, or left behind by a session that has ended.
+    return this.find(entry.id) === undefined ? entry : this.putInto(latest, entry);
   }
 
   private async putInto(latest: ServiceRecord, entry: ChangedWork): Promise<ChangedWork> {
@@ -748,6 +784,9 @@ export class PhoneOutbox implements Outbox {
 
   private pause(seconds: number): void {
     clearTimeout(this.timer);
+    if (this.user === undefined) {
+      return;
+    }
     const pause = Math.max(seconds, PAUSES_S[Math.min(this.pauses, PAUSES_S.length - 1)]);
     this.pauses++;
     this.timer = setTimeout(() => void this.run(), pause * 1000);
@@ -760,6 +799,7 @@ export class PhoneOutbox implements Outbox {
     const names = folder.names().filter((name) => name.startsWith(ENTRY));
     const files = await Promise.all(names.map(async (name) => decode(await folder.read(name))));
     const entries = files.filter((file) => file !== undefined) as Entry[];
+    await this.clearUp(folder);
     const notes = decode(await folder.read(REPLACED)) as Replaced[] | undefined;
     const arrived = decode(await folder.read(ARRIVED)) as [string, string][] | undefined;
     if (this.user?.id === userId) {
@@ -778,9 +818,32 @@ export class PhoneOutbox implements Outbox {
   }
 
   /** @param instead The entry whose place it takes. */
-  private async save(entry: Entry, instead: string = entry.id): Promise<void> {
-    const folder = await this.opened;
+  /**
+   * The photo is written before its entry and deleted after it. If the phone stops the app in between, it belongs to
+   * nothing that anybody can see.
+   */
+  private async clearUp(folder: PersonFolder): Promise<void> {
+    const names = folder.names();
+    const entries = names.filter((name) => name.startsWith(ENTRY));
+    const unfinished = entries.filter((name) => folder.isUnfinished(name));
+    const named = new Set(
+      entries.filter((name) => !unfinished.includes(name)).map((name) => name.slice(ENTRY.length)),
+    );
+    const photos = names.filter((name) => {
+      const key = name.slice(PHOTO.length);
+      return name.startsWith(PHOTO) && !named.has(key) && !this.beingAdded.has(key);
+    });
+    for (const name of [...unfinished, ...photos]) {
+      await folder.delete(name);
+    }
+  }
+
+  private async save(entry: Entry, instead = entry.id, opened = this.opened): Promise<void> {
+    const folder = await opened;
     await folder?.write(ENTRY + entry.id, new Blob([JSON.stringify(entry)]));
+    if (opened !== this.opened) {
+      return;
+    }
     this.stored.update((entries) =>
       entries.some(({ id }) => id === instead)
         ? entries.map((other) => (other.id === instead ? entry : other))

@@ -73,6 +73,16 @@ describe('PhoneOutbox', () => {
     return injectorOf.get(outbox)?.get(PhoneCopy) ?? new PhoneCopy();
   };
 
+  /** Does this while the phone writes the first entry. */
+  function whileSaving(meanwhile: () => Promise<void>): void {
+    phone.beforeWriting = async (path) => {
+      if (path.includes('/entry-')) {
+        phone.beforeWriting = () => Promise.resolve();
+        await meanwhile();
+      }
+    };
+  }
+
   const create = (outbox: PhoneOutbox, work: Partial<Work> = {}) =>
     outbox.create(newRequestKey(), { ...NEW, ...work }, CAR);
   const change = (outbox: PhoneOutbox, before: ServiceRecord, work: Partial<Work>) =>
@@ -322,6 +332,106 @@ describe('PhoneOutbox', () => {
     await outbox.discardRecord(job.id);
 
     expect(outbox.entries()).toMatchObject([{ kind: 'photo', recordId: undefined }]);
+  });
+
+  describe('when the phone stops the app halfway', () => {
+    const files = (start: string) =>
+      [...phone.files.keys()].filter((path) => path.includes(`/${start}`));
+
+    async function twoPhotos(): Promise<PhoneOutbox> {
+      server.reachable = false;
+      const outbox = await openedBy(VLAD);
+      await photo(outbox);
+      await photo(outbox);
+      return outbox;
+    }
+
+    it.each([
+      ['after the photo and before its entry', (entry: string) => phone.files.delete(entry)],
+      [
+        'in the middle of the entry',
+        (entry: string) => phone.files.set(entry, { data: 'bm90IGFsbCBvZiBpdA==' }),
+      ],
+    ])('%s, nothing of that photo stays', async (_, stop) => {
+      await twoPhotos();
+      const [entry] = files('entry-');
+      stop(entry);
+      const later = await openedBy(VLAD);
+
+      expect(later.entries()).toHaveLength(1);
+      expect(files('entry-')).toHaveLength(1);
+      expect(files('photo-')).toHaveLength(1);
+      server.reachable = true;
+      expect(await later.sendAll()).toBe(true);
+      expect(server.photos).toHaveLength(1);
+      expect(files('photo-')).toEqual([]);
+    });
+
+    it('a photo stays whose entry cannot be read just now', async () => {
+      await twoPhotos();
+      const [entry] = files('entry-');
+      const content = phone.files.get(entry);
+      phone.unreadable.add(entry);
+      expect((await openedBy(VLAD)).entries()).toHaveLength(1);
+
+      phone.unreadable.clear();
+      expect(phone.files.get(entry)).toBe(content);
+      expect((await openedBy(VLAD)).entries()).toHaveLength(2);
+      expect(files('photo-')).toHaveLength(2);
+    });
+
+    it('a photo that is just being added is not taken for one of these', async () => {
+      server.reachable = false;
+      const outbox = await openedBy(VLAD);
+      // The session ends, and the same person signs in again before the entry is there.
+      whileSaving(async () => {
+        outbox.close();
+        await outbox.open(VLAD);
+      });
+      await photo(outbox);
+
+      expect(files('photo-')).toHaveLength(1);
+      expect((await openedBy(VLAD)).entries()).toHaveLength(1);
+    });
+  });
+
+  describe('when somebody else signs in meanwhile', () => {
+    const IOANA = { ...currentUser('MECHANIC'), id: 'user-other', fullName: 'Ioana' };
+
+    it('what was just being saved stays with the person who wrote it', async () => {
+      const outbox = await openedBy(VLAD);
+      whileSaving(async () => {
+        outbox.close();
+        await outbox.open(IOANA);
+      });
+      await create(outbox);
+
+      expect(await outbox.sendAll()).toBe(true);
+      expect(server.records.size).toBe(0);
+      expect((await openedBy(VLAD)).entries()).toHaveLength(1);
+    });
+
+    it.each([
+      ['has arrived', () => undefined],
+      ['was refused', () => ({ status: 409, code: 'MILEAGE_CONFLICT' })],
+      ['has got lost', () => ({ status: 503, code: 'SERVICE_UNAVAILABLE' })],
+    ])('an answer that comes after that is not theirs, whether it %s', async (_, answer) => {
+      const outbox = await openedBy(VLAD);
+      server.refuses = () => {
+        // While the server thinks about it.
+        outbox.close();
+        void outbox.open(IOANA);
+        server.refuses = () => undefined;
+        return answer();
+      };
+      await create(outbox);
+
+      expect(await outbox.sendAll()).toBe(true);
+      expect(outbox.entries()).toEqual([]);
+      const later = await openedBy(VLAD);
+      expect(await later.sendAll()).toBe(true);
+      expect(server.records.size).toBe(1);
+    });
   });
 
   it('takes a hundred photos and not one more', async () => {
