@@ -45,7 +45,7 @@ test('gives a customer the history with a link, until the shop stops it', async 
     requests.push(`${request.url()} ${JSON.stringify(request.headers())}`);
   });
   await otherDevice.goto(url);
-  await expect(otherDevice.getByRole('heading', { name: 'Istoricul mașinii' })).toBeVisible();
+  await expect(otherDevice.getByRole('heading', { name: 'Ce s-a lucrat la mașină' })).toBeVisible();
   const shown = otherDevice.locator('body');
   await expect(shown).toContainText('Schimb ulei');
   await expect(shown).toContainText('390,50');
@@ -79,7 +79,7 @@ test('gives a customer the history with a link, until the shop stops it', async 
   expect(requests.filter((request) => request.includes(token))).toEqual([]);
 
   const pdf = await download(otherDevice, 'Descarcă PDF');
-  expect(pdf.name).toBe('Istoric CJ01LUA.pdf');
+  expect(pdf.name).toBe('Lucrari CJ01LUA.pdf');
   expect(pdf.content.subarray(0, 5).toString()).toBe('%PDF-');
   expect(pdf.content.length).toBeGreaterThan(5_000);
 
