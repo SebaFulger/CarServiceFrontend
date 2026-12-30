@@ -13,6 +13,8 @@ interface Entries {
   readonly session: KeptSession;
   /** Tokens of people who have left while the server could not be reached. They are only good for ending. */
   readonly leaving: readonly string[];
+  /** Apple or Google have an address of this phone. */
+  readonly receiving: 'yes';
 }
 
 type Entry = keyof Entries | `lock.${string}` | `key.${string}` | `push.${string}`;
@@ -20,7 +22,9 @@ type Value<Name extends Entry> = Name extends keyof Entries
   ? Entries[Name]
   : Name extends `lock.${string}`
     ? 'on' | 'off'
-    : string;
+    : Name extends `push.${string}`
+      ? 'on' | 'off' | 'ending'
+      : string;
 
 const MARKER = { path: 'installed', directory: Directory.LibraryNoCloud };
 const NOT_FOUND = 'OS-PLUG-FILE-0008';

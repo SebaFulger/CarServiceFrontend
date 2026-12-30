@@ -4,7 +4,9 @@ import { screen, waitFor } from '@testing-library/dom';
 import { bodyOf, currentUser, loseConnection, nextRequest, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
+import { Role } from '../../core/api/models';
 import { APP_LOCK, AppLock } from '../../core/device/app-lock';
+import { APP_NOTIFICATIONS, AppNotifications } from '../../core/device/app-notifications';
 
 const LOGOUT = '/api/v1/auth/logout';
 const ME = '/api/v1/users/me';
@@ -72,6 +74,63 @@ describe('Account', () => {
 
     expect(textOf(await screen.findByRole('alert'))).toContain('Ești încă în cont.');
     expect(address()).toBe('/account');
+  });
+
+  describe('notifications of the app', () => {
+    const on = signal(false);
+    const refused = signal(false);
+    const openSettings = vi.fn();
+
+    function useApp(as: Role = 'MECHANIC') {
+      on.set(false);
+      refused.set(false);
+      openSettings.mockClear();
+      const notifications: AppNotifications = {
+        on,
+        refused,
+        openSettings,
+        turn: (wanted) => {
+          on.set(wanted && !refused());
+          return Promise.resolve(on());
+        },
+      };
+      TestBed.overrideProvider(APP_NOTIFICATIONS, { useValue: notifications });
+      return openApp('/account', { as });
+    }
+
+    const box = () =>
+      screen.findByRole<HTMLInputElement>('checkbox', { name: 'Anunță-mă când primesc o lucrare' });
+
+    it('are switched on and off', async () => {
+      const user = await useApp();
+      expect((await box()).checked).toBe(false);
+
+      await user.click(await box());
+      expect(on()).toBe(true);
+      await user.click(await box());
+      expect(on()).toBe(false);
+      expect((await box()).checked).toBe(false);
+    });
+
+    it('stay off if the system refuses, which the page says with a way out', async () => {
+      const user = await useApp();
+      refused.set(true);
+      await user.click(await box());
+      await waitFor(async () => {
+        expect((await box()).checked).toBe(false);
+      });
+
+      expect(screen.getByText(/nu lasă aplicația să arate notificări/)).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: 'Deschide setările telefonului' }));
+      expect(openSettings).toHaveBeenCalledTimes(1);
+    });
+
+    it('are nothing for someone who is never given a job', async () => {
+      await useApp('READ_ONLY');
+      await screen.findByRole('heading', { name: 'Cont' });
+
+      expect(screen.queryByRole('checkbox')).toBeNull();
+    });
   });
 
   describe('on a phone with the app', () => {

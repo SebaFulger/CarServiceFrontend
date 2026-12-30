@@ -4,6 +4,7 @@ import { addIcons } from 'ionicons';
 import { cloudUploadOutline, trashOutline } from 'ionicons/icons';
 import { Attempt } from '../../core/api/attempt';
 import { APP_LOCK } from '../../core/device/app-lock';
+import { APP_NOTIFICATIONS } from '../../core/device/app-notifications';
 import { OUTBOX, Outbox } from '../../core/device/outbox';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { ROLE_TEXTS } from '../../core/i18n/role-texts';
@@ -44,6 +45,7 @@ export class Account {
   );
   protected readonly signingOut = new Attempt();
   protected readonly lock = inject(APP_LOCK);
+  protected readonly notifications = inject(APP_NOTIFICATIONS);
   /** What was to be sent before leaving is still here. */
   protected readonly notSent = signal(false);
 
@@ -54,6 +56,10 @@ export class Account {
   /** The box goes back if the finger was not recognised. */
   protected async turnLock(box: HTMLInputElement): Promise<void> {
     box.checked = (await this.lock?.turn(box.checked)) ?? false;
+  }
+
+  protected async turnNotifications(box: HTMLInputElement): Promise<void> {
+    box.checked = (await this.notifications?.turn(box.checked)) ?? false;
   }
 
   protected async signOut(): Promise<void> {

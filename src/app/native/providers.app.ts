@@ -1,6 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
-import { EnvironmentProviders, provideAppInitializer, Provider } from '@angular/core';
+import { EnvironmentProviders, inject, provideAppInitializer, Provider } from '@angular/core';
 import { APP_LOCK } from '../core/device/app-lock';
+import { APP_NOTIFICATIONS } from '../core/device/app-notifications';
 import { OFFLINE_COPY } from '../core/device/offline-copy';
 import { OUTBOX } from '../core/device/outbox';
 import { PLATE_READER } from '../core/device/plate-reader';
@@ -18,6 +19,7 @@ import { PhoneFileOpener, PhoneFileSaver, PhoneLinkSharer } from './phone-files'
 import { PhoneLock } from './phone-lock';
 import { PhoneOutbox } from './phone-outbox';
 import { PhonePlateReader } from './phone-plate-reader';
+import { canNotify, PhonePush } from './phone-push';
 import { PhoneSession } from './phone-session';
 import { startApp } from './start-app';
 
@@ -25,6 +27,7 @@ import { startApp } from './start-app';
 export const nativeProviders: (Provider | EnvironmentProviders)[] = [
   { provide: SessionKeeper, useExisting: PhoneSession },
   { provide: APP_LOCK, useExisting: PhoneLock },
+  { provide: APP_NOTIFICATIONS, useFactory: () => (canNotify() ? inject(PhonePush) : null) },
   { provide: OFFLINE_COPY, useExisting: PhoneCopy },
   { provide: OUTBOX, useExisting: PhoneOutbox },
   { provide: ServerClock, useExisting: PhoneClock },

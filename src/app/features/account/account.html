@@ -61,6 +61,29 @@
         } @else if (lock) {
           <p>{{ t('lock.impossible') }}</p>
         }
+        @if (notifications && session.canEdit()) {
+          <label class="option">
+            <input
+              #bell
+              type="checkbox"
+              [checked]="notifications.on()"
+              (change)="turnNotifications(bell)"
+            />
+            <span>
+              <strong>{{ t('push.label') }}</strong>
+            </span>
+          </label>
+          @if (notifications.refused()) {
+            <p>{{ t('push.refused') }}</p>
+            <button
+              class="button button-quiet"
+              type="button"
+              (click)="notifications.openSettings()"
+            >
+              {{ t('push.settings') }}
+            </button>
+          }
+        }
         @if (outbox) {
           <app-others-waiting />
         }
