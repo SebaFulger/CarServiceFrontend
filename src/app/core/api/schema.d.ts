@@ -652,8 +652,11 @@ export interface paths {
          *     customer was erased, which does not say whom.
          *
          *     A wrong password is a 400 on `currentPassword`, and counts towards the same lock as sign-in. A customer who does
-         *     not exist is a 404 before the password is looked at. A shop can erase 5 customers in 24 hours. After that it is a
-         *     429 `RATE_LIMITED`.
+         *     not exist is a 404 before the password is looked at. A shop can erase 5 customers in 24 hours. An erasure counts
+         *     as one, plus one for each other customer who had one of its vehicles in the last 30 days, and one for each of its
+         *     vehicles that had no customer until then. Beyond that it is a 429 `RATE_LIMITED`, and nothing is erased.
+         *     `Retry-After` can be up to 30 days, because one that is too much alone has to wait for these changes.
+         *     `getCustomerErasure` says which of the two it is.
          */
         post: operations["eraseCustomer"];
         delete?: never;
@@ -1770,7 +1773,15 @@ export interface components {
             serviceRecords: number;
             /** Format: int32 */
             attachments: number;
+            /** @description Why `eraseCustomer` would be a 429 now. Left out if it would work. */
+            refusal?: components["schemas"]["ErasureRefusal"];
         };
+        /**
+         * @description `DAILY_LIMIT`: too much for today, together with the erasures of the last 24 hours. `VEHICLES_MOVED`: too much
+         *     alone, because too many of its vehicles came from others in the last 30 days.
+         * @enum {string}
+         */
+        ErasureRefusal: "DAILY_LIMIT" | "VEHICLES_MOVED";
         EraseCustomerRequest: {
             currentPassword: string;
         };

@@ -127,23 +127,92 @@ describe('EraseForm', () => {
     expect(address()).toBe('/customers/customer-stefan/erase');
   });
 
-  it.each([
-    [
-      'RATE_LIMITED',
-      'Poți șterge definitiv cel mult 5 clienți într-o zi. Încearcă din nou mâine. ' +
-        'Dacă ai de șters mulți, scrie-ne la adresa din emailul despre ștergere.',
-    ],
-    [
-      'TOO_MANY_ATTEMPTS',
-      'Prea multe încercări cu parola greșită. Încearcă din nou peste 15 minute.',
-    ],
-  ])('says how long to wait: %s', async (code, text) => {
+  it('says how long to wait after too many wrong passwords', async () => {
     const user = await open();
     await confirm(user);
-    refuse(await nextRequest('POST', ERASURE), 429, code, { headers: { 'Retry-After': '900' } });
+    refuse(await nextRequest('POST', ERASURE), 429, 'TOO_MANY_ATTEMPTS', {
+      headers: { 'Retry-After': '900' },
+    });
 
-    expect(textOf(await screen.findByRole('alert'))).toBe(text);
+    expect(textOf(await screen.findByRole('alert'))).toBe(
+      'Prea multe încercări cu parola greșită. Încearcă din nou peste 15 minute.',
+    );
     expect(screen.getByLabelText<HTMLInputElement>('Parola actuală').value).toBe(PASSWORD);
+  });
+
+  describe('when it cannot be done now', () => {
+    const MOVED = /^Nu îl poți șterge acum\. Are mașini pe care le-a primit în ultimele 30 de zile/;
+
+    it.each([
+      [
+        'DAILY_LIMIT',
+        /^Poți șterge definitiv cel mult 5 clienți într-o zi\. Încearcă din nou mâine\./,
+      ],
+      ['VEHICLES_MOVED', MOVED],
+    ] as const)('says why and asks for nothing: %s', async (refusal, reason) => {
+      await open(pageOf([VEHICLE]), CUSTOMER, {
+        vehicles: 1,
+        serviceRecords: 6,
+        attachments: 0,
+        refusal,
+      });
+
+      expect(await screen.findByText(reason)).toBeTruthy();
+      expect(screen.queryByLabelText('Scrie numele clientului')).toBeNull();
+      expect(screen.queryByLabelText('Parola actuală')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Șterge definitiv' })).toBeNull();
+      // The way to the owner of the vehicle, and what can be done in any case.
+      expect(screen.getByRole('link', { name: /CJ 12 STF/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Descarcă datele clientului' })).toBeTruthy();
+    });
+
+    it('finds out after a refusal, and lets the person leave without a question', async () => {
+      const user = await open();
+      await confirm(user);
+      refuse(await nextRequest('POST', ERASURE), 429, 'RATE_LIMITED', {
+        headers: { 'Retry-After': '2500000' },
+      });
+      (await nextRequest('GET', ERASURE)).flush({ ...NOTHING, refusal: 'VEHICLES_MOVED' });
+
+      expect(await screen.findByText(MOVED)).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByLabelText('Parola actuală')).toBeNull();
+      await waitFor(() => {
+        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+      });
+      await user.click(screen.getByRole('link', { name: 'Mergi la fișa clientului' }));
+      expect(await nextRequest('GET', CUSTOMER_URL)).toBeTruthy();
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('was only too many requests if there is no reason, and keeps what was typed', async () => {
+      const user = await open();
+      await confirm(user);
+      refuse(await nextRequest('POST', ERASURE), 429, 'RATE_LIMITED', {
+        headers: { 'Retry-After': '1' },
+      });
+      (await nextRequest('GET', ERASURE)).flush(NOTHING);
+
+      expect(textOf(await screen.findByRole('alert'))).toMatch(
+        /^Prea multe cereri într-un timp scurt\. Încearcă din nou peste/,
+      );
+      expect(screen.getByLabelText<HTMLInputElement>('Parola actuală').value).toBe(PASSWORD);
+    });
+
+    it('keeps what was typed when the reason cannot be loaded', async () => {
+      const user = await open();
+      await confirm(user);
+      refuse(await nextRequest('POST', ERASURE), 429, 'RATE_LIMITED', {
+        headers: { 'Retry-After': '2500000' },
+      });
+      loseConnection(await nextRequest('GET', ERASURE));
+
+      expect(textOf(await screen.findByRole('alert'))).toContain('Încearcă din nou.');
+      expect(screen.getByLabelText<HTMLInputElement>('Scrie numele clientului').value).toBe(
+        'Ștefan Țurcanu',
+      );
+      expect(screen.getByLabelText<HTMLInputElement>('Parola actuală').value).toBe(PASSWORD);
+    });
   });
 
   it('writes the password down nowhere', async () => {

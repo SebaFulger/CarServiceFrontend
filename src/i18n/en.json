@@ -1107,7 +1107,8 @@
     "busy": "Erasing…",
     "done": "The customer has been erased for good, with everything that belonged to them.",
     "maybeDone": "We do not know whether it was erased. Try again. If it was already gone, we tell you.",
-    "enoughToday": "You can erase at most 5 customers for good in one day. Try again tomorrow. If you have many to erase, write to us at the address in the email about the erasure."
+    "enoughToday": "You can erase at most 5 customers for good in one day. Try again tomorrow. If you have many to erase, write to us at the address in the email about the erasure.",
+    "vehiclesMoved": "You cannot erase them now. They have vehicles that they were given in the last 30 days, and the history of those would be erased with them. If one of them is not theirs, change its owner first. Otherwise you can erase them 30 days after these changes."
   },
   "closing": {
     "title": "Close the shop’s account",

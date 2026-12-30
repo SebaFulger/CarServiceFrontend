@@ -1107,7 +1107,8 @@
     "busy": "Se șterge…",
     "done": "Clientul a fost șters definitiv, cu tot ce ținea de el.",
     "maybeDone": "Nu știm dacă s-a șters. Încearcă din nou. Dacă era deja șters, îți spunem.",
-    "enoughToday": "Poți șterge definitiv cel mult 5 clienți într-o zi. Încearcă din nou mâine. Dacă ai de șters mulți, scrie-ne la adresa din emailul despre ștergere."
+    "enoughToday": "Poți șterge definitiv cel mult 5 clienți într-o zi. Încearcă din nou mâine. Dacă ai de șters mulți, scrie-ne la adresa din emailul despre ștergere.",
+    "vehiclesMoved": "Nu îl poți șterge acum. Are mașini pe care le-a primit în ultimele 30 de zile, iar istoricul lor s-ar șterge cu tot cu el. Dacă vreuna nu e a lui, schimbă-i întâi proprietarul. Altfel, îl poți șterge la 30 de zile după aceste schimbări."
   },
   "closing": {
     "title": "Închide contul service-ului",

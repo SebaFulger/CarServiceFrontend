@@ -1,11 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { Work } from '../../core/api/attempt';
 import { CustomersApi } from '../../core/api/customers-api';
 import { loader } from '../../core/api/loader';
+import { ErasureRefusal } from '../../core/api/models';
+import { toProblem } from '../../core/api/problem';
 import { VehiclesApi } from '../../core/api/vehicles-api';
+import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { PAGE_SIZE } from '../../core/layout/list-address';
 import { ListSearches } from '../../core/layout/list-searches';
@@ -21,9 +31,15 @@ import { Revealable } from '../../shared/forms/revealable';
 import { SaveForm } from '../../shared/forms/save-form';
 import { required, toLine } from '../../shared/forms/validators';
 import { ProblemMessage } from '../../shared/message/problem-message';
+import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { VehicleRows } from '../../shared/vehicle-rows/vehicle-rows';
 import { CustomerDownload } from './customer-download';
+
+const REFUSAL_TEXTS: Record<ErasureRefusal, TextKey> = {
+  DAILY_LIMIT: 'erase.enoughToday',
+  VEHICLES_MOVED: 'erase.vehiclesMoved',
+};
 
 /**
  * Says what goes with a customer and what does not, and erases them. The name shows that
@@ -37,6 +53,7 @@ import { CustomerDownload } from './customer-download';
     FieldControl,
     FormActions,
     FormSkeleton,
+    Notice,
     Page,
     ProblemMessage,
     ReactiveFormsModule,
@@ -91,8 +108,9 @@ export class EraseForm {
     return lines;
   });
 
-  /** The limit of a day. Nobody can wait for it in front of the page. */
-  protected readonly explained = computed(() => ({ RATE_LIMITED: this.t('erase.enoughToday') }));
+  /** Why it cannot be done now, for a day or a month. So nobody types a password for nothing. */
+  protected readonly refusal = linkedSignal(() => this.erasure.data()?.counts.refusal);
+  protected readonly refusalTexts = REFUSAL_TEXTS;
   protected readonly nameMessages: FieldMessages = { INVALID_VALUE: 'erase.nameDiffers' };
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: ['', [required, (control: AbstractControl<string>) => this.nameRule(control)]],
@@ -105,7 +123,14 @@ export class EraseForm {
 
   protected readonly erase: Work = async (stillOpen) => {
     const { currentPassword } = this.form.getRawValue();
-    await firstValueFrom(this.customersApi.erase(this.id(), { currentPassword }));
+    try {
+      await firstValueFrom(this.customersApi.erase(this.id(), { currentPassword }));
+    } catch (error) {
+      if (toProblem(error).code === 'RATE_LIMITED' && (await this.isRefused())) {
+        return;
+      }
+      throw error;
+    }
     this.form.markAsPristine();
     this.searches.forget();
     if (stillOpen()) {
@@ -113,6 +138,17 @@ export class EraseForm {
     }
     await this.overlays.notify(this.t('erase.done'));
   };
+
+  /** The code is also that of too many requests from one address, and only the API knows which of them it was. */
+  private async isRefused(): Promise<boolean> {
+    const { refusal } = await firstValueFrom(this.customersApi.erasure(this.id()));
+    if (refusal === undefined) {
+      return false;
+    }
+    this.form.reset();
+    this.refusal.set(refusal);
+    return true;
+  }
 
   private nameRule({ value }: AbstractControl<string>) {
     const name = this.erasure.data()?.customer.name ?? '';

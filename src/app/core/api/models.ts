@@ -47,6 +47,7 @@ export type Currency = Schemas['Currency'];
 
 export type UpdateShopRequest = Schemas['UpdateShopRequest'];
 export type CustomerErasure = Schemas['CustomerErasure'];
+export type ErasureRefusal = Schemas['ErasureRefusal'];
 export type EraseCustomerRequest = Schemas['EraseCustomerRequest'];
 export type CloseShopRequest = Schemas['CloseShopRequest'];
 export type ShopClosure = Schemas['ShopClosure'];

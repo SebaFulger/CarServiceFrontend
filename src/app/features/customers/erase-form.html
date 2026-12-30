@@ -42,47 +42,50 @@
         </section>
 
         <section>
-          <form [formGroup]="form" [appSaveForm]="erase">
-            <fieldset>
-              <legend>{{ t('erase.confirm') }}</legend>
-              <app-field
-                [label]="t('erase.name')"
-                [hint]="t('erase.nameHint', { name: erasure.customer.name })"
-                [messages]="nameMessages"
-              >
-                <input
-                  class="control"
-                  type="text"
-                  formControlName="name"
-                  appControl
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-              </app-field>
-              <!-- Tells a password manager whose password this is. -->
-              <input type="text" autocomplete="username" [value]="session.user()?.email" hidden />
-              <app-field [label]="t('password.current')">
-                <app-revealable>
+          @if (refusal(); as refusal) {
+            <app-notice kind="info">{{ t(refusalTexts[refusal]) }}</app-notice>
+          } @else {
+            <form [formGroup]="form" [appSaveForm]="erase">
+              <fieldset>
+                <legend>{{ t('erase.confirm') }}</legend>
+                <app-field
+                  [label]="t('erase.name')"
+                  [hint]="t('erase.nameHint', { name: erasure.customer.name })"
+                  [messages]="nameMessages"
+                >
                   <input
                     class="control"
-                    type="password"
-                    formControlName="currentPassword"
+                    type="text"
+                    formControlName="name"
                     appControl
-                    autocomplete="current-password"
+                    autocomplete="off"
+                    spellcheck="false"
                   />
-                </app-revealable>
-              </app-field>
-            </fieldset>
-            <app-form-actions
-              [docked]="false"
-              [destructive]="true"
-              [label]="t('erase.button')"
-              [busyLabel]="t('erase.busy')"
-              [cancel]="back().address"
-              [answerLost]="t('erase.maybeDone')"
-              [explained]="explained()"
-            />
-          </form>
+                </app-field>
+                <!-- Tells a password manager whose password this is. -->
+                <input type="text" autocomplete="username" [value]="session.user()?.email" hidden />
+                <app-field [label]="t('password.current')">
+                  <app-revealable>
+                    <input
+                      class="control"
+                      type="password"
+                      formControlName="currentPassword"
+                      appControl
+                      autocomplete="current-password"
+                    />
+                  </app-revealable>
+                </app-field>
+              </fieldset>
+              <app-form-actions
+                [docked]="false"
+                [destructive]="true"
+                [label]="t('erase.button')"
+                [busyLabel]="t('erase.busy')"
+                [cancel]="back().address"
+                [answerLost]="t('erase.maybeDone')"
+              />
+            </form>
+          }
         </section>
       </div>
     </div>
