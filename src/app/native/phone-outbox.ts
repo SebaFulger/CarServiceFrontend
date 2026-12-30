@@ -299,7 +299,7 @@ export class PhoneOutbox implements Outbox {
       // The question was open for a while, and only the answer shows whether there is still something to give up.
       await this.stay()?.step;
     }
-    let isGone = false;
+    let isGone = false as boolean;
     await this.decide((queue) => {
       const next = rules.giveUp(queue, id);
       isGone = next !== queue;

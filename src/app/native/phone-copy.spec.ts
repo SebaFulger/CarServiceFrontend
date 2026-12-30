@@ -330,6 +330,33 @@ describe('the copy for places without a signal', () => {
     });
   });
 
+  it.each(['copy', 'person'])(
+    'is gone when the session ends while its file "%s" is being written',
+    async (name) => {
+      await start();
+      let goOn: (() => void) | undefined;
+      phone.beforeWriting = async (path) => {
+        if (path.includes(`/${name}.`)) {
+          TestBed.inject(Session).end();
+          await new Promise<void>((resolve) => (goOn = resolve));
+        }
+      };
+      (await nextRequest('GET', COPY_ADDRESS)).flush(COPY, { headers: { ETag: '"one"' } });
+      await eventually(() => {
+        expect(goOn).toBeDefined();
+        expect(phone.kept('session')).toBeUndefined();
+      });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      goOn?.();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      await eventually(() => {
+        expect([...filesOf('copy'), ...filesOf('person')]).toEqual([]);
+      });
+      expect(phone.kept('key.user-ioana')).toBeDefined();
+    },
+  );
+
   it('is fetched for the next person, although that for the last one was still under way', async () => {
     await start();
     const { request } = await nextRequest('GET', COPY_ADDRESS);

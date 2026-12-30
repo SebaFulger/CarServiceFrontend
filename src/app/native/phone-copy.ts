@@ -50,6 +50,8 @@ export class PhoneCopy implements OfflineCopy {
   private silentUntil = 0;
   /** Goes up with everybody who leaves, so that nothing goes on for them. */
   private departures = 0;
+  /** One after the other, so that nothing is written again after it was deleted. */
+  private lastStep: Promise<unknown> = Promise.resolve();
 
   private readonly whole = signal(true);
 
@@ -58,9 +60,10 @@ export class PhoneCopy implements OfflineCopy {
 
   /** Whoever was signed in here last, if their copy may still be read. */
   async remember(userId: string): Promise<CurrentUser | undefined> {
+    const { departures } = this;
     const folder = await this.folders.of(userId);
     const person = parse(await folder.read(PERSON)) as Person | undefined;
-    if (person === undefined) {
+    if (person === undefined || departures !== this.departures) {
       return undefined;
     }
     this.userId = userId;
@@ -147,8 +150,14 @@ export class PhoneCopy implements OfflineCopy {
     this.whole.set(true);
     if (userId !== undefined) {
       const folder = await this.folders.of(userId);
-      await Promise.all([folder.delete(PERSON), folder.delete(COPY)]);
+      await this.step(() => Promise.all([folder.delete(PERSON), folder.delete(COPY)]));
     }
+  }
+
+  private step<Result>(work: () => Promise<Result>): Promise<Result> {
+    const result = this.lastStep.then(work);
+    this.lastStep = result.catch(() => undefined);
+    return result;
   }
 
   private async fetch(user: CurrentUser, sitting: AbortSignal): Promise<void> {
@@ -180,15 +189,17 @@ export class PhoneCopy implements OfflineCopy {
       if (!body || isOver()) {
         return;
       }
-      this.answers = Promise.resolve(new OfflineAnswers(body));
-      this.whole.set(body.complete);
-      await folder.write(COPY, new Blob([JSON.stringify(body)]));
-      await this.note(folder, user, answer.headers.get('ETag'));
+      await this.step(async () => {
+        if (!isOver()) {
+          this.answers = Promise.resolve(new OfflineAnswers(body));
+          this.whole.set(body.complete);
+          await folder.write(COPY, new Blob([JSON.stringify(body)]));
+        }
+      });
+      await this.hear(folder, user, answer.headers.get('ETag'), isOver);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === NOT_MODIFIED) {
-        if (!isOver()) {
-          await this.note(folder, user, etag ?? null);
-        }
+        await this.hear(folder, user, etag ?? null, isOver);
         return;
       }
       if (!(error instanceof HttpErrorResponse)) {
@@ -198,9 +209,24 @@ export class PhoneCopy implements OfflineCopy {
     }
   }
 
-  private async note(folder: PersonFolder, user: CurrentUser, etag: string | null): Promise<void> {
-    this.person = { user, etag, heardAt: this.clock.now(), notedAt: Date.now() };
-    await folder.write(PERSON, new Blob([JSON.stringify(this.person)]));
+  private hear(
+    folder: PersonFolder,
+    user: CurrentUser,
+    etag: string | null,
+    isOver: () => boolean,
+  ): Promise<void> {
+    const now = Date.now();
+    const person = { user, etag, heardAt: this.clock.now(), notedAt: now };
+    return this.note(folder, person, isOver);
+  }
+
+  private note(folder: PersonFolder, person: Person, isOver: () => boolean): Promise<void> {
+    return this.step(async () => {
+      if (!isOver()) {
+        this.person = person;
+        await folder.write(PERSON, new Blob([JSON.stringify(person)]));
+      }
+    });
   }
 
   private async load(folder: PersonFolder): Promise<OfflineAnswers | undefined> {
