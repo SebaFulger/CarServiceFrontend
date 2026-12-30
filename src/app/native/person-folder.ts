@@ -19,6 +19,7 @@ export class PersonFolder {
   /** The names that were read and make no sense. */
   private readonly unfinished = new Set<string>();
   private readonly gone = new AbortController();
+  private readonly closed = new AbortController();
 
   private constructor(
     private readonly path: string,
@@ -61,6 +62,11 @@ export class PersonFolder {
     };
   }
 
+  /** The app ends. Nothing is written any more, as when the phone stops it, but everything stays. */
+  close(): void {
+    this.closed.abort();
+  }
+
   /** Whoever is still writing leaves nothing behind. */
   async deleteAll(): Promise<void> {
     this.gone.abort();
@@ -89,7 +95,7 @@ export class PersonFolder {
     const before = this.newest.get(name) ?? 0;
     const path = `${this.path}/${name}.${before + 1}`;
     const data = await toBase64(new Blob([nonce, sealed]));
-    if (this.isGone()) {
+    if (this.isGone() || this.closed.signal.aborted) {
       return;
     }
     await Filesystem.writeFile({ path, directory, data, recursive: true });

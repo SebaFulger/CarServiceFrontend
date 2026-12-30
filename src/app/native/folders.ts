@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
 import { CameraPhotos } from './camera-photos';
 import { PersonFolder } from './person-folder';
 import { Vault } from './vault';
@@ -9,6 +9,19 @@ export class Folders {
   private readonly vault = inject(Vault);
   private readonly cameraPhotos = inject(CameraPhotos);
   private readonly open = new Map<string, Promise<PersonFolder>>();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      for (const folder of this.open.values()) {
+        folder.then(
+          (opened) => {
+            opened.close();
+          },
+          () => undefined,
+        );
+      }
+    });
+  }
 
   of(userId: string): Promise<PersonFolder> {
     const folder = this.open.get(userId) ?? this.unlock(userId);
