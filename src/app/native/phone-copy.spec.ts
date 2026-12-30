@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { eventually } from '../../testing/eventually';
 import { currentUser, loseConnection, nextRequest, refuse } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
-import { install, letIn, openPhoneApp } from '../../testing/open-phone-app';
+import { install, letIn, openPhoneApp, phoneSession } from '../../testing/open-phone-app';
 import { RECORD, TEMPLATE, VEHICLE } from '../../testing/records';
 import { DocumentsApi } from '../core/api/documents-api';
 import { toProblem } from '../core/api/problem';
@@ -279,6 +279,41 @@ describe('the copy for places without a signal', () => {
       await nothingIsLeft();
     });
 
+    it('everything stays when it came to nothing, and the session ends weeks later', async () => {
+      const { outcome, request } = await askForDeletion();
+      loseConnection(request);
+      expect(await outcome).toBe('OFFLINE');
+      expect(phone.kept('deleting')).toBe('user-ioana');
+
+      // The account is still there, or nobody could go on with it.
+      const session = TestBed.inject(Session);
+      const renewed = session.renew(session.accessToken);
+      (await nextRequest('POST', REFRESH)).flush({
+        ...phoneSession('refresh-3'),
+        accessToken: 'token-2',
+      });
+      await renewed;
+      session.end();
+      await eventually(() => {
+        expect(phone.kept('session')).toBeUndefined();
+      });
+      expect(phone.kept('deleting')).toBeUndefined();
+      expect(phone.files.has(WAITING)).toBe(true);
+    });
+
+    it('nothing stays when the session was only renewed on the way', async () => {
+      const { request } = await askForDeletion();
+      refuse(request, 401, 'UNAUTHENTICATED');
+      (await nextRequest('POST', REFRESH)).flush({
+        ...phoneSession('refresh-3'),
+        accessToken: 'token-2',
+      });
+      loseConnection(await nextRequest('POST', DELETION));
+      TestBed.inject(Session).end();
+
+      await nothingIsLeft();
+    });
+
     it('everything stays when the server has refused', async () => {
       const { outcome, request } = await askForDeletion();
       refuse(request, 409, 'LAST_OWNER');
@@ -292,6 +327,30 @@ describe('the copy for places without a signal', () => {
         expect(filesOf('copy')).toEqual([]);
       });
       expect(phone.files.has(WAITING)).toBe(true);
+    });
+  });
+
+  it('is fetched for the next person, although that for the last one was still under way', async () => {
+    await start();
+    const { request } = await nextRequest('GET', COPY_ADDRESS);
+    expect(request.headers.get('Authorization')).toBe('Bearer token-1');
+    const session = TestBed.inject(Session);
+    await session.signOut();
+    (await nextRequest('POST', '/api/v1/auth/mobile/logout')).flush(null);
+
+    const signingIn = session.signIn({ email: 'dan@atelier-nord.test', password: 'alta parola' });
+    const dan = { ...currentUser('MECHANIC'), id: 'user-dan' };
+    (await nextRequest('POST', '/api/v1/auth/mobile/login')).flush({
+      ...phoneSession('refresh-dan'),
+      accessToken: 'token-dan',
+      user: dan,
+    });
+    await signingIn;
+    const next = await nextRequest('GET', COPY_ADDRESS);
+    expect(next.request.headers.get('Authorization')).toBe('Bearer token-dan');
+    next.flush(COPY, { headers: { ETag: '"two"' } });
+    await eventually(() => {
+      expect(filesOf('person').join()).toContain('/user-dan/');
     });
   });
 

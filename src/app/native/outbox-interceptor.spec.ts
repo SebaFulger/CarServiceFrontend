@@ -1,13 +1,17 @@
+import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { filter, firstValueFrom } from 'rxjs';
 import { currentUser } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { FakeWorkServer } from '../../testing/fake-work-server';
 import { RECORD, VEHICLE } from '../../testing/records';
 import { openWorkApp, WorkApp } from '../../testing/work-app';
-import { ServiceRecordStatus } from '../core/api/models';
+import { ServiceRecord, ServiceRecordStatus } from '../core/api/models';
 import { toProblem } from '../core/api/problem';
 import { newRequestKey } from '../core/api/request-key';
-import { workOf } from './work-changes';
+import { OUTBOX } from '../core/device/outbox';
+import { WaitingWork } from '../shared/waiting/waiting-work';
+import { Work, workOf } from './work-changes';
 
 const phone = new FakePhone('ios');
 const NEW = { ...workOf(RECORD), vehicleId: VEHICLE.id, description: 'Discuri față' };
@@ -103,6 +107,81 @@ describe('saving through the queue', () => {
     expect(await descriptions({ status: 'DONE' })).toEqual(['Ulei']);
     expect(await descriptions({ q: 'discuri' })).toEqual(['Discuri față', 'Ulei']);
     expect(await descriptions({ page: 1 })).toEqual(['Ulei']);
+  });
+
+  describe('when the form of a job that waits is open', () => {
+    const save = async (from: ServiceRecord, work: Partial<Work>) => {
+      const body = { ...workOf(from), ...work, version: from.version };
+      const saving = firstValueFrom(records().update(from.id, body, newRequestKey()));
+      return saving.then(
+        ({ id }) => id,
+        (error: unknown) => toProblem(error).code,
+      );
+    };
+
+    it('it can be saved until it is right, and leaving it costs only the last slip', async () => {
+      server.reachable = false;
+      const waiting = await create({ mileageKm: 1 });
+      await addPhoto(waiting.id);
+      server.reachable = true;
+      await outbox().sendAll();
+      const shown = await firstValueFrom(records().get(waiting.id));
+
+      expect(await save(shown, { mileageKm: 2, description: 'Discuri spate' })).toBe(
+        'MILEAGE_CONFLICT',
+      );
+      expect(outbox().entries()).toMatchObject([
+        { kind: 'new', state: 'stopped', problem: { code: 'MILEAGE_CONFLICT' } },
+        { kind: 'photo', state: 'queued' },
+      ]);
+      // The form still shows what it has sent. The person takes one of the two back.
+      expect(await save(shown, { mileageKm: 143000 })).toBe('record-1');
+      expect(await outbox().sendAll()).toBe(true);
+      expect([...server.records.values()]).toMatchObject([
+        { mileageKm: 143000, description: 'Discuri față' },
+      ]);
+      expect(server.photos).toMatchObject([{ serviceRecordId: 'record-1' }]);
+    });
+
+    it('and the job arrives meanwhile, saving changes that one', async () => {
+      await app.goToCellar();
+      const waiting = await create();
+      const shown = await firstValueFrom(records().get(waiting.id));
+      app.comeBack();
+      await outbox().sendAll();
+      server.changeByColleague('record-1', { mileageKm: 143000 });
+
+      expect(await save(shown, { description: 'Discuri spate' })).toBe('record-1');
+      expect([...server.records.values()]).toMatchObject([
+        { mileageKm: 143000, description: 'Discuri spate' },
+      ]);
+    });
+  });
+
+  it('marks a change on the page of its job, also when that was new a moment ago', async () => {
+    const isDown = () => ({ status: 503, code: 'SERVICE_UNAVAILABLE' });
+    server.refuses = isDown;
+    const waiting = await create({ description: 'Discuri' });
+    const shown = await firstValueFrom(records().get(waiting.id));
+    await firstValueFrom(
+      records().update(waiting.id, { ...workOf(shown), warrantyNote: '6 luni', version: 0 }, 'key'),
+    );
+    server.refuses = ({ method }) => (method === 'PUT' ? isDown() : undefined);
+    await outbox().sendAll();
+
+    const { id } = await firstValueFrom(records().get(waiting.id));
+    expect(id).toBe('record-1');
+    const page = createEnvironmentInjector(
+      [{ provide: OUTBOX, useValue: outbox() }, WaitingWork],
+      TestBed.inject(EnvironmentInjector),
+    );
+    expect(page.get(WaitingWork).of(id)).toMatchObject({ kind: 'change', state: 'queued' });
+
+    // The text of a colleague that it replaces is told there as well.
+    server.changeByColleague(id, { warrantyNote: '24 luni' });
+    server.refuses = () => undefined;
+    expect(await outbox().sendAll()).toBe(true);
+    expect(outbox().replaced()).toEqual([{ recordId: id, field: 'warrantyNote', text: '24 luni' }]);
   });
 
   it('needs a signal for anything else about a job that waits', async () => {
