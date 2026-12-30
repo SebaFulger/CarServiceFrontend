@@ -121,12 +121,14 @@
         }
       </div>
       <app-pager [page]="page" noun="count.jobs" />
+      <app-short-copy-note [page]="page" />
     } @else if (narrowed()) {
       <app-message [heading]="t('work.noMatchTitle')" [text]="t('work.noMatchText')">
         <button class="button button-quiet" type="button" (click)="showAll()">
           {{ t('work.clear') }}
         </button>
       </app-message>
+      <app-short-copy-note />
     } @else {
       <app-message [heading]="t('work.emptyTitle')" [text]="t('work.emptyText')" />
     }

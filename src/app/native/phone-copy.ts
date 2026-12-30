@@ -48,7 +48,10 @@ export class PhoneCopy implements OfflineCopy {
   private fetching?: Promise<void>;
   private silentUntil = 0;
 
+  private readonly whole = signal(true);
+
   readonly asOf = this.shown.asReadonly();
+  readonly complete = this.whole.asReadonly();
 
   /** Whoever was signed in here last, if their copy may still be read. */
   async remember(userId: string): Promise<CurrentUser | undefined> {
@@ -118,6 +121,7 @@ export class PhoneCopy implements OfflineCopy {
     this.person = undefined;
     this.answers = undefined;
     this.shown.set(undefined);
+    this.whole.set(true);
     if (userId !== undefined) {
       const folder = await this.folders.of(userId);
       await Promise.all([folder.delete(PERSON), folder.delete(COPY)]);
@@ -146,6 +150,7 @@ export class PhoneCopy implements OfflineCopy {
         return;
       }
       this.answers = Promise.resolve(new OfflineAnswers(body));
+      this.whole.set(body.complete);
       await folder.write(COPY, new Blob([JSON.stringify(body)]));
       await this.note(folder, user, headers.get('ETag'));
     } catch (error) {
@@ -174,6 +179,7 @@ export class PhoneCopy implements OfflineCopy {
 
   private async load(folder: PersonFolder): Promise<OfflineAnswers | undefined> {
     const copy = parse(await folder.read(COPY)) as Copy | undefined;
+    this.whole.set(copy?.complete ?? true);
     return copy && new OfflineAnswers(copy);
   }
 

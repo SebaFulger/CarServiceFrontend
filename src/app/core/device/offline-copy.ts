@@ -7,6 +7,8 @@ export interface OfflineCopy {
    * with a signal.
    */
   readonly asOf: Signal<number | undefined>;
+  /** False if the shop has more vehicles than fit: then only those changed last are here, with their jobs. */
+  readonly complete: Signal<boolean>;
 }
 
 /** Null in a browser, which keeps nothing. */

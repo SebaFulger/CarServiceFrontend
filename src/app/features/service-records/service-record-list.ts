@@ -23,6 +23,7 @@ import { HistoryEntry } from '../../shared/history-entry/history-entry';
 import { Message } from '../../shared/message/message';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
+import { ShortCopyNote } from '../../shared/signal-line/short-copy-note';
 import { Pager } from '../../shared/pager/pager';
 import { ResultCount } from '../../shared/pager/result-count';
 import { Plate } from '../../shared/plate/plate';
@@ -60,6 +61,7 @@ const STATUSES = Object.keys(STATUS_TEXTS) as ServiceRecordStatus[];
     RowLink,
     SearchField,
     SelectFilter,
+    ShortCopyNote,
     SortHeader,
     SortSelect,
     WaitingTag,

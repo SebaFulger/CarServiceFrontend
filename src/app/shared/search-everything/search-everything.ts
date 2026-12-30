@@ -20,6 +20,7 @@ import { Suggestions } from '../combobox/suggestions';
 import { toLine } from '../forms/validators';
 import { Plate } from '../plate/plate';
 import { Scannable } from '../scan/scannable';
+import { ShortCopy } from '../signal-line/short-copy';
 
 /** The API does not search for less. */
 const SHORTEST = 2;
@@ -122,6 +123,8 @@ export class SearchEverything extends Suggestions<Result> implements OnInit {
     }
   }
 
+  private readonly shortCopy = inject(ShortCopy);
+
   protected override startingText(): WritableSignal<string> {
     return inject(ListSearches).everything;
   }
@@ -132,7 +135,7 @@ export class SearchEverything extends Suggestions<Result> implements OnInit {
 
   protected describe(count: number): string {
     return count === 0
-      ? this.t('search.none')
+      ? `${this.t('search.none')} ${this.shortCopy.note()}`.trimEnd()
       : this.t('search.found', { found: this.texts.count('count.results', count) });
   }
 

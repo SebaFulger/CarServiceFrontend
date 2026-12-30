@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
+import { eventually } from '../../testing/eventually';
 import { currentUser, loseConnection, nextRequest, refuse } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { install, letIn, openPhoneApp } from '../../testing/open-phone-app';
@@ -42,7 +43,7 @@ describe('the copy for places without a signal', () => {
   async function withCopy(copy: object = COPY, etag = '"one"'): Promise<void> {
     await start();
     (await nextRequest('GET', COPY_ADDRESS)).flush(copy, { headers: { ETag: etag } });
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(filesOf('person')).toHaveLength(1);
     });
   }
@@ -54,7 +55,7 @@ describe('the copy for places without a signal', () => {
 
   async function noSignal(path = '/api/v1/vehicles'): Promise<void> {
     loseConnection(
-      await vi.waitFor(async () => {
+      await eventually(async () => {
         const request = await nextRequest('GET', path);
         return request;
       }),
@@ -105,6 +106,19 @@ describe('the copy for places without a signal', () => {
     expect(asOf()).toBe(NOW);
   });
 
+  it.each([true, false])('says whether everything is in it: %s', async (complete) => {
+    await withCopy({ ...COPY, complete });
+    expect(TestBed.inject(OFFLINE_COPY)?.complete()).toBe(complete);
+
+    // The app is opened again, without a signal.
+    TestBed.resetTestingModule();
+    phone.keep('lock.user-ioana', 'off');
+    await openPhoneApp();
+    await eventually(() => {
+      expect(TestBed.inject(OFFLINE_COPY)?.complete()).toBe(complete);
+    });
+  });
+
   it('is not used when the server has an answer, whatever that is', async () => {
     await withCopy();
     (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
@@ -124,7 +138,7 @@ describe('the copy for places without a signal', () => {
     vi.spyOn(Date, 'now').mockReturnValue(NOW + HOUR);
     request.flush(null, { status: 304, statusText: 'Not Modified' });
     (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
-    await vi.waitFor(async () => {
+    await eventually(async () => {
       const vehicles = listVehicles();
       await noSignal();
       expect(await vehicles).toMatchObject({ totalItems: 1 });
@@ -137,7 +151,7 @@ describe('the copy for places without a signal', () => {
     TestBed.resetTestingModule();
     await withCopy({ ...COPY, vehicles: [], serviceRecords: [] }, '"two"');
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(filesOf('copy')).toEqual(['LIBRARY_NO_CLOUD/people/user-ioana/copy.2']);
     });
     (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
@@ -176,7 +190,7 @@ describe('the copy for places without a signal', () => {
       ['when the clock was moved back by a year', NOW - 365 * 24 * HOUR],
     ])('knows nobody %s, and the copy is gone', async (_when, now) => {
       expect(await remembered(now)).toBeUndefined();
-      await vi.waitFor(() => {
+      await eventually(() => {
         expect([...filesOf('copy'), ...filesOf('person')]).toEqual([]);
       });
     });
@@ -186,7 +200,7 @@ describe('the copy for places without a signal', () => {
       (await nextRequest('GET', COPY_ADDRESS)).flush(COPY, {
         headers: { ETag: '"one"', Date: 'Tue, 29 Dec 2026 12:00:00 GMT' },
       });
-      await vi.waitFor(() => {
+      await eventually(() => {
         expect(filesOf('person')).toHaveLength(1);
       });
       TestBed.resetTestingModule();
@@ -204,7 +218,7 @@ describe('the copy for places without a signal', () => {
     phone.files.set('LIBRARY_NO_CLOUD/people/user-ioana/entry-1.1', { data: '' });
     TestBed.inject(Session).endWithAccount();
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect([...phone.files.keys()].filter((path) => path.includes('/people/'))).toEqual([]);
       for (const name of ['session', 'key.user-ioana', 'lock.user-ioana', 'push.user-ioana']) {
         expect(phone.kept(name), name).toBeUndefined();
@@ -224,7 +238,7 @@ describe('the copy for places without a signal', () => {
     await withCopy();
     TestBed.inject(Session).end();
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect([...filesOf('copy'), ...filesOf('person')]).toEqual([]);
     });
     expect(phone.vault.has('capacitor-storage_key.user-ioana')).toBe(true);

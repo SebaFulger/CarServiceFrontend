@@ -16,6 +16,7 @@ import { toOptionalLine } from '../../shared/forms/validators';
 import { Message } from '../../shared/message/message';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
+import { ShortCopyNote } from '../../shared/signal-line/short-copy-note';
 import { Pager } from '../../shared/pager/pager';
 import { ResultCount } from '../../shared/pager/result-count';
 import { readPlate } from '../../shared/plate/format-plate';
@@ -48,6 +49,7 @@ const SORTS: SortOptions<VehicleSort> = {
     RouterLink,
     RowLink,
     SearchField,
+    ShortCopyNote,
     SortHeader,
     SortSelect,
     VehicleRows,

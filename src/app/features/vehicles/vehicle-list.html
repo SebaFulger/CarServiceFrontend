@@ -73,6 +73,7 @@
         }
       </div>
       <app-pager [page]="page" noun="count.vehicles" />
+      <app-short-copy-note [page]="page" />
     } @else if (q().trim()) {
       <app-message
         [heading]="t('vehicles.noMatchTitle')"
@@ -87,6 +88,7 @@
           {{ t('vehicles.clearSearch') }}
         </button>
       </app-message>
+      <app-short-copy-note />
     } @else {
       <app-message
         [heading]="t('vehicles.emptyTitle')"

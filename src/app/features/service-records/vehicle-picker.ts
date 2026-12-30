@@ -6,6 +6,7 @@ import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Combobox } from '../../shared/combobox/combobox';
 import { FieldControl } from '../../shared/forms/field-control';
 import { Plate } from '../../shared/plate/plate';
+import { ShortCopy } from '../../shared/signal-line/short-copy';
 
 /**
  * Finds a car by plate, customer or phone. Before anything is typed it offers the newest cars, because
@@ -21,12 +22,13 @@ import { Plate } from '../../shared/plate/plate';
 })
 export class VehiclePicker extends Combobox<Vehicle, VehicleSummary> {
   private readonly vehiclesApi = inject(VehiclesApi);
+  private readonly shortCopy = inject(ShortCopy);
 
   protected readonly found = listLoader(this.query, (query) => this.vehiclesApi.list(query));
 
   protected describe(count: number): string {
     return count === 0
-      ? this.t('vehiclePicker.none')
+      ? `${this.t('vehiclePicker.none')} ${this.shortCopy.note()}`.trimEnd()
       : this.t('picker.found', { found: this.texts.count('count.vehicles', count) });
   }
 
