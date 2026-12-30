@@ -11,6 +11,7 @@ import {
   EraseCustomerRequest,
   UpdateCustomerRequest,
 } from './models';
+import { onlyOnce } from './request-key';
 
 /** All the vehicles, work and files of a company can take a while. */
 const ERASURE_TIMEOUT_MS = 60_000;
@@ -27,8 +28,8 @@ export class CustomersApi {
     return this.http.get<Customer>(apiUrl('/customers', id));
   }
 
-  create(body: CreateCustomerRequest): Observable<Customer> {
-    return this.http.post<Customer>(apiUrl('/customers'), body);
+  create(body: CreateCustomerRequest, key: string): Observable<Customer> {
+    return this.http.post<Customer>(apiUrl('/customers'), body, { headers: onlyOnce(key) });
   }
 
   update(id: string, body: UpdateCustomerRequest): Observable<Customer> {

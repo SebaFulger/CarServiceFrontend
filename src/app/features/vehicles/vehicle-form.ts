@@ -19,6 +19,7 @@ import { Work } from '../../core/api/attempt';
 import { CustomersApi } from '../../core/api/customers-api';
 import { loader } from '../../core/api/loader';
 import { CreateVehicleRequest, Customer, Fuel, Vehicle } from '../../core/api/models';
+import { Repeatable } from '../../core/api/request-key';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
@@ -210,6 +211,8 @@ export class VehicleForm {
       : { address: `/customers/${customerId}`, name: this.t('customer.title') };
   });
 
+  private readonly creation = new Repeatable<CreateVehicleRequest>();
+
   constructor() {
     addIcons({ chevronDownOutline, chevronUpOutline });
     inject(UnsavedChanges).watch(this.form);
@@ -291,7 +294,9 @@ export class VehicleForm {
 
   private async create(request: CreateVehicleRequest): Promise<Vehicle> {
     const customerId = await this.choice.save();
-    return firstValueFrom(this.vehiclesApi.create({ ...request, customerId }));
+    return this.creation.send({ ...request, customerId }, (body, key) =>
+      this.vehiclesApi.create(body, key),
+    );
   }
 
   private start(customer: Customer | undefined): void {

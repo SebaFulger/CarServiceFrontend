@@ -75,6 +75,13 @@ export function loseConnection(request: TestRequest): void {
   request.error(new ProgressEvent('error'));
 }
 
+/** What tells the server that a request is the same one again. Fails for anything that is no UUID. */
+export function keyOf({ request }: TestRequest): string {
+  const key = request.headers.get('Idempotency-Key') ?? '';
+  expect(key).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+  return key;
+}
+
 /** The query of a request, as the server would read it. */
 export function queryOf({ request }: TestRequest): Record<string, string | null> {
   return Object.fromEntries(request.params.keys().map((key) => [key, request.params.get(key)]));

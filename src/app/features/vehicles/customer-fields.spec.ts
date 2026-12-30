@@ -2,7 +2,7 @@ import { HttpTestingController, TestRequest } from '@angular/common/http/testing
 import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
-import { bodyOf, loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
+import { bodyOf, keyOf, loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { CUSTOMER, pageOf, VEHICLE } from '../../../testing/records';
 import { Customer } from '../../core/api/models';
@@ -171,18 +171,19 @@ describe('the customer of a new car', () => {
     TestBed.inject(HttpTestingController).expectNone(VEHICLES);
   });
 
-  it('is looked for before a second attempt, if the first answer got lost', async () => {
+  it('is sent under the same key again if the first answer got lost, so that nobody is added twice', async () => {
     await openForm();
     await addNew('Ion Popescu');
     await user.type(input(/^Telefon/), '0722 000 111');
     await save();
-    loseConnection(await nextRequest('POST', CUSTOMERS));
+    const lost = await nextRequest('POST', CUSTOMERS);
+    loseConnection(lost);
     expect(textOf(await screen.findByRole('alert'))).toContain('Salvează din nou');
 
     await save();
-    const search = await nextRequest('GET', CUSTOMERS);
-    expect(queryOf(search)).toMatchObject({ q: 'Ion Popescu' });
-    search.flush(pageOf([{ ...ION, id: 'customer-older', vehicleCount: 1 }, ION]));
+    const again = await nextRequest('POST', CUSTOMERS);
+    expect(keyOf(again)).toBe(keyOf(lost));
+    again.flush(ION);
 
     expect(bodyOf(await nextRequest('POST', VEHICLES))).toMatchObject({
       customerId: 'customer-ion',

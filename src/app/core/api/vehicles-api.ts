@@ -11,6 +11,7 @@ import {
   VehicleQuery,
   VinCheck,
 } from './models';
+import { onlyOnce } from './request-key';
 
 @Injectable({ providedIn: 'root' })
 export class VehiclesApi {
@@ -24,8 +25,8 @@ export class VehiclesApi {
     return this.http.get<Vehicle>(apiUrl('/vehicles', id));
   }
 
-  create(body: CreateVehicleRequest): Observable<Vehicle> {
-    return this.http.post<Vehicle>(apiUrl('/vehicles'), body);
+  create(body: CreateVehicleRequest, key: string): Observable<Vehicle> {
+    return this.http.post<Vehicle>(apiUrl('/vehicles'), body, { headers: onlyOnce(key) });
   }
 
   update(id: string, body: UpdateVehicleRequest): Observable<Vehicle> {

@@ -9,6 +9,7 @@ import {
   ServiceRecordQuery,
   UpdateServiceRecordRequest,
 } from './models';
+import { onlyOnce } from './request-key';
 
 @Injectable({ providedIn: 'root' })
 export class ServiceRecordsApi {
@@ -24,12 +25,16 @@ export class ServiceRecordsApi {
     return this.http.get<ServiceRecord>(apiUrl('/service-records', id));
   }
 
-  create(body: CreateServiceRecordRequest): Observable<ServiceRecord> {
-    return this.http.post<ServiceRecord>(apiUrl('/service-records'), body);
+  create(body: CreateServiceRecordRequest, key: string): Observable<ServiceRecord> {
+    return this.http.post<ServiceRecord>(apiUrl('/service-records'), body, {
+      headers: onlyOnce(key),
+    });
   }
 
-  update(id: string, body: UpdateServiceRecordRequest): Observable<ServiceRecord> {
-    return this.http.put<ServiceRecord>(apiUrl('/service-records', id), body);
+  update(id: string, body: UpdateServiceRecordRequest, key: string): Observable<ServiceRecord> {
+    return this.http.put<ServiceRecord>(apiUrl('/service-records', id), body, {
+      headers: onlyOnce(key),
+    });
   }
 
   delete(id: string): Observable<void> {

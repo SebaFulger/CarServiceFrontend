@@ -5,6 +5,7 @@ import { UserEvent } from '@testing-library/user-event';
 import {
   bodyOf,
   currentUser,
+  keyOf,
   loseConnection,
   nextRequest,
   queryOf,
@@ -366,6 +367,43 @@ describe('ServiceRecordForm', () => {
     expect(inLine(2, 'Descriere').value).toBe('Ulei 5W30');
     await user.click(save());
     expect(bodyOf(await nextRequest('PUT', RECORD_URL))).toMatchObject({ version: 2 });
+  });
+
+  it('sends new work under the same key until it is saved, and changed work under another', async () => {
+    const user = await openFromVehicle();
+    await fillIn(user);
+    await user.click(save());
+    const lost = await nextRequest('POST', RECORDS);
+    loseConnection(lost);
+    await screen.findByRole('alert');
+
+    await user.click(save());
+    const again = await nextRequest('POST', RECORDS);
+    expect(keyOf(again)).toBe(keyOf(lost));
+    loseConnection(again);
+    await screen.findByRole('alert');
+
+    await user.type(input('Ce s-a lucrat'), ' și filtre');
+    await user.click(save());
+    expect(keyOf(await nextRequest('POST', RECORDS))).not.toBe(keyOf(lost));
+  });
+
+  it('sends a correction under the same key until it is saved, and one of a newer version under another', async () => {
+    const user = await openEdit('MECHANIC');
+    await user.click(save());
+    const lost = await nextRequest('PUT', RECORD_URL);
+    loseConnection(lost);
+    await screen.findByRole('alert');
+
+    await user.click(save());
+    const again = await nextRequest('PUT', RECORD_URL);
+    expect(keyOf(again)).toBe(keyOf(lost));
+    refuse(again, 409, 'STALE_VERSION');
+    await user.click(await screen.findByRole('button', { name: 'Încarcă varianta salvată' }));
+    (await nextRequest('GET', RECORD_URL)).flush({ ...RECORD, version: 2 });
+
+    await user.click(await screen.findByRole('button', { name: 'Salvează lucrarea' }));
+    expect(keyOf(await nextRequest('PUT', RECORD_URL))).not.toBe(keyOf(lost));
   });
 
   it('warns that new work may have been saved when the answer got lost', async () => {

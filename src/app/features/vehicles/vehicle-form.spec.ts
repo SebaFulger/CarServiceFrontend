@@ -6,6 +6,7 @@ import {
   bodyOf,
   closedElsewhere,
   currentUser,
+  keyOf,
   loseConnection,
   nextRequest,
   refuse,
@@ -262,6 +263,26 @@ describe('VehicleForm', () => {
     expect(await screen.findByRole('heading', { name: 'Dacia Logan MCV II' })).toBeTruthy();
     expect(address()).toBe('/vehicles/vehicle-logan');
     expect(back).toHaveBeenCalledOnce();
+  });
+
+  it('sends the same car under the same key until it is saved', async () => {
+    const user = await openNew();
+    await user.type(input('Număr de înmatriculare'), 'cj 12 stf');
+    await user.type(input('Marcă'), 'Dacia');
+    await user.type(input('Model'), 'Logan');
+    await user.click(save());
+    const lost = await nextRequest('POST', VEHICLES);
+    loseConnection(lost);
+    await screen.findByRole('alert');
+
+    await user.click(save());
+
+    const again = await nextRequest('POST', VEHICLES);
+    expect(keyOf(again)).toBe(keyOf(lost));
+    again.flush(VEHICLE);
+    await waitFor(() => {
+      expect(address()).toBe('/vehicles/vehicle-logan');
+    });
   });
 
   it('says what a second attempt will show if the first one has worked', async () => {

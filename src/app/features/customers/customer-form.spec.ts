@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/dom';
-import { bodyOf, loseConnection, nextRequest, refuse } from '../../../testing/api';
+import { bodyOf, keyOf, loseConnection, nextRequest, refuse } from '../../../testing/api';
 import { address, openApp, textOf } from '../../../testing/open-app';
 import { CUSTOMER } from '../../../testing/records';
 
@@ -89,6 +89,25 @@ describe('CustomerForm', () => {
     await waitFor(() => {
       expect(input(/Note/).value).toBe('Sună după ora 16.');
     });
+  });
+
+  it('sends the same customer under the same key until they are saved, and changed ones under another', async () => {
+    const user = await openNew();
+    await user.type(input('Numele persoanei sau al firmei'), 'Ion Popescu');
+    await user.click(save());
+    const lost = await nextRequest('POST', CUSTOMERS);
+    loseConnection(lost);
+    await screen.findByRole('alert');
+
+    await user.click(save());
+    const again = await nextRequest('POST', CUSTOMERS);
+    expect(keyOf(again)).toBe(keyOf(lost));
+    loseConnection(again);
+    await screen.findByRole('alert');
+
+    await user.type(input(/Telefon/), '0722 000 111');
+    await user.click(save());
+    expect(keyOf(await nextRequest('POST', CUSTOMERS))).not.toBe(keyOf(lost));
   });
 
   it('sends people to the list before they save a new customer twice', async () => {

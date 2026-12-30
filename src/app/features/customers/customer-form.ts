@@ -6,6 +6,7 @@ import { Work } from '../../core/api/attempt';
 import { CustomersApi } from '../../core/api/customers-api';
 import { loader } from '../../core/api/loader';
 import { ContactChannel, CreateCustomerRequest } from '../../core/api/models';
+import { Repeatable } from '../../core/api/request-key';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
@@ -94,6 +95,8 @@ export class CustomerForm {
       : { address: `/customers/${id}`, name: this.t('customer.title') };
   });
 
+  private readonly creation = new Repeatable<CreateCustomerRequest>();
+
   constructor() {
     inject(UnsavedChanges).watch(this.form);
     effect(() => {
@@ -112,11 +115,11 @@ export class CustomerForm {
   protected readonly save: Work = async (stillOpen) => {
     const customer = this.customer.data();
     const request = this.request();
-    const saved = await firstValueFrom(
-      customer === undefined
-        ? this.customersApi.create(request)
-        : this.customersApi.update(customer.id, { ...request, version: customer.version }),
-    );
+    const saved = await (customer === undefined
+      ? this.creation.send(request, (body, key) => this.customersApi.create(body, key))
+      : firstValueFrom(
+          this.customersApi.update(customer.id, { ...request, version: customer.version }),
+        ));
     this.form.markAsPristine();
     if (stillOpen()) {
       await this.visits.returnTo(`/customers/${saved.id}`, { replaceUrl: true });

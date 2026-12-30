@@ -10,11 +10,17 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
-import { ServiceRecord, ServiceRecordStatus, VehicleSummary } from '../../core/api/models';
+import {
+  CreateServiceRecordRequest,
+  ServiceRecord,
+  ServiceRecordStatus,
+  UpdateServiceRecordRequest,
+  VehicleSummary,
+} from '../../core/api/models';
 import { toProblem } from '../../core/api/problem';
+import { Repeatable } from '../../core/api/request-key';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { UsersApi } from '../../core/api/users-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
@@ -215,6 +221,9 @@ export class ServiceRecordForm {
   );
   protected readonly usualJob = new UsualJob(this.form, this.lines);
 
+  private readonly creation = new Repeatable<CreateServiceRecordRequest>();
+  private readonly correction = new Repeatable<UpdateServiceRecordRequest>();
+
   constructor() {
     inject(UnsavedChanges).watch(this.form);
     this.form.controls.mileageOverrideReason.addValidators((control: AbstractControl<string>) =>
@@ -253,11 +262,13 @@ export class ServiceRecordForm {
     const record = this.record.data();
     let saved: ServiceRecord;
     try {
-      saved = await firstValueFrom(
-        record === undefined
-          ? this.recordsApi.create({ ...work, vehicleId: vehicle?.id ?? '' })
-          : this.recordsApi.update(record.id, { ...work, version: record.version }),
-      );
+      saved = await (record === undefined
+        ? this.creation.send({ ...work, vehicleId: vehicle?.id ?? '' }, (body, key) =>
+            this.recordsApi.create(body, key),
+          )
+        : this.correction.send({ ...work, version: record.version }, (body, key) =>
+            this.recordsApi.update(record.id, body, key),
+          ));
     } catch (error) {
       if (toProblem(error).code === 'MILEAGE_CONFLICT') {
         this.mileage.refuse(typed.mileageKm);

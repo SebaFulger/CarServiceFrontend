@@ -1,9 +1,8 @@
 import { inject, signal } from '@angular/core';
 import { AbstractControl, NonNullableFormBuilder, ValidationErrors } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
 import { CustomersApi } from '../../core/api/customers-api';
 import { CreateCustomerRequest, CustomerSummary } from '../../core/api/models';
-import { isOutcomeUnknown, toProblem } from '../../core/api/problem';
+import { Repeatable } from '../../core/api/request-key';
 import { maxLength, phone, required, toLine, toOptionalLine } from '../../shared/forms/validators';
 
 /** Someone from the list, someone new, or nobody. */
@@ -26,8 +25,7 @@ export class CustomerChoice {
   private readonly shown = signal<Kind>('listed');
   /** What there is to fill in at the moment. */
   readonly kind = this.shown.asReadonly();
-  /** The answer to the last attempt got lost, so the customer may exist by now. */
-  private maybeSaved = false;
+  private readonly creation = new Repeatable<CreateCustomerRequest>();
 
   /** @param rule What else is wrong with who was chosen from the list, or with nobody. */
   constructor(rule: (chosen: CustomerSummary | null) => ValidationErrors | null = () => null) {
@@ -74,7 +72,9 @@ export class CustomerChoice {
       emailConsent: false,
       marketingConsent: false,
     };
-    const saved = (await this.findAgain(request)) ?? (await this.create(request));
+    const saved = await this.creation.send(request, (body, key) =>
+      this.customersApi.create(body, key),
+    );
     customer.setValue({ id: saved.id, name: saved.name, phone: saved.phone });
     this.pick();
     return saved.id;
@@ -96,37 +96,5 @@ export class CustomerChoice {
       }
     }
     this.shown.set(kind);
-  }
-
-  private async create(request: CreateCustomerRequest): Promise<CustomerSummary> {
-    try {
-      return await firstValueFrom(this.customersApi.create(request));
-    } catch (error) {
-      this.maybeSaved = isOutcomeUnknown(toProblem(error));
-      throw error;
-    }
-  }
-
-  /** Whoever the last attempt has added has the same name and phone, and no car yet. */
-  private async findAgain({
-    name,
-    phone,
-  }: CreateCustomerRequest): Promise<CustomerSummary | undefined> {
-    if (!this.maybeSaved) {
-      return undefined;
-    }
-    const { items } = await firstValueFrom(
-      this.customersApi.list({
-        q: name.slice(0, 100),
-        archived: false,
-        sort: 'CREATED_AT',
-        direction: 'DESC',
-        page: 0,
-        size: 20,
-      }),
-    );
-    return items.find(
-      (found) => found.name === name && found.phone === phone && found.vehicleCount === 0,
-    );
   }
 }
