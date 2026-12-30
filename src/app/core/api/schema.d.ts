@@ -311,8 +311,9 @@ export interface paths {
         /**
          * Exchange a mobile refresh token
          * @description Accepts only tokens issued by the mobile sign-in.
-         *     The token that was exchanged last can be sent again for as long as the new one has never been used, however long
-         *     that takes: the answer may have been lost in a cellar. Any older one ends the session.
+         *     The token that was exchanged last can be sent again until the new one is used or has expired: the answer may have
+         *     been lost in a cellar. A token expires 14 days after it was issued, and at the latest with its session, after 90
+         *     days. Any older one ends the session.
          */
         post: operations["mobileRefresh"];
         delete?: never;
@@ -421,8 +422,9 @@ export interface paths {
         /**
          * Delete the signed-in user's account for good
          * @description Roles: any. At once: all sessions end, and email, name and password are erased. Work, files and the audit log stay
-         *     with the shop, and say "deleted account" in the language of the shop where the name was. The address can be used for
-         *     a new account. A wrong password is a 400 on `currentPassword`, and counts towards the same lock as sign-in.
+         *     with the shop, and say "deleted account" where the name was, in the language that the shop has at that moment. The
+         *     address can be used for a new account. A wrong password is a 400 on `currentPassword`, and counts towards the same
+         *     lock as sign-in.
          *
          *     409 `LAST_OWNER` for the only active owner: such a shop is closed with `closeShop`.
          */
@@ -446,7 +448,8 @@ export interface paths {
          * @description Roles: any. Belongs to the session of the request and ends with it, however that happens, so there is nothing to
          *     take back when signing out. Replaces what this session said before, and takes the address away from any other
          *     session that has it. Call it after every start of the app: the operating system may change the address. Succeeds
-         *     also when the server has no push service, and nothing is sent then.
+         *     also when the server has no push service, and nothing is sent then. 401 `UNAUTHENTICATED` also if the session ends
+         *     at the same moment, and then nothing is kept.
          */
         put: operations["registerPushDevice"];
         post?: never;
@@ -519,7 +522,8 @@ export interface paths {
         };
         /**
          * Invitations that nobody has accepted yet
-         * @description Roles: OWNER. Newest first. Expired ones stay in the list until they are withdrawn or sent again.
+         * @description Roles: OWNER. Newest first. Expired ones stay in the list until they are withdrawn or sent again, and are deleted 30
+         *     days after they expired.
          */
         get: operations["listInvitations"];
         put?: never;
@@ -530,7 +534,8 @@ export interface paths {
          *     the answer is the same as for any other address, and the email explains it to the person. 429 `RATE_LIMITED`
          *     after 3 invitations of the shop for one address in an hour, or 20 in a day; the one before then stays.
          *
-         *     An invitation ends when the owner who sent it is removed, deactivated or no longer an owner.
+         *     An invitation ends when the owner who sent it is removed, deactivated, no longer an owner, or has deleted the
+         *     account.
          */
         post: operations["inviteUser"];
         delete?: never;
@@ -1171,6 +1176,9 @@ export interface paths {
          *     - `vehicles`: at most 5,000, the ones changed last.
          *     - `serviceRecords`: all that are `DRAFT` or `IN_PROGRESS`, and those of the last 30 days. At most 500, newest first.
          *     - `jobTemplates`: at most 200, by name.
+         *
+         *     429 `RATE_LIMITED` if too many copies are being sent at that moment, in the shop or in all shops together. That
+         *     never refuses a 304.
          */
         get: operations["getOfflineCopy"];
         put?: never;
@@ -2048,7 +2056,10 @@ export interface components {
         MechanicSummary: {
             /** Format: uuid */
             id: string;
-            /** @description Stays available after the user is removed. */
+            /**
+             * @description Stays available after the user is removed. For someone who has deleted their account it is "Cont șters" or
+             *     "Deleted account".
+             */
             fullName: string;
         };
         ServiceRecord: {
