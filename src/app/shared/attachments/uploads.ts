@@ -43,7 +43,12 @@ interface Tally {
 }
 
 /** They concern every file, so the first one to meet them stops all. */
-const NOT_NOW: readonly Problem['code'][] = ['RATE_LIMITED', 'STORAGE_FULL', 'UPLOADS_UNAVAILABLE'];
+const NOT_NOW: readonly Problem['code'][] = [
+  'RATE_LIMITED',
+  'STORAGE_FULL',
+  'UPLOADS_UNAVAILABLE',
+  'OUTBOX_FULL',
+];
 /** Until the next attempt without a signal, in seconds. */
 const PAUSES = [5, 15, 30, 60];
 /** The server answers, but the file does not get through. After this many times it makes room for the next one. */

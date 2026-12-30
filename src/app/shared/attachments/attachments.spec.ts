@@ -400,6 +400,16 @@ describe('Attachments', () => {
       expect(await screen.findByText('Salvate până acum: 1 din 3.')).toBeTruthy();
     });
 
+    it('keeps the photos when the queue of a phone is full, and says what to do', async () => {
+      await openJob();
+      choose(...photos(2));
+      refuse(await nextRequest('POST', UPLOAD), 507, 'OUTBOX_FULL');
+
+      expect(await screen.findByText(/^Pe telefon așteaptă deja 100 de poze/)).toBeTruthy();
+      expect(waitingFiles()).toHaveLength(2);
+      await noRequest(UPLOAD);
+    });
+
     it('says what is wrong with a file next to it, and goes on with the next', async () => {
       await openJob();
       choose(pdf(), jpeg());

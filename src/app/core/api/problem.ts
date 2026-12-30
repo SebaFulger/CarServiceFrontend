@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiError, ErrorCode, FieldError } from './models';
 
-/** Failures that happen before the API can answer with a code of its own. */
-type TransportCode = 'OFFLINE' | 'TIMEOUT' | 'UNAVAILABLE' | 'UNEXPECTED' | 'OUTDATED';
+/** Failures that happen before the API can answer with a code of its own. The last one is a full queue on a phone. */
+type TransportCode =
+  'OFFLINE' | 'TIMEOUT' | 'UNAVAILABLE' | 'UNEXPECTED' | 'OUTDATED' | 'OUTBOX_FULL';
 
 export type ProblemCode = ErrorCode | TransportCode;
 
