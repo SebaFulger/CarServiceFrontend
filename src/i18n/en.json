@@ -1052,7 +1052,8 @@
     "stopped": "The link no longer works."
   },
   "shared": {
-    "title": "Service history",
+    "title": "Work done on the vehicle",
+    "file": "Work {{ plate }}.pdf",
     "missingTitle": "Open the link again",
     "missing": "This page only works with the whole link that the shop sent you. If you have reloaded it, open the link again.",
     "dead": "It has expired, was stopped or is not complete. Ask the shop for another one.",

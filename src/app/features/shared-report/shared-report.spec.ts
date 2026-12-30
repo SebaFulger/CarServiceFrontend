@@ -47,7 +47,7 @@ describe('SharedReport', () => {
       expect(page).toContain(text);
     }
     expect(screen.getAllByRole('heading').map(textOf)).toEqual([
-      'Istoricul mașinii',
+      'Ce s-a lucrat la mașină',
       'Atelier Nord',
       '2026',
       '2025',
@@ -133,7 +133,7 @@ describe('SharedReport', () => {
     expect(file.request.body).toEqual({ token: 'token-1' });
     file.flush(new Blob(['%PDF-1.7']));
     await waitFor(() => {
-      expect(saved.map(({ name }) => name)).toEqual(['History CJ12STF.pdf']);
+      expect(saved.map(({ name }) => name)).toEqual(['Work CJ12STF.pdf']);
     });
   });
 

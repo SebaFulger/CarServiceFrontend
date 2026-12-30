@@ -1052,7 +1052,8 @@
     "stopped": "Linkul nu mai merge."
   },
   "shared": {
-    "title": "Istoricul mașinii",
+    "title": "Ce s-a lucrat la mașină",
+    "file": "Lucrari {{ plate }}.pdf",
     "missingTitle": "Deschide din nou linkul",
     "missing": "Pagina merge doar cu linkul întreg pe care l-ai primit de la service. Dacă ai reîncărcat-o, deschide linkul din nou.",
     "dead": "A expirat, a fost oprit sau nu este întreg. Cere-i service-ului altul.",

@@ -57,7 +57,7 @@ export class SharedReport {
   protected readonly years = computed(() => byYear(this.report.data()?.jobs ?? []));
   protected readonly fileName = computed(() => {
     const plate = formatPlate(this.report.data()?.vehicle.licensePlate ?? '').replace(/ /g, '');
-    return this.t('share.historyFile', { plate });
+    return this.t('shared.file', { plate });
   });
   protected readonly file = () =>
     from(
