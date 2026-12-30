@@ -5,6 +5,7 @@ import { expectAccessible } from './support/accessibility';
 import { Mailbox } from './support/mailbox';
 import { takePhoto } from './support/photos';
 import { MAILBOX } from './support/stack';
+import { open } from './support/steps';
 import { expect, test } from './support/test';
 
 // Two days side by side, and every page is looked at in both themes.
@@ -152,7 +153,7 @@ async function liveADay(day: Day): Promise<void> {
   await enter(mechanic, secrets.mechanicEmail, secondPassword);
 
   // The owner writes down what they do every day, with prices.
-  await owner.goto('/job-templates');
+  await open(owner, '/job-templates');
   await expect(heading(owner, 'Nicio lucrare obișnuită încă', 'No usual jobs yet')).toBeVisible();
   await expectAccessible(owner);
   await link(owner, 'Lucrare obișnuită nouă', 'New usual job').click();
@@ -217,7 +218,7 @@ async function liveADay(day: Day): Promise<void> {
   await expectAccessible(mechanic);
 
   // Until it is done, a customer sees nothing of it.
-  await owner.goto(car);
+  await open(owner, car);
   const makeLink = async () => {
     await button(owner, 'Fă un link', 'Make a link').click();
     return box(owner, 'Linkul pentru client', 'Link for the customer').inputValue();
@@ -230,7 +231,7 @@ async function liveADay(day: Day): Promise<void> {
     await expectAccessible(stranger);
   });
 
-  await mechanic.goto(`${job}/edit`);
+  await open(mechanic, `${job}/edit`);
   await mechanic.getByRole('radio', { name: say('Gata', 'Done') }).check();
   await expectAccessible(mechanic);
   await button(mechanic, 'Salvează lucrarea', 'Save work order').click();
@@ -273,11 +274,11 @@ async function liveADay(day: Day): Promise<void> {
   };
   await visit(shared, expectDead);
   const sharedAgain = await makeLink();
-  await owner.goto(job);
+  await open(owner, job);
   await expect(owner.getByRole('link', { name: secrets.seller })).toBeVisible();
 
   // Evening: the owner takes the data home.
-  await owner.goto('/exports');
+  await open(owner, '/exports');
   await expectAccessible(owner);
   const customers = await download(owner, 'Descarcă clienții', 'Download customers');
   expect(customers).toContain(secrets.seller);
@@ -288,7 +289,7 @@ async function liveADay(day: Day): Promise<void> {
   );
 
   // The seller wants their data, and then to be forgotten. The car belongs to someone else by now, so it stays.
-  await owner.goto(String(seller));
+  await open(owner, String(seller));
   await expect(owner.getByRole('heading', { name: secrets.seller })).toBeVisible();
   await expectAccessible(owner);
   expect(
@@ -304,7 +305,7 @@ async function liveADay(day: Day): Promise<void> {
   };
   await erase(secrets.seller);
   await expect(owner.getByRole('main')).toContainText(secrets.buyer);
-  await owner.goto(job);
+  await open(owner, job);
   await expect(owner.getByRole('main')).toContainText(secrets.work);
   await expect(owner.getByRole('main')).not.toContainText(secrets.seller);
   await expect(owner.getByRole('img', { name: say('Poza 1', 'Photo 1') })).toBeVisible();
@@ -313,17 +314,16 @@ async function liveADay(day: Day): Promise<void> {
   });
 
   // With the one who has the car, everything about it goes, also for who still has the link.
-  await owner.goto(String(buyer));
+  await open(owner, String(buyer));
   await erase(secrets.buyer);
   await expect(heading(owner, 'Niciun client încă', 'No customers yet')).toBeVisible();
-  await owner.goto(car);
+  await open(owner, car);
   await expect(owner.getByRole('alert')).toContainText(
     say('Mașina nu există sau a fost ștearsă.', 'This vehicle does not exist or has been deleted.'),
   );
   await expectAccessible(owner);
   await visit(sharedAgain, expectDead);
-  await owner.goto('/audit-log');
-  await expect(heading(owner, 'Jurnal', 'Activity log')).toBeVisible();
+  await open(owner, '/audit-log');
   await expect(owner.getByRole('main')).toContainText(secrets.owner);
   await expectAccessible(owner);
   for (const forgotten of [secrets.seller, secrets.buyer, secrets.plate, secrets.vin]) {
@@ -352,7 +352,7 @@ test('a full day in two shops at once, and neither receives anything of the othe
 }) => {
   // nginx takes 100 connections from one address, and here that is the address of all tests. Without HTTPS a browser
   // opens six, so each one is closed as soon as nobody needs it.
-  const open = async (locale: Day['locale'], owner: string): Promise<Day> => {
+  const begin = async (locale: Day['locale'], owner: string): Promise<Day> => {
     const received = new Received();
     const device = async () => {
       const context = await browser.newContext({ locale });
@@ -375,8 +375,8 @@ test('a full day in two shops at once, and neither receives anything of the othe
       received,
     };
   };
-  const first = await open('ro-RO', 'Ana Țurcanu-Întâia');
-  const second = await open('en-GB', 'Vlad Câmpean-Vecinul');
+  const first = await begin('ro-RO', 'Ana Țurcanu-Întâia');
+  const second = await begin('en-GB', 'Vlad Câmpean-Vecinul');
   await Promise.all([liveADay(first), liveADay(second)]);
 
   for (const [day, neighbour] of [

@@ -25,6 +25,12 @@ export async function choose(page: Page, action: string): Promise<void> {
   await button.click();
 }
 
+/** Opens a page of the app and waits until it is there. Before that there is one that only says that it is loading. */
+export async function open(page: Page, address: string): Promise<void> {
+  await page.goto(address);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
+
 /**
  * Opens a link again, also when only the part after "#" is new. Not by way of a page of the app: WebKit reports an error
  * for each script of it that is still on its way when the page is left.

@@ -16,6 +16,7 @@ async function enterAsAdmin(page: Page, { email, password }: Admin): Promise<voi
 async function openShopOf(page: Page, name: string): Promise<void> {
   await page.getByRole('searchbox').fill(name);
   await page.getByRole('searchbox').press('Enter');
+  await expect(page.getByRole('status').getByText('1 service', { exact: true })).toBeAttached();
   await page.getByRole('link', { name }).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
@@ -30,6 +31,8 @@ test('locks a shop out of every open page, and lets it back in with everything',
   records,
   admin,
 }) => {
+  // Five windows of four people. In WebKit that takes half of the usual 30 seconds.
+  test.setTimeout(60_000);
   const car = await records.add('vehicles', CAR);
   await records.addWork(car);
   const { url } = await records.share(car);
@@ -168,6 +171,7 @@ for (const { locale, ...words } of [
       await page.getByLabel(words.password, { exact: true }).fill(admin.password);
       await page.getByRole('button', { name: words.signIn }).click();
       await page.getByRole('searchbox').fill(shop.name);
+      await page.getByRole('searchbox').press('Enter');
       await expect(page.getByRole('link')).toHaveCount(1);
       await expectAccessible(page);
       await page.getByRole('link', { name: shop.name }).click();

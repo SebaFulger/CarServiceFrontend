@@ -82,6 +82,8 @@ test('closes a shop everywhere at once, and it can come back', async ({
   admin,
   records,
 }) => {
+  // Five windows of four people. In WebKit that takes half of the usual 30 seconds.
+  test.setTimeout(60_000);
   const car = await records.add('vehicles', CAR);
   await records.addWork(car);
   const { url } = await records.share(car);
@@ -128,6 +130,8 @@ test('closes a shop everywhere at once, and it can come back', async ({
   await fillSignIn(office, admin.email, admin.password);
   await office.keyboard.press('Enter');
   await office.getByRole('searchbox').fill(shop.name);
+  await office.getByRole('searchbox').press('Enter');
+  await expect(office.getByRole('status').getByText('1 service', { exact: true })).toBeAttached();
   await office.getByRole('link', { name: shop.name }).click();
   await office.getByRole('textbox', { name: 'Motivul' }).fill('A scris proprietarul');
   await office.getByRole('button', { name: 'Redeschide contul închis' }).click();
