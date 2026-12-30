@@ -126,9 +126,10 @@ export class EraseForm {
     try {
       await firstValueFrom(this.customersApi.erase(this.id(), { currentPassword }));
     } catch (error) {
-      if (toProblem(error).code === 'RATE_LIMITED' && (await this.isRefused())) {
-        return;
+      if (toProblem(error).code === 'RATE_LIMITED') {
+        await this.showRefusal();
       }
+      // Also with a reason on the page: whoever is leaving hears only from this that it did not work.
       throw error;
     }
     this.form.markAsPristine();
@@ -140,14 +141,12 @@ export class EraseForm {
   };
 
   /** The code is also that of too many requests from one address, and only the API knows which of them it was. */
-  private async isRefused(): Promise<boolean> {
+  private async showRefusal(): Promise<void> {
     const { refusal } = await firstValueFrom(this.customersApi.erasure(this.id()));
-    if (refusal === undefined) {
-      return false;
+    if (refusal !== undefined) {
+      this.form.reset();
+      this.refusal.set(refusal);
     }
-    this.form.reset();
-    this.refusal.set(refusal);
-    return true;
   }
 
   private nameRule({ value }: AbstractControl<string>) {

@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { screen, waitFor } from '@testing-library/dom';
+import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { errorFile, watchDownloads } from '../../../testing/downloads';
-import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
+import { address, drawn, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { CUSTOMER, NO_VEHICLES, pageOf, VEHICLE } from '../../../testing/records';
 import { Customer, CustomerErasure, VehiclePage } from '../../core/api/models';
 import { ListSearches } from '../../core/layout/list-searches';
@@ -183,6 +183,46 @@ describe('EraseForm', () => {
       await user.click(screen.getByRole('link', { name: 'Mergi la fișa clientului' }));
       expect(await nextRequest('GET', CUSTOMER_URL)).toBeTruthy();
       expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    describe('and the person leaves while it is being refused', () => {
+      async function leave() {
+        const user = await open();
+        await confirm(user);
+        const erasing = await nextRequest('POST', ERASURE);
+        await user.click(screen.getByRole('link', { name: 'Mergi la fișa clientului' }));
+        const question = await screen.findByRole('alertdialog');
+        const refuseNow = async () => {
+          refuse(erasing, 429, 'RATE_LIMITED', { headers: { 'Retry-After': '900' } });
+          (await nextRequest('GET', ERASURE)).flush({ ...NOTHING, refusal: 'DAILY_LIMIT' });
+        };
+        return { user, question, refuseNow };
+      }
+
+      it('tells them on the next page that it did not work', async () => {
+        const { user, question, refuseNow } = await leave();
+        await user.click(within(question).getByRole('button', { name: 'Pleacă' }));
+        await waitFor(() => {
+          expect(address()).toBe('/customers/customer-stefan');
+        });
+        await refuseNow();
+
+        await waitFor(() => {
+          expect(document.querySelector('ion-toast')?.message).toBe(
+            'Salvarea de adineauri nu a reușit. Deschide din nou pagina și verifică ce s-a păstrat.',
+          );
+        });
+      });
+
+      it('keeps them here if they have not answered yet, and shows why', async () => {
+        const { refuseNow } = await leave();
+        await refuseNow();
+
+        expect(await screen.findByText(/^Poți șterge definitiv cel mult 5 clienți/)).toBeTruthy();
+        await drawn();
+        expect(address()).toBe('/customers/customer-stefan/erase');
+        expect(screen.queryByRole('alert')).toBeNull();
+      });
     });
 
     it('was only too many requests if there is no reason, and keeps what was typed', async () => {
