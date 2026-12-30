@@ -123,9 +123,15 @@ export abstract class Suggestions<Item> {
         }
         break;
       }
-      case 'Escape':
+      case 'Escape': {
+        const wasOpen = this.open();
         this.close();
+        if (wasOpen && !this.open()) {
+          // The button of an Android phone that leads back asks this way whether there is still something to close.
+          event.preventDefault();
+        }
         break;
+      }
     }
   }
 

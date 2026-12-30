@@ -147,6 +147,20 @@ describe('SearchEverything', () => {
     });
   });
 
+  it('lets the button of a phone that leads back know whether Escape has closed anything', async () => {
+    const user = await open();
+    const press = () =>
+      !box().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    await user.type(box(), 'log');
+    (await nextRequest('GET', SEARCH)).flush(FOUND);
+    await screen.findAllByRole('option');
+
+    expect(press()).toBe(true);
+    expect(press()).toBe(false);
+  });
+
   it('says why it failed, and tries again with a tap or with Enter', async () => {
     const user = await open();
     await user.type(box(), 'log');

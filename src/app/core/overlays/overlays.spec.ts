@@ -43,6 +43,22 @@ describe('Overlays', () => {
     expect(dialogs()).toHaveLength(1);
   });
 
+  it('says whether there was something to close, for the button of a phone that leads back', async () => {
+    const { user, remove } = await openRecord();
+    const overlays = TestBed.inject(Overlays);
+    expect(overlays.close()).toBe(false);
+    await user.click(remove);
+    await screen.findByRole('alertdialog');
+
+    expect(overlays.close()).toBe(true);
+
+    await waitFor(() => {
+      expect(dialogs()).toHaveLength(0);
+    });
+    expect(overlays.close()).toBe(false);
+    TestBed.inject(HttpTestingController).expectNone(({ method }) => method === 'DELETE');
+  });
+
   it('lets a keyboard scroll a message that is too long for the screen', async () => {
     vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
     const { user, remove } = await openRecord();

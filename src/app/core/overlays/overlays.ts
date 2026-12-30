@@ -87,10 +87,12 @@ export class Overlays {
     return role === 'confirm' || role === 'destructive';
   }
 
-  /** Takes back a question or a menu, which then means "no". */
-  close(): void {
-    void this.current?.overlay?.dismiss();
+  /** Takes back a question or a menu, which then means "no". Returns false if there was none. */
+  close(): boolean {
+    const { current } = this;
+    void current?.overlay?.dismiss();
     this.current = undefined;
+    return current !== undefined;
   }
 
   /** A sheet at the bottom of the screen, where the thumb is. */
