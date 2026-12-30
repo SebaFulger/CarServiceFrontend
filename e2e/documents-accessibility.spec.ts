@@ -1,6 +1,7 @@
 import { Page } from '@playwright/test';
 import { expectAccessible } from './support/accessibility';
 import { takePhoto } from './support/photos';
+import { chooseLogo } from './support/steps';
 import { expect, Person, test } from './support/test';
 
 // Each test looks at several pages, twice. In WebKit that takes most of the usual 30 seconds.
@@ -144,11 +145,7 @@ for (const { locale, ...words } of LANGUAGES) {
       await expectAccessible(page);
 
       await page.goto('/shop');
-      const [chooser] = await Promise.all([
-        page.waitForEvent('filechooser'),
-        page.getByRole('button', { name: words.addLogo }).click(),
-      ]);
-      await chooser.setFiles(await takePhoto(page, 2));
+      await chooseLogo(page, words.addLogo, await takePhoto(page, 2));
       await expect(main.getByRole('img')).toBeVisible();
       await expectAccessible(page);
 

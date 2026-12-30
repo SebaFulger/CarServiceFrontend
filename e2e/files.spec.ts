@@ -1,7 +1,7 @@
 import { APIRequestContext, Page } from '@playwright/test';
 import { CAMERA, Photo, PLACE, takePhoto } from './support/photos';
 import { Records } from './support/records';
-import { signIn } from './support/steps';
+import { chooseLogo, reopen, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
 const UPLOADS = '**/api/v1/uploads/attachments?*';
@@ -211,11 +211,7 @@ test('shows a logo to the shop and to its customers', async ({
   await signIn(page, shop.owner);
   await page.goto('/shop');
   const logo = await takePhoto(page, 3);
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser'),
-    page.getByRole('button', { name: 'Adaugă sigla' }).click(),
-  ]);
-  await chooser.setFiles(logo);
+  await chooseLogo(page, 'Adaugă sigla', logo);
   const shown = page.getByRole('img', { name: `Sigla ${shop.name}` });
   await expect(shown).toBeVisible();
   const { logoUrl } = (await (await records.send('GET', '/shop')).json()) as { logoUrl: string };
@@ -233,8 +229,7 @@ test('shows a logo to the shop and to its customers', async ({
   await page.getByRole('button', { name: 'Șterge sigla' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Șterge' }).click();
   await expect(shown).toBeHidden();
-  await otherDevice.goto('/');
-  await otherDevice.goto(url);
+  await reopen(otherDevice, url);
   await expect(otherDevice.getByText('Dacia Logan')).toBeVisible();
   await expect(seen).toHaveCount(0);
 });

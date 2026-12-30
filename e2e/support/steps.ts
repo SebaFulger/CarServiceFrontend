@@ -1,4 +1,5 @@
 import { Page } from '@playwright/test';
+import { Photo } from './photos';
 import { expect, Person } from './test';
 
 export async function fillSignIn(page: Page, email: string, password: string): Promise<void> {
@@ -22,4 +23,33 @@ export async function choose(page: Page, action: string): Promise<void> {
     await menu.click();
   }
   await button.click();
+}
+
+/**
+ * Opens a link again, also when only the part after "#" is new. Not by way of a page of the app: WebKit reports an error
+ * for each script of it that is still on its way when the page is left.
+ */
+export async function reopen(page: Page, address: string): Promise<void> {
+  await page.goto('about:blank');
+  await page.goto(address);
+}
+
+/**
+ * Chooses a logo on the page of the shop. nginx takes three uploads at once from one address, and here that is the
+ * address of all tests. Only its 429 is a reason to try again.
+ */
+export async function chooseLogo(page: Page, button: string, logo: Photo): Promise<void> {
+  let status = 429;
+  while (status === 429) {
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: button }).click(),
+    ]);
+    const [answer] = await Promise.all([
+      page.waitForResponse('**/api/v1/uploads/logo'),
+      chooser.setFiles(logo),
+    ]);
+    status = answer.status();
+  }
+  expect(status).toBe(200);
 }
