@@ -16,6 +16,10 @@
   cursor: pointer;
 }
 
+.button ion-icon {
+  flex: none;
+}
+
 .button:hover {
   border-color: var(--color-accent-hover);
   background: var(--color-accent-hover);
