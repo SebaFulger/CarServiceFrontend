@@ -196,6 +196,27 @@ describe('the copy for places without a signal', () => {
       });
     });
 
+    it('knows nobody when the clock is moved back again and again', async () => {
+      await withCopy();
+      const openAt = async (now: number) => {
+        TestBed.resetTestingModule();
+        vi.spyOn(Date, 'now').mockReturnValue(now);
+        await openPhoneApp();
+        return TestBed.inject(SessionKeeper).remembered();
+      };
+      expect(await openAt(NOW + 71 * HOUR)).toBeDefined();
+      await eventually(() => {
+        expect(filesOf('person').join()).not.toMatch(/person\.1$/);
+      });
+      // Less than an hour back is what phones do by themselves.
+      expect(await openAt(NOW + 70.5 * HOUR)).toBeDefined();
+
+      expect(await openAt(NOW + HOUR)).toBeUndefined();
+      await eventually(() => {
+        expect([...filesOf('copy'), ...filesOf('person')]).toEqual([]);
+      });
+    });
+
     it('goes by the clock of the server', async () => {
       await start();
       (await nextRequest('GET', COPY_ADDRESS)).flush(COPY, {

@@ -13,6 +13,8 @@ import { whileSignedIn } from './while-signed-in';
 const READABLE_MS = 72 * 60 * 60_000;
 /** Phones correct their clock by themselves. More than this back means that somebody has turned it. */
 const CORRECTION_MS = 60 * 60_000;
+/** How exactly the phone remembers what its clock has shown. */
+const SEEN_EVERY_MS = 10 * 60_000;
 /** After a request that hung, so that not every page hangs as well. */
 const SILENCE_MS = 20_000;
 const NOT_MODIFIED = 304;
@@ -29,6 +31,8 @@ interface Person {
   /** When the server answered last, by its clock and by that of the phone. */
   readonly heardAt: number;
   readonly notedAt: number;
+  /** The latest time that the phone has shown since. Whoever turns its clock back does not get more than three days. */
+  readonly seenAt: number;
 }
 
 /**
@@ -216,7 +220,7 @@ export class PhoneCopy implements OfflineCopy {
     isOver: () => boolean,
   ): Promise<void> {
     const now = Date.now();
-    const person = { user, etag, heardAt: this.clock.now(), notedAt: now };
+    const person = { user, etag, heardAt: this.clock.now(), notedAt: now, seenAt: now };
     return this.note(folder, person, isOver);
   }
 
@@ -236,15 +240,26 @@ export class PhoneCopy implements OfflineCopy {
   }
 
   private async isReadable(): Promise<boolean> {
-    if (this.person === undefined) {
+    const { person, userId, departures } = this;
+    if (person === undefined || userId === undefined) {
       return false;
     }
-    const age = Date.now() - this.person.notedAt;
-    if (age > -CORRECTION_MS && age < READABLE_MS) {
-      return true;
+    const now = Date.now();
+    if (now < person.seenAt - CORRECTION_MS || now - person.notedAt >= READABLE_MS) {
+      await this.forget();
+      return false;
     }
-    await this.forget();
-    return false;
+    if (now - person.seenAt >= SEEN_EVERY_MS) {
+      const isOver = () => departures !== this.departures || this.person !== person;
+      // Nobody waits for it.
+      this.folders
+        .of(userId)
+        .then((folder) => this.note(folder, { ...person, seenAt: now }, isOver))
+        .catch((error: unknown) => {
+          this.errors.handleError(error);
+        });
+    }
+    return true;
   }
 }
 
