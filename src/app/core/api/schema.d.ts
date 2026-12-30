@@ -426,6 +426,9 @@ export interface paths {
          *     address can be used for a new account. A wrong password is a 400 on `currentPassword`, and counts towards the same
          *     lock as sign-in.
          *
+         *     Every active owner who stays gets an email that an account of the shop was deleted, and on which day. It does not
+         *     say whose.
+         *
          *     409 `LAST_OWNER` for the only active owner: such a shop is closed with `closeShop`.
          */
         post: operations["deleteOwnAccount"];
@@ -2471,7 +2474,7 @@ export interface components {
         };
         PushDeviceRequest: {
             platform: components["schemas"]["PushPlatform"];
-            /** @description From APNs on iOS and from FCM on Android. */
+            /** @description From APNs on iOS and from FCM on Android. Printable ASCII without spaces. */
             token: string;
         };
         /** @enum {string} */
