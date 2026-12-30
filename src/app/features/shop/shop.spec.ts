@@ -134,7 +134,26 @@ describe('ShopLogo', () => {
     );
     expect(screen.getByRole('img', { name: 'Sigla Atelier Nord' }).getAttribute('src')).toBe(LOGO);
     expect(screen.getByRole('button', { name: 'Schimbă sigla' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Încearcă din nou' })).toBeNull();
     TestBed.inject(HttpTestingController).expectNone(SHOP_URL);
+  });
+
+  it('is sent again with one tap when others are sending files too', async () => {
+    drawPhotos();
+    const user = await openShop();
+    choose(new File(['\x89PNG'], 'sigla.png', { type: 'image/png' }));
+    const first = await nextRequest('PUT', UPLOAD);
+    refuse(first, 429, 'RATE_LIMITED', { headers: { 'Retry-After': '1' } });
+
+    expect(textOf(await screen.findByRole('alert'))).toContain('sigla nu s-a salvat încă');
+    await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+    const again = await nextRequest('PUT', UPLOAD);
+    expect(again.request.body).toBe(first.request.body);
+    again.flush({ ...SHOP, logoUrl: LOGO, version: 6 });
+    (await nextRequest('GET', SHOP_URL)).flush({ ...SHOP, logoUrl: LOGO, version: 6 });
+
+    expect(await screen.findByRole('img', { name: 'Sigla Atelier Nord' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('says calmly that files do not work now', async () => {

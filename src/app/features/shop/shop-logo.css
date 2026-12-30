@@ -27,3 +27,14 @@ p {
 .hint {
   font-size: var(--font-size-meta);
 }
+
+/* Easy to hit with a thumb. */
+app-notice .link {
+  display: block;
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}

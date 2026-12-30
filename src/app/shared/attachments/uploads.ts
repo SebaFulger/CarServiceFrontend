@@ -3,7 +3,7 @@ import { filter, firstValueFrom, fromEvent, merge, Observable, Subject, takeUnti
 import { arrival } from '../../core/api/arrival';
 import { FilesApi } from '../../core/api/files-api';
 import { Attachment, AttachmentKind } from '../../core/api/models';
-import { isOutcomeUnknown, Problem, toProblem } from '../../core/api/problem';
+import { isOutcomeUnknown, passesByItself, Problem, toProblem } from '../../core/api/problem';
 import { TextKey } from '../../core/i18n/text-key';
 import { Session } from '../../core/session/session';
 import { prepare } from './prepare';
@@ -385,8 +385,4 @@ export class Uploads {
       this.note.clear();
     }
   }
-}
-
-function passesByItself(problem: Problem): boolean {
-  return isOutcomeUnknown(problem) || problem.code === 'RATE_LIMITED';
 }

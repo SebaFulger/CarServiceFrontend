@@ -395,6 +395,27 @@ describe('Attachments', () => {
       expect(waitingFiles()[0]).toContain('Serverul nu a acceptat fișierul.');
     });
 
+    it('sends all photos in the end when four phones share one address, and alarms nobody', async () => {
+      await openJob();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      choose(...photos(2));
+      // As nginx answers the fourth upload at once, twice in a row.
+      for (const pause of [5_000, 15_000]) {
+        refuse(await nextRequest('POST', UPLOAD), 429, 'RATE_LIMITED', {
+          headers: { 'Retry-After': '1' },
+        });
+        await screen.findByText(/așteaptă și pleacă singure/);
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(waitingFiles()).toHaveLength(2);
+        await vi.advanceTimersByTimeAsync(pause);
+      }
+
+      save(await nextRequest('POST', UPLOAD));
+      save(await nextRequest('POST', UPLOAD), 'photo-2');
+      expect(await screen.findByText('Salvat: 2 fișiere.')).toBeTruthy();
+      expect(screen.queryByText(/așteaptă și pleacă singure/)).toBeNull();
+    });
+
     it('waits as long as it says when others are sending too', async () => {
       await openJob();
       vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -402,7 +423,7 @@ describe('Attachments', () => {
       refuse(await nextRequest('POST', UPLOAD), 429, 'RATE_LIMITED', {
         headers: { 'Retry-After': '20' },
       });
-      await screen.findByText(/^Prea multe cereri/);
+      await screen.findByText(/^Serverul primește acum multe fișiere deodată\./);
 
       await vi.advanceTimersByTimeAsync(18_000);
       TestBed.inject(HttpTestingController).expectNone(UPLOAD);

@@ -131,12 +131,14 @@ export class Attachments {
   protected readonly lost = computed(
     () => this.note.lostPages().filter((page) => page === this.place().address).length,
   );
+  /** The general text asks people to try again, and these files do that by themselves. */
+  private readonly explained = computed(() => ({ RATE_LIMITED: this.t('files.busy') }));
   /** Said once for all of them. The rest of the page goes on working. */
   protected readonly obstacle = computed(() => {
     const problem = this.waiting().length > 0 ? this.uploads.obstacle() : undefined;
     return problem && isOutcomeUnknown(problem)
       ? this.t('files.noSignal')
-      : problem && this.problemTexts.describe(problem);
+      : problem && this.problemTexts.describe(problem, this.explained());
   });
   protected readonly progress = computed(() => {
     const tally = this.uploads.tallyOf(this.place());

@@ -53,6 +53,11 @@ export function isOutcomeUnknown(problem: Problem): boolean {
   return isConnectionProblem(problem) || problem.code === 'UNAVAILABLE';
 }
 
+/** True when the same request may work in a moment, without anybody changing anything. */
+export function passesByItself(problem: Problem): boolean {
+  return isOutcomeUnknown(problem) || problem.code === 'RATE_LIMITED';
+}
+
 function isTimeout(error: HttpErrorResponse): boolean {
   return error.error instanceof DOMException && error.error.name === 'TimeoutError';
 }
