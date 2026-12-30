@@ -1,0 +1,14 @@
+# Built by Xcode
+App/build/
+App/output/
+DerivedData/
+xcuserdata/
+*.xcarchive
+
+# Written by ci/build-app.sh and "cap sync"
+App/Built.xcconfig
+App/App/public/
+App/App/capacitor.config.json
+App/App/config.xml
+App/CapApp-SPM/symlinks
+capacitor-cordova-ios-plugins/

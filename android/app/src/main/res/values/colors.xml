@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The surface colour of src/styles/tokens.css. It shows under the bars and while the page loads. -->
+    <color name="surface">#FFFFFF</color>
+    <color name="accent">#0E5A68</color>
+</resources>
