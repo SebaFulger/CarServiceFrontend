@@ -25,6 +25,7 @@ const METHODS = {
     'internalGetPrefixedKeys',
   ],
   Share: ['share'],
+  TextReader: ['read', 'camera'],
 } as const;
 
 const PREFIX = 'capacitor-storage_';
@@ -47,6 +48,10 @@ export class FakePhone {
   slowness = 0;
   shareIsClosed = false;
   vaultFails = false;
+  /** Whether the person lets the app use the camera. */
+  camera: 'allowed' | 'unknown' | 'refused' = 'allowed';
+  /** What stands in the next photo. */
+  text: string[][] = [];
   private readonly listeners = new Map<string, Listener[]>();
 
   constructor(readonly platform: 'ios' | 'android') {
@@ -117,6 +122,8 @@ export class FakePhone {
     this.slowness = 0;
     this.shareIsClosed = false;
     this.vaultFails = false;
+    this.camera = 'allowed';
+    this.text = [];
   }
 
   private answer(method: string, options: Values): unknown {
@@ -163,6 +170,10 @@ export class FakePhone {
           throw failure(this.finger);
         }
         return undefined;
+      case 'camera':
+        return { state: this.camera };
+      case 'read':
+        return { passes: this.text };
       case 'share':
         if (this.shareIsClosed) {
           throw new Error('Share canceled');

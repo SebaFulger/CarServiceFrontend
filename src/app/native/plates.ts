@@ -1,10 +1,8 @@
+import { COUNTIES } from '../shared/plate/format-plate';
+
 /** What a line may stand for, best first. More than this would be a list to read and not a choice. */
 const MOST = 4;
 
-const COUNTIES =
-  'AB AG AR B BC BH BN BR BT BV BZ CJ CL CS CT CV DB DJ GJ GL GR HD HR IF IL IS MH MM MS NT OT PH SB SJ SM SV TL TM TR VL VN VS'.split(
-    ' ',
-  );
 /** The band of the EU, a sticker or the edge of the plate, read as part of it. */
 const LONGEST_EDGE = 3;
 /** How many pieces a plate falls into at its gaps, with "RO" in front. */
