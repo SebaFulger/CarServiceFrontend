@@ -453,7 +453,12 @@ export interface paths {
          */
         put: operations["registerPushDevice"];
         post?: never;
-        delete?: never;
+        /**
+         * Send no more notifications to this phone
+         * @description Roles: any. Ends what `registerPushDevice` said for the session of the request, and only for that one. Succeeds
+         *     also when there was nothing. The session goes on, and can register again.
+         */
+        delete: operations["forgetPushDevice"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3090,6 +3095,25 @@ export interface operations {
         };
         responses: {
             /** @description Registered */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    forgetPushDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nothing is sent to this session any more */
             204: {
                 headers: {
                     [name: string]: unknown;
