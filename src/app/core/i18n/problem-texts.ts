@@ -47,6 +47,7 @@ const TEXTS: Partial<Record<ProblemCode, TextKey>> = {
   EXPORT_TOO_LARGE: 'problem.exportTooLarge',
   STORAGE_FULL: 'problem.storageFull',
   OUTBOX_FULL: 'problem.outboxFull',
+  PHONE_FULL: 'problem.phoneFull',
   MAYBE_SENT: 'problem.maybeSent',
   UPLOADS_UNAVAILABLE: 'problem.uploadsUnavailable',
   PAYLOAD_TOO_LARGE: 'problem.tooLarge',

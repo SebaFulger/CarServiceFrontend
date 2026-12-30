@@ -49,6 +49,7 @@ const NOT_NOW: readonly Problem['code'][] = [
   'STORAGE_FULL',
   'UPLOADS_UNAVAILABLE',
   'OUTBOX_FULL',
+  'PHONE_FULL',
 ];
 /** Until the next attempt without a signal, in seconds. */
 const PAUSES = [5, 15, 30, 60];

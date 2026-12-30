@@ -10,7 +10,9 @@ import {
   refuse,
   sessionOf,
 } from '../../../testing/api';
+import { FakeOutbox } from '../../../testing/fake-outbox';
 import { address, openApp, textOf } from '../../../testing/open-app';
+import { OUTBOX } from '../../core/device/outbox';
 
 const LOGIN = '/api/v1/auth/login';
 
@@ -186,6 +188,21 @@ describe('SignIn', () => {
 
     const forgot = await screen.findByRole('link', { name: 'Ai uitat parola?' });
     expect(forgot.getAttribute('href')).toBe('/forgot-password');
+  });
+
+  it('says how much waits on this phone, without a name, and only if there is something', async () => {
+    const outbox = new FakeOutbox();
+    TestBed.overrideProvider(OUTBOX, { useValue: outbox });
+    await openApp('/sign-in');
+    await screen.findByLabelText('Email');
+    expect(screen.queryByText(/netrimise/)).toBeNull();
+
+    outbox.others.set(2);
+    expect(
+      await screen.findByText(
+        'Încă netrimise de pe acest telefon: 2 lucrări sau poze. Pleacă după ce intră în cont cine le-a scris.',
+      ),
+    ).toBeTruthy();
   });
 
   it('explains why someone was sent here', async () => {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { OUTBOX } from '../../core/device/outbox';
 import { Formats } from '../../core/i18n/formats';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
@@ -47,11 +48,18 @@ export class SignIn {
   /** Bound to the address: what the link from an email has just changed. */
   readonly changed = input<string>();
 
-  protected readonly t = inject(Texts).t;
+  private readonly texts = inject(Texts);
+  protected readonly t = this.texts.t;
+  private readonly outbox = inject(OUTBOX);
   protected readonly session = inject(Session);
   protected readonly formats = inject(Formats);
   private readonly router = inject(Router);
 
+  /** What waits on this phone, whoever it belongs to. The next person who signs in reads it too, so it has no name. */
+  protected readonly unsent = computed(() => {
+    const waiting = this.outbox?.others() ?? 0;
+    return waiting === 0 ? undefined : this.texts.count('count.unsent', waiting);
+  });
   /** Anyone may have edited the address. */
   protected readonly news = computed(() => NEWS.get(this.changed() ?? ''));
 

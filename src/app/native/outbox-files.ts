@@ -11,6 +11,9 @@ const ARRIVED = 'arrived';
 /** What somebody has left who does not come back. */
 const KEPT_MS = 30 * 24 * 60 * 60_000;
 
+/** The phone has not taken a file. Nearly always it is full. */
+export class NoRoom extends Error {}
+
 /**
  * The queue of one person as it lies in their folder. One change comes after the other, and each is in the files before
  * it counts, so the phone may stop the app between any two of them.
@@ -40,7 +43,7 @@ export class OutboxFiles {
     const result = this.last.then(async () => {
       const next = await rule(this.state());
       if (photo !== undefined && find(next, photo.id) !== undefined) {
-        await this.folder.write(PHOTO + photo.id, photo.file);
+        await this.put(PHOTO + photo.id, photo.file);
       }
       return this.replaceWith(next);
     });
@@ -118,7 +121,13 @@ export class OutboxFiles {
   }
 
   private write(name: string, content: object): Promise<void> {
-    return this.folder.write(name, new Blob([JSON.stringify(content)]));
+    return this.put(name, new Blob([JSON.stringify(content)]));
+  }
+
+  private put(name: string, file: Blob): Promise<void> {
+    return this.folder.write(name, file).catch((cause: unknown) => {
+      throw new NoRoom('The phone has not written a file', { cause });
+    });
   }
 }
 

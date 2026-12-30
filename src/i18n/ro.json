@@ -214,6 +214,7 @@
     "shopClosed": "Contul acestui service este închis. Până la data din emailul primit de proprietari se poate redeschide: scrie la adresa din acel email.",
     "shopNotFound": "Service-ul nu mai există. Poate a fost șters definitiv între timp.",
     "outboxFull": "Pe telefon așteaptă deja 100 de poze. Trimite-le întâi, când ai semnal.",
+    "phoneFull": "Nu s-a putut salva, pentru că telefonul nu mai are loc. Șterge ceva de pe el și încearcă din nou.",
     "maybeSent": "Am încercat să trimitem asta acum mai bine de patru săptămâni și nu știm dacă a ajuns. Caută întâi pe pagina mașinii. Dacă e deja acolo, șterge-o de aici. Dacă nu, trimite din nou."
   },
   "landing": {
@@ -1266,6 +1267,7 @@
     "keepTheirs": "Păstrează-le pe cele de pe server",
     "onlyHere": "doar aici",
     "noLines": "Niciun rând",
+    "stillHere": "Încă netrimise de pe acest telefon: {{ count }}. Pleacă după ce intră în cont cine le-a scris.",
     "replaced": "Lucrarea s-a schimbat între timp. Textul tău a rămas, iar acesta a fost înlocuit:",
     "replacedSeen": "Am înțeles",
     "replacedEmpty": "gol",

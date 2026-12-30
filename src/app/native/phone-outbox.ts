@@ -11,7 +11,7 @@ import {
 } from '../core/api/models';
 import { toProblem } from '../core/api/problem';
 import { Outbox, Waiting } from '../core/device/outbox';
-import { OutboxFiles, OutboxFolders } from './outbox-files';
+import { NoRoom, OutboxFiles, OutboxFolders } from './outbox-files';
 import { Answer, fail, OutboxRequests, refusal } from './outbox-requests';
 import * as rules from './outbox-rules';
 import { PhoneClock } from './phone-clock';
@@ -52,6 +52,8 @@ interface Stay {
   running?: Promise<void>;
   /** What is being sent. */
   step?: Promise<unknown>;
+  /** The phone had no room to note it, so nothing was sent. */
+  isFull?: boolean;
 }
 
 /** A form or a photo of a page. It waits for a while, and then leaves its entry to the queue. */
@@ -125,7 +127,7 @@ export class PhoneOutbox implements Outbox {
     });
     await this.filesOf(stay).catch((error: unknown) => {
       // Each round tries again.
-      this.errors.handleError(error);
+      this.report(error);
     });
     if (this.isHere(stay)) {
       this.wake();
@@ -322,6 +324,9 @@ export class PhoneOutbox implements Outbox {
     const stay = this.stay();
     this.wake();
     await stay?.running;
+    if (stay?.isFull) {
+      return fail(refusal(507, 'PHONE_FULL'));
+    }
     // The session may have ended meanwhile, and the queue of nobody is always empty.
     return stay?.files()?.queue().entries.length === 0;
   }
@@ -343,7 +348,7 @@ export class PhoneOutbox implements Outbox {
     const files = stay?.files();
     if (stay !== undefined && files !== undefined) {
       await this.apply(stay, files, rule).catch((error: unknown) => {
-        this.errors.handleError(error);
+        this.report(error);
       });
       this.wake();
     }
@@ -387,8 +392,12 @@ export class PhoneOutbox implements Outbox {
       stay.forms.update((forms) => new Map(forms).set(id, form));
       return rules.save(queue, entry);
     };
-    const files = stay.files() ?? (await this.filesOf(stay));
-    await this.apply(stay, files, rule, file && { id, file });
+    try {
+      const files = stay.files() ?? (await this.filesOf(stay));
+      await this.apply(stay, files, rule, file && { id, file });
+    } catch (error) {
+      return tellThatFull(error);
+    }
     if (this.isHere(stay)) {
       this.wake();
     }
@@ -455,8 +464,10 @@ export class PhoneOutbox implements Outbox {
         this.pauses = 0;
         void this.copy.refresh(stay.user, stay.sitting);
       }
+      stay.isFull = false;
     } catch (error) {
-      this.errors.handleError(error);
+      stay.isFull = error instanceof NoRoom;
+      this.report(error);
     }
     if (this.isHere(stay)) {
       this.sending.set(undefined);
@@ -607,6 +618,13 @@ export class PhoneOutbox implements Outbox {
 
   // Small things
 
+  /** Not a full phone, about which nobody but its owner can do anything. */
+  private report(error: unknown): void {
+    if (!(error instanceof NoRoom)) {
+      this.errors.handleError(error);
+    }
+  }
+
   private isHere(stay: Stay): boolean {
     return this.stay() === stay;
   }
@@ -710,6 +728,12 @@ function formOf(
       progress(event);
     },
   };
+}
+
+function tellThatFull(error: unknown): Promise<never> {
+  return error instanceof NoRoom
+    ? fail(refusal(507, 'PHONE_FULL'))
+    : Promise.reject(error as Error);
 }
 
 /** Nothing goes out for now. What they have saved waits here. */

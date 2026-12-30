@@ -214,6 +214,7 @@
     "shopClosed": "The account of this shop is closed. It can be opened again until the date in the email that the owners received: write to the address in that email.",
     "shopNotFound": "This shop no longer exists. It may have been deleted for good in the meantime.",
     "outboxFull": "100 photos are already waiting on the phone. Send them first, when you have a signal.",
+    "phoneFull": "This could not be saved, because the phone has no room left. Delete something on it and try again.",
     "maybeSent": "We tried to send this more than four weeks ago and do not know whether it arrived. First look on the page of the vehicle. If it is there already, delete it here. If not, send it again."
   },
   "landing": {
@@ -1266,6 +1267,7 @@
     "keepTheirs": "Keep those on the server",
     "onlyHere": "only here",
     "noLines": "No lines",
+    "stillHere": "Not sent from this phone yet: {{ count }}. It goes once the person who wrote it has signed in.",
     "replaced": "The work order has changed in the meantime. Your text has stayed, and this one was replaced:",
     "replacedSeen": "Got it",
     "replacedEmpty": "empty",

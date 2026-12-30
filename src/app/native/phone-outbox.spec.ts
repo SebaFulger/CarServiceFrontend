@@ -814,10 +814,13 @@ describe('PhoneOutbox', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     await create(app.outbox);
     phone.beforeWriting = () => Promise.reject(new Error('ENOSPC'));
-    const reported = vi.spyOn(console, 'error').mockReturnValue();
     app.comeBack();
-    expect(await app.outbox.sendAll()).toBe(false);
-    expect(reported).toHaveBeenCalled();
+    // Whoever asks hears why, and nothing new can be saved.
+    const isFull = { error: { code: 'PHONE_FULL' } };
+    await expect(app.outbox.sendAll()).rejects.toMatchObject(isFull);
+    await expect(create(app.outbox)).rejects.toMatchObject(isFull);
+    await expect(photo(app.outbox)).rejects.toMatchObject(isFull);
+    expect(app.outbox.entries()).toHaveLength(1);
     expect(server.records.size).toBe(0);
     phone.beforeWriting = () => Promise.resolve();
 
