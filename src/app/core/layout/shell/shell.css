@@ -3,13 +3,13 @@
   flex-direction: column;
   min-height: 100dvh;
   /* A phone on its side has the notch there. */
-  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  padding-inline: var(--inset-left) var(--inset-right);
 }
 
 .skip {
   position: fixed;
-  top: var(--space-2);
-  left: calc(var(--space-2) + env(safe-area-inset-left, 0px));
+  top: calc(var(--space-2) + var(--inset-top));
+  left: calc(var(--space-2) + var(--inset-left));
   z-index: var(--layer-skip);
 }
 
@@ -31,7 +31,7 @@ main {
   z-index: var(--layer-bar);
   order: 1;
   min-height: var(--size-tabs);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--inset-bottom);
   border-top: var(--rule);
   background: var(--color-surface);
 }
@@ -85,7 +85,8 @@ ion-icon {
     order: 0;
     width: var(--size-side);
     height: 100dvh;
-    padding: var(--space-5) var(--space-3) var(--space-3);
+    padding: max(var(--space-5), var(--inset-top)) var(--space-3)
+      max(var(--space-3), var(--inset-bottom));
     overflow-y: auto;
     border: 0;
     border-inline-end: var(--rule);

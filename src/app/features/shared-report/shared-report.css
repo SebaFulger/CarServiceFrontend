@@ -2,8 +2,8 @@
   display: block;
   max-width: 64rem;
   margin-inline: auto;
-  padding: env(safe-area-inset-top, 0px) calc(var(--space-4) + env(safe-area-inset-right, 0px))
-    var(--space-14) calc(var(--space-4) + env(safe-area-inset-left, 0px));
+  padding: var(--inset-top) calc(var(--space-4) + var(--inset-right)) var(--space-14)
+    calc(var(--space-4) + var(--inset-left));
 }
 
 header {

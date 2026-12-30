@@ -10,10 +10,10 @@
   --ion-color-primary: var(--color-accent);
   --ion-backdrop-color: var(--color-backdrop);
   --ion-backdrop-opacity: 0.5;
-  --ion-safe-area-top: env(safe-area-inset-top, 0px);
-  --ion-safe-area-right: env(safe-area-inset-right, 0px);
-  --ion-safe-area-bottom: env(safe-area-inset-bottom, 0px);
-  --ion-safe-area-left: env(safe-area-inset-left, 0px);
+  --ion-safe-area-top: var(--inset-top);
+  --ion-safe-area-right: var(--inset-right);
+  --ion-safe-area-bottom: var(--inset-bottom);
+  --ion-safe-area-left: var(--inset-left);
 }
 
 body.backdrop-no-scroll {

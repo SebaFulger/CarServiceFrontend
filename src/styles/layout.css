@@ -12,7 +12,7 @@ app-shell main > router-outlet + * {
  */
 .dock {
   position: sticky;
-  bottom: var(--size-tabs);
+  bottom: calc(var(--size-tabs) + var(--inset-bottom));
   z-index: var(--layer-dock);
   padding: var(--space-3) var(--space-4);
   border-top: var(--rule);
@@ -32,14 +32,14 @@ app-shell:has(form .dock) .tabs {
 
 form .dock {
   bottom: 0;
-  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--space-3) + var(--inset-bottom));
 }
 
 /* Whatever a phone scrolls to, such as a field with a mistake, must not end up under one of the bars. */
 @media (max-width: 59.99rem) {
   html {
-    scroll-padding-block: calc(var(--size-bar) + var(--space-3))
-      calc(var(--size-action) + var(--size-tabs) + var(--space-6));
+    scroll-padding-block: calc(var(--size-bar) + var(--space-3) + var(--inset-top))
+      calc(var(--size-action) + var(--size-tabs) + var(--space-6) + var(--inset-bottom));
   }
 }
 
