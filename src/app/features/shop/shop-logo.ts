@@ -82,7 +82,12 @@ export class ShopLogo {
   private readonly overlays = inject(Overlays);
   private readonly problemTexts = inject(ProblemTexts);
 
-  protected readonly change = new Attempt();
+  /** The general texts speak of photos, PDFs and long texts. */
+  private readonly explained = computed(() => ({
+    FILE_NOT_ACCEPTED: this.t('shop.logoNotAccepted'),
+    PAYLOAD_TOO_LARGE: this.t('shop.logoTooLarge'),
+  }));
+  protected readonly change = new Attempt({ explained: this.explained });
   private readonly refused = signal<TextKey | undefined>(undefined);
   protected readonly mistake = computed(() => {
     const refused = this.refused();
@@ -90,7 +95,7 @@ export class ShopLogo {
     if (refused !== undefined) {
       return this.t(refused);
     }
-    return problem && this.problemTexts.describe(problem);
+    return problem && this.problemTexts.describe(problem, this.explained());
   });
   private asked = false;
 

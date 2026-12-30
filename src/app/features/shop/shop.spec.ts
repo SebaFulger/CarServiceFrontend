@@ -121,6 +121,22 @@ describe('ShopLogo', () => {
     );
   });
 
+  it('stays as it was when the server cannot open the new one', async () => {
+    drawPhotos();
+    await openShop(LOGO);
+    expect(screen.getByText(/la cel mult 625 pe 250 de pixeli/)).toBeTruthy();
+    choose(new File(['\x89PNG'], 'sigla.png'));
+    refuse(await nextRequest('PUT', UPLOAD), 400, 'FILE_NOT_ACCEPTED');
+
+    expect(textOf(await screen.findByRole('alert'))).toBe(
+      'Serverul nu a putut deschide imaginea, așa că nu s-a schimbat nimic. ' +
+        'Încearcă alt fișier PNG sau JPEG.',
+    );
+    expect(screen.getByRole('img', { name: 'Sigla Atelier Nord' }).getAttribute('src')).toBe(LOGO);
+    expect(screen.getByRole('button', { name: 'Schimbă sigla' })).toBeTruthy();
+    TestBed.inject(HttpTestingController).expectNone(SHOP_URL);
+  });
+
   it('says calmly that files do not work now', async () => {
     drawPhotos();
     await openShop();

@@ -66,7 +66,7 @@ async function preparePhoto(chosen: File, content: Content): Promise<Prepared | 
 /** A logo keeps its transparent background, unless it is too large then. */
 export async function prepareLogo(chosen: File): Promise<{ readonly file: Blob } | Refused> {
   if (chosen.size > LARGEST_PHOTO) {
-    return { refused: 'files.tooLarge' };
+    return { refused: 'shop.logoTooLarge' };
   }
   try {
     const type = (await contentOf(chosen)) === 'jpeg' ? 'image/jpeg' : 'image/png';
