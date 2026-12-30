@@ -208,3 +208,25 @@ test('leaves no customer behind in the browser', async ({
   }
   await expectNoTrace();
 });
+
+test('opens a row that is tapped right after typing, on a slow connection too', async ({
+  page,
+  shop,
+  records,
+}) => {
+  await records.add('customers', { name: 'Zefira Țurcanu' });
+  await signIn(page, shop.owner);
+  await page.route('**/chunk-*.js', async (route) => {
+    await new Promise((arrived) => setTimeout(arrived, 500));
+    await route.continue();
+  });
+  await page.goto('/customers');
+  const row = page.getByRole('main').getByRole('link', { name: 'Zefira Țurcanu' });
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('searchbox').fill('zefira');
+  // The search starts 300 ms after the last letter, and the page of the customer is still on its way then.
+  await row.click();
+  await expect(page.getByRole('heading', { name: 'Zefira Țurcanu' })).toBeVisible({
+    timeout: 15_000,
+  });
+});
