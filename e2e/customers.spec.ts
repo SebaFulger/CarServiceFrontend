@@ -224,7 +224,7 @@ test('opens a row that is tapped right after typing, on a slow connection too', 
   const row = page.getByRole('main').getByRole('link', { name: 'Zefira Țurcanu' });
   await expect(row).toBeVisible({ timeout: 15_000 });
   await page.getByRole('searchbox').fill('zefira');
-  // The search starts 300 ms after the last letter, and the page of the customer is still on its way then.
+  // The search starts a quarter of a second after the last letter, and the page of the customer is still on its way then.
   await row.click();
   await expect(page.getByRole('heading', { name: 'Zefira Țurcanu' })).toBeVisible({
     timeout: 15_000,
