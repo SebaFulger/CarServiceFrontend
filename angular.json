@@ -60,6 +60,21 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "app": {
+              "outputPath": "dist/app",
+              "index": { "input": "src/index.app.html", "output": "index.html" },
+              "styles": ["src/styles.css", "src/styles/app.css"],
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.app.ts"
+                },
+                {
+                  "replace": "src/app/native/providers.ts",
+                  "with": "src/app/native/providers.app.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

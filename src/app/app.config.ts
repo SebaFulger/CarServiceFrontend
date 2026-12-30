@@ -28,6 +28,7 @@ import { PreloadWhenSignedIn } from './core/layout/preload-when-signed-in';
 import { EmailLink } from './core/session/email-link';
 import { sessionInterceptor } from './core/session/session-interceptor';
 import { startSession } from './core/session/start-session';
+import { nativeInterceptors, nativeProviders } from './native/providers';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -50,7 +51,12 @@ export const appConfig: ApplicationConfig = {
     { provide: TitleStrategy, useExisting: PageTitle },
     { provide: UrlSerializer, useExisting: AddressReader },
     provideHttpClient(
-      withInterceptors([timeoutInterceptor, sessionInterceptor, fileErrorInterceptor]),
+      withInterceptors([
+        timeoutInterceptor,
+        ...nativeInterceptors,
+        sessionInterceptor,
+        fileErrorInterceptor,
+      ]),
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
     ),
     provideTexts(),
@@ -58,5 +64,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => void inject(EmailLink)),
     // The app starts without waiting for the answer. Guards wait for it.
     provideAppInitializer(startSession),
+    // Last, so that they take the place of what stands above.
+    ...nativeProviders,
   ],
 };
