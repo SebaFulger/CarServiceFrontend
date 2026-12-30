@@ -1148,7 +1148,7 @@
     "created": "Creat",
     "closedAt": "Închis pe",
     "lastSignIn": "Ultima intrare",
-    "never": "Nu se știe",
+    "lastSignInUnknown": "Nu se știe",
     "users": "Conturi",
     "customers": "Clienți",
     "vehicles": "Mașini",

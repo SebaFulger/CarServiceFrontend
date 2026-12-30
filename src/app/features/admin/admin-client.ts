@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, OnDestroy, signal } from '@angular/core';
-import { catchError, firstValueFrom, map, Observable, tap, throwError } from 'rxjs';
+import { catchError, firstValueFrom, Observable, throwError } from 'rxjs';
 import { apiUrl, queryParams } from '../../core/api/api-url';
 import {
   AdminSession,
@@ -16,10 +16,6 @@ import {
  * may be wrong.
  */
 const SESSION_MS = 60 * 60_000;
-/** The most that one page may have. */
-const LONGEST_PAGE = 100;
-/** The longest search that the API takes. The name of a shop can be longer. */
-const LONGEST_SEARCH = 100;
 
 /**
  * Who is signed in as a platform admin, and what they ask for. The token lives here, in memory, and nowhere else. It
@@ -31,8 +27,6 @@ export class AdminClient implements OnDestroy {
 
   private readonly token = signal<string | undefined>(undefined);
   private hour?: ReturnType<typeof setTimeout>;
-  /** The API gives no single shop, so the page of one shows what the list has last loaded. */
-  private readonly known = new Map<string, AdminShop>();
 
   readonly signedIn = computed(() => this.token() !== undefined);
   /** The hour is over, or the API says so. Nobody has asked for it. */
@@ -63,29 +57,17 @@ export class AdminClient implements OnDestroy {
       this.send<void>('DELETE', '/admin/sessions/current').subscribe({ error: () => undefined });
     }
     this.forgetToken();
-    this.known.clear();
     this.reasons.clear();
     this.search.set('');
     this.expired.set(false);
   }
 
   shops(query: AdminShopQuery): Observable<AdminShopPage> {
-    return this.send<AdminShopPage>('GET', '/admin/shops', { params: queryParams(query) }).pipe(
-      tap(({ items }) => {
-        items.forEach((shop) => this.known.set(shop.id, shop));
-      }),
-    );
+    return this.send<AdminShopPage>('GET', '/admin/shops', { params: queryParams(query) });
   }
 
-  shop(id: string): AdminShop | undefined {
-    return this.known.get(id);
-  }
-
-  /** Finds the shop as it is now, or nothing if it was renamed or erased. */
-  reload({ id, name }: AdminShop): Observable<AdminShop | undefined> {
-    return this.shops({ q: name.slice(0, LONGEST_SEARCH), size: LONGEST_PAGE }).pipe(
-      map(({ items }) => items.find((shop) => shop.id === id)),
-    );
+  shop(id: string): Observable<AdminShop> {
+    return this.send<AdminShop>('GET', `/admin/shops/${encodeURIComponent(id)}`);
   }
 
   suspend(id: string, body: ChangeShopStateRequest): Observable<AdminShop> {

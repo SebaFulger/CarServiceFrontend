@@ -1148,7 +1148,7 @@
     "created": "Created",
     "closedAt": "Closed on",
     "lastSignIn": "Last sign-in",
-    "never": "Not known",
+    "lastSignInUnknown": "Not known",
     "users": "Accounts",
     "customers": "Customers",
     "vehicles": "Vehicles",

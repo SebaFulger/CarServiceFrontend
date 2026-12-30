@@ -46,7 +46,11 @@
                   </td>
                   <td class="fixed">{{ formats.dayOf(shop.createdAt) }}</td>
                   <td class="fixed">
-                    {{ shop.lastSignInAt ? formats.dayOf(shop.lastSignInAt) : t('admin.never') }}
+                    {{
+                      shop.lastSignInAt
+                        ? formats.dayOf(shop.lastSignInAt)
+                        : t('admin.lastSignInUnknown')
+                    }}
                   </td>
                   <td class="end fixed">{{ formats.whole(shop.users) }}</td>
                   <td class="end fixed">{{ formats.whole(shop.customers) }}</td>

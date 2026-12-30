@@ -67,10 +67,11 @@ describe('the admin area', () => {
     return user;
   }
 
-  async function openShop(name: string): Promise<UserEvent> {
+  async function openShop(shop: AdminShop): Promise<UserEvent> {
     const user = await openList();
-    await user.click(await screen.findByRole('link', { name }));
-    await screen.findByRole('heading', { level: 1, name });
+    await user.click(await screen.findByRole('link', { name: shop.name }));
+    (await network.next('GET', `${API}/shops/${shop.id}`)).answer(200, shop);
+    await screen.findByRole('heading', { level: 1, name: shop.name });
     return user;
   }
 
@@ -234,7 +235,7 @@ describe('the admin area', () => {
   });
 
   it('suspends a shop for a reason in words', async () => {
-    const user = await openShop('Atelier Nord');
+    const user = await openShop(NORD);
     const button = screen.getByRole('button', { name: 'Suspendă accesul' });
     await user.click(button);
     const reason = screen.getByLabelText('Motivul');
@@ -258,7 +259,7 @@ describe('the admin area', () => {
   });
 
   it('opens a closed shop again', async () => {
-    const user = await openShop('Service Sud');
+    const user = await openShop(SUD);
     expect(textOf(document.body)).toContain('Închis pe10 dec. 2026');
     await user.type(screen.getByLabelText('Motivul'), 'Au cerut-o pe email.');
     await user.click(screen.getByRole('button', { name: 'Redeschide contul închis' }));
@@ -268,17 +269,17 @@ describe('the admin area', () => {
   });
 
   it('keeps the reason when the shop has changed meanwhile, and shows how it is now', async () => {
-    const user = await openShop('Atelier Nord');
+    const user = await openShop(NORD);
     await user.type(screen.getByLabelText('Motivul'), REASON);
     await user.click(screen.getByRole('button', { name: 'Suspendă accesul' }));
     refuse(await network.next('POST', `${API}/shops/shop-nord/suspend`), 409, 'STALE_VERSION');
 
     await user.click(await screen.findByRole('button', { name: 'Încarcă varianta salvată' }));
-    const now = await network.next('GET', `${API}/shops`);
-    expect(now.url.searchParams.get('q')).toBe('Atelier Nord');
-    now.answer(200, pageOf([SUD, { ...NORD, version: 7 }]));
+    const now = await network.next('GET', `${API}/shops/shop-nord`);
+    now.answer(200, { ...NORD, name: 'Atelier Nord Est', version: 7 });
     expect(await screen.findByText('Datele sunt cele de acum. Stare: Activ.')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Atelier Nord Est' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Suspendă accesul' }));
     const again = await network.next('POST', `${API}/shops/shop-nord/suspend`);
@@ -286,21 +287,60 @@ describe('the admin area', () => {
   });
 
   it('keeps the reason through the end of a session', async () => {
-    const user = await openShop('Atelier Nord');
+    const user = await openShop(NORD);
     await user.type(screen.getByLabelText('Motivul'), REASON);
     await user.click(screen.getByRole('button', { name: 'Suspendă accesul' }));
     refuse(await network.next('POST', `${API}/shops/shop-nord/suspend`), 401, 'UNAUTHENTICATED');
 
     await screen.findByText(/Sesiunea de administrator ține o oră/);
     await enter(user);
+    (await network.next('GET', `${API}/shops/shop-nord`)).answer(200, NORD);
     const reason = await screen.findByLabelText<HTMLTextAreaElement>('Motivul');
     expect(reason.value).toBe(REASON);
   });
 
-  it('goes to the list when the page of a shop is loaded again', async () => {
-    await openList([NORD], '/admin/shops/shop-nord');
+  it('looks how the shop is now after an answer got lost, and keeps the reason if that fails too', async () => {
+    const user = await openShop(NORD);
+    await user.type(screen.getByLabelText('Motivul'), REASON);
+    await user.click(screen.getByRole('button', { name: 'Suspendă accesul' }));
+    (await network.next('POST', `${API}/shops/shop-nord/suspend`)).lose();
+    await screen.findByText(/Nu știm dacă s-a salvat/);
 
-    await screen.findByRole('link', { name: 'Atelier Nord' });
-    expect(address()).toBe('/admin');
+    const look = screen.getByRole('button', { name: 'Vezi starea de acum' });
+    await user.click(look);
+    (await network.next('GET', `${API}/shops/shop-nord`)).lose();
+    await screen.findByText(/Nu ajungem la server/);
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Motivul').value).toBe(REASON);
+
+    await user.click(look);
+    const now = await network.next('GET', `${API}/shops/shop-nord`);
+    now.answer(200, { ...NORD, state: 'SUSPENDED', version: 6 });
+    expect(await screen.findByText('Datele sunt cele de acum. Stare: Suspendat.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Redeschide accesul' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('stays on the page of a shop that is loaded again', async () => {
+    const user = await openApp('/admin/shops/shop-nord');
+    await enter(user);
+    (await network.next('GET', `${API}/shops/shop-nord`)).lose();
+    await user.click(await screen.findByRole('button', { name: 'Încearcă din nou' }));
+    (await network.next('GET', `${API}/shops/shop-nord`)).answer(200, NORD);
+
+    await screen.findByRole('heading', { level: 1, name: 'Atelier Nord' });
+    expect(textOf(document.body)).toContain('Clienți312');
+    expect(address()).toBe('/admin/shops/shop-nord');
+  });
+
+  it('says that a shop is gone, with the way back to the list', async () => {
+    const user = await openApp('/admin/shops/shop-nord');
+    await enter(user);
+    refuse(await network.next('GET', `${API}/shops/shop-nord`), 404, 'SHOP_NOT_FOUND');
+
+    expect(textOf(await screen.findByRole('alert'))).toBe(
+      'Service-ul nu mai există. Poate a fost șters definitiv între timp.',
+    );
+    expect(screen.queryByLabelText('Motivul')).toBeNull();
+    expect(screen.getByRole('link', { name: /Service-uri/ }).getAttribute('href')).toBe('/admin');
   });
 });

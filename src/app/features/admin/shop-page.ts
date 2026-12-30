@@ -10,10 +10,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Attempt, Work } from '../../core/api/attempt';
-import { AdminShop, ShopState } from '../../core/api/models';
+import { loader } from '../../core/api/loader';
+import { ShopState } from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { TextKey } from '../../core/i18n/text-key';
@@ -25,6 +25,7 @@ import { FieldControl } from '../../shared/forms/field-control';
 import { FormActions } from '../../shared/forms/form-actions';
 import { SaveForm } from '../../shared/forms/save-form';
 import { reason, required, toLine } from '../../shared/forms/validators';
+import { ProblemMessage } from '../../shared/message/problem-message';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { AdminClient } from './admin-client';
@@ -61,7 +62,16 @@ const STEPS: Record<
 /** One shop as far as an admin may know it, and the one thing they can do: lock it out or let it back in. */
 @Component({
   selector: 'app-shop-page',
-  imports: [Field, FieldControl, FormActions, Notice, Page, ReactiveFormsModule, SaveForm],
+  imports: [
+    Field,
+    FieldControl,
+    FormActions,
+    Notice,
+    Page,
+    ProblemMessage,
+    ReactiveFormsModule,
+    SaveForm,
+  ],
   templateUrl: './shop-page.html',
   styleUrl: './shop-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,28 +87,29 @@ export class ShopPage {
   private readonly visits = inject(Visits);
 
   protected readonly stateTexts = STATE_TEXTS;
-  protected readonly shop = linkedSignal<AdminShop | undefined>(() => this.client.shop(this.id()));
+  protected readonly loaded = loader(this.id, (id) => this.client.shop(id));
+  protected readonly shop = linkedSignal(() => this.loaded.data());
   protected readonly step = computed(() => STEPS[this.shop()?.state ?? 'ACTIVE']);
-  protected readonly facts = computed((): { name: TextKey; value: string }[] => {
+  protected readonly facts = computed((): { name: TextKey; value: string | undefined }[] => {
     const shop = this.shop();
-    if (shop === undefined) {
-      return [];
-    }
     const { formats, t } = this;
-    const { closedAt, lastSignInAt } = shop;
     return [
-      { name: 'admin.state', value: t(STATE_TEXTS[shop.state]) },
-      { name: 'admin.created', value: formats.dayOf(shop.createdAt) },
-      ...(closedAt ? [{ name: 'admin.closedAt' as const, value: formats.dayOf(closedAt) }] : []),
+      { name: 'admin.state', value: shop && t(STATE_TEXTS[shop.state]) },
+      { name: 'admin.created', value: shop && formats.dayOf(shop.createdAt) },
+      ...(shop?.closedAt
+        ? [{ name: 'admin.closedAt' as const, value: formats.dayOf(shop.closedAt) }]
+        : []),
       {
         name: 'admin.lastSignIn',
-        value: lastSignInAt ? formats.dayOf(lastSignInAt) : t('admin.never'),
+        value:
+          shop &&
+          (shop.lastSignInAt ? formats.dayOf(shop.lastSignInAt) : t('admin.lastSignInUnknown')),
       },
-      { name: 'admin.users', value: formats.whole(shop.users) },
-      { name: 'admin.customers', value: formats.whole(shop.customers) },
-      { name: 'admin.vehicles', value: formats.whole(shop.vehicles) },
-      { name: 'admin.jobs', value: formats.whole(shop.serviceRecords) },
-      { name: 'admin.files', value: formats.fileSize(shop.storedBytes) },
+      { name: 'admin.users', value: shop && formats.whole(shop.users) },
+      { name: 'admin.customers', value: shop && formats.whole(shop.customers) },
+      { name: 'admin.vehicles', value: shop && formats.whole(shop.vehicles) },
+      { name: 'admin.jobs', value: shop && formats.whole(shop.serviceRecords) },
+      { name: 'admin.files', value: shop && formats.fileSize(shop.storedBytes) },
     ];
   });
   protected readonly back = computed(() => ({
@@ -115,12 +126,7 @@ export class ShopPage {
   protected readonly renewed = signal(false);
 
   constructor() {
-    const router = inject(Router);
     effect(() => {
-      // After a reload nobody knows the shop any more, only its id is still in the address.
-      if (this.shop() === undefined) {
-        void router.navigateByUrl('/admin', { replaceUrl: true });
-      }
       this.form.controls.reason.setValue(this.client.reasons.get(this.id()) ?? '');
     });
     this.form.controls.reason.valueChanges.subscribe((text) => {
@@ -149,10 +155,9 @@ export class ShopPage {
   /** Someone else has changed the shop, or an answer got lost. The reason stays. */
   protected async reload(): Promise<void> {
     await this.loading.run(async (stillOpen) => {
-      const shop = this.shop();
-      const found = shop && (await firstValueFrom(this.client.reload(shop)));
+      const shop = await firstValueFrom(this.client.shop(this.id()));
       if (stillOpen()) {
-        this.shop.set(found);
+        this.shop.set(shop);
         this.renewed.set(true);
         this.saveForm()?.forget();
       }
