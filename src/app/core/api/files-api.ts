@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { apiUrl, queryParams } from './api-url';
 import { Attachment, AttachmentPage, AttachmentQuery, NewAttachment, Shop } from './models';
+import { onlyOnce } from './request-key';
 
 /** The largest file that is taken: 10 MB on a slow line. A line that stands still is given up long before. */
 const UPLOAD_TIMEOUT_MS = 600_000;
@@ -17,10 +18,11 @@ export class FilesApi {
     return this.http.get<AttachmentPage>(apiUrl('/attachments'), { params: queryParams(query) });
   }
 
-  add(attachment: NewAttachment, file: Blob): Observable<HttpEvent<Attachment>> {
+  add(attachment: NewAttachment, file: Blob, key: string): Observable<HttpEvent<Attachment>> {
     return this.http.post<Attachment>(apiUrl('/uploads/attachments'), file, {
       ...WITH_PROGRESS,
       params: queryParams(attachment),
+      headers: onlyOnce(key),
     });
   }
 

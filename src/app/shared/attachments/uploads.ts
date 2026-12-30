@@ -4,6 +4,7 @@ import { arrival } from '../../core/api/arrival';
 import { FilesApi } from '../../core/api/files-api';
 import { Attachment, AttachmentKind } from '../../core/api/models';
 import { isOutcomeUnknown, passesByItself, Problem, toProblem } from '../../core/api/problem';
+import { newRequestKey } from '../../core/api/request-key';
 import { TextKey } from '../../core/i18n/text-key';
 import { Session } from '../../core/session/session';
 import { prepare } from './prepare';
@@ -65,7 +66,7 @@ export class Uploads {
   private readonly tallies = signal<Readonly<Partial<Record<string, Tally>>>>({});
   private readonly stop = signal<Problem | undefined>(undefined);
   private readonly chosen = new Map<number, File>();
-  private readonly prepared = new Map<number, Blob>();
+  private readonly prepared = new Map<number, { readonly file: Blob; readonly key: string }>();
   /** Files that may have been saved although no answer came, with the attempts that failed since. */
   private readonly doubtful = new Map<number, number>();
   private readonly givenUp = new Subject<number>();
@@ -199,8 +200,8 @@ export class Uploads {
       if (result === undefined || 'refused' in result) {
         this.change(id, { step: 'failed', refused: result?.refused ?? 'files.unreadable' });
       } else if (this.uploads().some((upload) => upload.id === id)) {
-        this.prepared.set(id, result.file);
         const { fileName, preview } = result;
+        this.prepared.set(id, { file: result.file, key: newRequestKey() });
         this.change(id, { step: 'waiting', fileName, preview });
         void this.sendAll();
       }
@@ -231,11 +232,12 @@ export class Uploads {
       fromEvent(sitting, 'abort'),
       this.givenUp.pipe(filter((gone) => gone === id)),
     );
-    const file = this.prepared.get(id);
-    if (file === undefined) {
+    const prepared = this.prepared.get(id);
+    if (prepared === undefined) {
       this.change(id, { step: 'failed', refused: 'files.unreadable' });
       return;
     }
+    const { file, key } = prepared;
     this.change(id, { step: 'sending', progress: 0 });
     let answers = false;
     try {
@@ -250,7 +252,7 @@ export class Uploads {
         const { vehicleId, serviceRecordId } = place;
         attachment = await arrival(
           this.filesApi
-            .add({ vehicleId, serviceRecordId, kind, fileName }, file)
+            .add({ vehicleId, serviceRecordId, kind, fileName }, file, key)
             .pipe(takeUntil(calledOff)),
           (progress) => {
             this.change(id, { step: progress === 100 ? 'checking' : 'sending', progress });
@@ -318,8 +320,9 @@ export class Uploads {
   }
 
   /**
-   * The answer to a file may have been lost, and sending it again would save it twice. The photos of one
-   * phone may share a name, but hardly ever their exact size.
+   * The answer to a file may have been lost. Its key keeps it from being saved twice, but looking first
+   * spares a weak signal from sending it all again. The photos of one phone may share a name, but hardly ever
+   * their exact size.
    */
   private async find(
     { vehicleId, serviceRecordId }: Place,

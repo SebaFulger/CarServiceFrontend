@@ -5,6 +5,7 @@ import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import {
   currentUser,
+  keyOf,
   loseConnection,
   nextRequest,
   queryOf,
@@ -329,6 +330,22 @@ describe('Attachments', () => {
 
       expect(await screen.findByText('Salvat: 1 fișier.')).toBeTruthy();
       expect(screen.getAllByRole('link', { name: /^Poza/ })).toHaveLength(1);
+    });
+
+    it('sends a photo under its own key until it is saved', async () => {
+      await openJob();
+      choose(...photos(2));
+      const lost = await nextRequest('POST', UPLOAD);
+      loseConnection(lost);
+      await screen.findByText(/^Nu ajungem la server/);
+
+      comeBack();
+      (await nextRequest('GET', FILES)).flush(pageOf([]));
+      const again = await nextRequest('POST', UPLOAD);
+      expect(keyOf(again)).toBe(keyOf(lost));
+      save(again);
+
+      expect(keyOf(await nextRequest('POST', UPLOAD))).not.toBe(keyOf(lost));
     });
 
     it('tries again when the phone is unlocked', async () => {
