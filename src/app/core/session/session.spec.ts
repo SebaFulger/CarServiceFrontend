@@ -1,5 +1,6 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom, of, Subject } from 'rxjs';
 import {
   closedElsewhere,
   currentUser,
@@ -12,6 +13,7 @@ import {
 import { appConfig } from '../../app.config';
 import { AppRestart } from '../layout/app-restart';
 import { Session } from './session';
+import { SessionKeeper } from './session-keeper';
 
 const REFRESH = '/api/v1/auth/refresh';
 const HINT = 'carservice.session';
@@ -406,5 +408,61 @@ describe('Session', () => {
     const session = await signedIn();
 
     expect(session.status()).toBe('authenticated');
+  });
+
+  describe('in the app, which keeps a session in its own way', () => {
+    const keeper = {
+      known: vi.fn(),
+      login: vi.fn(),
+      refresh: vi.fn(),
+      logout: vi.fn(),
+      adopted: vi.fn(),
+      forget: vi.fn(),
+    };
+
+    beforeEach(() => {
+      TestBed.overrideProvider(SessionKeeper, { useValue: keeper });
+      keeper.known.mockResolvedValue(true);
+      keeper.refresh.mockImplementation(() => of(sessionOf(currentUser())));
+    });
+
+    it('waits for the answer of the vault, and leaves nothing in the browser', async () => {
+      const vault = new Subject<boolean>();
+      keeper.known.mockReturnValue(firstValueFrom(vault));
+      const session = TestBed.inject(Session);
+      expect(session.status()).toBe('restoring');
+
+      vault.next(true);
+      await session.settled;
+
+      expect(session.status()).toBe('authenticated');
+      expect(keeper.adopted).toHaveBeenCalledExactlyOnceWith('session-of-user-ioana');
+      expect(localStorage.getItem(HINT)).toBeNull();
+      expect(document.cookie).toBe('');
+    });
+
+    it('asks no server when the vault is empty', async () => {
+      keeper.known.mockResolvedValue(false);
+      const session = TestBed.inject(Session);
+      await session.settled;
+
+      expect(session.status()).toBe('anonymous');
+      expect(keeper.refresh).not.toHaveBeenCalled();
+    });
+
+    it('forgets the session after signing out, and when the server has ended it', async () => {
+      const session = TestBed.inject(Session);
+      await session.settled;
+      keeper.logout.mockReturnValue(of(undefined));
+      await session.signOut();
+      expect(keeper.forget).toHaveBeenCalledOnce();
+
+      keeper.login.mockReturnValue(of(sessionOf(currentUser())));
+      await session.signIn({ email: 'ioana@atelier-nord.test', password: 'a password' });
+      session.end();
+
+      expect(session.endReason()).toBe('ended');
+      expect(keeper.forget).toHaveBeenCalledTimes(2);
+    });
   });
 });

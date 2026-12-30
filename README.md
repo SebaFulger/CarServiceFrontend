@@ -74,8 +74,9 @@ src/
     core/      what exists once: API services, session, languages, theme, layout, dialogs, error reports
     shared/    building blocks that several pages use
     features/  the pages, one folder per area, each loaded when someone opens it
+    native/    what only the apps for phones do. Empty in the web build
   i18n/        every visible text, in ro.json and en.json
-  styles/      design tokens and the look of native elements
+  styles/      design tokens and the look of native elements; app.css is only for the apps
   testing/     helpers for the specs: opening the app, answering its requests, sample records
 ```
 
@@ -88,5 +89,7 @@ runbook of the API.
 ## Conventions
 
 - Visible text lives only in `src/i18n/`. A test fails if the two languages do not have the same keys.
+- The apps for phones are the same code, built with the configuration `app`. Where a phone does something in its own way,
+  `core/` or `shared/` has an abstract class or a token with what a browser does, and `native/` replaces it.
 - Colours, type and spacing come from `src/styles/tokens.css`.
 - `src/app/core/api/schema.d.ts` is generated. Change the contract instead.

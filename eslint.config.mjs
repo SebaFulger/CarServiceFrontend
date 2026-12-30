@@ -2,6 +2,13 @@ import angular from 'angular-eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
+/** Browsers get nothing of the phone, so whatever differs there stands behind an abstract class or a token. */
+const PHONE = {
+  regex: String.raw`^@(capacitor|aparajita)/|/native/`,
+  message:
+    'Only src/app/native/ knows the phone. It puts something of its own in place through its providers.',
+};
+
 export default defineConfig([
   globalIgnores(['dist/', 'coverage/', '.angular/', 'src/app/core/api/schema.d.ts']),
   {
@@ -45,6 +52,11 @@ export default defineConfig([
     rules: { '@angular-eslint/prefer-on-push-component-change-detection': 'off' },
   },
   {
+    files: ['src/**/*.ts'],
+    ignores: ['src/app/native/**', 'src/app/app.config.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [PHONE] }] },
+  },
+  {
     files: ['src/app/features/**/*.ts'],
     ignores: ['**/*.spec.ts'],
     rules: {
@@ -52,6 +64,7 @@ export default defineConfig([
         'error',
         {
           patterns: [
+            PHONE,
             {
               regex: String.raw`^\.\./(?!\.\./)`,
               message:
