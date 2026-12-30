@@ -181,7 +181,7 @@ describe('OutboxPage', () => {
 
     expect(
       await screen.findByText(
-        'O altă persoană are pe acest telefon 2 lucrări sau poze care nu s-au trimis.',
+        'O altă persoană nu a trimis tot de pe acest telefon. Au rămas: 2 lucrări sau poze.',
       ),
     ).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Șterge ce a rămas' }));

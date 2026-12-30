@@ -25,7 +25,7 @@ const FIELDS: Record<Replaced['field'], TextKey> = {
       <app-notice kind="info">
         <p>{{ t('outbox.replaced') }}</p>
         <dl class="numeric">
-          @for (note of notes(); track note.field) {
+          @for (note of notes(); track $index) {
             <div>
               <dt>{{ note.field }}</dt>
               <dd>{{ note.text }}</dd>

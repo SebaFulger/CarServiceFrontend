@@ -30,8 +30,8 @@ export class OthersWaiting {
 
   protected async discard(): Promise<void> {
     const confirmed = await this.overlays.confirm({
-      title: this.t('outbox.discardOthersTitle', { count: this.count() ?? '' }),
-      text: this.t('outbox.discardOthersText'),
+      title: this.t('outbox.discardOthersTitle'),
+      text: this.t('outbox.discardOthersText', { count: this.count() ?? '' }),
       confirm: this.t('outbox.discardOthers'),
       destructive: true,
     });

@@ -139,10 +139,7 @@ describe('two phones and the web app', () => {
       const told = outbox.replaced().map(({ field, text }) => `${field}: ${text}`);
       const silent = overwritten.filter(({ by, knew }) => by === who && !knew);
       for (const { field, text } of silent) {
-        const isTold =
-          told.includes(`${field}: ${String(text ?? '')}`) ||
-          // Told as well, but a later text took its place.
-          silent.filter((other) => other.field === field).length > 1;
+        const isTold = told.includes(`${field}: ${String(text ?? '')}`);
         expect(isTold, `day ${day}: ${who} replaced ${field} "${String(text)}"`).toBe(true);
       }
     }

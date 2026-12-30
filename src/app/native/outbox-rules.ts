@@ -28,15 +28,13 @@ const NOT_NOW: readonly string[] = [
 /** Everything that one person has not sent yet, in the order they made it. */
 export interface Queue {
   readonly entries: readonly Entry[];
-  /** Texts of colleagues that were replaced, until the person has read them. */
+  /** Texts that were replaced, until the person has read them. */
   readonly notes: readonly Replaced[];
   /** The jobs that have arrived, under the ids that they had here. */
   readonly arrived: ReadonlyMap<string, string>;
-  /** What this phone has written last about each job. Whoever replaces their own text needs no word about it. */
-  readonly written: ReadonlyMap<string, Changes>;
 }
 
-export const EMPTY: Queue = { entries: [], notes: [], arrived: new Map(), written: new Map() };
+export const EMPTY: Queue = { entries: [], notes: [], arrived: new Map() };
 
 /**
  * What becomes of the queue when something happens. This is the table of ADR 0017, section "The queue", one function for
@@ -150,7 +148,7 @@ export function send(queue: Queue, id: string, now: number): Queue {
 }
 
 /**
- * Puts a change into the newest version of its job. Whose text goes is noted. Lines that both have changed become a
+ * Puts a change into the newest version of its job. The texts that it replaces are noted. Lines that both have changed become a
  * question.
  */
 export function putInto(queue: Queue, id: string, latest: ServiceRecord): Queue {
@@ -173,22 +171,25 @@ export function putInto(queue: Queue, id: string, latest: ServiceRecord): Queue 
     shown: shownWork(latest, work, { mechanicName, now: Date.parse(shown.updatedAt) }),
     theirs: undefined,
   };
-  return noted(put(queue, joined), entry.recordId, latest, replaced);
+  const { recordId } = entry;
+  const isKnown = (note: Omit<Replaced, 'recordId'>) =>
+    queue.notes.some(
+      ({ recordId: id, field, text }) =>
+        isSame(queue, id, recordId) && field === note.field && text === note.text,
+    );
+  const news = replaced.filter((note) => !isKnown(note)).map((note) => ({ ...note, recordId }));
+  const notes = news.length === 0 ? queue.notes : [...queue.notes, ...news];
+  return { ...put(queue, joined), notes };
 }
 
 // What the server says
 
 export function done(queue: Queue, id: string, answerId: string): Queue {
   const entry = find(queue, id);
-  const { arrived, written, ...others } = without(queue, (other) => other === entry);
-  if (entry?.kind === 'change') {
-    const was = written.get(answerId);
-    const next = new Map([...written, [answerId, { ...was, ...entry.changes }]]);
-    return { ...others, arrived, written: next };
-  }
+  const rest = without(queue, (other) => other === entry);
   return entry?.kind === 'new'
-    ? { ...others, arrived: new Map([...arrived, [entry.recordId, answerId]]), written }
-    : { ...others, arrived, written };
+    ? { ...rest, arrived: new Map([...queue.arrived, [entry.recordId, answerId]]) }
+    : rest;
 }
 
 /** Somebody else was faster. The job is loaded again before the next try. */
@@ -335,25 +336,4 @@ function isOwn(field: keyof Work, basis: Work, changes: Changes): boolean {
       ? sameLines(basis.lines, changes.lines ?? [])
       : basis[field] === (changes[field] ?? undefined))
   );
-}
-
-function noted(
-  queue: Queue,
-  recordId: string,
-  latest: ServiceRecord,
-  replaced: readonly Omit<Replaced, 'recordId'>[],
-): Queue {
-  const own = queue.written.get(latest.id) ?? {};
-  const current = workOf(latest);
-  const news = replaced.filter(
-    ({ field }) => !(field in own) || own[field] !== (current[field] ?? null),
-  );
-  if (news.length === 0) {
-    return queue;
-  }
-  const others = queue.notes.filter(
-    (note) =>
-      !isSame(queue, note.recordId, recordId) || !news.some(({ field }) => field === note.field),
-  );
-  return { ...queue, notes: [...others, ...news.map((note) => ({ ...note, recordId }))] };
 }
