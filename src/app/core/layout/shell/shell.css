@@ -40,7 +40,8 @@ main {
 
 ul {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
+  /* As wide as its word, so that a long one keeps together in large text. The rest of the room is shared. */
+  grid-auto-columns: auto;
   grid-auto-flow: column;
 }
 

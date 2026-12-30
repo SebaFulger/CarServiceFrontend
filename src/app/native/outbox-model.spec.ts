@@ -16,7 +16,7 @@ const phone = new FakePhone('ios');
  * `QUEUE_DAYS=100000 QUEUE_FROM=5000 npm test -- --watch=false --include "src/app/native/outbox-model.spec.ts"`
  */
 const { process } = globalThis as { process?: { env: Record<string, string | undefined> } };
-const DAYS = Number(process?.env['QUEUE_DAYS'] ?? 3000);
+const DAYS = Number(process?.env['QUEUE_DAYS'] ?? 5000);
 const FROM = Number(process?.env['QUEUE_FROM'] ?? 1);
 const STEPS = 14;
 const NO_ROOM = 'ENOSPC';
@@ -203,7 +203,11 @@ class Day {
         this.wrong.push(`${text} of ${author} was sent as ${who}`);
       }
     };
+    this.server.odometers = new Map();
     this.server.changed = (before, after, who) => {
+      if (before === undefined && who === this.me()) {
+        this.expectInOrder(after);
+      }
       const old = before === undefined ? [] : textsOf(before);
       textsOf(after)
         .filter((text) => !old.includes(text))
@@ -215,6 +219,18 @@ class Day {
       isByAuthor(fileName, who);
     };
     this.server.jobsForPhones = () => [...this.server.records.values()];
+  }
+
+  /** The kilometres of one car only fit in the order in which its jobs were written. */
+  private expectInOrder({ description }: ServiceRecord): void {
+    const numberOf = (text: string) => Number(wordsOf(text)[0].split('@job')[1]);
+    const arrived = numberOf(description);
+    for (const { kind, state, text } of this.app.outbox.entries()) {
+      const isEarlier = numberOf(text) < arrived && carOf(text) === carOf(description);
+      if (kind === 'new' && state !== 'stopped' && isEarlier) {
+        this.wrong.push(`${description} has overtaken ${text}`);
+      }
+    }
   }
 
   private async start(): Promise<void> {
@@ -273,7 +289,7 @@ class Day {
     const steps: [number, string, () => void | Promise<void>][] = [
       [5, 'writes a new job', () => this.writeNewJob()],
       [5, 'opens a job', () => this.openJob()],
-      [7, 'saves', () => this.save()],
+      [7, 'writes on', () => this.writeOn()],
       [
         2,
         'closes the form',
@@ -348,6 +364,14 @@ class Day {
     this.texts.set(text, { by: this.me(), job, kind, fate: 'typed' });
     this.story.push(`  ${text}`);
     return text;
+  }
+
+  /** In the form that is open, or in that of a job from before. */
+  private async writeOn(): Promise<void> {
+    if (this.form === undefined) {
+      await this.openJob();
+    }
+    await (this.form === undefined ? this.writeNewJob() : this.save());
   }
 
   private writeNewJob(): Promise<void> {
@@ -736,7 +760,7 @@ class Day {
 }
 
 /** Two cars, because the jobs of one keep their order. */
-const carOf = (job: string) => (Number(job.slice(3)) % 2 === 0 ? VEHICLE.id : 'vehicle-golf');
+const carOf = (text: string) => (/job\d*[02468]\b/.test(text) ? VEHICLE.id : 'vehicle-golf');
 
 const wordsOf = (text: string) => text.split(' ').filter((word) => word !== '');
 

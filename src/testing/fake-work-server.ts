@@ -47,6 +47,8 @@ export class FakeWorkServer {
   private readonly sessions = new Map<string, FakeSession>();
   private readonly people = new Map<string, CurrentUser>();
   private signedIn = 0;
+  /** What each car has shown last. Only for tests that are about it: then nothing may have less than the one before. */
+  odometers?: Map<string, number>;
   reachable = true;
   /** What time it is there. */
   now = () => Date.now();
@@ -214,7 +216,7 @@ export class FakeWorkServer {
       if (existing === undefined && made !== undefined) {
         return refused(404, 'SERVICE_RECORD_NOT_FOUND');
       }
-      return existing === undefined && body.mileageKm < LEAST_KM
+      return existing === undefined && this.isTooLittle(body.vehicleId, body.mileageKm)
         ? refused(409, 'MILEAGE_CONFLICT')
         : this.keep(key, existing ?? this.store(body), 201);
     }
@@ -238,7 +240,8 @@ export class FakeWorkServer {
     if (!this.isOwner && [record.status, body.status].includes('INVOICED')) {
       return refused(403, 'FORBIDDEN');
     }
-    return body.mileageKm < LEAST_KM
+    return body.mileageKm !== record.mileageKm &&
+      this.isTooLittle(record.vehicle.id, body.mileageKm)
       ? refused(409, 'MILEAGE_CONFLICT')
       : this.keep(key, this.store(body, record), 200);
   }
@@ -255,6 +258,11 @@ export class FakeWorkServer {
     const items = [...this.records.values()];
     const page = Number(params.get('page') ?? 0);
     return { items, page, size: 20, totalItems: items.length, totalPages: 1 };
+  }
+
+  /** All work is of the same day here. */
+  private isTooLittle(vehicleId: string, kilometres: number): boolean {
+    return kilometres < (this.odometers?.get(vehicleId) ?? LEAST_KM);
   }
 
   private keep(key: string | null, body: { readonly id: string }, status: number) {
@@ -287,6 +295,8 @@ export class FakeWorkServer {
       version: (before?.version ?? 0) + 1,
     };
     this.records.set(record.id, record);
+    const { vehicle, mileageKm } = record;
+    this.odometers?.set(vehicle.id, Math.max(mileageKm, this.odometers.get(vehicle.id) ?? 0));
     this.changed(before, record, this.sender);
     return record;
   }
