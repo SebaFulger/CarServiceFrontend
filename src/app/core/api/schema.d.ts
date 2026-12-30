@@ -409,6 +409,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete the signed-in user's account for good
+         * @description Roles: any. At once: all sessions end, and email, name and password are erased. Work, files and the audit log stay
+         *     with the shop, and say "deleted account" in the language of the shop where the name was. The address can be used for
+         *     a new account. A wrong password is a 400 on `currentPassword`, and counts towards the same lock as sign-in.
+         *
+         *     409 `LAST_OWNER` for the only active owner: such a shop is closed with `closeShop`.
+         */
+        post: operations["deleteOwnAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/push-device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Send notifications to this phone
+         * @description Roles: any. Belongs to the session of the request and ends with it, however that happens, so there is nothing to
+         *     take back when signing out. Replaces what this session said before, and takes the address away from any other
+         *     session that has it. Call it after every start of the app: the operating system may change the address. Succeeds
+         *     also when the server has no push service, and nothing is sent then.
+         */
+        put: operations["registerPushDevice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -1103,6 +1150,32 @@ export interface paths {
          * @description Roles: OWNER, MECHANIC. A mechanic may delete only what they uploaded, and gets 403 otherwise.
          */
         delete: operations["deleteAttachment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/offline-copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything a phone keeps for places without a signal
+         * @description Roles: any. Always the whole copy, never only what is new: what was deleted or erased is simply missing in the next
+         *     one. Send the `ETag` of the last answer in `If-None-Match`. If nothing has changed the answer is 304 without a
+         *     body.
+         *
+         *     - `vehicles`: at most 5,000, the ones changed last.
+         *     - `serviceRecords`: all that are `DRAFT` or `IN_PROGRESS`, and those of the last 30 days. At most 500, newest first.
+         *     - `jobTemplates`: at most 200, by name.
+         */
+        get: operations["getOfflineCopy"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2377,6 +2450,23 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        DeleteOwnAccountRequest: {
+            currentPassword: string;
+        };
+        PushDeviceRequest: {
+            platform: components["schemas"]["PushPlatform"];
+            /** @description From APNs on iOS and from FCM on Android. */
+            token: string;
+        };
+        /** @enum {string} */
+        PushPlatform: "IOS" | "ANDROID";
+        OfflineCopy: {
+            /** @description False if a limit left something out. */
+            complete: boolean;
+            vehicles: components["schemas"]["Vehicle"][];
+            serviceRecords: components["schemas"]["ServiceRecord"][];
+            jobTemplates: components["schemas"]["JobTemplate"][];
+        };
     };
     responses: {
         /** @description `UNAUTHENTICATED`, `INVALID_CREDENTIALS` or `SESSION_ENDED` */
@@ -2947,6 +3037,54 @@ export interface operations {
                 content?: never;
             };
             429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteOwnAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteOwnAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Account erased */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Error"];
+        };
+    };
+    registerPushDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             default: components["responses"]["Error"];
         };
     };
@@ -4096,6 +4234,37 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getOfflineCopy: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The copy */
+            200: {
+                headers: {
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineCopy"];
+                };
+            };
+            /** @description The phone already has it */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             default: components["responses"]["Error"];
         };
     };
