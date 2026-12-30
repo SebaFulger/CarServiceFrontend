@@ -131,6 +131,8 @@ textarea.control {
 /* An iPhone gives a date a width and a height of its own, and it would run under the field next to it. */
 @supports (-webkit-touch-callout: none) {
   input[type='date'].control {
+    display: flex;
+    align-items: center;
     appearance: none;
   }
 
