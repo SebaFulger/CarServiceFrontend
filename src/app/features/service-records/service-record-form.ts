@@ -65,6 +65,7 @@ import { WorkLines } from '../../shared/work-lines/work-lines';
 import { MileageCheck } from './mileage-check';
 import { TemplatePicker } from './template-picker';
 import { WaitingWork } from '../../shared/waiting/waiting-work';
+import { JobDraft } from './job-draft';
 import { UsualJob } from './usual-job';
 import { VehiclePicker } from './vehicle-picker';
 
@@ -246,6 +247,20 @@ export class ServiceRecordForm {
     this.record.data,
   );
   protected readonly usualJob = new UsualJob(this.form, this.lines);
+  private readonly draft = new JobDraft(this.form, this.lines, () => {
+    const id = this.id();
+    const vehicleId = this.vehicleId();
+    return {
+      isNew: id === undefined,
+      plate: this.form.controls.vehicle.value?.licensePlate ?? '',
+      address:
+        id !== undefined
+          ? `/service-records/${id}/edit`
+          : vehicleId === undefined
+            ? '/service-records/new'
+            : `/vehicles/${vehicleId}/service-records/new`,
+    };
+  });
 
   private readonly creation = new Repeatable<CreateServiceRecordRequest>();
   private readonly correction = new Repeatable<UpdateServiceRecordRequest>();
@@ -264,6 +279,9 @@ export class ServiceRecordForm {
           this.fill(record);
         } else if (this.id() === undefined) {
           this.start(vehicle);
+        }
+        if (this.ready() && this.draft.goOn()) {
+          this.mileage.settle(this.form.controls.mileageKm.value);
         }
       });
     });
@@ -303,6 +321,7 @@ export class ServiceRecordForm {
       throw error;
     }
     this.form.markAsPristine();
+    this.draft.drop();
     if (stillOpen()) {
       await this.visits.returnTo(`/service-records/${saved.id}`, { replaceUrl: true });
     } else {

@@ -13,10 +13,12 @@ import { CurrentUser } from '../app/core/api/models';
 import { ServiceRecordsApi } from '../app/core/api/service-records-api';
 import { timeoutInterceptor } from '../app/core/api/timeout-interceptor';
 import { UsersApi } from '../app/core/api/users-api';
+import { PAGE_MEMORY } from '../app/core/device/page-memory';
 import { Session } from '../app/core/session/session';
 import { sessionInterceptor } from '../app/core/session/session-interceptor';
 import { SessionKeeper } from '../app/core/session/session-keeper';
 import { SessionTabs } from '../app/core/session/session-tabs';
+import { UnsentNote } from '../app/shared/attachments/unsent-note';
 import { FakeWorkServer } from './fake-work-server';
 
 /** A phone shows the app once, so there is nobody to talk to. */
@@ -43,6 +45,7 @@ export async function openWorkApp(server: FakeWorkServer, folders?: object) {
     { PhoneClock },
     { PhoneCopy },
     { PhoneOutbox },
+    { PhonePageMemory },
     { PhoneSession },
     { Vault },
   ] = await Promise.all([
@@ -54,6 +57,7 @@ export async function openWorkApp(server: FakeWorkServer, folders?: object) {
     import('../app/native/phone-clock'),
     import('../app/native/phone-copy'),
     import('../app/native/phone-outbox'),
+    import('../app/native/phone-page-memory'),
     import('../app/native/phone-session'),
     import('../app/native/vault'),
   ]);
@@ -73,7 +77,8 @@ export async function openWorkApp(server: FakeWorkServer, folders?: object) {
       { provide: SessionKeeper, useExisting: PhoneSession },
       ...[Session, PhoneSession, PhoneOutbox, PhoneCopy, PhoneClock, Vault],
       folders === undefined ? RealFolders : { provide: RealFolders, useValue: folders },
-      ...[OutboxFolders, OutboxRequests, Seen],
+      ...[OutboxFolders, OutboxRequests, Seen, PhonePageMemory, UnsentNote],
+      { provide: PAGE_MEMORY, useExisting: PhonePageMemory },
       ...[ServiceRecordsApi, FilesApi, DocumentsApi, UsersApi],
     ],
     TestBed.inject(EnvironmentInjector),
@@ -81,12 +86,14 @@ export async function openWorkApp(server: FakeWorkServer, folders?: object) {
   const session = injector.get(Session);
   const outbox = injector.get(PhoneOutbox);
   const copy = injector.get(PhoneCopy);
+  const pageMemory = injector.get(PhonePageMemory);
 
   /** What `start-app.ts` does whenever somebody else is there. */
   async function follow(): Promise<void> {
     const user = session.user();
     if (user !== undefined) {
       const opened = outbox.open(user, session.sitting);
+      void pageMemory.open(user.id, session.sitting);
       await copy.refresh(user, session.sitting);
       await opened;
     }
@@ -96,6 +103,8 @@ export async function openWorkApp(server: FakeWorkServer, folders?: object) {
     session,
     outbox,
     copy,
+    /** Which photos were lost with the page. */
+    unsentNote: injector.get(UnsentNote),
     clock: injector.get(PhoneClock),
     records: injector.get(ServiceRecordsApi),
     files: injector.get(FilesApi),

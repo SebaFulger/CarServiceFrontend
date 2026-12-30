@@ -1,0 +1,65 @@
+import { inject, Injectable, signal } from '@angular/core';
+import { LeftBehind, PageMemory } from '../core/device/page-memory';
+import { Folders } from './folders';
+import { PersonFolder } from './person-folder';
+
+const PAGE = 'page-';
+
+/** In the folder of the person, because it may have a plate and the text of a job in it. */
+@Injectable({ providedIn: 'root' })
+export class PhonePageMemory implements PageMemory {
+  private readonly folders = inject(Folders);
+  private readonly found = signal<LeftBehind>({});
+  private sitting?: AbortSignal;
+  private folder?: Promise<PersonFolder>;
+  /** One after the other, so that the last word is the one that stays. */
+  private last: Promise<unknown> = Promise.resolve();
+
+  readonly left = this.found.asReadonly();
+
+  /**
+   * Call it as soon as it is known who is signed in. What is written after that is not from before this start.
+   *
+   * @param sitting When it ends, nobody is told anything. The files stay for the same person.
+   */
+  async open(userId: string, sitting: AbortSignal): Promise<void> {
+    if (sitting.aborted || this.sitting === sitting) {
+      return;
+    }
+    this.sitting = sitting;
+    const opened = this.folders.of(userId);
+    this.folder = opened;
+    sitting.addEventListener('abort', () => {
+      if (this.folder === opened) {
+        this.folder = undefined;
+        this.found.set({});
+      }
+    });
+    const folder = await opened;
+    const left: Record<string, unknown> = {};
+    for (const name of folder.names().filter((name) => name.startsWith(PAGE))) {
+      const file = await folder.read(name);
+      left[name.slice(PAGE.length)] = file && JSON.parse(new TextDecoder().decode(file));
+    }
+    if (this.folder === opened) {
+      this.found.set(left);
+    }
+  }
+
+  forget(part: keyof LeftBehind): void {
+    this.found.update((left) => ({ ...left, [part]: undefined }));
+  }
+
+  write(part: keyof LeftBehind, content?: object): void {
+    const { folder: opened } = this;
+    this.last = this.last
+      .then(async () => {
+        const folder = await opened;
+        await (content === undefined
+          ? folder?.delete(PAGE + part)
+          : folder?.write(PAGE + part, new Blob([JSON.stringify(content)])));
+      })
+      // It is only for the worst case, and nobody can do anything about it.
+      .catch(() => undefined);
+  }
+}

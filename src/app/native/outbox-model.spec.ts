@@ -298,6 +298,7 @@ class Day {
         },
       ],
       [2, 'adds a photo', () => this.addPhoto()],
+      [1, 'opens the camera', () => this.openCamera()],
       [4, 'decides', () => this.decide(this.pickWaiting())],
       [
         5,
@@ -500,6 +501,31 @@ class Day {
       () => (isOver = true),
     );
     await this.untilOver(() => isOver);
+  }
+
+  /** Some phones stop the app behind it. Then the person has to hear that the photo is lost, and where. */
+  private async openCamera(): Promise<void> {
+    await this.openJob();
+    const id = this.form?.record?.id;
+    if (id === undefined) {
+      return;
+    }
+    const me = this.me();
+    const page = `/service-records/${id}`;
+    this.app.unsentNote.expectPhoto(page);
+    await turn();
+    if (this.files.isDead || this.disk.isFull || this.chance(0.5)) {
+      this.app.unsentNote.expectPhoto();
+      return;
+    }
+    this.files.isDead = true;
+    await this.openAgain();
+    await turn();
+    const isTold = this.app.unsentNote.lostPages().includes(page);
+    if (isTold !== (this.me() === me)) {
+      this.wrong.push(`${this.me()} ${isTold ? 'hears' : 'does not hear'} of a photo of ${me}`);
+    }
+    this.app.unsentNote.dismiss(page);
   }
 
   /** The person looks at the button that turns, unless something happens to the phone. */

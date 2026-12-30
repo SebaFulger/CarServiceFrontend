@@ -12,9 +12,11 @@ import {
   refuse,
   sessionOf,
 } from '../../../testing/api';
+import { FakePageMemory } from '../../../testing/fake-page-memory';
 import { address, drawn, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { NO_VEHICLES, pageOf, RECORD, TEAM, TEMPLATE, VEHICLE } from '../../../testing/records';
 import { JobTemplate, Role, ServiceRecordItem } from '../../core/api/models';
+import { PAGE_MEMORY } from '../../core/device/page-memory';
 
 const RECORDS = '/api/v1/service-records';
 const RECORD_URL = `${RECORDS}/record-oil`;
@@ -450,6 +452,101 @@ describe('ServiceRecordForm', () => {
     const question = await screen.findByRole('alertdialog', { name: 'Pleci fără să salvezi?' });
     await user.click(within(question).getByRole('button', { name: 'Rămâi pe pagină' }));
     expect(address()).toBe(FROM_VEHICLE);
+  });
+
+  describe('when a phone stops the app in the background', () => {
+    let memory: FakePageMemory;
+
+    beforeEach(() => {
+      memory = new FakePageMemory();
+      TestBed.overrideProvider(PAGE_MEMORY, { useValue: memory });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function goToBackground(): void {
+      vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+
+    /** It opens at its first page, and has nothing but what was written down. */
+    async function startAgain(): Promise<UserEvent> {
+      vi.restoreAllMocks();
+      memory.restart();
+      TestBed.resetTestingModule();
+      document.body.replaceChildren();
+      TestBed.overrideProvider(PAGE_MEMORY, { useValue: memory });
+      return openApp('/account', { as: 'MECHANIC' });
+    }
+
+    it('offers to go on with new work, as it was typed', async () => {
+      const user = await openFromVehicle();
+      await user.type(input('Kilometraj'), '142380');
+      await user.type(input('Ce s-a lucrat'), 'Schimb ul');
+      await press(user, 'Adaugă piesă');
+      await user.type(inLine(1, 'Descriere'), 'Filtru');
+      goToBackground();
+
+      const later = await startAgain();
+      expect(await screen.findByText(/Lucrarea pentru CJ 12 STF a rămas nesalvată/)).toBeTruthy();
+      await later.click(screen.getByRole('link', { name: 'Continuă' }));
+      (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+      await waitFor(() => {
+        expect(input('Ce s-a lucrat').value).toBe('Schimb ul');
+      });
+      expect(input('Kilometraj').value).toBe('142.380');
+      expect(inLine(1, 'Descriere').value).toBe('Filtru');
+      expect(screen.queryByRole('link', { name: 'Continuă' })).toBeNull();
+
+      // Leaving it asks as before, and after that nothing is offered any more.
+      await later.click(screen.getByRole('link', { name: 'Înapoi la Fișa mașinii' }));
+      const question = await screen.findByRole('alertdialog', { name: 'Pleci fără să salvezi?' });
+      await later.click(within(question).getByRole('button', { name: 'Pleacă fără salvare' }));
+      await waitFor(() => {
+        expect(memory.written.job).toBeUndefined();
+      });
+    });
+
+    it('puts only what was typed into a job that a colleague has changed since', async () => {
+      const user = await openEdit('MECHANIC');
+      await user.type(input('Ce s-a lucrat'), ' de aer');
+      goToBackground();
+
+      const later = await startAgain();
+      await later.click(await screen.findByRole('link', { name: 'Continuă' }));
+      const changed = { ...RECORD, warrantyNote: '24 luni', version: 2 };
+      (await nextRequest('GET', RECORD_URL)).flush(changed);
+      await waitFor(() => {
+        expect(input('Ce s-a lucrat').value).toBe('Schimb ulei și filtre de aer');
+      });
+      await later.click(save());
+      expect(bodyOf(await nextRequest('PUT', RECORD_URL))).toMatchObject({
+        description: 'Schimb ulei și filtre de aer',
+        warrantyNote: '24 luni',
+        version: 2,
+      });
+    });
+
+    it('forgets it when the person does not want it any more', async () => {
+      const user = await openFromVehicle();
+      await user.type(input('Ce s-a lucrat'), 'Schimb');
+      goToBackground();
+
+      const later = await startAgain();
+      await later.click(await screen.findByRole('button', { name: 'Renunță la ea' }));
+      await waitFor(() => {
+        expect(screen.queryByText(/a rămas nesalvată/)).toBeNull();
+      });
+      expect(memory.written.job).toBeUndefined();
+    });
+
+    it('writes nothing down that nobody has typed', async () => {
+      await openFromVehicle();
+      goToBackground();
+      expect(memory.written.job).toBeUndefined();
+    });
   });
 
   it('says that the car is gone when its page was open for too long', async () => {

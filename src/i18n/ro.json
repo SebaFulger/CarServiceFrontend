@@ -1230,6 +1230,12 @@
     "earlier": "Fără semnal. Date din {{ moment }}.",
     "incomplete": "Pe telefon sunt doar mașinile modificate ultima dată. Restul le vezi când ai semnal."
   },
+  "keptJob": {
+    "text": "Lucrarea pentru {{ plate }} a rămas nesalvată când telefonul a închis aplicația.",
+    "new": "O lucrare nouă a rămas nesalvată când telefonul a închis aplicația.",
+    "goOn": "Continuă",
+    "drop": "Renunță la ea"
+  },
   "outbox": {
     "title": "De trimis",
     "tag": "De trimis",

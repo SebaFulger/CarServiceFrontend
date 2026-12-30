@@ -13,6 +13,9 @@ export type LineForm = FormGroup<{
   unitPrice: FormControl<string>;
 }>;
 
+/** One line as it stands in its fields. */
+export type LineText = ReturnType<LineForm['getRawValue']>;
+
 /** The API takes no more. */
 export const MAX_LINES = 50;
 
@@ -114,6 +117,22 @@ export class LineEditor {
           unitPrice: readPrice(unitPrice),
         };
       });
+  }
+
+  /** What stands in the fields, whether it is right or not. */
+  text(): LineText[] {
+    return this.array.controls.filter(({ enabled }) => enabled).map((line) => line.getRawValue());
+  }
+
+  /** Puts it back, in place of what is there. */
+  putText(lines: readonly LineText[]): void {
+    this.reset([]);
+    for (const text of lines) {
+      const line = this.make({ kind: text.kind, description: '', quantity: 1 });
+      line.setValue(text);
+      this.array.push(line);
+    }
+    this.changed();
   }
 
   private make({ kind, description, quantity, unitPrice }: JobTemplateLine): LineForm {

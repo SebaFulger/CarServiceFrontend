@@ -179,6 +179,11 @@ export class Attachments {
     });
   }
 
+  protected takePhoto(camera: HTMLInputElement): void {
+    this.note.expectPhoto(this.place().address);
+    camera.click();
+  }
+
   protected choose(input: HTMLInputElement): void {
     const files = [...(input.files ?? [])];
     // The same file can then be chosen once more, for example after it was deleted.
@@ -186,6 +191,8 @@ export class Attachments {
     if (files.length > 0) {
       this.uploads.add(this.place(), this.kind(), files);
     }
+    // Only now, when they are noted as not saved.
+    this.note.expectPhoto();
   }
 
   protected turnTo(step: -1 | 1): void {

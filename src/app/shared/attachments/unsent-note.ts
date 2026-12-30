@@ -1,4 +1,5 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal } from '@angular/core';
+import { PAGE_MEMORY } from '../../core/device/page-memory';
 import { Session } from '../../core/session/session';
 
 const KEY = 'carservice.unsent';
@@ -16,9 +17,14 @@ interface Note {
 @Injectable({ providedIn: 'root' })
 export class UnsentNote {
   private readonly session = inject(Session);
+  /** A tab has a small storage of its own, but on a phone that goes with the app. */
+  private readonly memory = inject(PAGE_MEMORY);
   /** What an earlier life of this page has left behind. */
-  private readonly lost = signal(read());
+  private readonly lost = linkedSignal(() =>
+    this.memory === null ? read() : noteOf(this.memory.left().files),
+  );
   private unsent: readonly string[] = [];
+  private camera?: string;
 
   /** The pages where files were lost, once for each file, if they were of the person who is signed in. */
   readonly lostPages = computed(() => {
@@ -32,21 +38,43 @@ export class UnsentNote {
       userId,
       pages: pages.filter((page) => page !== address),
     }));
-    this.write(this.unsent);
+    this.keep();
   }
 
   write(unsent: readonly string[]): void {
     this.unsent = unsent;
-    const userId = this.session.user()?.id;
-    if (userId !== undefined) {
-      store({ userId, pages: [...this.lostPages(), ...unsent] });
-    }
+    this.keep();
+  }
+
+  /**
+   * The camera is open for this page, or closed again. It needs so much memory that a small phone may stop whatever is
+   * behind it, and then the photo has nowhere to go.
+   */
+  expectPhoto(address?: string): void {
+    this.camera = address;
+    this.keep();
   }
 
   clear(): void {
     this.lost.set(NOTHING);
     this.unsent = [];
-    store(NOTHING);
+    this.store(NOTHING);
+  }
+
+  private keep(): void {
+    const userId = this.session.user()?.id;
+    if (userId !== undefined) {
+      const camera = this.camera === undefined ? [] : [this.camera];
+      this.store({ userId, pages: [...this.lostPages(), ...this.unsent, ...camera] });
+    }
+  }
+
+  private store(note: Note): void {
+    if (this.memory === null) {
+      store(note);
+    } else {
+      this.memory.write('files', note.pages.length === 0 ? undefined : note);
+    }
   }
 }
 
@@ -55,13 +83,15 @@ const NOTHING: Note = { userId: '', pages: [] };
 /** Storage can be blocked or full, and someone may have edited it. */
 function read(): Note {
   try {
-    const note = JSON.parse(sessionStorage.getItem(KEY) ?? '') as Partial<Note> | null;
-    return Array.isArray(note?.pages)
-      ? { userId: String(note.userId), pages: note.pages }
-      : NOTHING;
+    return noteOf(JSON.parse(sessionStorage.getItem(KEY) ?? ''));
   } catch {
     return NOTHING;
   }
+}
+
+function noteOf(content: unknown): Note {
+  const note = content as Partial<Note> | null | undefined;
+  return Array.isArray(note?.pages) ? { userId: String(note.userId), pages: note.pages } : NOTHING;
 }
 
 function store(note: Note): void {

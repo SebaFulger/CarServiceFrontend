@@ -1230,6 +1230,12 @@
     "earlier": "No signal. Data as of {{ moment }}.",
     "incomplete": "Only the vehicles changed last are on the phone. You see the rest when you have a signal."
   },
+  "keptJob": {
+    "text": "The work order for {{ plate }} was not saved yet when the phone closed the app.",
+    "new": "A new work order was not saved yet when the phone closed the app.",
+    "goOn": "Go on",
+    "drop": "Discard it"
+  },
   "outbox": {
     "title": "To send",
     "tag": "To send",

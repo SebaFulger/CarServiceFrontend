@@ -24,6 +24,7 @@ import { PhoneCopy } from './phone-copy';
 import { SharedFiles } from './phone-files';
 import { PhoneLock } from './phone-lock';
 import { PhoneOutbox } from './phone-outbox';
+import { PhonePageMemory } from './phone-page-memory';
 import { PhonePush } from './phone-push';
 import { PhoneSession } from './phone-session';
 
@@ -38,6 +39,7 @@ export async function startApp(): Promise<void> {
   const sharedFiles = inject(SharedFiles);
   const copy = inject(PhoneCopy);
   const outbox = inject(PhoneOutbox);
+  const pageMemory = inject(PhonePageMemory);
   const clock = inject(PhoneClock);
   const cameraPhotos = inject(CameraPhotos);
   const overlays = inject(Overlays);
@@ -88,6 +90,7 @@ export async function startApp(): Promise<void> {
     const user = session.user();
     if (user !== undefined) {
       void outbox.open(user, session.sitting);
+      void pageMemory.open(user.id, session.sitting);
       void copy.refresh(user, session.sitting);
     }
   });

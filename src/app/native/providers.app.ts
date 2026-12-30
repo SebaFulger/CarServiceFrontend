@@ -4,6 +4,7 @@ import { APP_LOCK } from '../core/device/app-lock';
 import { APP_NOTIFICATIONS } from '../core/device/app-notifications';
 import { OFFLINE_COPY } from '../core/device/offline-copy';
 import { OUTBOX } from '../core/device/outbox';
+import { PAGE_MEMORY } from '../core/device/page-memory';
 import { PLATE_READER } from '../core/device/plate-reader';
 import { ServerClock } from '../core/device/server-clock';
 import { SessionKeeper } from '../core/session/session-keeper';
@@ -19,6 +20,7 @@ import { PhoneCopy } from './phone-copy';
 import { PhoneFileOpener, PhoneFileSaver, PhoneLinkSharer } from './phone-files';
 import { PhoneLock } from './phone-lock';
 import { PhoneOutbox } from './phone-outbox';
+import { PhonePageMemory } from './phone-page-memory';
 import { PhonePlateReader } from './phone-plate-reader';
 import { canNotify, PhonePush } from './phone-push';
 import { PhoneSession } from './phone-session';
@@ -31,6 +33,7 @@ export const nativeProviders: (Provider | EnvironmentProviders)[] = [
   { provide: APP_NOTIFICATIONS, useFactory: () => (canNotify() ? inject(PhonePush) : null) },
   { provide: OFFLINE_COPY, useExisting: PhoneCopy },
   { provide: OUTBOX, useExisting: PhoneOutbox },
+  { provide: PAGE_MEMORY, useExisting: PhonePageMemory },
   { provide: ServerClock, useExisting: PhoneClock },
   { provide: PLATE_READER, useExisting: PhonePlateReader },
   { provide: FileSaver, useExisting: PhoneFileSaver },

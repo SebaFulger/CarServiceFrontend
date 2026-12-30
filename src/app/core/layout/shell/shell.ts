@@ -28,13 +28,22 @@ import { Overlays } from '../../overlays/overlays';
 import { withoutSearch } from '../../session/return-url';
 import { Session } from '../../session/session';
 import { UnsentFiles } from '../../../shared/attachments/unsent-files';
+import { KeptJobNotice } from '../../../shared/kept-job/kept-job';
 import { SearchEverything } from '../../../shared/search-everything/search-everything';
 import { Viewport } from '../viewport';
 
 /** Everything around the pages of someone who is signed in. */
 @Component({
   selector: 'app-shell',
-  imports: [IonIcon, RouterLink, RouterLinkActive, RouterOutlet, SearchEverything, UnsentFiles],
+  imports: [
+    IonIcon,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    KeptJobNotice,
+    SearchEverything,
+    UnsentFiles,
+  ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

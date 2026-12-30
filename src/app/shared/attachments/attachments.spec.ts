@@ -12,11 +12,13 @@ import {
   refuse,
   sessionOf,
 } from '../../../testing/api';
+import { FakePageMemory } from '../../../testing/fake-page-memory';
 import { usePhone } from '../../../testing/media';
 import { drawn, openApp, reloadApp, textOf } from '../../../testing/open-app';
 import { drawPhotos, jpeg, pdf } from '../../../testing/photos';
 import { NO_RECORDS, pageOf, PHOTO, RECORD, VEHICLE } from '../../../testing/records';
 import { Attachment, Role } from '../../core/api/models';
+import { PAGE_MEMORY } from '../../core/device/page-memory';
 
 const FILES = '/api/v1/attachments';
 const UPLOAD = '/api/v1/uploads/attachments';
@@ -530,6 +532,36 @@ describe('Attachments', () => {
         expect(screen.queryByText(/Pot lipsi/)).toBeNull();
       });
       expect(sessionStorage.length).toBe(0);
+    });
+
+    it('are named when a phone has stopped the app behind the camera', async () => {
+      const memory = new FakePageMemory();
+      TestBed.overrideProvider(PAGE_MEMORY, { useValue: memory });
+      usePhone();
+      const user = await openJob();
+      const camera = document.querySelector<HTMLInputElement>('input[capture]');
+      vi.spyOn(camera ?? new HTMLInputElement(), 'click').mockReturnValue();
+      await user.click(screen.getByRole('button', { name: 'Fă o poză' }));
+      memory.restart();
+      TestBed.resetTestingModule();
+      document.body.replaceChildren();
+      TestBed.overrideProvider(PAGE_MEMORY, { useValue: memory });
+      const later = await openApp('/account', { as: 'MECHANIC' });
+
+      expect(await screen.findByText(/Pot lipsi 1 fișier\./)).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Vezi unde' }).getAttribute('href')).toBe(
+        `/service-records/${RECORD.id}`,
+      );
+      // Closing the camera without a photo is no loss.
+      await later.click(screen.getByRole('link', { name: 'Vezi unde' }));
+      (await nextRequest('GET', JOB)).flush(RECORD);
+      await later.click(await screen.findByRole('button', { name: 'Am înțeles' }));
+      const again = document.querySelector<HTMLInputElement>('input[capture]');
+      vi.spyOn(again ?? new HTMLInputElement(), 'click').mockReturnValue();
+      await later.click(screen.getByRole('button', { name: 'Fă o poză' }));
+      expect(memory.written.files).toMatchObject({ pages: [`/service-records/${RECORD.id}`] });
+      again?.dispatchEvent(new Event('cancel'));
+      expect(memory.written.files).toBeUndefined();
     });
 
     it('are asked about before someone signs out, and are gone after it', async () => {

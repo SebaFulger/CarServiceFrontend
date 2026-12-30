@@ -28,7 +28,7 @@
     }
     <div class="ways">
       @if (!wide()) {
-        <button class="button button-quiet" type="button" (click)="camera.click()">
+        <button class="button button-quiet" type="button" (click)="takePhoto(camera)">
           <ion-icon name="camera-outline" aria-hidden="true" />{{ t('files.takePhoto') }}
         </button>
       }
@@ -52,6 +52,7 @@
       accept="image/*"
       capture="environment"
       (change)="choose(camera)"
+      (cancel)="note.expectPhoto()"
     />
     <p class="hint">{{ t('files.hint') }}</p>
   </div>
