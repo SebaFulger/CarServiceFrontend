@@ -568,7 +568,13 @@ export class PhoneOutbox implements Outbox {
     }
     const form = stay.forms().get(id);
     form?.take();
-    await this.apply(stay, files, (queue) => rules.done(queue, id, answer.body.id));
+    try {
+      await this.apply(stay, files, (queue) => rules.done(queue, id, answer.body.id));
+    } catch (error) {
+      // The phone cannot note it, so it asks again later and hears the same.
+      form?.settle('waits');
+      throw error;
+    }
     if (entry.kind === 'new') {
       this.arrivals.next({ from: entry.recordId, to: answer.body.id });
     }

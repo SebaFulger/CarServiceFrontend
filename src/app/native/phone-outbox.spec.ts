@@ -830,6 +830,20 @@ describe('PhoneOutbox', () => {
     });
   });
 
+  it('makes no second job when the phone has no room to note that the first has arrived', async () => {
+    const { outbox } = await appOf(VLAD);
+    phone.beforeWriting = (path) =>
+      path.includes('/arrived.') ? Promise.reject(new Error('ENOSPC')) : Promise.resolve();
+    const job = bodyOf(await create(outbox));
+    expect(job.id).toMatch(/^waiting-/);
+    expect(server.records.size).toBe(1);
+    phone.beforeWriting = () => Promise.resolve();
+
+    expect(await outbox.sendAll()).toBe(true);
+    expect(server.records.size).toBe(1);
+    expect(outbox.realId(job.id)).toBe('record-1');
+  });
+
   it('renews the access before a photo, because a refusal on the way looks like a lost signal', async () => {
     const app = await appOf(VLAD);
     const renew = vi.spyOn(app.session, 'renew');
