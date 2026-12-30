@@ -18,6 +18,8 @@ const TEXTS: Partial<Record<ProblemCode, TextKey>> = {
   INVALID_CREDENTIALS: 'problem.credentials',
   FORBIDDEN: 'problem.forbidden',
   CSRF_FAILED: 'problem.stalePage',
+  // A phone gets a page of its own for this. In a browser the newest version is one reload away.
+  CLIENT_TOO_OLD: 'problem.stalePage',
   ACCOUNT_DISABLED: 'problem.accountDisabled',
   SHOP_SUSPENDED: 'problem.shopSuspended',
   SHOP_CLOSED: 'problem.shopClosed',
