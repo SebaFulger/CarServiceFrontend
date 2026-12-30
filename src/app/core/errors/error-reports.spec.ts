@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { screen } from '@testing-library/dom';
+import { eventually } from '../../../testing/eventually';
 import { openApp } from '../../../testing/open-app';
 import { ErrorReports } from './error-reports';
 
@@ -84,7 +85,7 @@ describe('ErrorReports', () => {
 
     handle(error);
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(sent).toHaveLength(1);
     });
     const id = expect.any(String) as string;
@@ -139,7 +140,7 @@ describe('ErrorReports', () => {
 
     handle(error);
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(sent).toHaveLength(1);
     });
     expect([...sent[0].matchAll(/"filename":"([^"]+)"/g)].map(([, name]) => name)).toEqual([
@@ -164,7 +165,7 @@ describe('ErrorReports', () => {
     handle(undefined);
     handle(bug);
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(sent).toHaveLength(1);
     });
     expect(sent[0]).toContain('main-ZYXW9876.js');

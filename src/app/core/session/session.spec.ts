@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of, Subject, throwError } from 'rxjs';
+import { eventually } from '../../../testing/eventually';
 import {
   closedElsewhere,
   currentUser,
@@ -141,7 +142,7 @@ describe('Session', () => {
 
     loseConnection(await nextRequest('POST', REFRESH));
     loseConnection(await nextRequest('POST', REFRESH));
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(session.restoreProblem()?.code).toBe('OFFLINE');
     });
     expect(session.status()).toBe('restoring');
@@ -496,7 +497,7 @@ describe('Session', () => {
           new HttpErrorResponse({ status: 401, error: { code: 'SESSION_ENDED', fieldErrors: [] } }),
         );
 
-        await vi.waitFor(() => {
+        await eventually(() => {
           expect(session.endReason()).toBe('ended');
         });
         expect(keeper.forget).toHaveBeenCalledOnce();

@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/dom';
+import { eventually } from '../../../testing/eventually';
 import { nextRequest } from '../../../testing/api';
 import { openApp } from '../../../testing/open-app';
 import { NO_VEHICLES } from '../../../testing/records';
@@ -32,13 +33,13 @@ describe('PreloadWhenSignedIn', () => {
     load.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     const user = await openApp('/vehicles', { as: 'MECHANIC' });
     (await nextRequest('GET', '/api/v1/vehicles')).flush(NO_VEHICLES);
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(load).toHaveBeenCalledOnce();
     });
 
     await user.click(await screen.findByRole('link', { name: 'Lucrări' }));
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(load).toHaveBeenCalledTimes(2);
     });
   });

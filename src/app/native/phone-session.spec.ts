@@ -1,6 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationInitStatus, ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { eventually } from '../../testing/eventually';
 import {
   bodyOf,
   currentUser,
@@ -106,7 +107,7 @@ describe('the session on a phone', () => {
     installed('refresh-1');
     const before = await start();
     loseConnection(await nextRequest('POST', REFRESH));
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(before.restoreProblem()?.code).toBe('OFFLINE');
     });
     expect(phone.kept('session')).toMatchObject({ token: 'refresh-1' });
@@ -123,7 +124,7 @@ describe('the session on a phone', () => {
     installed('refresh-1');
     phone.vaultFails = true;
     const session = await start();
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(session.restoreProblem()?.code).toBe('UNEXPECTED');
     });
     phone.vaultFails = false;
@@ -141,7 +142,7 @@ describe('the session on a phone', () => {
     await session.settled;
 
     expect(session.endReason()).toBe('ended');
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(phone.kept('session')).toBeUndefined();
     });
   });
@@ -153,7 +154,7 @@ describe('the session on a phone', () => {
     const request = await nextRequest('POST', LOGOUT);
     expect(bodyOf(request)).toEqual({ refreshToken: 'refresh-1' });
     request.flush(null, { status: 204, statusText: 'No Content' });
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(phone.kept('leaving')).toEqual([]);
     });
     expect(session.endReason()).toBe('signed-out');
@@ -173,7 +174,7 @@ describe('the session on a phone', () => {
     const request = await nextRequest('POST', LOGOUT);
     expect(bodyOf(request)).toEqual({ refreshToken: 'refresh-1' });
     request.flush(null, { status: 204, statusText: 'No Content' });
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(phone.kept('leaving')).toEqual([]);
     });
     expect(later.status()).toBe('anonymous');
