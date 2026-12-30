@@ -31,6 +31,14 @@ export class Formats {
         timeZone: this.timeZone(),
       }),
   );
+  private readonly timeFormat = computed(
+    () =>
+      new Intl.DateTimeFormat(this.language.locale(), {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: this.timeZone(),
+      }),
+  );
   private readonly listFormat = computed(() => new Intl.ListFormat(this.language.locale()));
   private readonly wholeFormat = computed(() => new Intl.NumberFormat(this.language.locale()));
   private readonly amountFormat = computed(
@@ -79,6 +87,11 @@ export class Formats {
   /** A moment to the minute, in the time zone of the shop. */
   moment(moment: string): string {
     return this.momentWithTimeFormat().format(new Date(moment));
+  }
+
+  /** The time of day of a moment, in the time zone of the shop. */
+  time(moment: string): string {
+    return this.timeFormat().format(new Date(moment));
   }
 
   /** Several things in one sentence: a, b și c. */

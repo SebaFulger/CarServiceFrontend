@@ -169,6 +169,7 @@
   "problem": {
     "offline": "Nu ajungem la server. Verifică internetul și încearcă din nou.",
     "timeout": "Răspunsul întârzie prea mult. Verifică semnalul și încearcă din nou.",
+    "needsSignal": "Pentru asta ai nevoie de semnal. Fără el merg mașinile, lucrările și căutarea.",
     "unavailable": "Serverul nu răspunde acum. Încearcă din nou în câteva minute.",
     "unexpected": "Ceva nu a mers. Încearcă din nou.",
     "unexpectedWithId": "Ceva nu a mers. Încearcă din nou. Cod eroare: {{ requestId }}",
@@ -1212,5 +1213,9 @@
     "noPlate": "Nu am putut citi numărul. Apropie-te și ține telefonul drept, sau scrie-l.",
     "noVin": "Nu am putut citi VIN-ul. Încearcă pe talon, la litera E, sau scrie-l.",
     "refused": "Aplicația nu are voie să folosească camera. Dă-i voie din setările telefonului, sau scrie de mână."
+  },
+  "offline": {
+    "today": "Fără semnal. Date de la {{ time }}.",
+    "earlier": "Fără semnal. Date din {{ moment }}."
   }
 }

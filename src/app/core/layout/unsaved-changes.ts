@@ -115,7 +115,8 @@ export class UnsavedChanges {
     return true;
   }
 
-  private exist(): boolean {
+  /** True while something is typed that is saved nowhere yet. */
+  exist(): boolean {
     // Once the session is over there is nowhere to save to, and the page must not stay open.
     const over = this.session.status() !== 'authenticated' || this.session.sitting.aborted;
     return this.form?.dirty === true && !over;

@@ -4,10 +4,12 @@ import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronBackOutline, searchOutline } from 'ionicons/icons';
+import { OFFLINE_COPY } from '../../core/device/offline-copy';
 import { Texts } from '../../core/i18n/texts';
 import { PageHeading } from '../../core/layout/page-heading';
 import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
+import { SignalLine } from '../signal-line/signal-line';
 
 interface BackLink {
   readonly address: string;
@@ -20,7 +22,7 @@ interface BackLink {
  */
 @Component({
   selector: 'app-page',
-  imports: [IonIcon, NgTemplateOutlet, PageHeading, RouterLink],
+  imports: [IonIcon, NgTemplateOutlet, PageHeading, RouterLink, SignalLine],
   templateUrl: './page.html',
   styleUrl: './page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +38,7 @@ export class Page {
   protected readonly wide = inject(Viewport).wide;
   protected readonly t = inject(Texts).t;
   private readonly visits = inject(Visits);
+  protected readonly copy = inject(OFFLINE_COPY);
 
   constructor() {
     addIcons({ chevronBackOutline, searchOutline });

@@ -1,0 +1,13 @@
+p {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--rule);
+  background: var(--color-surface-sunken);
+  font-size: var(--font-size-meta);
+  font-weight: var(--weight-medium);
+}
+
+/* A screen reader has to know it before something is said in it. */
+p:empty {
+  padding: 0;
+  border: 0;
+}

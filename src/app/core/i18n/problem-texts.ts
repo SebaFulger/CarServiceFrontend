@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { Problem, ProblemCode } from '../api/problem';
+import { isConnectionProblem, Problem, ProblemCode } from '../api/problem';
+import { OFFLINE_COPY } from '../device/offline-copy';
 import { TextKey } from './text-key';
 import { Texts } from './texts';
 
@@ -55,13 +56,18 @@ const TEXTS: Partial<Record<ProblemCode, TextKey>> = {
 @Injectable({ providedIn: 'root' })
 export class ProblemTexts {
   private readonly texts = inject(Texts);
+  private readonly copy = inject(OFFLINE_COPY);
 
-  describe({ code, requestId, retryAfterSeconds }: Problem, explained: Explained = {}): string {
+  describe(problem: Problem, explained: Explained = {}): string {
+    const { code, requestId, retryAfterSeconds } = problem;
     const own = explained[code];
     if (own !== undefined) {
       return own;
     }
     const { t } = this.texts;
+    if (isConnectionProblem(problem) && this.copy?.asOf() !== undefined) {
+      return t('problem.needsSignal');
+    }
     const key = TEXTS[code];
     if (key === undefined) {
       return requestId === undefined
