@@ -225,7 +225,7 @@ export class LogWords {
       case 'smsConsent':
         return this.t(value === 'true' ? 'log.yes' : 'log.no');
       case 'kind':
-        return this.t((FILE_KIND_TEXTS as Partial<Record<string, TextKey>>)[value] ?? 'log.empty');
+        return this.t((FILE_KIND_TEXTS as Partial<Record<string, TextKey>>)[value]);
       case 'labourRate':
       case 'total':
         return this.formats.money(Number(value));
@@ -236,11 +236,11 @@ export class LogWords {
       case 'mileageKm':
         return this.formats.kilometres(Number(value));
       case 'role':
-        return this.t((ROLE_TEXTS as Partial<Record<string, TextKey>>)[value] ?? 'log.empty');
+        return this.t((ROLE_TEXTS as Partial<Record<string, TextKey>>)[value]);
       case 'sizeBytes':
         return this.formats.fileSize(Number(value));
       case 'status':
-        return this.t((STATUS_TEXTS as Partial<Record<string, TextKey>>)[value] ?? 'log.empty');
+        return this.t((STATUS_TEXTS as Partial<Record<string, TextKey>>)[value]);
       case 'expiresAt':
         return this.formats.dayOf(value);
       case 'inspectionExpiresOn':

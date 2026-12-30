@@ -16,14 +16,17 @@ export class Texts {
   private readonly plural = computed(() => new Intl.PluralRules(this.language.locale()));
   private readonly number = computed(() => new Intl.NumberFormat(this.language.locale()));
 
-  /** Numbers are written the way the language writes them. */
-  readonly t = (key: TextKey, params: Params = {}): string => {
+  /**
+   * Numbers are written the way the language writes them. There is no key for a value that the API has learned since
+   * this version of an app was made, and that shows as "other" (ADR 0020).
+   */
+  readonly t = (key: TextKey | undefined, params: Params = {}): string => {
     const written = Object.entries(params).map(([name, value]) => [
       name,
       typeof value === 'number' ? this.number().format(value) : value,
     ]);
     return this.transloco.translate(
-      key,
+      key ?? 'app.unknown',
       Object.fromEntries(written) as Record<string, string>,
       this.language.current(),
     );

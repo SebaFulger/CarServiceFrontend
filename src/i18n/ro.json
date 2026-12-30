@@ -4,7 +4,8 @@
     "starting": "Se încarcă…",
     "unreachable": "Nu ne putem conecta",
     "notStarted": "Pagina nu s-a deschis",
-    "title": "{{ page }} · {{ app }}"
+    "title": "{{ page }} · {{ app }}",
+    "unknown": "Altul"
   },
   "shell": {
     "skip": "Sari la conținut",

@@ -4,7 +4,8 @@
     "starting": "Loading…",
     "unreachable": "We cannot connect",
     "notStarted": "The page did not open",
-    "title": "{{ page }} · {{ app }}"
+    "title": "{{ page }} · {{ app }}",
+    "unknown": "Other"
   },
   "shell": {
     "skip": "Skip to content",
