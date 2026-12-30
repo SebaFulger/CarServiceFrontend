@@ -150,10 +150,14 @@ export function goingOn(
     field === 'lines'
       ? lines !== undefined && !seen.some((work) => sameLines(work.lines, current.lines))
       : field in typed && !seen.some((work) => work[field] === current[field]);
-  const unseen = Object.fromEntries(
-    FIELDS.filter(isNews).map((field) => [field, record[field]]),
-  ) as Partial<ServiceRecord>;
-  return { ...now, ...unseen, mechanic: isNews('mechanicId') ? record.mechanic : now.mechanic };
+  const news = FIELDS.filter(isNews);
+  const { mechanic } = isNews('mechanicId') ? record : now;
+  if (news.length === 0 && mechanic === now.mechanic) {
+    // The same one, because the queue knows it.
+    return now;
+  }
+  const seenThen = Object.fromEntries(news.map((field) => [field, record[field]]));
+  return { ...now, ...(seenThen as Partial<ServiceRecord>), mechanic };
 }
 
 const FIELDS = [

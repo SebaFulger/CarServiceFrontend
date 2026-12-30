@@ -596,19 +596,36 @@ describe('ServiceRecordForm', () => {
       expect(memory.written.job).toBeUndefined();
     });
 
-    it('writes it down after all if it is refused while the app is away', async () => {
-      const user = await openFromVehicle();
-      await user.type(input('Kilometraj'), '142380');
-      await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
-      await user.click(save());
-      const request = await nextRequest('POST', RECORDS);
-      memory.leaving.next();
-      refuse(request, 403, 'FORBIDDEN');
+    it.each([
+      ['has written it', 'before'],
+      ['is still writing it', 'after'],
+    ])(
+      'writes it down after all if it is refused while the app is away, and the queue %s',
+      async (_, when) => {
+        let writeIt: () => void = () => undefined;
+        outbox = Object.assign(new FakeOutbox(), {
+          settled: () => new Promise<void>((resolve) => (writeIt = resolve)),
+        });
+        TestBed.overrideProvider(OUTBOX, { useValue: outbox });
+        const user = await openFromVehicle();
+        await user.type(input('Kilometraj'), '142380');
+        await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
+        await user.click(save());
+        const request = await nextRequest('POST', RECORDS);
+        if (when === 'before') {
+          writeIt();
+          await drawn();
+        }
+        memory.leaving.next();
+        writeIt();
+        await drawn();
+        refuse(request, 403, 'FORBIDDEN');
 
-      await waitFor(() => {
-        expect(memory.written.job).toMatchObject({ typed: { description: 'Schimb ulei' } });
-      });
-    });
+        await waitFor(() => {
+          expect(memory.written.job).toMatchObject({ typed: { description: 'Schimb ulei' } });
+        });
+      },
+    );
 
     it('forgets it when the person does not want it any more', async () => {
       const user = await openFromVehicle();

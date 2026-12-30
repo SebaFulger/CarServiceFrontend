@@ -15,6 +15,8 @@ import { goingOn } from '../features/service-records/job-draft';
 import { KeptJob } from '../shared/kept-job/kept-job';
 import { WaitingWork } from '../shared/waiting/waiting-work';
 
+import { entryOf } from './waiting-work';
+
 const phone = new FakePhone('ios');
 const VLAD = { ...currentUser('MECHANIC'), id: 'user-vlad', email: 'vlad@atelier-nord.test' };
 const NEW = { ...workOf(RECORD), vehicleId: VEHICLE.id, description: 'Discuri față' };
@@ -373,16 +375,25 @@ describe('saving through the queue', () => {
       expect(server.records.get(now.id)?.lines).toMatchObject([...now.lines, LINE]);
     });
 
-    it('nobody hears that a text was replaced which they have seen and continued', async () => {
-      const { id } = await refusedChange();
-      server.changeByColleague(id, { description: 'Al colegei' });
-      const shown = await firstValueFrom(records().get(id));
-      await save(shown, { mileageKm: 143500, description: 'Al colegei și al meu' });
-      await outbox().sendAll();
+    it.each([
+      ['at once', false],
+      ['after a stop', true],
+    ])(
+      'nobody hears that a text was replaced which they have seen and continued %s',
+      async (_, isStopped) => {
+        const record = await refusedChange();
+        const { id } = record;
+        server.changeByColleague(id, { description: 'Al colegei' });
+        const now = await firstValueFrom(records().get(id));
+        const draft = { address: '', plate: '', record, typed: { mileageKm: '143500' } };
+        const shown = isStopped ? goingOn(now, draft) : now;
+        await save(shown, { mileageKm: 143500, description: 'Al colegei și al meu' });
+        await outbox().sendAll();
 
-      expect(server.records.get(id)?.description).toBe('Al colegei și al meu');
-      expect(outbox().replaced()).toEqual([]);
-    });
+        expect(server.records.get(id)?.description).toBe('Al colegei și al meu');
+        expect(outbox().replaced()).toEqual([]);
+      },
+    );
   });
 
   it('tells nobody about the photos that somebody else has lost', async () => {
@@ -451,6 +462,28 @@ describe('saving through the queue', () => {
 
     expect(outbox().entries()).toMatchObject([{ state: 'stopped', lines: { mine: [{}, {}] } }]);
     expect(server.records.get(id)?.lines).toMatchObject([{ description: 'Ulei' }]);
+  });
+
+  it('gives the answer about a job to its own form, and not to that of a photo that was deleted', async () => {
+    let arrive: () => void = () => undefined;
+    server.delays = () => new Promise((resolve) => (arrive = resolve));
+    const making = create();
+    await vi.waitFor(() => {
+      expect(outbox().newWork()).toHaveLength(1);
+    });
+    const [job] = outbox().newWork();
+    void addPhoto(job.id);
+    const photo = await vi.waitFor(async () => {
+      const [first] = await outbox().photosFor(VEHICLE.id, job.id);
+      expect(first).toBeDefined();
+      return first;
+    });
+    expect(await outbox().giveUp(entryOf(photo.id))).toBe(true);
+    server.delays = () => undefined;
+    arrive();
+
+    expect(await making).toMatchObject({ id: 'record-1' });
+    expect(server.photos).toEqual([]);
   });
 
   it('does not take the refusal of what waits for that of a form that a full phone could not keep', async () => {
