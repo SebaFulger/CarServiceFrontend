@@ -64,6 +64,10 @@ connections without HTTPS, so close the windows that a test no longer needs.
 `ci/verify.sh` runs all the checks of the code that the workflow runs. The web app is published together with the API, by
 the workflow in the repository of the API.
 
+`ci/build-android.sh` and `ci/build-ios.sh` build the phone apps without a signature, as the workflows do. They need the
+address of a server in `API_ORIGIN` and that of its files in `FILES_ORIGIN`. Android needs Java 21 and the Android SDK, iOS
+a Mac with Xcode 27. How a version gets into the stores is in `docs/runbook.md` of the API.
+
 ## Structure
 
 ```text
