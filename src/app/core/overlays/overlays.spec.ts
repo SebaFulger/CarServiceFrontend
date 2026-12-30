@@ -115,7 +115,10 @@ describe('Overlays', () => {
 
     await goBackToList();
 
-    expect(dialogs()).toHaveLength(0);
+    // On a fast machine it has just appeared, and then goes with its page.
+    await waitFor(() => {
+      expect(dialogs()).toHaveLength(0);
+    });
   });
 
   describe('when our own dialog cannot be downloaded', () => {
