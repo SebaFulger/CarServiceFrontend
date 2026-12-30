@@ -30,6 +30,7 @@ export type CurrentUser = Schemas['CurrentUser'];
 export type ShopSummary = Schemas['ShopSummary'];
 export type ChangePasswordRequest = Schemas['ChangePasswordRequest'];
 export type UpdateCurrentUserRequest = Schemas['UpdateCurrentUserRequest'];
+export type DeleteOwnAccountRequest = Schemas['DeleteOwnAccountRequest'];
 export type ChangeEmailRequest = Schemas['ChangeEmailRequest'];
 
 export type User = Schemas['User'];

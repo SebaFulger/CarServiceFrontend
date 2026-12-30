@@ -7,7 +7,7 @@ const NAME = 'carservice.session';
 const LOCK_WAIT_MS = 15_000;
 
 /** Why a tab has no session any more. */
-export type EndReason = 'signed-out' | 'ended' | 'shop-closed';
+export type EndReason = 'signed-out' | 'ended' | 'shop-closed' | 'account-deleted';
 
 type TabMessage =
   | {

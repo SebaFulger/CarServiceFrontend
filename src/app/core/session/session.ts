@@ -213,6 +213,11 @@ export class Session {
     this.closeAndTell('shop-closed', this.sessionId, erasedAfter);
   }
 
+  /** The account of this person is deleted, and with it all their sessions. */
+  endWithAccount(): void {
+    this.closeAndTell('account-deleted', this.sessionId);
+  }
+
   /** Role, name and shop may change while someone is signed in. */
   async reloadUser(): Promise<void> {
     const user = await firstValueFrom(this.usersApi.me());

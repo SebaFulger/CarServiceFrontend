@@ -384,7 +384,7 @@ export class Uploads {
     this.claimed.clear();
     this.paused = false;
     this.pauses = 0;
-    if (this.session.endReason() === 'signed-out') {
+    if (['signed-out', 'account-deleted'].includes(this.session.endReason() ?? '')) {
       this.note.clear();
     }
   }

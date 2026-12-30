@@ -42,6 +42,7 @@ const PAGES: Record<string, { readonly heading: string; readonly roles: readonly
   'account/name': { heading: 'Schimbă numele', roles: EVERYONE },
   'account/email': { heading: 'Schimbă emailul', roles: EVERYONE },
   'account/password': { heading: 'Schimbă parola', roles: EVERYONE },
+  'account/delete': { heading: 'Șterge contul', roles: EVERYONE },
   'no-access': { heading: 'Nu ai acces aici', roles: EVERYONE },
 };
 /** For people without an account. Everyone else is taken to their vehicles. */
@@ -52,12 +53,16 @@ const PUBLIC_PAGES: Record<string, string> = {
   'forgot-password': 'Ai uitat parola?',
 };
 const EMAIL = 'Deschide linkul din email';
-/** Behind the links in emails and for customers. Open to everyone, whoever is signed in. Here without a token. */
+/**
+ * Behind the links in emails, for customers, and in the store of Google. Open to everyone, whoever is signed in.
+ * Here without a token.
+ */
 const LINK_PAGES: Record<string, string> = {
   'confirm-registration': EMAIL,
   'confirm-email': EMAIL,
   'reset-password': EMAIL,
   'accept-invitation': EMAIL,
+  'delete-account': 'Cum îți ștergi contul CarService',
   s: 'Deschide din nou linkul',
 };
 /** For platform admins. It has nothing to do with the shops, see `features/admin/`. */

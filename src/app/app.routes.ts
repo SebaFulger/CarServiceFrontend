@@ -58,6 +58,13 @@ export const routes: Routes = [
     loadComponent: async () => (await import('./features/auth/accept-invitation')).AcceptInvitation,
   },
   {
+    path: 'delete-account',
+    title: 'deletion.title' satisfies TextKey,
+    canActivate: [settledGuard],
+    data: { [ON_DEMAND]: true },
+    loadComponent: async () => (await import('./features/account/deletion-info')).DeletionInfo,
+  },
+  {
     path: 's',
     title: 'shared.title' satisfies TextKey,
     loadComponent: async () =>
@@ -279,6 +286,12 @@ export const routes: Routes = [
         title: 'password.title' satisfies TextKey,
         canDeactivate: [unsavedChangesGuard],
         loadComponent: async () => (await import('./features/account/password-form')).PasswordForm,
+      },
+      {
+        path: 'account/delete',
+        title: 'deletion.title' satisfies TextKey,
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () => (await import('./features/account/deletion-form')).DeletionForm,
       },
       {
         path: 'no-access',

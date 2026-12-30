@@ -6,6 +6,7 @@ import {
   ChangeEmailRequest,
   ChangePasswordRequest,
   CurrentUser,
+  DeleteOwnAccountRequest,
   UpdateCurrentUserRequest,
   UpdateUserRequest,
   User,
@@ -32,6 +33,11 @@ export class UsersApi {
 
   changePassword(body: ChangePasswordRequest): Observable<void> {
     return this.http.put<void>(apiUrl('/users/me/password'), body);
+  }
+
+  /** Deletes the account of whoever is signed in, for good. */
+  deleteMe(body: DeleteOwnAccountRequest): Observable<void> {
+    return this.http.post<void>(apiUrl('/users/me/deletion'), body);
   }
 
   list(query: UserQuery): Observable<UserPage> {
