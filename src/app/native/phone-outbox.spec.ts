@@ -1,11 +1,10 @@
-import { HttpBackend, HttpResponse, provideHttpClient } from '@angular/common/http';
-import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { HttpResponse } from '@angular/common/http';
 import { eventually } from '../../testing/eventually';
 import { currentUser } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { FakeWorkServer } from '../../testing/fake-work-server';
 import { RECORD, VEHICLE } from '../../testing/records';
+import { openWorkApp, WorkApp } from '../../testing/work-app';
 import { CurrentUser, ServiceRecord } from '../core/api/models';
 import { newRequestKey } from '../core/api/request-key';
 import type { PhoneOutbox } from './phone-outbox';
@@ -15,15 +14,19 @@ const phone = new FakePhone('android');
 const VLAD: CurrentUser = {
   ...currentUser('MECHANIC'),
   id: 'user-vlad',
+  email: 'vlad@atelier-nord.test',
   fullName: 'Vlad Stănescu',
 };
 const IOANA = currentUser('OWNER');
 const { vehicle: CAR } = RECORD;
 const NEW = { ...workOf(RECORD), vehicleId: VEHICLE.id, description: 'Discuri față' };
 const FILTER = { kind: 'PART', description: 'Filtru', quantity: 1, unitPrice: 45 } as const;
+/** Fewer kilometres than the server believes. */
+const TOO_FEW = 1;
 
 describe('PhoneOutbox', () => {
   let server: FakeWorkServer;
+  const apps: WorkApp[] = [];
 
   beforeEach(() => {
     phone.reset();
@@ -33,49 +36,23 @@ describe('PhoneOutbox', () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    for (const [outbox, injector] of injectorOf) {
-      outbox.close();
-      injector.destroy();
+    for (const app of apps.splice(0)) {
+      app.kill();
     }
-    injectorOf.clear();
   });
 
   /** A phone in somebody's hand. The same person on the same phone finds what they have left. */
-  async function openedBy(user: CurrentUser): Promise<PhoneOutbox> {
-    const [{ PhoneOutbox }, { PhoneCopy }, { PhoneClock }, { Folders }, { Vault }] =
-      await Promise.all([
-        import('./phone-outbox'),
-        import('./phone-copy'),
-        import('./phone-clock'),
-        import('./folders'),
-        import('./vault'),
-      ]);
-    const injector = createEnvironmentInjector(
-      [
-        provideHttpClient(),
-        { provide: HttpBackend, useValue: { handle: server.answer } },
-        PhoneOutbox,
-        PhoneCopy,
-        PhoneClock,
-        Folders,
-        Vault,
-      ],
-      TestBed.inject(EnvironmentInjector),
-    );
-    const outbox = injector.get(PhoneOutbox);
-    injectorOf.set(outbox, injector);
-    await outbox.open(user);
-    return outbox;
+  async function appOf(user: CurrentUser): Promise<WorkApp> {
+    const app = await openWorkApp(server);
+    apps.push(app);
+    await app.signIn(user);
+    return app;
   }
 
-  const injectorOf = new Map<PhoneOutbox, EnvironmentInjector>();
-  const copyOf = async (outbox: PhoneOutbox) => {
-    const { PhoneCopy } = await import('./phone-copy');
-    return injectorOf.get(outbox)?.get(PhoneCopy) ?? new PhoneCopy();
-  };
+  const openedBy = async (user: CurrentUser) => (await appOf(user)).outbox;
 
   /** Does this while the phone writes the first entry. */
-  function whileSaving(meanwhile: () => Promise<void>): void {
+  function whileSaving(meanwhile: () => Promise<void> | void): void {
     phone.beforeWriting = async (path) => {
       if (path.includes('/entry-')) {
         phone.beforeWriting = () => Promise.resolve();
@@ -87,7 +64,15 @@ describe('PhoneOutbox', () => {
   const create = (outbox: PhoneOutbox, work: Partial<Work> = {}) =>
     outbox.create(newRequestKey(), { ...NEW, ...work }, CAR);
   const change = (outbox: PhoneOutbox, before: ServiceRecord, work: Partial<Work>) =>
-    outbox.change(newRequestKey(), before.id, { ...workOf(before), ...work }, { before });
+    outbox.change(
+      newRequestKey(),
+      before.id,
+      { ...workOf(before), ...work },
+      { before, shown: before },
+    );
+  /** In the form of a job that waits. */
+  const correct = (outbox: PhoneOutbox, shown: ServiceRecord, work: Partial<Work>) =>
+    outbox.change(newRequestKey(), shown.id, { ...workOf(shown), ...work }, { shown });
   const photo = (outbox: PhoneOutbox, serviceRecordId?: string) =>
     outbox.addPhoto(
       newRequestKey(),
@@ -97,6 +82,7 @@ describe('PhoneOutbox', () => {
       () => undefined,
     );
   const bodyOf = (response: HttpResponse<unknown>) => response.body as ServiceRecord;
+  const descriptions = () => [...server.records.values()].map(({ description }) => description);
 
   it('sends at once and gives back the answer of the server', async () => {
     const outbox = await openedBy(VLAD);
@@ -180,7 +166,9 @@ describe('PhoneOutbox', () => {
       const later = await openedBy(VLAD);
       expect(later.replaced()).toHaveLength(1);
       later.closeReplaced(before.id);
-      expect(later.replaced()).toEqual([]);
+      await eventually(() => {
+        expect(later.replaced()).toEqual([]);
+      });
     });
 
     it.each([
@@ -228,25 +216,19 @@ describe('PhoneOutbox', () => {
 
   describe('when the server refuses', () => {
     it('tells the form that is open, and keeps nothing', async () => {
-      server.refuses = () => ({ status: 409, code: 'MILEAGE_CONFLICT' });
       const outbox = await openedBy(VLAD);
 
-      await expect(create(outbox)).rejects.toMatchObject({ status: 409 });
+      await expect(create(outbox, { mileageKm: TOO_FEW })).rejects.toMatchObject({ status: 409 });
       expect(outbox.entries()).toEqual([]);
     });
 
     it('later, it keeps the entry with the reason, and what does not depend on it goes on', async () => {
       server.reachable = false;
       const outbox = await openedBy(VLAD);
-      const refused = bodyOf(await create(outbox, { mileageKm: 1 }));
+      const refused = bodyOf(await create(outbox, { mileageKm: TOO_FEW }));
       await photo(outbox, refused.id);
       await create(outbox);
       server.reachable = true;
-      server.refuses = ({ body }) =>
-        (body as Work | null)?.mileageKm === 1
-          ? { status: 409, code: 'MILEAGE_CONFLICT' }
-          : undefined;
-
       expect(await outbox.sendAll()).toBe(false);
       expect(server.records.size).toBe(1);
       expect(outbox.entries()).toMatchObject([
@@ -255,7 +237,7 @@ describe('PhoneOutbox', () => {
       ]);
 
       // Corrected in its own form, it goes out with its photo.
-      await outbox.change(newRequestKey(), refused.id, { ...NEW, mileageKm: 143000 }, {});
+      await correct(outbox, refused, { mileageKm: 143000 });
       expect(await outbox.sendAll()).toBe(true);
       expect(server.records.size).toBe(2);
       expect(server.photos).toHaveLength(1);
@@ -299,11 +281,11 @@ describe('PhoneOutbox', () => {
     it('with an error of its own, the next one gets its turn', async () => {
       server.reachable = false;
       const outbox = await openedBy(VLAD);
-      await create(outbox, { mileageKm: 1 });
+      await create(outbox, { mileageKm: TOO_FEW });
       await create(outbox);
       server.reachable = true;
       server.refuses = ({ body }) =>
-        (body as Work | null)?.mileageKm === 1
+        (body as Work | null)?.mileageKm === TOO_FEW
           ? { status: 500, code: 'INTERNAL_ERROR' }
           : undefined;
       await outbox.sendAll();
@@ -314,20 +296,30 @@ describe('PhoneOutbox', () => {
   });
 
   it('changes a job that was never sent instead of sending it twice', async () => {
-    server.reachable = false;
-    const outbox = await openedBy(VLAD);
-    // A page has found out already that there is no signal.
-    const asOf = vi.spyOn(await copyOf(outbox), 'asOf').mockReturnValue(1);
-    const job = bodyOf(await create(outbox));
-    expect(outbox.entries()).toMatchObject([{ state: 'queued', editable: true }]);
-    await outbox.change(newRequestKey(), job.id, { ...NEW, description: 'Discuri și plăcuțe' }, {});
-    server.reachable = true;
-    asOf.mockReturnValue(undefined);
+    const app = await appOf(VLAD);
+    await app.goToCellar();
+    const job = bodyOf(await create(app.outbox));
+    expect(app.outbox.entries()).toMatchObject([{ state: 'queued', editable: true }]);
+    await correct(app.outbox, job, { description: 'Discuri și plăcuțe' });
+    app.comeBack();
 
-    expect(await outbox.sendAll()).toBe(true);
+    expect(await app.outbox.sendAll()).toBe(true);
     expect([...server.records.values()]).toMatchObject([
       { description: 'Discuri și plăcuțe', version: 1 },
     ]);
+  });
+
+  it('tells nobody that they have replaced a colleague when it was their own text', async () => {
+    const before = server.add();
+    const app = await appOf(VLAD);
+    await app.goToCellar();
+    await change(app.outbox, before, { description: 'Ulei' });
+    await change(app.outbox, app.outbox.withWaiting(before), { description: 'Ulei și filtru' });
+    app.comeBack();
+
+    expect(await app.outbox.sendAll()).toBe(true);
+    expect(descriptions()).toEqual(['Ulei și filtru']);
+    expect(app.outbox.replaced()).toEqual([]);
   });
 
   it('takes a new key for whatever a person changes, but keeps it when it only puts two changes together', async () => {
@@ -365,7 +357,7 @@ describe('PhoneOutbox', () => {
     const job = bodyOf(await create(outbox));
     expect(outbox.entries()).toMatchObject([{ editable: false }]);
     server.reachable = false;
-    await outbox.change(newRequestKey(), job.id, { ...NEW, description: 'Discuri și plăcuțe' }, {});
+    await correct(outbox, job, { description: 'Discuri și plăcuțe' });
     server.reachable = true;
 
     expect(await outbox.sendAll()).toBe(true);
@@ -375,12 +367,13 @@ describe('PhoneOutbox', () => {
   });
 
   it('gives a job up together with everything that was meant for it', async () => {
-    server.reachable = false;
-    const outbox = await openedBy(VLAD);
+    const app = await appOf(VLAD);
+    const { outbox } = app;
+    await app.goToCellar();
     const job = bodyOf(await create(outbox));
     await photo(outbox, job.id);
     await photo(outbox);
-    await outbox.discardRecord(job.id);
+    await outbox.discard(outbox.entries()[0].id);
 
     expect(outbox.entries()).toMatchObject([{ kind: 'photo', recordId: undefined }]);
   });
@@ -432,33 +425,54 @@ describe('PhoneOutbox', () => {
     });
 
     it('a photo that is just being added is not taken for one of these', async () => {
-      server.reachable = false;
-      const outbox = await openedBy(VLAD);
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      let back: Promise<void> | undefined;
       // The session ends, and the same person signs in again before the entry is there.
-      whileSaving(async () => {
-        outbox.close();
-        await outbox.open(VLAD);
+      whileSaving(() => {
+        app.session.end();
+        back = app.signIn(VLAD);
       });
-      await photo(outbox);
+      await photo(app.outbox);
+      await back;
 
       expect(files('photo-')).toHaveLength(1);
+      expect(app.outbox.entries()).toHaveLength(1);
       expect((await openedBy(VLAD)).entries()).toHaveLength(1);
     });
   });
 
   describe('when somebody else signs in meanwhile', () => {
-    const IOANA = { ...currentUser('MECHANIC'), id: 'user-other', fullName: 'Ioana' };
+    const DAN = {
+      ...VLAD,
+      id: 'user-dan',
+      email: 'dan@atelier-nord.test',
+      fullName: 'Dan Pop',
+    };
 
     it('what was just being saved stays with the person who wrote it', async () => {
-      const outbox = await openedBy(VLAD);
-      whileSaving(async () => {
-        outbox.close();
-        await outbox.open(IOANA);
+      const app = await appOf(VLAD);
+      let next: Promise<void> | undefined;
+      whileSaving(() => {
+        app.session.end();
+        next = app.signIn(DAN);
       });
-      await create(outbox);
+      await create(app.outbox);
+      await next;
 
-      expect(await outbox.sendAll()).toBe(true);
+      expect(await app.outbox.sendAll()).toBe(true);
       expect(server.records.size).toBe(0);
+      expect((await openedBy(VLAD)).entries()).toHaveLength(1);
+    });
+
+    it('what is saved after the end lies nowhere, so nobody hears that it was kept', async () => {
+      const { outbox, session } = await appOf(VLAD);
+      const saving = outbox.create(newRequestKey(), NEW, Promise.resolve(CAR));
+      session.end();
+      // It was begun before the end, so it is kept.
+      expect((await saving).status).toBe(200);
+
+      await expect(create(outbox)).rejects.toMatchObject({ error: { code: 'SESSION_ENDED' } });
       expect((await openedBy(VLAD)).entries()).toHaveLength(1);
     });
 
@@ -467,32 +481,173 @@ describe('PhoneOutbox', () => {
       ['was refused', () => ({ status: 409, code: 'MILEAGE_CONFLICT' })],
       ['has got lost', () => ({ status: 503, code: 'SERVICE_UNAVAILABLE' })],
     ])('an answer that comes after that is not theirs, whether it %s', async (_, answer) => {
-      const outbox = await openedBy(VLAD);
+      const app = await appOf(VLAD);
+      let next: Promise<void> | undefined;
       server.refuses = () => {
         // While the server thinks about it.
-        outbox.close();
-        void outbox.open(IOANA);
+        app.session.end();
+        next = app.signIn(DAN);
         server.refuses = () => undefined;
         return answer();
       };
-      await create(outbox);
+      await create(app.outbox);
+      await next;
 
-      expect(await outbox.sendAll()).toBe(true);
-      expect(outbox.entries()).toEqual([]);
+      expect(await app.outbox.sendAll()).toBe(true);
+      expect(app.outbox.entries()).toEqual([]);
       const later = await openedBy(VLAD);
       expect(await later.sendAll()).toBe(true);
       expect(server.records.size).toBe(1);
     });
+
+    it.each(['the same person', 'somebody else'])(
+      'and an answer never comes, %s can still send',
+      async (who) => {
+        const app = await appOf(VLAD);
+        server.delays = (way) => (way === 'back' ? new Promise(() => undefined) : undefined);
+        const saving = create(app.outbox);
+        await eventually(() => {
+          expect(server.records.size).toBe(1);
+        });
+        app.session.end();
+        await saving;
+        server.delays = () => undefined;
+
+        await app.signIn(who === 'somebody else' ? DAN : VLAD);
+        await create(app.outbox, { description: 'Bujii' });
+        expect(await app.outbox.sendAll()).toBe(true);
+        expect(descriptions()).toEqual(['Discuri față', 'Bujii']);
+      },
+    );
   });
 
-  it('writes nothing any more into a folder that was deleted meanwhile', async () => {
-    const { Folders } = await import('./folders');
-    const outbox = await openedBy(VLAD);
-    whileSaving(async () => {
-      outbox.close();
-      await injectorOf.get(outbox)?.get(Folders).delete(VLAD.id);
+  describe('when the server refuses one with something behind it', () => {
+    const isDown = () => ({ status: 503, code: 'SERVICE_UNAVAILABLE' });
+
+    it('the later change of a job goes out together with the correction', async () => {
+      const before = server.add();
+      const outbox = await openedBy(VLAD);
+      server.refuses = isDown;
+      await change(outbox, before, { mileageKm: TOO_FEW });
+      const shown = outbox.withWaiting(before);
+      await change(outbox, shown, { warrantyNote: '6 luni' });
+      expect(outbox.entries()).toHaveLength(2);
+      server.refuses = () => undefined;
+
+      expect(await outbox.sendAll()).toBe(false);
+      expect(outbox.entries()).toMatchObject([
+        { state: 'stopped', editable: true, problem: { code: 'MILEAGE_CONFLICT' } },
+      ]);
+      await correct(outbox, outbox.withWaiting(before), { mileageKm: 143000 });
+      expect(await outbox.sendAll()).toBe(true);
+      expect(server.records.get(before.id)).toMatchObject({
+        mileageKm: 143000,
+        warrantyNote: '6 luni',
+      });
     });
-    await create(outbox);
+
+    it('the later change of a new job goes into it, with its photo', async () => {
+      const outbox = await openedBy(VLAD);
+      server.refuses = isDown;
+      const job = bodyOf(await create(outbox, { mileageKm: TOO_FEW }));
+      await photo(outbox, job.id);
+      await correct(outbox, job, { warrantyNote: '6 luni' });
+      server.refuses = () => undefined;
+      await outbox.sendAll();
+      expect(outbox.entries()).toMatchObject([
+        { kind: 'new', state: 'stopped' },
+        { kind: 'photo', state: 'queued' },
+      ]);
+
+      await correct(outbox, outbox.workFor(job.id)?.shown ?? job, { mileageKm: 143000 });
+      expect(await outbox.sendAll()).toBe(true);
+      expect([...server.records.values()]).toMatchObject([
+        { mileageKm: 143000, warrantyNote: '6 luni' },
+      ]);
+      expect(server.photos).toHaveLength(1);
+    });
+
+    it('goes on by itself when nobody knew what became of the first, and that is given up', async () => {
+      const before = server.add();
+      const outbox = await openedBy(VLAD);
+      server.refuses = isDown;
+      await change(outbox, before, { description: 'Ulei' });
+      await change(outbox, outbox.withWaiting(before), { warrantyNote: '6 luni' });
+      // A page of something on the way, which knows nothing of the server.
+      server.refuses = () => ({ status: 403 });
+      await outbox.sendAll();
+      server.refuses = () => undefined;
+      const [unclear] = outbox.entries();
+      expect(unclear).toMatchObject({ state: 'stopped', editable: false });
+
+      await outbox.discard(unclear.id);
+      expect(await outbox.sendAll()).toBe(true);
+      expect(server.records.get(before.id)).toMatchObject({
+        description: before.description,
+        warrantyNote: '6 luni',
+      });
+    });
+  });
+
+  describe('makes one job of a corrected one', () => {
+    it('when the queue begins while the correction is being written', async () => {
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      const job = bodyOf(await create(app.outbox));
+      whileSaving(() => {
+        app.comeBack();
+      });
+      await correct(app.outbox, job, { description: 'Discuri și plăcuțe' });
+
+      expect(await app.outbox.sendAll()).toBe(true);
+      expect(descriptions()).toEqual(['Discuri și plăcuțe']);
+    });
+
+    it('when the phone stops the app after the new file and before the old one is deleted', async () => {
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      const job = bodyOf(await create(app.outbox));
+      const files = new Map(phone.files);
+      await correct(app.outbox, job, { description: 'Discuri și plăcuțe' });
+      for (const [path, file] of files) {
+        phone.files.set(path, phone.files.get(path) ?? file);
+      }
+      app.kill();
+      server.reachable = true;
+
+      expect(await (await openedBy(VLAD)).sendAll()).toBe(true);
+      expect(descriptions()).toEqual(['Discuri și plăcuțe']);
+    });
+  });
+
+  it.each([
+    ['refused', { mileageKm: TOO_FEW }, true],
+    ['taken', {}, false],
+  ])(
+    'waits for the answer when what is being sent is given up, and it is %s',
+    async (_, work, isGone) => {
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      await create(app.outbox, work);
+      const [{ id }] = app.outbox.entries();
+      let given: Promise<boolean> | undefined;
+      server.refuses = () => {
+        given ??= app.outbox.giveUp(id);
+        return undefined;
+      };
+      app.comeBack();
+      await app.outbox.sendAll();
+
+      expect(await given).toBe(isGone);
+      expect(app.outbox.entries()).toEqual([]);
+      expect(server.records.size).toBe(isGone ? 0 : 1);
+    },
+  );
+
+  it('writes nothing any more into a folder that was deleted meanwhile', async () => {
+    const app = await appOf(VLAD);
+    whileSaving(() => app.session.signOut());
+    await create(app.outbox);
 
     expect([...phone.files.keys()].filter((path) => path.includes('/people/'))).toEqual([]);
   });
@@ -502,11 +657,11 @@ describe('PhoneOutbox', () => {
 
     /** The answer got lost, so the job may be there or not. */
     async function sentWithoutAnswer(): Promise<void> {
-      const outbox = await openedBy(VLAD);
+      const app = await appOf(VLAD);
       server.loses = () => server.log.length > 0;
-      await create(outbox);
+      await create(app.outbox);
       server.loses = () => false;
-      outbox.close();
+      app.kill();
     }
 
     it.each([
@@ -541,28 +696,25 @@ describe('PhoneOutbox', () => {
       const start = Date.now();
       const now = vi.spyOn(Date, 'now').mockReturnValue(start + 27 * DAY);
       server.loses = () => true;
-      const again = await openedBy(VLAD);
-      server.loses = () => server.log.length > 1;
-      await again.sendAll();
-      expect(server.log).toHaveLength(2);
-      again.close();
+      const again = await appOf(VLAD);
+      await again.outbox.sendAll();
+      expect(new Set(server.keysOf('POST')).size).toBe(1);
+      const tries = server.log.length;
+      again.kill();
       server.loses = () => false;
       now.mockReturnValue(start + 31 * DAY);
       const outbox = await openedBy(VLAD);
 
       expect(await outbox.sendAll()).toBe(false);
       expect(outbox.entries()).toMatchObject([{ problem: { code: 'MAYBE_SENT' } }]);
-      expect(server.log).toHaveLength(2);
+      expect(server.log).toHaveLength(tries);
     });
 
     it('what was never sent still goes by itself', async () => {
-      server.reachable = false;
-      (
-        await openedBy(VLAD).then(async (outbox) => {
-          await create(outbox);
-          return outbox;
-        })
-      ).close();
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      await create(app.outbox);
+      app.kill();
       server.reachable = true;
       vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 40 * DAY);
       const outbox = await openedBy(VLAD);
@@ -573,9 +725,9 @@ describe('PhoneOutbox', () => {
 
     it('nothing stays of people who do not come back, also if nobody signs in', async () => {
       server.reachable = false;
-      const outbox = await openedBy(VLAD);
+      const { outbox, session } = await appOf(VLAD);
       await photo(outbox);
-      outbox.close();
+      session.end();
       const people = () => [...phone.files.keys()].filter((path) => path.includes('/people/'));
       const start = Date.now();
       const now = vi.spyOn(Date, 'now').mockReturnValue(start + 29 * DAY);
@@ -590,13 +742,12 @@ describe('PhoneOutbox', () => {
 
     it('a clock that somebody has turned ahead costs nobody their work', async () => {
       server.reachable = false;
-      const outbox = await openedBy(VLAD);
+      const { outbox, session, clock } = await appOf(VLAD);
       await create(outbox);
-      outbox.close();
+      session.end();
       const start = Date.now();
       vi.spyOn(Date, 'now').mockReturnValue(start + 400 * DAY);
-      const { PhoneClock } = await import('./phone-clock');
-      injectorOf.get(outbox)?.get(PhoneClock).learn(new Date(start).toUTCString());
+      clock.learn(new Date(start).toUTCString());
       await outbox.lookAfterOthers();
 
       expect([...phone.files.keys()].join()).toContain('/entry-');
@@ -615,10 +766,10 @@ describe('PhoneOutbox', () => {
 
   it('never sends what somebody else has left, and does not say what it is', async () => {
     server.reachable = false;
-    const first = await openedBy(VLAD);
-    await create(first);
-    await create(first);
-    first.close();
+    const first = await appOf(VLAD);
+    await create(first.outbox);
+    await create(first.outbox);
+    first.session.end();
     server.reachable = true;
 
     const other = await openedBy(IOANA);
@@ -630,17 +781,19 @@ describe('PhoneOutbox', () => {
     expect(other.entries()).toEqual([]);
 
     // Until Vlad is back, or Ioana needs the room.
-    const back = await openedBy(VLAD);
-    expect(back.entries()).toHaveLength(2);
-    back.close();
+    server.reachable = false;
+    const back = await appOf(VLAD);
+    expect(back.outbox.entries()).toHaveLength(2);
+    back.session.end();
     await other.discardOthers();
     expect(other.others()).toBe(0);
     expect((await openedBy(VLAD)).entries()).toEqual([]);
   });
 
   it('waits longer each time, and tries at once when a signal is back', async () => {
-    server.reachable = false;
-    const outbox = await openedBy(VLAD);
+    const app = await appOf(VLAD);
+    const { outbox } = app;
+    await app.goToCellar();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     await create(outbox);
     const attempts = vi.fn();

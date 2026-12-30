@@ -33,6 +33,8 @@ export class PhoneSession extends SessionKeeper {
   private readonly outbox = inject(PhoneOutbox);
   private readonly arrivals = new Subject<string>();
   private farewells: Promise<void> = Promise.resolve();
+  /** The server is just being asked to delete the account of whoever is signed in. */
+  private isDeleting = false;
 
   /** The id of whoever has just signed in with a password. */
   readonly signedIn = this.arrivals.asObservable();
@@ -69,7 +71,14 @@ export class PhoneSession extends SessionKeeper {
           ? throwError(() => ENDED)
           : this.http.post<MobileSession>(apiUrl('/auth/mobile/refresh'), { refreshToken }),
       ),
-      concatMap((session) => this.keep(session)),
+      concatMap(async (session) => {
+        const kept = await this.keep(session);
+        // The account is still there, so an earlier wish to delete it came to nothing. One that is on its way has not.
+        if (!this.isDeleting) {
+          await this.dropDeletion().catch(() => undefined);
+        }
+        return kept;
+      }),
     );
   }
 
@@ -111,7 +120,7 @@ export class PhoneSession extends SessionKeeper {
    * signed out: then `logout` has deleted everything.
    */
   async forget(): Promise<void> {
-    this.outbox.close();
+    this.isDeleting = false;
     const deleted = await this.whoWasDeleted().catch(() => undefined);
     await this.vault.remove('session').catch(() => undefined);
     await this.copy.forget().catch(() => undefined);
@@ -122,10 +131,16 @@ export class PhoneSession extends SessionKeeper {
 
   /** Call it before the server is asked to delete the account of whoever is signed in. */
   async noteDeletion(): Promise<void> {
+    this.isDeleting = true;
     const session = await this.vault.read('session');
     if (session !== null) {
       await this.vault.write('deleting', session.userId);
     }
+  }
+
+  /** The server has answered, or nobody waits for it any more. */
+  deletionIsOver(): void {
+    this.isDeleting = false;
   }
 
   /** The server has said that the account is still there. */

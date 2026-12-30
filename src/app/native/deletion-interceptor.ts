@@ -1,6 +1,6 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, defer, switchMap, throwError } from 'rxjs';
+import { catchError, defer, finalize, switchMap, throwError } from 'rxjs';
 import { apiUrl } from '../core/api/api-url';
 import { isOutcomeUnknown, toProblem } from '../core/api/problem';
 import { PhoneSession } from './phone-session';
@@ -22,6 +22,9 @@ export const deletionInterceptor: HttpInterceptorFn = (request, next) => {
       return defer(() => (isStillThere ? phoneSession.dropDeletion() : Promise.resolve())).pipe(
         switchMap(() => throwError(() => error)),
       );
+    }),
+    finalize(() => {
+      phoneSession.deletionIsOver();
     }),
   );
 };

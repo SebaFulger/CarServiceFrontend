@@ -1,17 +1,12 @@
-import { HttpBackend, provideHttpClient, withInterceptors } from '@angular/common/http';
-import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
 import { filter, firstValueFrom } from 'rxjs';
 import { currentUser } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { FakeWorkServer } from '../../testing/fake-work-server';
 import { RECORD, VEHICLE } from '../../testing/records';
-import { DocumentsApi } from '../core/api/documents-api';
-import { FilesApi } from '../core/api/files-api';
+import { openWorkApp, WorkApp } from '../../testing/work-app';
 import { ServiceRecordStatus } from '../core/api/models';
 import { toProblem } from '../core/api/problem';
 import { newRequestKey } from '../core/api/request-key';
-import { ServiceRecordsApi } from '../core/api/service-records-api';
 import { workOf } from './work-changes';
 
 const phone = new FakePhone('ios');
@@ -20,37 +15,23 @@ const NEW = { ...workOf(RECORD), vehicleId: VEHICLE.id, description: 'Discuri fa
 /** The pages use the same services as in a browser, and know nothing of the queue. */
 describe('saving through the queue', () => {
   let server: FakeWorkServer;
-  let injector: EnvironmentInjector;
+  let app: WorkApp;
 
   beforeEach(async () => {
     phone.reset();
     server = new FakeWorkServer();
     Object.assign(URL, { createObjectURL: () => 'blob:photo', revokeObjectURL: () => undefined });
-    const { outboxInterceptor } = await import('./outbox-interceptor');
-    const { PhoneOutbox } = await import('./phone-outbox');
-    const { PhoneCopy } = await import('./phone-copy');
-    injector = createEnvironmentInjector(
-      [
-        provideHttpClient(withInterceptors([outboxInterceptor])),
-        { provide: HttpBackend, useValue: { handle: server.answer } },
-        PhoneOutbox,
-        PhoneCopy,
-        ServiceRecordsApi,
-        FilesApi,
-        DocumentsApi,
-      ],
-      TestBed.inject(EnvironmentInjector),
-    );
-    await injector.get(PhoneOutbox).open(currentUser('MECHANIC'));
+    app = await openWorkApp(server);
+    await app.signIn(currentUser('MECHANIC'));
   });
 
-  afterEach(async () => {
-    (await outbox()).close();
+  afterEach(() => {
+    app.kill();
   });
 
-  const outbox = async () => injector.get((await import('./phone-outbox')).PhoneOutbox);
-  const records = () => injector.get(ServiceRecordsApi);
-  const files = () => injector.get(FilesApi);
+  const outbox = () => app.outbox;
+  const records = () => app.records;
+  const files = () => app.files;
   const create = (work = {}) =>
     firstValueFrom(records().create({ ...NEW, ...work }, newRequestKey()));
   const list = (query = {}) => firstValueFrom(records().list(query));
@@ -96,7 +77,7 @@ describe('saving through the queue', () => {
     server.reachable = false;
     const { id } = await create();
     server.reachable = true;
-    await (await outbox()).sendAll();
+    await outbox().sendAll();
 
     expect(await firstValueFrom(records().get(id))).toMatchObject({ id: 'record-1' });
     await firstValueFrom(records().update(id, { ...NEW, mileageKm: 143000, version: 1 }, 'key-2'));
@@ -129,18 +110,18 @@ describe('saving through the queue', () => {
     const { id } = await create();
     server.reachable = true;
     server.refuses = () => ({ status: 503, code: 'SERVICE_UNAVAILABLE' });
-    const report = injector.get(DocumentsApi).serviceRecordReport(id);
+    const report = app.documents.serviceRecordReport(id);
 
     await expect(firstValueFrom(report)).rejects.toMatchObject({ status: 0 });
   });
 
   it('forgets a job that is deleted before it was sent', async () => {
-    server.reachable = false;
+    await app.goToCellar();
     const { id } = await create();
     await addPhoto(id);
     await firstValueFrom(records().delete(id));
 
-    expect((await outbox()).entries()).toEqual([]);
+    expect(outbox().entries()).toEqual([]);
     await expect(firstValueFrom(records().get(id))).rejects.toMatchObject({ status: 404 });
   });
 
@@ -165,9 +146,9 @@ describe('saving through the queue', () => {
       await create();
       server.reachable = true;
       server.refuses = () => ({ status: 409, code: 'SOMETHING_NEW' });
-      await (await outbox()).sendAll();
+      await outbox().sendAll();
 
-      expect((await outbox()).entries()).toMatchObject([
+      expect(outbox().entries()).toMatchObject([
         { state: 'stopped', problem: { code: 'SOMETHING_NEW' } },
       ]);
     });
@@ -178,6 +159,6 @@ describe('saving through the queue', () => {
     const refused: unknown = await create().catch((error: unknown) => error);
 
     expect(toProblem(refused).code).toBe('MILEAGE_CONFLICT');
-    expect((await outbox()).entries()).toEqual([]);
+    expect(outbox().entries()).toEqual([]);
   });
 });

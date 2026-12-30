@@ -1,13 +1,10 @@
-import { HttpBackend, provideHttpClient } from '@angular/common/http';
-import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
 import { currentUser } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { FakeWorkServer } from '../../testing/fake-work-server';
 import { RECORD } from '../../testing/records';
+import { openWorkApp, WorkApp } from '../../testing/work-app';
 import { ServiceRecord } from '../core/api/models';
 import { newRequestKey } from '../core/api/request-key';
-import type { PhoneOutbox } from './phone-outbox';
 import { Work, workOf } from './work-changes';
 
 const phone = new FakePhone('ios');
@@ -44,30 +41,10 @@ describe('two phones and the web app', () => {
     phone.reset();
   });
 
-  async function phoneOf(id: string, server: FakeWorkServer): Promise<PhoneOutbox> {
-    const [{ PhoneOutbox }, { PhoneCopy }, { PhoneClock }, { Folders }, { Vault }] =
-      await Promise.all([
-        import('./phone-outbox'),
-        import('./phone-copy'),
-        import('./phone-clock'),
-        import('./folders'),
-        import('./vault'),
-      ]);
-    const injector = createEnvironmentInjector(
-      [
-        provideHttpClient(),
-        { provide: HttpBackend, useValue: { handle: server.answer } },
-        PhoneOutbox,
-        PhoneCopy,
-        PhoneClock,
-        Folders,
-        Vault,
-      ],
-      TestBed.inject(EnvironmentInjector),
-    );
-    const outbox = injector.get(PhoneOutbox);
-    await outbox.open({ ...currentUser('OWNER'), id });
-    return outbox;
+  async function phoneOf(id: string, server: FakeWorkServer): Promise<WorkApp> {
+    const app = await openWorkApp(server);
+    await app.signIn({ ...currentUser('OWNER'), id, email: `${id}@atelier-nord.test` });
+    return app;
   }
 
   it(`end every one of ${DAYS} days in agreement`, async () => {
@@ -82,7 +59,8 @@ describe('two phones and the web app', () => {
     const pick = <Item>(items: readonly Item[]) => items[Math.floor(roll() * items.length)];
     const server = new FakeWorkServer();
     const { id } = server.add({ ...RECORD, warrantyNote: undefined });
-    const phones = [await phoneOf('user-vlad', server), await phoneOf('user-ioana', server)];
+    const apps = [await phoneOf('user-vlad', server), await phoneOf('user-ioana', server)];
+    const phones = apps.map(({ outbox }) => outbox);
     /** What each phone has on its screen. */
     const screens: ServiceRecord[] = phones.map(() => server.records.get(id) ?? RECORD);
     const edits: Edit[] = [];
@@ -92,6 +70,9 @@ describe('two phones and the web app', () => {
     let serial = 0;
 
     server.changed = (before, after, who) => {
+      if (before === undefined) {
+        return;
+      }
       for (const field of FIELDS) {
         const [was, is] = [workOf(before)[field], workOf(after)[field]];
         if (was === is) {
@@ -114,7 +95,6 @@ describe('two phones and the web app', () => {
       const who = ['user-vlad', 'user-ioana'][which];
       const outbox = phones[which];
       server.reachable = roll() < 0.6;
-      server.sender = who;
       const what = roll();
       if (what < 0.55) {
         const field = pick(FIELDS);
@@ -139,7 +119,6 @@ describe('two phones and the web app', () => {
       } else if (what < 0.9) {
         const field = pick(FIELDS);
         const value = valueFor(field, ++serial);
-        server.sender = 'browser';
         const now = workOf(server.records.get(id) ?? RECORD)[field];
         edits.push({ who: 'browser', field, from: now, to: value });
         server.changeByColleague(id, { [field]: value });
@@ -151,8 +130,7 @@ describe('two phones and the web app', () => {
     // In the evening everybody is upstairs.
     server.reachable = true;
     server.loses = () => false;
-    for (const [which, outbox] of phones.entries()) {
-      server.sender = ['user-vlad', 'user-ioana'][which];
+    for (const outbox of phones) {
       expect(await outbox.sendAll(), `day ${day}: something still waits`).toBe(true);
     }
     expect(server.records.size, `day ${day}: jobs`).toBe(1 + made);
@@ -167,7 +145,9 @@ describe('two phones and the web app', () => {
           silent.filter((other) => other.field === field).length > 1;
         expect(isTold, `day ${day}: ${who} replaced ${field} "${String(text)}"`).toBe(true);
       }
-      outbox.close();
+    }
+    for (const app of apps) {
+      app.kill();
     }
   }
 

@@ -81,14 +81,14 @@ export async function startApp(): Promise<void> {
   const refreshCopy = () => {
     const user = session.user();
     if (user !== undefined && copy.age > FRESH_MS) {
-      void copy.refresh(user);
+      void copy.refresh(user, session.sitting);
     }
   };
   effect(() => {
     const user = session.user();
     if (user !== undefined) {
-      void outbox.open(user);
-      void copy.refresh(user);
+      void outbox.open(user, session.sitting);
+      void copy.refresh(user, session.sitting);
     }
   });
   effect(() => {

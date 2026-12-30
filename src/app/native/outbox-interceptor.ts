@@ -6,7 +6,7 @@ import {
   HttpResponse,
 } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, defer, from, map, Observable, of, switchMap, throwError } from 'rxjs';
+import { catchError, defer, map, Observable, of, switchMap, throwError } from 'rxjs';
 import { apiUrl } from '../core/api/api-url';
 import {
   Attachment,
@@ -26,15 +26,24 @@ import { FROM_OUTBOX } from './from-outbox';
 import { withoutLines, workFilter } from './offline-answers';
 import { PhoneCopy } from './phone-copy';
 import { Loaded, PhoneOutbox } from './phone-outbox';
-import { isWaitingId } from './waiting-work';
+import { entryOf, isWaitingId } from './waiting-work';
 
-const ID = /waiting-[0-9a-f-]{36}/g;
+const ID = /waiting-[0-9a-f-]{36}/;
 
 /** What pages have loaded a moment ago. A form changes a job that it has asked for before. */
 @Injectable({ providedIn: 'root' })
-class Seen {
-  readonly jobs = new Map<string, Loaded>();
+export class Seen {
+  private readonly jobs = new Map<string, Loaded>();
   readonly vehicles = new Map<string, VehicleSummary>();
+
+  /** As it was in this version, because somebody may have loaded a newer one since. */
+  job(id: string, version: number): Loaded | undefined {
+    return this.jobs.get(`${id} ${version}`);
+  }
+
+  keepJob(id: string, loaded: Loaded): void {
+    this.jobs.set(`${id} ${loaded.shown.version}`, loaded);
+  }
 }
 
 /**
@@ -59,16 +68,12 @@ export const outboxInterceptor: HttpInterceptorFn = (request, next) => {
     switch (real.method) {
       case 'POST': {
         const body = real.body as CreateServiceRecordRequest;
-        return defer(async () =>
-          outbox.create(keyOf(real), body, await vehicleOf(body.vehicleId, seen, copy)),
-        );
+        return defer(() => outbox.create(keyOf(real), body, vehicleOf(body.vehicleId, seen, copy)));
       }
       case 'PUT':
-        return saveChange(real, id ?? '', { outbox, seen, copy, go });
+        return saveChange(request, id ?? '', { outbox, seen, go });
       case 'DELETE':
-        return isWaitingId(id ?? '')
-          ? defer(() => outbox.discardRecord(id ?? '')).pipe(map(() => done()))
-          : go();
+        return isWaitingId(id ?? '') ? giveUp(id ?? '', outbox) : go();
       case 'GET':
         return id === undefined
           ? go().pipe(map(changed<ServiceRecordPage>((page) => listed(page, real, outbox))))
@@ -82,11 +87,11 @@ export const outboxInterceptor: HttpInterceptorFn = (request, next) => {
     return listPhotos(real, { outbox, go });
   }
   if (kind === 'attachments' && real.method === 'DELETE' && isWaitingId(id ?? '')) {
-    return defer(() => outbox.discard((id ?? '').replace('waiting-', ''))).pipe(map(() => done()));
+    return giveUp(id ?? '', outbox);
   }
   if (real.urlWithParams.search(ID) >= 0) {
     // A PDF or a link for a job that the server does not know yet.
-    return throwError(() => new HttpErrorResponse({ status: 0, url: real.url }));
+    return throwError(needsSignal);
   }
   if (kind === 'vehicles' && real.method !== 'DELETE') {
     return go().pipe(
@@ -108,20 +113,36 @@ interface Parts {
   readonly go: () => Observable<HttpEvent<unknown>>;
 }
 
+/** @param request As the page has made it: a job that has arrived since had another id when its form was opened. */
 function saveChange(
   request: HttpRequest<unknown>,
   id: string,
-  { outbox, seen, copy, go }: Parts,
+  { outbox, seen, go }: Omit<Parts, 'copy'>,
 ): Observable<HttpEvent<unknown>> {
   const { version, ...work } = request.body as UpdateServiceRecordRequest;
-  return defer(async () => seen.jobs.get(id) ?? { before: (await copy.current())?.job(id) }).pipe(
-    switchMap((loaded) => {
-      if (outbox.workFor(id) === undefined && loaded.before?.version !== version) {
-        // Without the job as it was, nobody could put two changes together.
-        return go();
+  const [idOfPage] = ID.exec(request.url) ?? [id];
+  const loaded = seen.job(idOfPage, version);
+  if (loaded === undefined) {
+    // Without the job as it was, nobody could put two changes together.
+    return go();
+  }
+  return defer(() => outbox.change(keyOf(request), id, work, loaded)).pipe(
+    catchError((error: unknown) => {
+      if (error instanceof HttpErrorResponse && outbox.workFor(id) !== undefined) {
+        // Refused, but it stays there as the form has sent it. From now on the form changes that.
+        seen.keepJob(idOfPage, { ...loaded, sent: work });
       }
-      return from(outbox.change(keyOf(request), id, work, loaded));
+      return throwError(() => error);
     }),
+  );
+}
+
+/** The id of a waiting job or photo is that of its entry. */
+function giveUp(id: string, outbox: PhoneOutbox): Observable<HttpEvent<unknown>> {
+  return defer(() => outbox.giveUp(entryOf(id))).pipe(
+    switchMap((isGone) =>
+      isGone ? of(new HttpResponse({ status: 204 })) : throwError(needsSignal),
+    ),
   );
 }
 
@@ -135,14 +156,14 @@ function oneJob(
       return throwError(() => notFound());
     }
     const { shown } = waiting;
-    seen.jobs.set(id, { shown });
+    seen.keepJob(id, { shown });
     return of(new HttpResponse({ status: 200, body: shown }));
   }
   return go().pipe(
     map(
       changed<ServiceRecord>((record) => {
         const shown = outbox.withWaiting(record);
-        seen.jobs.set(record.id, { before: record, shown });
+        seen.keepJob(record.id, { before: record, shown });
         return shown;
       }),
     ),
@@ -287,7 +308,8 @@ function keyOf({ headers }: HttpRequest<unknown>): string {
   return headers.get('Idempotency-Key') ?? '';
 }
 
-const done = () => new HttpResponse({ status: 204 });
+/** Only the server can say more, if at all. */
+const needsSignal = () => new HttpErrorResponse({ status: 0 });
 
 const notFound = () =>
   new HttpErrorResponse({

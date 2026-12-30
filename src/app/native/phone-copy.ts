@@ -1,6 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../core/api/api-url';
 import { CurrentUser } from '../core/api/models';
 import { OfflineCopy } from '../core/device/offline-copy';
@@ -8,6 +7,7 @@ import { Folders } from './folders';
 import { Copy, OfflineAnswers, Question } from './offline-answers';
 import { PersonFolder } from './person-folder';
 import { PhoneClock } from './phone-clock';
+import { whileSignedIn } from './while-signed-in';
 
 /** A long weekend. Whoever was removed or erased is gone from every phone after that (ADR 0017). */
 const READABLE_MS = 72 * 60 * 60_000;
@@ -45,7 +45,7 @@ export class PhoneCopy implements OfflineCopy {
   private userId?: string;
   private person?: Person;
   private answers?: Promise<OfflineAnswers | undefined>;
-  private fetching?: Promise<void>;
+  private fetching?: { readonly sitting: AbortSignal; readonly end: Promise<void> };
   private silentUntil = 0;
   /** Goes up with everybody who leaves, so that nothing goes on for them. */
   private departures = 0;
@@ -64,17 +64,31 @@ export class PhoneCopy implements OfflineCopy {
     }
     this.userId = userId;
     this.person = person;
-    this.clock.difference = person.heardAt - person.notedAt;
+    if (!this.clock.isKnown) {
+      // The server may have told it since, when this person signed in.
+      this.clock.difference = person.heardAt - person.notedAt;
+    }
     this.answers = this.load(folder);
     return (await this.isReadable()) ? person.user : undefined;
   }
 
-  /** Fetches the copy of the person who is signed in, unless the server says that this one is still right. */
-  refresh(user: CurrentUser): Promise<void> {
-    this.fetching ??= this.fetch(user).finally(() => {
-      this.fetching = undefined;
-    });
-    return this.fetching;
+  /**
+   * Fetches the copy of the person who is signed in, unless the server says that this one is still right. All who ask
+   * during one sitting share one request, but it is no use to the next person.
+   */
+  refresh(user: CurrentUser, sitting: AbortSignal): Promise<void> {
+    if (this.fetching?.sitting !== sitting) {
+      const fetching = {
+        sitting,
+        end: this.fetch(user, sitting).finally(() => {
+          if (this.fetching === fetching) {
+            this.fetching = undefined;
+          }
+        }),
+      };
+      this.fetching = fetching;
+    }
+    return this.fetching.end;
   }
 
   get age(): number {
@@ -131,9 +145,9 @@ export class PhoneCopy implements OfflineCopy {
     }
   }
 
-  private async fetch(user: CurrentUser): Promise<void> {
+  private async fetch(user: CurrentUser, sitting: AbortSignal): Promise<void> {
     const { departures } = this;
-    const isOver = () => this.app.destroyed || departures !== this.departures;
+    const isOver = () => this.app.destroyed || sitting.aborted || departures !== this.departures;
     if (this.userId !== user.id) {
       await this.remember(user.id);
       if (isOver()) {
@@ -148,20 +162,22 @@ export class PhoneCopy implements OfflineCopy {
       return;
     }
     try {
-      const { body, headers } = await firstValueFrom(
+      const answer = await whileSignedIn(
+        sitting,
         this.http.get<Copy>(apiUrl('/offline-copy'), {
           observe: 'response',
           headers: etag ? { 'If-None-Match': etag } : {},
           timeout: FETCH_TIMEOUT_MS,
         }),
       );
-      if (body === null || isOver()) {
+      const body = answer?.body;
+      if (!body || isOver()) {
         return;
       }
       this.answers = Promise.resolve(new OfflineAnswers(body));
       this.whole.set(body.complete);
       await folder.write(COPY, new Blob([JSON.stringify(body)]));
-      await this.note(folder, user, headers.get('ETag'));
+      await this.note(folder, user, answer.headers.get('ETag'));
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === NOT_MODIFIED) {
         if (!isOver()) {

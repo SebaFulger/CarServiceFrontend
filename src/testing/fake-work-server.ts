@@ -5,10 +5,11 @@ import {
   HttpRequest,
   HttpResponse,
 } from '@angular/common/http';
-import { Observable, of, throwError } from 'rxjs';
+import { defer, firstValueFrom, Observable, of, throwError } from 'rxjs';
 import {
   Attachment,
   CreateServiceRecordRequest,
+  CurrentUser,
   ServiceRecord,
   UpdateServiceRecordRequest,
 } from '../app/core/api/models';
@@ -20,9 +21,18 @@ const NAMES: Readonly<Record<string, string>> = {
   'user-dan': 'Dan Pop',
 };
 
+/** Less than any car here has. */
+const LEAST_KM = 1000;
+
+interface FakeSession {
+  readonly user: CurrentUser;
+  open: boolean;
+}
+
 /**
- * Stands in for the jobs and photos of the API, with what the queue of a phone relies on: versions, and keys that make a
- * repeated request harmless. It can be out of reach, and its answers can get lost after the work is done.
+ * Stands in for the jobs, photos and sessions of the API, with what the queue of a phone relies on: versions, keys that
+ * make a repeated request harmless, and refusals that leave the key unused. It can be out of reach, its answers can get
+ * lost after the work is done, and it can take its time.
  */
 export class FakeWorkServer {
   readonly records = new Map<string, ServiceRecord>();
@@ -31,28 +41,109 @@ export class FakeWorkServer {
   readonly log: string[] = [];
   private readonly keys = new Map<string, string>();
   private readonly sent: { method: string; key: string }[] = [];
+  private readonly sessions = new Map<string, FakeSession>();
+  private readonly people = new Map<string, CurrentUser>();
+  private signedIn = 0;
   reachable = true;
   /** What time it is there. */
   now = () => Date.now();
   /** Decides for each answer whether it gets lost on its way back. */
   loses: () => boolean = () => false;
-  /** Decides whether it refuses, with what. */
+  /** Decides whether it refuses, with what. Without a code it was not the API that did. */
   refuses: (
     request: HttpRequest<unknown>,
-  ) => { status: number; code: string; retryAfterSeconds?: number } | undefined = () => undefined;
+  ) => { status: number; code?: string; retryAfterSeconds?: number } | undefined = () => undefined;
 
-  /** Hears of every change of a job, with who has sent it. */
-  changed: (before: ServiceRecord, after: ServiceRecord, who: string) => void = () => undefined;
-  sender = '';
+  /** Keeps a request until this is over, on its way there or back. */
+  delays: (way: 'there' | 'back') => Promise<void> | undefined = () => undefined;
+
+  /** Hears of every job that is made or changed, and of every photo, with who has sent it. */
+  changed: (before: ServiceRecord | undefined, after: ServiceRecord, who: string) => void = () =>
+    undefined;
+  added: (photo: Attachment, who: string) => void = () => undefined;
+  private sender = 'browser';
+  private isOwner = true;
 
   readonly answer = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
+    const there = this.delays('there');
+    if (there !== undefined) {
+      return defer(() => there.then(() => firstValueFrom(this.answerNow(request))));
+    }
+    return this.answerNow(request);
+  };
+
+  private answerNow(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
     if (!this.reachable) {
       return this.lost();
     }
     const path = request.url.replace('/api/v1', '');
-    if (path === '/users/me') {
-      // Only asked to see whether there is a signal.
-      return this.loses() ? this.lost() : of(this.work(request, path) as HttpResponse<unknown>);
+    const answer = path.startsWith('/auth/')
+      ? this.signIn(request, path)
+      : this.serve(request, path);
+    const back = this.delays('back');
+    return back === undefined ? answer : defer(() => back.then(() => firstValueFrom(answer)));
+  }
+
+  /** Whoever has an account here. */
+  know(user: CurrentUser): void {
+    this.people.set(user.email, user);
+  }
+
+  /** Another password, for one. */
+  endSessionsOf(userId: string): void {
+    for (const session of this.sessions.values()) {
+      session.open &&= session.user.id !== userId;
+    }
+  }
+
+  private signIn({ body }: HttpRequest<unknown>, path: string): Observable<HttpEvent<unknown>> {
+    const { email, refreshToken } = body as { email?: string; refreshToken?: string };
+    const id = refreshToken?.replace('refresh ', '') ?? String(++this.signedIn);
+    const user = this.people.get(email ?? '');
+    if (user !== undefined) {
+      this.sessions.set(id, { user, open: true });
+    }
+    const session = this.sessions.get(id);
+    if (path.endsWith('/logout')) {
+      this.sessions.delete(id);
+      return of(new HttpResponse({ status: 204 }));
+    }
+    if (session?.open !== true) {
+      return throwError(() => refused(401, 'SESSION_ENDED'));
+    }
+    return this.loses()
+      ? this.lost()
+      : of(
+          new HttpResponse({
+            status: 200,
+            headers: this.date(),
+            body: {
+              accessToken: `access ${id}`,
+              refreshToken: `refresh ${id}`,
+              expiresInSeconds: 900,
+              user: session.user,
+            },
+          }),
+        );
+  }
+
+  private serve(request: HttpRequest<unknown>, path: string): Observable<HttpEvent<unknown>> {
+    const token = request.headers.get('Authorization')?.replace('Bearer access ', '') ?? '';
+    const session = this.sessions.get(token);
+    if (session?.open !== true) {
+      return throwError(() => refused(401, 'UNAUTHENTICATED'));
+    }
+    this.sender = session.user.id;
+    this.isOwner = session.user.role === 'OWNER';
+    if (path === '/users/me' || path === '/offline-copy') {
+      // Not what this server is about.
+      const body =
+        path === '/users/me'
+          ? session.user
+          : { complete: true, vehicles: [VEHICLE], serviceRecords: [], jobTemplates: [] };
+      return this.loses()
+        ? this.lost()
+        : of(new HttpResponse({ status: 200, headers: this.date(), body }));
     }
     this.log.push(`${request.method} ${path}`);
     this.sent.push({
@@ -65,7 +156,7 @@ export class FakeWorkServer {
         ? this.work(request, path)
         : new HttpErrorResponse({
             status: refusal.status,
-            error: { code: refusal.code, fieldErrors: [] },
+            error: refusal.code === undefined ? '<html>' : { code: refusal.code, fieldErrors: [] },
             headers: new HttpHeaders(
               refusal.retryAfterSeconds === undefined
                 ? {}
@@ -76,12 +167,13 @@ export class FakeWorkServer {
       return this.lost();
     }
     return response instanceof HttpResponse ? of(response) : throwError(() => response);
-  };
+  }
 
   /** Saves a change as the web app does, which has just loaded the job. */
   changeByColleague(id: string, change: Partial<UpdateServiceRecordRequest>): void {
     const record = this.records.get(id);
     if (record !== undefined) {
+      this.sender = 'browser';
       this.store({ ...this.toBody(record), ...change }, record);
     }
   }
@@ -110,17 +202,15 @@ export class FakeWorkServer {
       const existing = this.photos.find((photo) => photo.id === made);
       return this.made(key, existing ?? this.photo(request), 201);
     }
-    if (path === '/users/me') {
-      const headers = new HttpHeaders({ Date: new Date(this.now()).toUTCString() });
-      return new HttpResponse({ status: 200, body: {}, headers });
-    }
     if (kind !== 'service-records') {
       return refused(404, 'NOT_FOUND');
     }
     if (request.method === 'POST') {
       const body = request.body as CreateServiceRecordRequest;
       const existing = made === undefined ? undefined : this.records.get(made);
-      return this.made(key, existing ?? this.store(body), 201);
+      return existing === undefined && body.mileageKm < LEAST_KM
+        ? refused(409, 'MILEAGE_CONFLICT')
+        : this.made(key, existing ?? this.store(body), 201);
     }
     if (id === undefined) {
       return new HttpResponse({ status: 200, body: this.page(request) });
@@ -136,9 +226,19 @@ export class FakeWorkServer {
     if (made !== undefined) {
       return new HttpResponse({ status: 200, body: record });
     }
-    return body.version === record.version
-      ? this.made(key, this.store(body, record), 200)
-      : refused(409, 'STALE_VERSION');
+    if (body.version !== record.version) {
+      return refused(409, 'STALE_VERSION');
+    }
+    if (!this.isOwner && [record.status, body.status].includes('INVOICED')) {
+      return refused(403, 'FORBIDDEN');
+    }
+    return body.mileageKm < LEAST_KM
+      ? refused(409, 'MILEAGE_CONFLICT')
+      : this.made(key, this.store(body, record), 200);
+  }
+
+  private date(): HttpHeaders {
+    return new HttpHeaders({ Date: new Date(this.now()).toUTCString() });
   }
 
   /** All of them, whatever is asked for. */
@@ -170,9 +270,7 @@ export class FakeWorkServer {
       version: (before?.version ?? 0) + 1,
     };
     this.records.set(record.id, record);
-    if (before !== undefined) {
-      this.changed(before, record, this.sender);
-    }
+    this.changed(before, record, this.sender);
     return record;
   }
 
@@ -190,6 +288,7 @@ export class FakeWorkServer {
       url: 'http://storage.test/photo',
     };
     this.photos.push(photo);
+    this.added(photo, this.sender);
     return photo;
   }
 

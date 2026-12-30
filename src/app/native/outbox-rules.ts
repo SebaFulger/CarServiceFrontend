@@ -1,0 +1,359 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ServiceRecord } from '../core/api/models';
+import { Problem, toProblem } from '../core/api/problem';
+import { Replaced } from '../core/device/outbox';
+import {
+  ChangedWork,
+  Entry,
+  entryOf,
+  isWaitingId,
+  shownWork,
+  State,
+  WaitingJob,
+} from './waiting-work';
+import { Changes, join, sameLines, withChanges, Work, workOf } from './work-changes';
+
+/** The server remembers a key for 30 days. The rest is for clocks and for slow lines. */
+const REMEMBERED_MS = 28 * 24 * 60 * 60_000;
+
+/** They concern everything that waits, not the entry that has met them. */
+const NOT_NOW: readonly string[] = [
+  'RATE_LIMITED',
+  'UPLOADS_UNAVAILABLE',
+  'UNAUTHENTICATED',
+  'SESSION_ENDED',
+  'CLIENT_TOO_OLD',
+];
+
+/** Everything that one person has not sent yet, in the order they made it. */
+export interface Queue {
+  readonly entries: readonly Entry[];
+  /** Texts of colleagues that were replaced, until the person has read them. */
+  readonly notes: readonly Replaced[];
+  /** The jobs that have arrived, under the ids that they had here. */
+  readonly arrived: ReadonlyMap<string, string>;
+  /** What this phone has written last about each job. Whoever replaces their own text needs no word about it. */
+  readonly written: ReadonlyMap<string, Changes>;
+}
+
+export const EMPTY: Queue = { entries: [], notes: [], arrived: new Map(), written: new Map() };
+
+/**
+ * What becomes of the queue when something happens. This is the table of ADR 0017, section "The queue", one function for
+ * each of its rows, and the only place that changes the state of an entry. It knows neither files nor a server.
+ *
+ * All of it rests on one thing: whether the server may have an entry. If not, its key is unused, so whatever is written
+ * about the same job goes into it. If so, that stands behind it, as an entry of its own.
+ */
+const MAY_HAVE_ARRIVED: readonly State[] = ['sent', 'unclear'];
+
+/** What an answer says about the entry that was sent. */
+export type Verdict = 'refused' | 'stale' | 'unclear' | 'later' | 'not-now';
+
+export function verdictOn(error: HttpErrorResponse): Verdict {
+  const problem = toProblem(error);
+  // None, or one that nobody can read although its status is good.
+  if (error.status < 400 || NOT_NOW.includes(problem.code)) {
+    return 'not-now';
+  }
+  if (error.status >= 500 && problem.code !== 'STORAGE_FULL') {
+    return 'later';
+  }
+  if (problem.code === 'STALE_VERSION') {
+    return 'stale';
+  }
+  // Not from the API, so it says nothing about what the API has done.
+  return problem.code === 'UNEXPECTED' ? 'unclear' : 'refused';
+}
+
+// What a person does
+
+/** Sent again by a form that has heard nothing, it is there already. */
+export function save(queue: Queue, entry: Entry): Queue {
+  if (find(queue, entry.id) !== undefined) {
+    return queue;
+  }
+  const order = (queue.entries.at(-1)?.order ?? 0) + 1;
+  const isBehind = entry.kind === 'change' && workFor(queue, entry.recordId) !== undefined;
+  // Whatever is ahead of it will have changed the job by then.
+  const next = isBehind ? { ...entry, order, before: undefined } : { ...entry, order };
+  return tidy({ ...queue, entries: [...queue.entries, next] });
+}
+
+export function retry(queue: Queue, id: string, now: number): Queue {
+  const entry = find(queue, id);
+  switch (entry?.state) {
+    case 'refused':
+      return tidy(put(queue, { ...entry, ...UNUSED }));
+    case 'unclear':
+      return put(queue, { ...entry, state: 'sent', sentSince: now, problem: undefined });
+    default:
+      return queue;
+  }
+}
+
+export function chooseLines(queue: Queue, id: string, whose: 'mine' | 'theirs'): Queue {
+  const entry = find(queue, id);
+  if (entry?.kind !== 'change' || entry.theirs === undefined) {
+    return queue;
+  }
+  const { lines, ...others } = entry.changes;
+  const decided: ChangedWork = {
+    ...entry,
+    // The person has seen theirs.
+    basis: { ...entry.basis, lines: workOf(entry.theirs).lines },
+    changes: whose === 'mine' ? { ...others, lines } : others,
+  };
+  return putInto(put(queue, decided), id, entry.theirs);
+}
+
+/** What is under way or has got no answer cannot be given up: nobody could say whether it is gone. */
+export function giveUp(queue: Queue, id: string): Queue {
+  const entry = find(queue, id);
+  if (entry === undefined || entry.state === 'sent') {
+    return queue;
+  }
+  // Nothing that was meant for a new job has anywhere to go without it.
+  return entry.kind === 'new'
+    ? without(queue, ({ recordId }) => recordId === entry.recordId)
+    : without(queue, (other) => other === entry);
+}
+
+export function closeNotes(queue: Queue, recordId: string): Queue {
+  return { ...queue, notes: queue.notes.filter((note) => !isSame(queue, note.recordId, recordId)) };
+}
+
+// What the queue does
+
+/** The first that can go. The entries of one job go one after the other, and a photo after its job. */
+export function nextToSend(queue: Queue, isPassed: (id: string) => boolean): Entry | undefined {
+  return queue.entries.find(
+    (entry) =>
+      (entry.state === 'waits' || entry.state === 'sent') &&
+      !isPassed(entry.id) &&
+      (entry.kind === 'new' ||
+        ((entry.recordId === undefined || !isWaitingId(realId(queue, entry.recordId))) &&
+          (entry.kind === 'photo' || workAheadOf(queue, entry) === undefined))),
+  );
+}
+
+/** Before it goes out. From here on the server may have it. */
+export function send(queue: Queue, id: string, now: number): Queue {
+  const entry = find(queue, id);
+  if (entry?.state === 'waits') {
+    return put(queue, { ...entry, state: 'sent', sentSince: now });
+  }
+  // The server may have it and no longer know its key, so it would make it a second time.
+  return entry?.state === 'sent' && now - (entry.sentSince ?? now) > REMEMBERED_MS
+    ? unclear(queue, id, { code: 'MAYBE_SENT', fieldErrors: [] })
+    : queue;
+}
+
+/**
+ * Puts a change into the newest version of its job. Whose text goes is noted. Lines that both have changed become a
+ * question.
+ */
+export function putInto(queue: Queue, id: string, latest: ServiceRecord): Queue {
+  const entry = find(queue, id);
+  if (entry?.kind !== 'change') {
+    return queue;
+  }
+  const { basis, changes, shown } = entry;
+  const { work, replaced, linesDiffer } = join(basis, changes, latest);
+  if (linesDiffer) {
+    return tidy(put(queue, { ...entry, ...UNUSED, state: 'asks', theirs: latest }));
+  }
+  const mechanicName =
+    work.mechanicId === latest.mechanic.id ? latest.mechanic.fullName : shown.mechanic.fullName;
+  const joined: ChangedWork = {
+    ...entry,
+    ...UNUSED,
+    before: latest,
+    basis: workOf(latest),
+    shown: shownWork(latest, work, { mechanicName, now: Date.parse(shown.updatedAt) }),
+    theirs: undefined,
+  };
+  return noted(put(queue, joined), entry.recordId, latest, replaced);
+}
+
+// What the server says
+
+export function done(queue: Queue, id: string, answerId: string): Queue {
+  const entry = find(queue, id);
+  const { arrived, written, ...others } = without(queue, (other) => other === entry);
+  if (entry?.kind === 'change') {
+    const was = written.get(answerId);
+    const next = new Map([...written, [answerId, { ...was, ...entry.changes }]]);
+    return { ...others, arrived, written: next };
+  }
+  return entry?.kind === 'new'
+    ? { ...others, arrived: new Map([...arrived, [entry.recordId, answerId]]), written }
+    : { ...others, arrived, written };
+}
+
+/** Somebody else was faster. The job is loaded again before the next try. */
+export function stale(queue: Queue, id: string): Queue {
+  const entry = find(queue, id);
+  return entry?.kind === 'change'
+    ? tidy(put(queue, { ...entry, ...UNUSED, before: undefined }))
+    : queue;
+}
+
+/** @param isAtForm The form that has just made it is still open and shows it, so the person has it there. */
+export function refused(queue: Queue, id: string, problem: Problem, isAtForm: boolean): Queue {
+  const entry = find(queue, id);
+  if (entry === undefined) {
+    return queue;
+  }
+  const isAlone =
+    entry.kind !== 'new' ||
+    queue.entries.every((other) => other === entry || other.recordId !== entry.recordId);
+  return isAtForm && isAlone
+    ? without(queue, (other) => other === entry)
+    : tidy(put(queue, { ...entry, ...UNUSED, state: 'refused', problem }));
+}
+
+export function unclear(queue: Queue, id: string, problem: Problem): Queue {
+  const entry = find(queue, id);
+  return entry === undefined ? queue : put(queue, { ...entry, state: 'unclear', problem });
+}
+
+/**
+ * After a start. The phone may have stopped the app between two files.
+ *
+ * @param isKept Whether there is a file of this entry, even if it cannot be read just now.
+ */
+export function resume(queue: Queue, isKept: (id: string) => boolean): Queue {
+  const problem: Problem = { code: 'SERVICE_RECORD_NOT_FOUND', fieldErrors: [] };
+  const entries = queue.entries.map((entry): Entry => {
+    const job = entry.recordId === undefined ? '' : realId(queue, entry.recordId);
+    const isLeftOver = entry.kind !== 'new' && isWaitingId(job) && !isKept(entryOf(job));
+    return isLeftOver ? { ...entry, ...UNUSED, state: 'refused', problem } : entry;
+  });
+  return tidy({ ...queue, entries });
+}
+
+// What can be asked
+
+export function find(queue: Queue, id: string): Entry | undefined {
+  return queue.entries.find((entry) => entry.id === id);
+}
+
+/** The id on the server, or the same one if it is not there yet. */
+export function realId(queue: Queue, id: string): string {
+  return queue.arrived.get(id) ?? id;
+}
+
+export function isSame(queue: Queue, one: string | undefined, other: string): boolean {
+  return one !== undefined && realId(queue, one) === realId(queue, other);
+}
+
+/** What waits for a job, the newest last. */
+export function allWorkFor(queue: Queue, recordId: string): WaitingJob[] {
+  return queue.entries.filter(
+    (entry): entry is WaitingJob =>
+      entry.kind !== 'photo' && isSame(queue, entry.recordId, recordId),
+  );
+}
+
+export function workFor(queue: Queue, recordId: string): WaitingJob | undefined {
+  return allWorkFor(queue, recordId).at(-1);
+}
+
+// Inside
+
+const UNUSED = { state: 'waits', sentSince: undefined, problem: undefined } as const;
+
+function put(queue: Queue, entry: Entry): Queue {
+  return {
+    ...queue,
+    entries: queue.entries.map((other) => (other.id === entry.id ? entry : other)),
+  };
+}
+
+function without(queue: Queue, isGone: (entry: Entry) => boolean): Queue {
+  return { ...queue, entries: queue.entries.filter((entry) => !isGone(entry)) };
+}
+
+function workAheadOf(queue: Queue, entry: ChangedWork): WaitingJob | undefined {
+  return allWorkFor(queue, entry.recordId)
+    .filter(({ order }) => order < entry.order)
+    .at(-1);
+}
+
+/** Nothing stands behind an entry that the server does not have. It goes into it, and both leave together. */
+function tidy(queue: Queue): Queue {
+  for (const entry of queue.entries) {
+    const ahead = entry.kind === 'change' ? workAheadOf(queue, entry) : undefined;
+    if (ahead === undefined || MAY_HAVE_ARRIVED.includes(ahead.state)) {
+      continue;
+    }
+    const both = merged(ahead, entry as ChangedWork);
+    const next = put(
+      without(queue, (other) => other === entry),
+      both,
+    );
+    const latest = both.kind === 'change' ? (both.theirs ?? both.before) : undefined;
+    return tidy(latest === undefined ? next : putInto(next, both.id, latest));
+  }
+  return queue;
+}
+
+function merged(ahead: WaitingJob, { basis, changes, shown }: ChangedWork): WaitingJob {
+  const both = {
+    ...UNUSED,
+    shown: shownWork(ahead.shown, withChanges(workOf(ahead.shown), changes), {
+      mechanicName: ('mechanicId' in changes ? shown : ahead.shown).mechanic.fullName,
+      now: Date.parse(shown.updatedAt),
+    }),
+  };
+  if (ahead.kind === 'new') {
+    const { vehicleId } = ahead.creation;
+    return {
+      ...ahead,
+      ...both,
+      creation: { ...withChanges(ahead.creation, changes), vehicleId },
+    };
+  }
+  // Counted from what the form has shown, which may be older than what is under the entry by now. Where it has shown the
+  // text of the entry itself, nobody else's was replaced.
+  const seen = (Object.keys(changes) as (keyof Work)[])
+    .filter((field) => !isOwn(field, basis, ahead.changes))
+    .map((field) => [field, basis[field]]);
+  return {
+    ...ahead,
+    ...both,
+    basis: { ...ahead.basis, ...(Object.fromEntries(seen) as Partial<Work>) },
+    changes: { ...ahead.changes, ...changes },
+  };
+}
+
+function isOwn(field: keyof Work, basis: Work, changes: Changes): boolean {
+  return (
+    field in changes &&
+    (field === 'lines'
+      ? sameLines(basis.lines, changes.lines ?? [])
+      : basis[field] === (changes[field] ?? undefined))
+  );
+}
+
+function noted(
+  queue: Queue,
+  recordId: string,
+  latest: ServiceRecord,
+  replaced: readonly Omit<Replaced, 'recordId'>[],
+): Queue {
+  const own = queue.written.get(latest.id) ?? {};
+  const current = workOf(latest);
+  const news = replaced.filter(
+    ({ field }) => !(field in own) || own[field] !== (current[field] ?? null),
+  );
+  if (news.length === 0) {
+    return queue;
+  }
+  const others = queue.notes.filter(
+    (note) =>
+      !isSame(queue, note.recordId, recordId) || !news.some(({ field }) => field === note.field),
+  );
+  return { ...queue, notes: [...others, ...news.map((note) => ({ ...note, recordId }))] };
+}
