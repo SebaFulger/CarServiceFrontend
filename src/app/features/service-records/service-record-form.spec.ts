@@ -570,6 +570,18 @@ describe('ServiceRecordForm', () => {
       expect(seen.includes('Volantă') || version === RECORD.version).toBe(true);
     });
 
+    /** The queue has it, and sends it after the start. Going on with it would make a second job. */
+    it('writes nothing down that is already being saved', async () => {
+      const user = await openFromVehicle();
+      await user.type(input('Kilometraj'), '142380');
+      await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
+      await user.click(save());
+      await nextRequest('POST', RECORDS);
+      memory.leaving.next();
+
+      expect(memory.written.job).toBeUndefined();
+    });
+
     it('forgets it when the person does not want it any more', async () => {
       const user = await openFromVehicle();
       await user.type(input('Ce s-a lucrat'), 'Schimb');
