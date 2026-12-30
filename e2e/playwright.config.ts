@@ -11,8 +11,9 @@ const ONCE_FOR_EACH_SIZE = ['day.spec.ts', '*accessibility.spec.ts'];
 const PROJECTS = [
   { name: 'chromium', use: devices['Desktop Chrome'] },
   { name: 'chromium-phone', use: devices['Pixel 7'], testIgnore: ONCE_FOR_EACH_SIZE },
-  { name: 'webkit', use: devices['Desktop Safari'], testIgnore: ONCE_FOR_EACH_SIZE },
+  // The slowest first, so that nobody waits for them alone in the end.
   { name: 'webkit-phone', use: devices['iPhone 15'] },
+  { name: 'webkit', use: devices['Desktop Safari'], testIgnore: ONCE_FOR_EACH_SIZE },
 ];
 
 export default defineConfig({
