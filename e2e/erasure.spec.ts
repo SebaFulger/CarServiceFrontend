@@ -71,17 +71,25 @@ test('erases five customers a day, and says what to do about the sixth', async (
   records,
 }) => {
   const { password: currentPassword } = shop.owner;
-  for (let number = 1; number <= 5; number++) {
+  const eraseAnother = async (number: number) => {
     const id = await records.add('customers', { name: `Clientul ${number}` });
     await records.send('POST', `/customers/${id}/erasure`, { currentPassword });
+  };
+  for (let number = 1; number <= 4; number++) {
+    await eraseAnother(number);
   }
   const sixth = await records.add('customers', { name: 'Zefira Țurcanu' });
   await signIn(page, shop.owner);
   await page.goto(`/customers/${sixth}/erase`);
   await page.getByRole('textbox', { name: 'Scrie numele clientului' }).fill('Zefira Țurcanu');
   await page.getByLabel('Parola actuală').fill(currentPassword);
+  await eraseAnother(5);
   await page.getByRole('button', { name: 'Șterge definitiv' }).click();
-  await expect(page.getByRole('alert')).toContainText('cel mult 5 clienți într-o zi');
+  const reason = page.getByRole('status').filter({ hasText: 'cel mult 5 clienți într-o zi' });
+  await expect(reason).toBeVisible();
+  await page.reload();
+  await expect(reason).toBeVisible();
+  await expect(page.getByLabel('Parola actuală')).toHaveCount(0);
   await page.goto(`/customers/${sixth}`);
   await expect(page.getByRole('heading', { name: 'Zefira Țurcanu' })).toBeVisible();
 });
