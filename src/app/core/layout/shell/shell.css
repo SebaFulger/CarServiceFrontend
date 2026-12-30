@@ -34,6 +34,8 @@ main {
   padding-bottom: var(--inset-bottom);
   border-top: var(--rule);
   background: var(--color-surface);
+  /* As in the dock. */
+  box-shadow: 0 var(--space-1) var(--color-surface);
 }
 
 ul {
@@ -90,6 +92,7 @@ ion-icon {
     overflow-y: auto;
     border: 0;
     border-inline-end: var(--rule);
+    box-shadow: none;
   }
 
   .shop {

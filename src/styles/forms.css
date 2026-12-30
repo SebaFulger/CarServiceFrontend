@@ -24,10 +24,13 @@
   font-weight: var(--weight-heading);
 }
 
-/* Side by side as long as both have room for what is typed into them. */
+/*
+ * Side by side as long as both have room for what is typed into them, such as a date. Android enlarges only the text,
+ * and that is what `ch` goes by.
+ */
 .form .pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 13ch)), 1fr));
   align-items: start;
   gap: var(--space-3);
 }

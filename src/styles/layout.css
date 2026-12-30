@@ -17,6 +17,8 @@ app-shell main > router-outlet + * {
   padding: var(--space-3) var(--space-4);
   border-top: var(--rule);
   background: var(--color-surface);
+  /* With enlarged text the bar can end between two pixels, and a line of the page would show below it. */
+  box-shadow: 0 var(--space-1) var(--color-surface);
 }
 
 .dock .button {
@@ -51,6 +53,7 @@ form .dock {
     padding: 0;
     border: 0;
     background: none;
+    box-shadow: none;
   }
 
   form .dock .button {
