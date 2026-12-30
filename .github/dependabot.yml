@@ -17,6 +17,24 @@ updates:
       base-images: { patterns: ['*'], update-types: [minor, patch] }
     ignore:
       - { dependency-name: node, update-types: ['version-update:semver-major'] }
+  # What Android Studio makes and Capacitor does not bring: Gradle and its plugins. A major version of the Android plugin
+  # comes with the next one of Capacitor. The versions in variables.gradle do too.
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly }
+    groups:
+      gradle: { patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      - {
+          dependency-name: 'com.android.tools.build:gradle',
+          update-types: ['version-update:semver-major'],
+        }
+  # Most Swift packages lie in node_modules and come with npm. These are the few that those bring from elsewhere.
+  - package-ecosystem: swift
+    directory: /ios/App
+    schedule: { interval: weekly }
+    groups:
+      swift: { patterns: ['*'], update-types: [minor, patch] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
