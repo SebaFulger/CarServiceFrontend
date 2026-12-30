@@ -5,6 +5,7 @@ import { FilesApi } from '../../core/api/files-api';
 import { Attachment, AttachmentKind } from '../../core/api/models';
 import { isOutcomeUnknown, passesByItself, Problem, toProblem } from '../../core/api/problem';
 import { newRequestKey } from '../../core/api/request-key';
+import { OUTBOX } from '../../core/device/outbox';
 import { TextKey } from '../../core/i18n/text-key';
 import { Session } from '../../core/session/session';
 import { prepare } from './prepare';
@@ -66,6 +67,7 @@ export class Uploads {
   private readonly filesApi = inject(FilesApi);
   private readonly session = inject(Session);
   private readonly note = inject(UnsentNote);
+  private readonly outbox = inject(OUTBOX);
 
   private readonly uploads = signal<readonly Upload[]>([]);
   private readonly tallies = signal<Readonly<Partial<Record<string, Tally>>>>({});
@@ -253,7 +255,10 @@ export class Uploads {
         this.stop.set(undefined);
       }
       if (attachment === undefined && this.uploads().some((candidate) => candidate.id === id)) {
-        await this.session.freshen();
+        if (this.outbox === null) {
+          // On a phone it goes into the queue first, which needs neither a signal nor a session that is fresh.
+          await this.session.freshen();
+        }
         const { vehicleId, serviceRecordId } = place;
         attachment = await arrival(
           this.filesApi
