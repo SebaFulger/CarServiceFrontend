@@ -1,11 +1,19 @@
+import { platform } from 'node:process';
 import { defineConfig, devices } from '@playwright/test';
-import { SITE } from './support/stack';
+import { SITE, WEBKIT } from './support/stack';
 
 /**
  * These take the longest, and what they look at depends on the size of the screen. So each runs on one desktop and on one
  * phone, which are of the two browsers. The whole suite should take less than five minutes.
  */
 const ONCE_FOR_EACH_SIZE = ['day.spec.ts', '*accessibility.spec.ts'];
+
+const PROJECTS = [
+  { name: 'chromium', use: devices['Desktop Chrome'] },
+  { name: 'chromium-phone', use: devices['Pixel 7'], testIgnore: ONCE_FOR_EACH_SIZE },
+  { name: 'webkit', use: devices['Desktop Safari'], testIgnore: ONCE_FOR_EACH_SIZE },
+  { name: 'webkit-phone', use: devices['iPhone 15'] },
+];
 
 export default defineConfig({
   testDir: '.',
@@ -19,11 +27,12 @@ export default defineConfig({
     locale: 'ro-RO',
     timezoneId: 'Europe/Bucharest',
     trace: 'retain-on-failure',
+    // The browser in the container asks for the site through this machine, where it is on localhost.
+    connectOptions:
+      WEBKIT === undefined ? undefined : { wsEndpoint: WEBKIT, exposeNetwork: '<loopback>' },
   },
-  projects: [
-    { name: 'chromium', use: devices['Desktop Chrome'] },
-    { name: 'chromium-phone', use: devices['Pixel 7'], testIgnore: ONCE_FOR_EACH_SIZE },
-    { name: 'webkit', use: devices['Desktop Safari'], testIgnore: ONCE_FOR_EACH_SIZE },
-    { name: 'webkit-phone', use: devices['iPhone 15'] },
-  ],
+  projects: PROJECTS.filter(({ name }) => {
+    const inWebKit = name.startsWith('webkit');
+    return WEBKIT === undefined ? !inWebKit || platform !== 'darwin' : inWebKit;
+  }),
 });

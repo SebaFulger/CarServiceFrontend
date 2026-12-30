@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Download, Page } from '@playwright/test';
 import { Photo } from './photos';
 import { expect, Person } from './test';
 
@@ -58,4 +58,10 @@ export async function chooseLogo(page: Page, button: string, logo: Photo): Promi
     status = answer.status();
   }
   expect(status).toBe(200);
+}
+
+/** What was downloaded. It has no path here when the browser is in a container. */
+export async function contentOf(file: Download): Promise<Buffer> {
+  const parts = (await (await file.createReadStream()).toArray()) as Buffer[];
+  return Buffer.concat(parts);
 }

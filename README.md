@@ -45,6 +45,7 @@ code are not in the image; `npm run build` on the same commit writes them again.
 | `npm test -- --watch=false`            | Runs the unit tests once                                               |
 | `npm test -- --watch=false --coverage` | The same, with a coverage report in `coverage/`                        |
 | `npm run e2e`                          | Runs the browser tests against the whole stack, see below              |
+| `npm run e2e:webkit`                   | The same tests in WebKit, in a Linux container                         |
 | `npm run lint`                         | Checks the code and the accessibility of the templates                 |
 | `npm run format`                       | Formats everything; `npm run format:check` only checks                 |
 | `npm run build`                        | Builds for production into `dist/`, with source maps for error reports |
@@ -52,7 +53,9 @@ code are not in the image; `npm run build` on the same commit writes them again.
 
 The browser tests in `e2e/` run against the whole stack. Start it in `CarService l`, with higher limits, because every
 test registers a shop: `docker compose -f compose.yaml -f "../car-service-frontend l/e2e/compose.yaml" up --build -d --wait`.
-Get the browsers once with `npx playwright install chromium webkit`. If the ports are not the usual ones, `E2E_URL` is the
+Get the browser once with `npx playwright install chromium`. On a Mac, `npm run e2e` runs Chromium only and
+`npm run e2e:webkit` runs WebKit in a Linux container, because Playwright's WebKit has crashed the Mac itself. On Linux
+`npm run e2e` runs both, after `npx playwright install chromium webkit`. If the ports are not the usual ones, `E2E_URL` is the
 address of the site and `E2E_MAIL_URL` that of Mailpit. The stack has to run in Docker on the same machine: a platform
 admin is one row that `e2e/support/admin.ts` writes into its database, because no route of the API makes one.
 All tests share one address, and nginx takes 100 connections and three uploads at once from it. A browser opens six

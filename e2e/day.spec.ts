@@ -1,12 +1,11 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { APIRequestContext, BrowserContext, Locator, Page } from '@playwright/test';
 import { expectAccessible } from './support/accessibility';
 import { Mailbox } from './support/mailbox';
 import { isPdf, textOfPdf } from './support/pdf';
 import { takePhoto } from './support/photos';
 import { MAILBOX } from './support/stack';
-import { open } from './support/steps';
+import { contentOf, open } from './support/steps';
 import { expect, test } from './support/test';
 
 // Two days side by side, and every page is looked at in both themes.
@@ -106,7 +105,7 @@ async function liveADay(day: Day): Promise<void> {
       page.waitForEvent('download'),
       button(page, romanian, english).click(),
     ]);
-    const content = await readFile(await file.path());
+    const content = await contentOf(file);
     received.add(content);
     return textOf(content);
   };

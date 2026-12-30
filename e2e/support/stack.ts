@@ -2,11 +2,18 @@ import { setTimeout } from 'node:timers/promises';
 
 export const SITE = process.env['E2E_URL'] ?? 'http://localhost:8480';
 export const MAILBOX = process.env['E2E_MAIL_URL'] ?? 'http://localhost:8425';
+/** Where WebKit is, if it runs in the container of webkit.sh. */
+export const WEBKIT = process.env['E2E_WEBKIT'];
 
 /** Runs once before all tests, so that a missing stack is one clear message and not a failure of every test. */
 export default async function requireStack(): Promise<void> {
   await requireAnswer('CarService', new URL('/api/v1/auth/csrf', SITE), 'E2E_URL');
   await requireAnswer('Mailpit', new URL('/livez', MAILBOX), 'E2E_MAIL_URL');
+  if (process.platform === 'darwin' && WEBKIT === undefined) {
+    process.stdout.write(
+      'Chromium only. On a Mac, WebKit runs in a container: npm run e2e:webkit\n',
+    );
+  }
 }
 
 async function requireAnswer(name: string, address: URL, variable: string): Promise<void> {

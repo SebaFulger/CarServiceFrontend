@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises';
 import { Page } from '@playwright/test';
-import { signIn } from './support/steps';
+import { contentOf, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
 /** Everything about people and the shop that a customer's link must not show. */
@@ -14,7 +13,7 @@ async function download(page: Page, button: string): Promise<{ name: string; con
     page.waitForEvent('download'),
     page.getByRole('button', { name: button }).click(),
   ]);
-  return { name: file.suggestedFilename(), content: await readFile(await file.path()) };
+  return { name: file.suggestedFilename(), content: await contentOf(file) };
 }
 
 test('gives a customer the history with a link, until the shop stops it', async ({
