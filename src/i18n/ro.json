@@ -1307,5 +1307,12 @@
     "goOn": "Mergi la ștergerea contului",
     "infoOwner": "Dacă service-ul are un singur proprietar",
     "infoOwnerText": "Proprietarul închide contul service-ului din „Date service”. Timp de 30 de zile se poate redeschide, apoi se șterg definitiv clienții, mașinile, lucrările, fișierele și toate conturile."
+  },
+  "push": {
+    "offerTitle": "Te anunțăm când primești o lucrare?",
+    "offerText": "Primești o notificare când un coleg îți dă o lucrare. Pe ecranul blocat nu apare niciun nume și niciun număr de mașină.",
+    "offerYes": "Da, anunță-mă",
+    "offerNo": "Nu acum",
+    "channel": "Lucrări noi"
   }
 }

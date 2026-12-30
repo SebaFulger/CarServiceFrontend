@@ -1307,5 +1307,12 @@
     "goOn": "Go to deleting the account",
     "infoOwner": "If the shop has only one owner",
     "infoOwnerText": "The owner closes the account of the shop under “Shop details”. It can be reopened for 30 days. After that customers, vehicles, work orders, files and all accounts are deleted for good."
+  },
+  "push": {
+    "offerTitle": "Shall we tell you when you are given a work order?",
+    "offerText": "You get a notification when a colleague gives you a work order. No name and no number plate appears on the locked screen.",
+    "offerYes": "Yes, tell me",
+    "offerNo": "Not now",
+    "channel": "New work orders"
   }
 }
