@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Texts } from '../../core/i18n/texts';
+import { pathOf } from '../../core/layout/path-of';
 import { UnsentNote } from './unsent-note';
 import { Uploads } from './uploads';
 
@@ -57,8 +58,4 @@ export class UnsentFiles {
     }
     return [...places.values()].filter(({ address }) => address !== this.here());
   });
-}
-
-function pathOf(address: string): string {
-  return address.split(/[?#]/, 1)[0];
 }

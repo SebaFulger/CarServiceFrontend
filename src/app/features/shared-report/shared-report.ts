@@ -3,7 +3,7 @@ import { Meta } from '@angular/platform-browser';
 import { from, tap } from 'rxjs';
 import { DocumentsApi } from '../../core/api/documents-api';
 import { loader } from '../../core/api/loader';
-import { SharedReport as Report, SharedJob } from '../../core/api/models';
+import { SharedReport as Report } from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
 import { FUEL_TEXTS } from '../../core/i18n/fuel-texts';
 import { Language } from '../../core/i18n/language';
@@ -14,6 +14,7 @@ import { KIND_TEXTS } from '../../core/i18n/work-texts';
 import { PageHeading } from '../../core/layout/page-heading';
 import { EmailLink } from '../../core/session/email-link';
 import { Download } from '../../shared/download/download';
+import { byYear } from '../../shared/history-entry/by-year';
 import { LanguageSwitch } from '../../shared/language-switch/language-switch';
 import { Message } from '../../shared/message/message';
 import { ProblemMessage } from '../../shared/message/problem-message';
@@ -53,15 +54,7 @@ export class SharedReport {
         }),
       ),
   );
-  /** Newest first, with a heading for every year. */
-  protected readonly years = computed(() => {
-    const years = new Map<string, SharedJob[]>();
-    for (const job of this.report.data()?.jobs ?? []) {
-      const year = job.serviceDate.slice(0, 4);
-      years.set(year, [...(years.get(year) ?? []), job]);
-    }
-    return [...years].map(([year, jobs]) => ({ year, jobs }));
-  });
+  protected readonly years = computed(() => byYear(this.report.data()?.jobs ?? []));
   protected readonly fileName = computed(() => {
     const plate = formatPlate(this.report.data()?.vehicle.licensePlate ?? '').replace(/ /g, '');
     return this.t('share.historyFile', { plate });

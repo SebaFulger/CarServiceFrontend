@@ -10,6 +10,7 @@ import {
 } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 import { Session } from '../session/session';
+import { pathOf } from './path-of';
 
 /** What this service adds to the state of a history entry: the path of the page behind it. */
 interface Trace {
@@ -97,8 +98,4 @@ export class Visits {
       this.location.replaceState(this.location.path(true), '', { ...state, behind });
     }
   }
-}
-
-function pathOf(address: string): string {
-  return address.split(/[?#]/, 1)[0];
 }

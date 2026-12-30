@@ -6,7 +6,7 @@ import { addOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 import { Attempt } from '../../core/api/attempt';
 import { listLoader, loader } from '../../core/api/loader';
-import { ServiceRecordItem, ServiceRecordQuery, Vehicle } from '../../core/api/models';
+import { ServiceRecordQuery, Vehicle } from '../../core/api/models';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
@@ -20,6 +20,7 @@ import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { Attachments } from '../../shared/attachments/attachments';
 import { Place } from '../../shared/attachments/uploads';
+import { byYear } from '../../shared/history-entry/by-year';
 import { HistoryEntry } from '../../shared/history-entry/history-entry';
 import { ItemActions } from '../../shared/item-actions/item-actions';
 import { ProblemMessage } from '../../shared/message/problem-message';
@@ -80,20 +81,7 @@ export class VehicleSheet {
     }),
     (query) => this.recordsApi.list(query),
   );
-  /** Newest first, with a heading for every year. Someone who looks for a job remembers about when it was. */
-  protected readonly timeline = computed(() => {
-    const parts: { readonly year: string; readonly records: ServiceRecordItem[] }[] = [];
-    for (const record of this.history.data()?.items ?? []) {
-      const year = record.serviceDate.slice(0, 4);
-      const last = parts.at(-1);
-      if (last?.year === year) {
-        last.records.push(record);
-      } else {
-        parts.push({ year, records: [record] });
-      }
-    }
-    return parts;
-  });
+  protected readonly years = computed(() => byYear(this.history.data()?.items ?? []));
   protected readonly plate = computed(() => formatPlate(this.vehicle.data()?.licensePlate ?? ''));
   protected readonly place = computed((): Place | undefined => {
     const vehicle = this.vehicle.data();

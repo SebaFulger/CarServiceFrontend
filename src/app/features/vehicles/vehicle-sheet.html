@@ -105,10 +105,10 @@
         @if (history.problem(); as problem) {
           <app-problem-message [problem]="problem" (retry)="history.reload()" />
         } @else if (history.data(); as page) {
-          @for (part of timeline(); track part.year) {
+          @for (part of years(); track part.year) {
             <h3 class="numeric">{{ part.year }}</h3>
             <ol>
-              @for (record of part.records; track record.id) {
+              @for (record of part.jobs; track record.id) {
                 <li>
                   <app-history-entry [item]="record" [link]="'/service-records/' + record.id" />
                 </li>
