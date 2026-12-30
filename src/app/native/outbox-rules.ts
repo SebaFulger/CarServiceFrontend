@@ -227,14 +227,24 @@ export function unclear(queue: Queue, id: string, problem: Problem): Queue {
 export function resume(queue: Queue, isKept: (id: string) => boolean): Queue {
   const problem: Problem = { code: 'SERVICE_RECORD_NOT_FOUND', fieldErrors: [] };
   const entries = queue.entries.map((entry): Entry => {
-    const job = entry.recordId === undefined ? '' : realId(queue, entry.recordId);
-    const isLeftOver = entry.kind !== 'new' && isWaitingId(job) && !isKept(entryOf(job));
+    const isLeftOver =
+      isHomeless(queue, entry) && !(entry.recordId && isKept(entryOf(entry.recordId)));
     return isLeftOver ? { ...entry, ...UNUSED, state: 'refused', problem } : entry;
   });
   return tidy({ ...queue, entries });
 }
 
 // What can be asked
+
+/** It is about a new job that is neither here nor on the server. Somebody has given that up. */
+export function isHomeless(queue: Queue, { kind, recordId }: Entry): boolean {
+  return (
+    kind !== 'new' &&
+    recordId !== undefined &&
+    isWaitingId(realId(queue, recordId)) &&
+    !queue.entries.some((other) => other.kind === 'new' && other.recordId === recordId)
+  );
+}
 
 export function find(queue: Queue, id: string): Entry | undefined {
   return queue.entries.find((entry) => entry.id === id);

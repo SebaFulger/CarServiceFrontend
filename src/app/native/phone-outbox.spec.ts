@@ -683,7 +683,7 @@ describe('PhoneOutbox', () => {
 
       // The person has looked, and it is not there.
       server.records.clear();
-      server.forgetKeys();
+      server.now = () => later + 2 * DAY;
       outbox.retry(outbox.entries()[0].id);
       await eventually(() => {
         expect(server.records.size).toBe(1);

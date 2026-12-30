@@ -21,6 +21,8 @@ const NAMES: Readonly<Record<string, string>> = {
   'user-dan': 'Dan Pop',
 };
 
+/** How long it remembers a key. */
+const KEPT_MS = 30 * 24 * 60 * 60_000;
 /** Less than any car here has. */
 const LEAST_KM = 1000;
 
@@ -39,7 +41,8 @@ export class FakeWorkServer {
   readonly photos: Attachment[] = [];
   /** What has arrived, in this order. */
   readonly log: string[] = [];
-  private readonly keys = new Map<string, string>();
+  private readonly keys = new Map<string, { readonly id: string; readonly at: number }>();
+  private jobs = 0;
   private readonly sent: { method: string; key: string }[] = [];
   private readonly sessions = new Map<string, FakeSession>();
   private readonly people = new Map<string, CurrentUser>();
@@ -140,7 +143,12 @@ export class FakeWorkServer {
       const body =
         path === '/users/me'
           ? session.user
-          : { complete: true, vehicles: [VEHICLE], serviceRecords: [], jobTemplates: [] };
+          : {
+              complete: true,
+              vehicles: [VEHICLE],
+              serviceRecords: this.jobsForPhones(),
+              jobTemplates: [],
+            };
       return this.loses()
         ? this.lost()
         : of(new HttpResponse({ status: 200, headers: this.date(), body }));
@@ -183,11 +191,6 @@ export class FakeWorkServer {
     return this.sent.filter((request) => request.method === method).map(({ key }) => key);
   }
 
-  /** It keeps them for 30 days. */
-  forgetKeys(): void {
-    this.keys.clear();
-  }
-
   add(record: Partial<ServiceRecord> = {}): ServiceRecord {
     const added = { ...RECORD, ...record };
     this.records.set(added.id, added);
@@ -197,20 +200,23 @@ export class FakeWorkServer {
   private work(request: HttpRequest<unknown>, path: string) {
     const [, kind, id] = path.split('/') as [string, string, string?];
     const key = request.headers.get('Idempotency-Key');
-    const made = key === null ? undefined : this.keys.get(key);
+    const made = this.madeWith(key);
     if (path === '/uploads/attachments') {
       const existing = this.photos.find((photo) => photo.id === made);
-      return this.made(key, existing ?? this.photo(request), 201);
+      return this.keep(key, existing ?? this.photo(request), 201);
     }
     if (kind !== 'service-records') {
       return refused(404, 'NOT_FOUND');
     }
     if (request.method === 'POST') {
       const body = request.body as CreateServiceRecordRequest;
-      const existing = made === undefined ? undefined : this.records.get(made);
+      const existing = this.records.get(made ?? '');
+      if (existing === undefined && made !== undefined) {
+        return refused(404, 'SERVICE_RECORD_NOT_FOUND');
+      }
       return existing === undefined && body.mileageKm < LEAST_KM
         ? refused(409, 'MILEAGE_CONFLICT')
-        : this.made(key, existing ?? this.store(body), 201);
+        : this.keep(key, existing ?? this.store(body), 201);
     }
     if (id === undefined) {
       return new HttpResponse({ status: 200, body: this.page(request) });
@@ -234,8 +240,11 @@ export class FakeWorkServer {
     }
     return body.mileageKm < LEAST_KM
       ? refused(409, 'MILEAGE_CONFLICT')
-      : this.made(key, this.store(body, record), 200);
+      : this.keep(key, this.store(body, record), 200);
   }
+
+  /** What a phone may keep for places without a signal. */
+  jobsForPhones: () => ServiceRecord[] = () => [];
 
   private date(): HttpHeaders {
     return new HttpHeaders({ Date: new Date(this.now()).toUTCString() });
@@ -248,11 +257,17 @@ export class FakeWorkServer {
     return { items, page, size: 20, totalItems: items.length, totalPages: 1 };
   }
 
-  private made(key: string | null, body: { readonly id: string }, status: number) {
-    if (key !== null) {
-      this.keys.set(key, body.id);
+  private keep(key: string | null, body: { readonly id: string }, status: number) {
+    // A repeat does not extend it.
+    if (key !== null && this.madeWith(key) === undefined) {
+      this.keys.set(key, { id: body.id, at: this.now() });
     }
     return new HttpResponse({ status, body });
+  }
+
+  private madeWith(key: string | null): string | undefined {
+    const kept = this.keys.get(key ?? '');
+    return kept !== undefined && this.now() - kept.at < KEPT_MS ? kept.id : undefined;
   }
 
   private store(
@@ -261,7 +276,7 @@ export class FakeWorkServer {
   ): ServiceRecord {
     const { mechanicId, lines = [], ...work } = body;
     const record: ServiceRecord = {
-      ...(before ?? { ...RECORD, id: `record-${this.records.size + 1}`, version: 0 }),
+      ...(before ?? { ...RECORD, id: `record-${++this.jobs}`, version: 0 }),
       warrantyNote: undefined,
       ...work,
       mechanic: { id: mechanicId, fullName: NAMES[mechanicId] },

@@ -1,7 +1,12 @@
-import { HttpBackend, provideHttpClient, withInterceptors } from '@angular/common/http';
+import {
+  HttpBackend,
+  HttpRequest,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
 import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { EMPTY } from 'rxjs';
+import { EMPTY, NEVER } from 'rxjs';
 import { DocumentsApi } from '../app/core/api/documents-api';
 import { FilesApi } from '../app/core/api/files-api';
 import { CurrentUser } from '../app/core/api/models';
@@ -12,6 +17,7 @@ import { Session } from '../app/core/session/session';
 import { sessionInterceptor } from '../app/core/session/session-interceptor';
 import { SessionKeeper } from '../app/core/session/session-keeper';
 import { SessionTabs } from '../app/core/session/session-tabs';
+import type { Folders } from '../app/native/folders';
 import { FakeWorkServer } from './fake-work-server';
 
 /** A phone shows the app once, so there is nobody to talk to. */
@@ -25,11 +31,16 @@ const ONLY_ONE: Pick<SessionTabs, 'messages' | 'tell' | 'exclusively'> = {
  * The app for phones without its pages, which use the services in here: the real queue, copy and session behind the real
  * interceptors, with only the server and the native half faked. Several can run in one test, and each is an app of its
  * own. Make the `FakePhone` first.
+ *
+ * @param folders Instead of the encrypted ones on the disk of the phone.
  */
-export async function openWorkApp(server: FakeWorkServer) {
+export async function openWorkApp(
+  server: FakeWorkServer,
+  folders?: Pick<Folders, 'of' | 'delete'>,
+) {
   const [
     { nativeInterceptors },
-    { Folders },
+    { Folders: RealFolders },
     { OutboxFolders },
     { Seen },
     { OutboxRequests },
@@ -50,15 +61,22 @@ export async function openWorkApp(server: FakeWorkServer) {
     import('../app/native/phone-session'),
     import('../app/native/vault'),
   ]);
+  let isDead = false;
   const injector = createEnvironmentInjector(
     [
       provideHttpClient(
         withInterceptors([timeoutInterceptor, ...nativeInterceptors, sessionInterceptor]),
       ),
-      { provide: HttpBackend, useValue: { handle: server.answer } },
+      {
+        provide: HttpBackend,
+        useValue: {
+          handle: (request: HttpRequest<unknown>) => (isDead ? NEVER : server.answer(request)),
+        },
+      },
       { provide: SessionTabs, useValue: ONLY_ONE },
       { provide: SessionKeeper, useExisting: PhoneSession },
-      ...[Session, PhoneSession, PhoneOutbox, PhoneCopy, PhoneClock, Folders, Vault],
+      ...[Session, PhoneSession, PhoneOutbox, PhoneCopy, PhoneClock, Vault],
+      folders === undefined ? RealFolders : { provide: RealFolders, useValue: folders },
       ...[OutboxFolders, OutboxRequests, Seen],
       ...[ServiceRecordsApi, FilesApi, DocumentsApi, UsersApi],
     ],
@@ -67,8 +85,6 @@ export async function openWorkApp(server: FakeWorkServer) {
   const session = injector.get(Session);
   const outbox = injector.get(PhoneOutbox);
   const copy = injector.get(PhoneCopy);
-
-  let isDead = false;
 
   /** What `start-app.ts` does whenever somebody else is there. */
   async function follow(): Promise<void> {
@@ -85,7 +101,6 @@ export async function openWorkApp(server: FakeWorkServer) {
     outbox,
     copy,
     clock: injector.get(PhoneClock),
-    folders: injector.get(Folders),
     records: injector.get(ServiceRecordsApi),
     files: injector.get(FilesApi),
     documents: injector.get(DocumentsApi),
@@ -114,7 +129,10 @@ export async function openWorkApp(server: FakeWorkServer) {
       if (!isDead) {
         isDead = true;
         outbox.close();
-        injector.destroy();
+        if (folders === undefined) {
+          // The real ones write nothing any more after this.
+          injector.destroy();
+        }
       }
     },
   };

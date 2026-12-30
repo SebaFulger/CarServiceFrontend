@@ -335,9 +335,11 @@ export class PhoneOutbox implements Outbox {
   }
 
   async sendAll(): Promise<boolean> {
+    const stay = this.stay();
     this.wake();
-    await this.stay()?.running;
-    return this.queue().entries.length === 0;
+    await stay?.running;
+    // The session may have ended meanwhile, and the queue of nobody is always empty.
+    return stay?.files()?.queue().entries.length === 0;
   }
 
   async discardOthers(): Promise<void> {
@@ -373,6 +375,10 @@ export class PhoneOutbox implements Outbox {
     let answer: (outcome: Outcome) => void = () => undefined;
     const outcome = new Promise<Outcome>((resolve) => (answer = resolve));
     const save = (queue: rules.Queue) => {
+      if (rules.isHomeless(queue, entry)) {
+        answer(refusal(404, 'SERVICE_RECORD_NOT_FOUND'));
+        return queue;
+      }
       const form = formOf(stay, recordId, progress, answer);
       stay.forms.update((forms) => new Map(forms).set(id, form));
       return rules.save(queue, entry);

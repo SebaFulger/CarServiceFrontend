@@ -1,0 +1,734 @@
+import { filter, firstValueFrom } from 'rxjs';
+import { currentUser } from '../../testing/api';
+import { FakePhone } from '../../testing/fake-phone';
+import { FakeWorkServer } from '../../testing/fake-work-server';
+import { VEHICLE } from '../../testing/records';
+import { openWorkApp, WorkApp } from '../../testing/work-app';
+import { CurrentUser, ServiceRecord } from '../core/api/models';
+import { newRequestKey } from '../core/api/request-key';
+import { Waiting } from '../core/device/outbox';
+import type { Folders } from './folders';
+import { Work, workOf } from './work-changes';
+
+const phone = new FakePhone('ios');
+
+/**
+ * How many days it tries. A longer run looks further, from another day on:
+ * `QUEUE_DAYS=100000 QUEUE_FROM=5000 npm test -- --watch=false --include "src/app/native/outbox-model.spec.ts"`
+ */
+const { process } = globalThis as { process?: { env: Record<string, string | undefined> } };
+const DAYS = Number(process?.env['QUEUE_DAYS'] ?? 3000);
+const FROM = Number(process?.env['QUEUE_FROM'] ?? 1);
+const STEPS = 14;
+const DAY_MS = 24 * 60 * 60_000;
+
+const PEOPLE: readonly CurrentUser[] = [
+  { ...currentUser('MECHANIC'), id: 'user-vlad', email: 'vlad@atelier-nord.test' },
+  { ...currentUser('MECHANIC'), id: 'user-dan', email: 'dan@atelier-nord.test' },
+];
+
+/**
+ * What became of something that a person has written. Every text is there once in the whole model.
+ *
+ * - `typed`: nobody was told that it is saved.
+ * - `saved`: it has to be on the server, once, or wait where the person can see it.
+ * - `taken back`: the person has written something else instead, before it went anywhere.
+ * - `given up`: by the person, or together with a job that somebody has deleted.
+ */
+type Fate = 'typed' | 'saved' | 'taken back' | 'given up';
+
+interface Text {
+  readonly by: string;
+  /** The number of the job, which stands in the text itself. */
+  readonly job: string;
+  readonly kind: 'description' | 'line' | 'photo';
+  fate: Fate;
+}
+
+/** A form on the screen. */
+interface Form {
+  /** Left out for a new job. */
+  readonly record?: ServiceRecord;
+  readonly job: string;
+  work: Work;
+  /** What it has added in vain. */
+  refused: string[];
+  /** Its button turns, so nobody can press it again. */
+  isBusy: boolean;
+}
+
+/** Always the same days, so that one that fails can be looked at again. */
+function dice(seed: number): () => number {
+  let state = (seed * 7919) % 2_147_483_648;
+  return () => {
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return state / 2_147_483_648;
+  };
+}
+
+/** Lets everything happen that does not wait for a clock or for an answer that is held back. */
+const channel = new MessageChannel();
+const turn = () =>
+  new Promise<void>((resolve) => {
+    channel.port1.onmessage = () => {
+      resolve();
+    };
+    channel.port2.postMessage('');
+  });
+
+/** The files of a phone. It can stop the app after any number of them, and then nothing of the app goes on. */
+class Disk {
+  private readonly people = new Map<string, Map<string, Blob>>();
+
+  open(): Pick<Folders, 'of' | 'delete'> & {
+    stopAfter: (writes: number) => void;
+    isDead: boolean;
+  } {
+    let left = Infinity;
+    const opened = new Map<string, unknown>();
+    const write = async (change: () => void) => {
+      if (left-- <= 0) {
+        app.isDead = true;
+        await new Promise(() => undefined);
+      }
+      change();
+    };
+    const app = {
+      isDead: false,
+      stopAfter: (writes: number) => {
+        left = writes;
+      },
+      of: async (userId: string) => {
+        await Promise.resolve();
+        const files = this.people.get(userId) ?? new Map<string, Blob>();
+        this.people.set(userId, files);
+        const folder = opened.get(userId) ?? {
+          names: () => [...files.keys()],
+          read: async (name: string) => files.get(name)?.arrayBuffer(),
+          write: (name: string, content: Blob) => write(() => files.set(name, content)),
+          delete: (name: string) => write(() => files.delete(name)),
+          isUnfinished: () => false,
+        };
+        opened.set(userId, folder);
+        return folder as Awaited<ReturnType<Folders['of']>>;
+      },
+      delete: (userId: string) =>
+        write(() => {
+          opened.delete(userId);
+          this.people.delete(userId);
+        }),
+    };
+    return app;
+  }
+
+  hasWorkOf(userId: string): boolean {
+    return [...(this.people.get(userId)?.keys() ?? [])].some((name) => name.startsWith('entry-'));
+  }
+}
+
+/** One day of a phone that several people use, with everything that can go wrong. */
+class Day {
+  private readonly roll: () => number;
+  private readonly server = new FakeWorkServer();
+  private readonly disk = new Disk();
+  private files = this.disk.open();
+  private app!: WorkApp;
+  private readonly texts = new Map<string, Text>();
+  /** Texts that somebody was told of, because others have taken their place. */
+  private readonly told = new Set<string>();
+  private readonly held: (() => void)[] = [];
+  private readonly wrong: string[] = [];
+  private jobs = 0;
+  private form?: Form;
+  readonly story: string[] = [];
+
+  constructor(day: number) {
+    this.roll = dice(day);
+  }
+
+  async live(): Promise<string[]> {
+    vi.setSystemTime(Date.parse('2026-12-30T08:00:00Z'));
+    phone.reset();
+    this.watchServer();
+    await this.start();
+    for (let step = 0; step < STEPS; step++) {
+      await this.doSomething();
+      await this.look();
+    }
+    await this.finish();
+    this.app.kill();
+    return this.wrong;
+  }
+
+  private chance(probability: number): boolean {
+    return this.roll() < probability;
+  }
+
+  private pick<Item>(items: readonly Item[]): Item {
+    return items[Math.floor(this.roll() * items.length)];
+  }
+
+  /** As the page of a job, and the audit log, would show it. */
+  private watchServer(): void {
+    const isByAuthor = (text: string, who: string) => {
+      const author = this.texts.get(text)?.by;
+      if (author !== undefined && author !== who) {
+        this.wrong.push(`${text} of ${author} was sent as ${who}`);
+      }
+    };
+    this.server.changed = (before, after, who) => {
+      const old = before === undefined ? [] : textsOf(before);
+      textsOf(after)
+        .filter((text) => !old.includes(text))
+        .forEach((text) => {
+          isByAuthor(text, who);
+        });
+    };
+    this.server.added = ({ fileName }, who) => {
+      isByAuthor(fileName, who);
+    };
+    this.server.jobsForPhones = () => [...this.server.records.values()];
+  }
+
+  private async start(): Promise<void> {
+    this.files = this.disk.open();
+    this.app = await openWorkApp(this.server, this.files);
+    this.form = undefined;
+    this.app.outbox.sent.subscribe(() => undefined);
+    void this.app.session.restore();
+    await turn();
+    if (this.app.session.user() === undefined) {
+      await this.signIn(this.pick(PEOPLE));
+    } else {
+      void this.app.follow();
+      await turn();
+    }
+  }
+
+  private async openAgain(): Promise<void> {
+    if (this.files.isDead) {
+      this.story.push('the phone has stopped the app');
+      this.app.kill();
+      await this.start();
+    }
+  }
+
+  private async signIn(user: CurrentUser): Promise<void> {
+    this.story.push(`${user.id} signs in`);
+    void this.app.signIn(user);
+    await turn();
+    await turn();
+  }
+
+  /** The person reads what is on the screen. */
+  private async look(): Promise<void> {
+    if (this.chance(0.7)) {
+      await turn();
+    }
+    await this.openAgain();
+    if (this.app.session.status() === 'anonymous') {
+      this.form = undefined;
+      await turn();
+      await this.signIn(this.pick(PEOPLE));
+    }
+    for (const { text } of this.app.outbox.replaced()) {
+      wordsOf(text).forEach((word) => this.told.add(word));
+    }
+  }
+
+  private async doSomething(): Promise<void> {
+    const steps: [number, string, () => void | Promise<void>][] = [
+      [5, 'writes a new job', () => this.writeNewJob()],
+      [5, 'opens a job', () => this.openJob()],
+      [7, 'saves', () => this.save()],
+      [2, 'closes the form', () => (this.form = undefined)],
+      [2, 'adds a photo', () => this.addPhoto()],
+      [4, 'decides', () => this.decide(this.pick(this.app.outbox.entries()))],
+      [5, 'signal', () => this.changeSignal()],
+      [
+        2,
+        'comes to the front',
+        () => {
+          this.app.outbox.wake();
+        },
+      ],
+      [2, 'answers come', () => this.release()],
+      [2, 'time goes by', () => this.wait(this.pick([10_000, 60_000, 600_000]))],
+      [
+        3,
+        'a colleague',
+        () => {
+          this.disturb();
+        },
+      ],
+      [
+        2,
+        'the app is stopped soon',
+        () => {
+          this.files.stopAfter(Math.floor(this.roll() * 6));
+        },
+      ],
+      [
+        1,
+        'the session ends on the server',
+        () => {
+          this.server.endSessionsOf(this.me());
+        },
+      ],
+      [
+        1,
+        'takes the password',
+        () => {
+          this.app.session.end();
+        },
+      ],
+      [1, 'signs out', () => this.signOut()],
+      [0.3, 'a month goes by', () => this.wait(29 * DAY_MS)],
+    ];
+    let ticket = this.roll() * steps.reduce((sum, [weight]) => sum + weight, 0);
+    const [, name, act] = steps.find(([weight]) => (ticket -= weight) < 0) ?? steps[0];
+    this.story.push(name);
+    await act();
+  }
+
+  private me(): string {
+    return this.app.session.user()?.id ?? '';
+  }
+
+  // What a person does
+
+  private newText(kind: Text['kind'], job: string): string {
+    const text = `${kind}-${String(this.texts.size + 1)}@${job}`;
+    this.texts.set(text, { by: this.me(), job, kind, fate: 'typed' });
+    this.story.push(`  ${text}`);
+    return text;
+  }
+
+  private writeNewJob(): Promise<void> {
+    const work: Work = {
+      mechanicId: this.me(),
+      serviceDate: '2026-12-30',
+      mileageKm: 143_000,
+      description: '',
+      status: 'DONE',
+      lines: [],
+    };
+    this.form = { work, job: `job${String(++this.jobs)}`, refused: [], isBusy: false };
+    return this.save();
+  }
+
+  /** One of their own, so that nobody else has written into its description. */
+  private async openJob(): Promise<void> {
+    const mine = [...this.server.records.values()].filter(
+      ({ description, status }) => this.isMine(description) && status !== 'INVOICED',
+    );
+    const waiting = this.app.outbox
+      .entries()
+      .flatMap(({ kind, recordId }) =>
+        kind === 'photo' || recordId === undefined ? [] : [recordId],
+      );
+    const ids = [...mine.map(({ id }) => id), ...waiting];
+    if (ids.length > 0) {
+      await this.openForm(this.pick(ids));
+    }
+  }
+
+  private async openForm(id: string): Promise<void> {
+    this.form = undefined;
+    let record: ServiceRecord | undefined;
+    firstValueFrom(this.app.records.get(id)).then(
+      (loaded) => (record = loaded),
+      () => undefined,
+    );
+    await turn();
+    if (record !== undefined && record.status !== 'INVOICED') {
+      const [job] = wordsOf(record.description).map((text) => text.split('@')[1]);
+      this.form = { record, work: workOf(record), job, refused: [], isBusy: false };
+    }
+  }
+
+  /** Always something new, sometimes with kilometres that the server does not take. */
+  private async save(isRight = this.chance(0.6)): Promise<void> {
+    const { form, app } = this;
+    if (form === undefined || form.isBusy || app.session.user() === undefined) {
+      return;
+    }
+    form.isBusy = true;
+    let { description, lines = [] } = form.work;
+    const isReplaced = form.refused.length > 0 && this.chance(0.5);
+    if (isReplaced) {
+      // Something else instead of what the server did not take.
+      description = wordsOf(description)
+        .filter((text) => !form.refused.includes(text))
+        .join(' ');
+      lines = lines.filter(({ description }) => !form.refused.includes(description));
+    }
+    const added = [this.newText('description', form.job)];
+    description = `${description} ${added[0]}`.trim();
+    if (this.chance(0.3)) {
+      added.push(this.newText('line', form.job));
+      lines = [...lines, { kind: 'PART', description: added[1], quantity: 1, unitPrice: 45 }];
+    }
+    form.work = {
+      ...form.work,
+      description,
+      lines,
+      mileageKm: isRight ? 143_000 + this.texts.size : 1 + (this.texts.size % 900),
+    };
+    const { record, work } = form;
+    const saving = firstValueFrom(
+      record === undefined
+        ? app.records.create({ ...work, vehicleId: VEHICLE.id }, newRequestKey())
+        : app.records.update(record.id, { ...work, version: record.version }, newRequestKey()),
+    );
+    const isOver = () => !form.isBusy;
+    saving.then(
+      () => {
+        form.isBusy = false;
+        form.refused.forEach((text) => {
+          this.setFate(text, isReplaced ? 'taken back' : 'saved');
+        });
+        added.forEach((text) => {
+          this.setFate(text, 'saved');
+        });
+        if (this.form === form) {
+          this.form = undefined;
+        }
+      },
+      () => {
+        form.isBusy = false;
+        form.refused = [...(isReplaced ? [] : form.refused), ...added];
+      },
+    );
+    await this.untilOver(isOver);
+  }
+
+  private async addPhoto(): Promise<void> {
+    await this.openJob();
+    const { form, app } = this;
+    this.form = undefined;
+    if (form?.record === undefined || app.session.user() === undefined) {
+      return;
+    }
+    const fileName = this.newText('photo', form.job);
+    const adding = firstValueFrom(
+      app.files
+        .add(
+          { vehicleId: VEHICLE.id, serviceRecordId: form.record.id, kind: 'BEFORE', fileName },
+          new Blob(['x'], { type: 'image/jpeg' }),
+          newRequestKey(),
+        )
+        .pipe(filter((event) => 'body' in event)),
+    );
+    let isOver = false;
+    adding.then(
+      () => {
+        isOver = true;
+        this.setFate(fileName, 'saved');
+      },
+      () => (isOver = true),
+    );
+    await this.untilOver(() => isOver);
+  }
+
+  /** The person looks at the button that turns, unless something happens to the phone. */
+  private async untilOver(isOver: () => boolean): Promise<void> {
+    if (this.chance(0.25)) {
+      // It happens right now, in the middle of it.
+      for (let count = Math.floor(this.roll() * 60); count > 0; count--) {
+        await Promise.resolve();
+      }
+      return;
+    }
+    await turn();
+    if (!isOver() && this.chance(0.5)) {
+      await this.release();
+    }
+    if (!isOver() && !this.files.isDead && this.app.session.status() === 'authenticated') {
+      await this.wait(10_000);
+      if (!isOver() && !this.files.isDead && this.app.session.status() === 'authenticated') {
+        this.wrong.push('a form waits for ever');
+      }
+    }
+  }
+
+  /** What the page about everything that waits offers. */
+  private async decide(entry: Waiting | undefined, isLast = false): Promise<void> {
+    if (entry === undefined) {
+      return;
+    }
+    const { outbox } = this.app;
+    const { id, state, editable, problem, recordId = '', lines, text } = entry;
+    const code = problem?.code ?? '';
+    this.story.push(`  about ${text}: ${state} ${code}`);
+    if (lines !== undefined && !this.chance(0.2)) {
+      const whose = this.chance(0.5) ? 'mine' : 'theirs';
+      const [lost, stays] =
+        whose === 'mine' ? [lines.theirs, lines.mine] : [lines.mine, lines.theirs];
+      const names = stays.map(({ description }) => description);
+      for (const { description } of lost.filter(
+        ({ description }) => !names.includes(description),
+      )) {
+        this.setFate(description, 'given up');
+      }
+      void outbox.chooseLines(id, whose);
+    } else if (code === 'MILEAGE_CONFLICT' && (isLast || this.chance(0.7))) {
+      await this.openForm(recordId);
+      await this.save(isLast || this.chance(0.6));
+    } else if (
+      state === 'stopped' &&
+      !['FORBIDDEN', 'SERVICE_RECORD_NOT_FOUND'].includes(code) &&
+      (code !== 'MAYBE_SENT' ? this.chance(0.6) : !this.isThere(text)) &&
+      lines === undefined
+    ) {
+      outbox.retry(id);
+    } else if (state === 'stopped' || (state === 'queued' && editable && !isLast)) {
+      this.giveUp(entry);
+      void outbox.discard(id);
+    }
+    await turn();
+  }
+
+  private giveUp({ kind, text }: Waiting): void {
+    const words = wordsOf(text);
+    const job = words[0].split('@')[1];
+    for (const [name, about] of this.texts) {
+      const isMeant =
+        words.includes(name) || (about.job === job && (kind === 'new' || about.kind === 'line'));
+      if (isMeant && about.by === this.me() && (kind !== 'photo' || name === text)) {
+        this.setFate(name, 'given up');
+      }
+    }
+  }
+
+  private async signOut(): Promise<void> {
+    if (this.app.session.user() === undefined) {
+      return;
+    }
+    const me = this.me();
+    let isOut = false;
+    void this.app.session.signOut().then(() => (isOut = true));
+    // They have said yes to losing what was not sent.
+    for (const [text, { by }] of this.texts) {
+      if (by === me) {
+        this.setFate(text, 'given up');
+      }
+    }
+    await turn();
+    if (!isOut && !this.files.isDead) {
+      this.wrong.push('signing out takes for ever');
+    }
+  }
+
+  // What happens to them
+
+  private changeSignal(): void {
+    const { server, app } = this;
+    server.reachable = this.chance(0.65);
+    const [losing, refusing, holding] = [0, 0, 0].map(() => (this.chance(0.4) ? 0.4 : 0));
+    server.loses = () => this.chance(losing);
+    server.refuses = () =>
+      this.chance(refusing)
+        ? this.pick([
+            { status: 500, code: 'INTERNAL_ERROR' },
+            { status: 429, code: 'RATE_LIMITED', retryAfterSeconds: 60 },
+            { status: 503 },
+            { status: 403 },
+          ])
+        : undefined;
+    server.delays = () =>
+      this.chance(holding) ? new Promise((resolve) => this.held.push(resolve)) : undefined;
+    if (server.reachable) {
+      app.copy.heard();
+      app.outbox.wake();
+    } else if (this.chance(0.7)) {
+      void app.copy.unheard(true);
+    }
+  }
+
+  private async release(): Promise<void> {
+    this.held.splice(0).forEach((go) => {
+      go();
+    });
+    await turn();
+  }
+
+  private async wait(time: number): Promise<void> {
+    vi.setSystemTime(Date.now() + time);
+    vi.advanceTimersByTime(Math.min(time, 600_000));
+    await turn();
+  }
+
+  private disturb(): void {
+    const { records } = this.server;
+    if (records.size === 0) {
+      return;
+    }
+    const { id, lines, mileageKm, description } = this.pick([...records.values()]);
+    const what = this.roll();
+    if (what < 0.4) {
+      const job = wordsOf(description)[0].split('@')[1];
+      const text = `line-${String(this.texts.size + 1)}@${job}`;
+      this.texts.set(text, { by: 'browser', job, kind: 'line', fate: 'saved' });
+      this.story.push(`  adds ${text}`);
+      const line = { kind: 'PART', description: text, quantity: 1, unitPrice: 45 } as const;
+      this.server.changeByColleague(id, {
+        lines: [...(workOf(records.get(id) as ServiceRecord).lines ?? []), line],
+      });
+    } else if (what < 0.8) {
+      this.server.changeByColleague(id, {
+        mileageKm: mileageKm + 1,
+        warrantyNote: `${String(lines.length)} luni`,
+      });
+    } else if (what < 0.9) {
+      this.story.push(`  sends the invoice for ${id}`);
+      this.server.changeByColleague(id, { status: 'INVOICED' });
+    } else {
+      this.story.push(`  deletes ${id}`);
+      const job = wordsOf(description)[0].split('@')[1];
+      for (const [text, about] of this.texts) {
+        if (about.job === job) {
+          this.setFate(text, 'given up');
+        }
+      }
+      records.delete(id);
+    }
+  }
+
+  /** In the evening everybody is upstairs, has a signal, and looks at what still needs them. */
+  private async finish(): Promise<void> {
+    this.story.push('evening');
+    const { server } = this;
+    server.reachable = true;
+    server.loses = () => false;
+    server.refuses = () => undefined;
+    server.delays = () => undefined;
+    this.files.stopAfter(Infinity);
+    this.form = undefined;
+    await this.release();
+    await this.wait(10_000);
+    await this.openAgain();
+    const [first, second] = PEOPLE[0].id === this.me() ? PEOPLE : [PEOPLE[1], PEOPLE[0]];
+    await this.empty(first);
+    if (this.disk.hasWorkOf(second.id)) {
+      this.app.session.end();
+      await turn();
+      await this.empty(second);
+    }
+    for (const [text, { fate }] of this.texts) {
+      const count = this.countOnServer(text);
+      const isRight =
+        fate === 'saved'
+          ? count === 1 || (count === 0 && this.told.has(text))
+          : count <= (fate === 'taken back' ? 0 : 1);
+      if (!isRight) {
+        this.wrong.push(`${text}, which was ${fate}, is on the server ${String(count)} times`);
+        this.story.push(
+          JSON.stringify(
+            [...this.server.records.values()].map((r) => [
+              r.id,
+              r.version,
+              r.description,
+              r.mileageKm,
+            ]),
+          ),
+          this.server.log.join(' '),
+          this.server.keysOf('POST').join(' '),
+        );
+      }
+    }
+  }
+
+  private async empty(user: CurrentUser): Promise<void> {
+    const { outbox, copy } = this.app;
+    for (let round = 0; round < 12; round++) {
+      if (this.me() !== user.id) {
+        // Maybe again, because the server has ended the session.
+        await this.signIn(user);
+      }
+      copy.heard();
+      let isEmpty: boolean | undefined;
+      void outbox.sendAll().then((answer) => (isEmpty = answer));
+      await turn();
+      await turn();
+      if (isEmpty === undefined) {
+        this.wrong.push(`sending for ${user.id} never ends`);
+        return;
+      }
+      if (isEmpty) {
+        return;
+      }
+      if (this.me() !== user.id) {
+        continue;
+      }
+      const stopped = outbox.entries().find(({ state }) => state === 'stopped');
+      if (stopped === undefined) {
+        break;
+      }
+      await this.decide(stopped, true);
+    }
+    const left = outbox.entries().map(({ kind, state, text }) => `${kind} ${state} "${text}"`);
+    this.wrong.push(`${user.id} cannot get rid of: ${left.join(', ')}`);
+  }
+
+  // What the model knows
+
+  private isMine(description: string): boolean {
+    return this.texts.get(wordsOf(description)[0])?.by === this.me();
+  }
+
+  private isThere(text: string): boolean {
+    return wordsOf(text).every((word) => this.countOnServer(word) > 0);
+  }
+
+  private countOnServer(text: string): number {
+    const { records, photos } = this.server;
+    return [
+      ...[...records.values()].flatMap(textsOf),
+      ...photos.map(({ fileName }) => fileName),
+    ].filter((other) => other === text).length;
+  }
+
+  /** What was given up stays so, whatever happens to it later. */
+  private setFate(text: string, fate: Fate): void {
+    const about = this.texts.get(text);
+    if (about !== undefined && about.fate !== 'given up' && about.fate !== 'taken back') {
+      about.fate = fate;
+    }
+  }
+}
+
+const wordsOf = (text: string) => text.split(' ').filter((word) => word !== '');
+
+function textsOf({ description, lines }: ServiceRecord): string[] {
+  return [...wordsOf(description), ...lines.map((line) => line.description)];
+}
+
+/**
+ * Days made of random steps, played against the real queue, copy, session and interceptors. Whatever the order: every
+ * text that somebody has saved is on the server once and under their name, or waits where they can see it and go on with
+ * it, or was given up by them.
+ */
+describe('any order of things', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    Object.assign(URL, { createObjectURL: () => 'blob:photo', revokeObjectURL: () => undefined });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    phone.reset();
+  });
+
+  it(
+    `loses nothing, doubles nothing and leaves nobody without a way on, on ${String(DAYS)} days`,
+    { timeout: 30_000 + DAYS * 20 },
+    async () => {
+      for (let number = FROM; number < FROM + DAYS; number++) {
+        const day = new Day(number);
+        const wrong = await day.live();
+        expect(wrong, `day ${String(number)}\n${day.story.join('\n')}`).toEqual([]);
+      }
+    },
+  );
+});
