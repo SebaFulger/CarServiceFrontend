@@ -28,12 +28,14 @@ test('erases only whom the owner names, also while a colleague is writing', asyn
   await expect(page.getByRole('main')).not.toContainText('CJ 02 LUA');
   const sent: string[] = [];
   page.on('request', (request) => {
-    if (request.method() === 'DELETE') {
+    if (request.method() === 'POST') {
       sent.push(new URL(request.url()).pathname);
     }
   });
   const name = page.getByRole('textbox', { name: 'Scrie numele clientului' });
+  const password = page.getByLabel('Parola actuală');
   const erase = page.getByRole('button', { name: 'Șterge definitiv' });
+  await password.fill(shop.owner.password);
   await erase.click();
   await expect(name).toBeFocused();
   await name.fill('Dan Rus');
@@ -42,11 +44,19 @@ test('erases only whom the owner names, also while a colleague is writing', asyn
   expect(sent).toEqual([]);
   // Nobody has to find the diacritics on a phone.
   await name.fill('zefira turcanu');
+  await password.fill('nu este parola mea');
+  await erase.click();
+  await expect(page.getByText('Parola actuală nu este corectă.')).toBeVisible();
+  const kept = await records.send('GET', `/customers/${zefira}`);
+  expect(await kept.json(), 'Nothing is erased yet').toMatchObject({ name: 'Zefira Țurcanu' });
+  await expect(name).toHaveValue('zefira turcanu');
+  await password.fill(shop.owner.password);
   await erase.click();
   await expect(page.getByRole('heading', { name: 'Clienți', exact: true })).toBeVisible();
   await expect(page.getByRole('main')).toContainText('Dan Rus');
   await expect(page.getByRole('main')).not.toContainText('Zefira');
-  expect(sent).toEqual([`/api/v1/customers/${zefira}`]);
+  const erasure = `/api/v1/customers/${zefira}/erasure`;
+  expect(sent).toEqual([erasure, erasure]);
 
   await otherDevice.getByRole('button', { name: 'Salvează lucrarea' }).click();
   await expect(otherDevice.getByRole('alert')).toContainText('Lucrarea nu există');
@@ -54,6 +64,27 @@ test('erases only whom the owner names, also while a colleague is writing', asyn
   expect(await left.json()).toEqual({ customers: [], vehicles: [], serviceRecords: [] });
   await page.goBack();
   await expect(page.getByRole('main')).not.toContainText('Zefira');
+});
+
+test('erases five customers a day, and says what to do about the sixth', async ({
+  page,
+  shop,
+  records,
+}) => {
+  const { password: currentPassword } = shop.owner;
+  for (let number = 1; number <= 5; number++) {
+    const id = await records.add('customers', { name: `Clientul ${number}` });
+    await records.send('POST', `/customers/${id}/erasure`, { currentPassword });
+  }
+  const sixth = await records.add('customers', { name: 'Zefira Țurcanu' });
+  await signIn(page, shop.owner);
+  await page.goto(`/customers/${sixth}/erase`);
+  await page.getByRole('textbox', { name: 'Scrie numele clientului' }).fill('Zefira Țurcanu');
+  await page.getByLabel('Parola actuală').fill(currentPassword);
+  await page.getByRole('button', { name: 'Șterge definitiv' }).click();
+  await expect(page.getByRole('alert')).toContainText('cel mult 5 clienți într-o zi');
+  await page.goto(`/customers/${sixth}`);
+  await expect(page.getByRole('heading', { name: 'Zefira Țurcanu' })).toBeVisible();
 });
 
 test('shows a mechanic no way to erase or to close', async ({ page, mechanic, records }) => {
