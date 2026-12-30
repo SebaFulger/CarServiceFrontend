@@ -26,5 +26,6 @@ h2 {
   section {
     grid-template-columns: minmax(0, 1fr) 15rem;
     gap: var(--space-8);
+    align-items: start;
   }
 }
