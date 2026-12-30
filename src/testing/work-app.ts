@@ -1,12 +1,13 @@
 import {
   HttpBackend,
+  HttpEvent,
   HttpRequest,
   provideHttpClient,
   withInterceptors,
 } from '@angular/common/http';
 import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { EMPTY, NEVER } from 'rxjs';
+import { EMPTY, NEVER, Observable } from 'rxjs';
 import { DocumentsApi } from '../app/core/api/documents-api';
 import { FilesApi } from '../app/core/api/files-api';
 import { CurrentUser } from '../app/core/api/models';
@@ -70,7 +71,34 @@ export async function openWorkApp(server: FakeWorkServer, folders?: object) {
       {
         provide: HttpBackend,
         useValue: {
-          handle: (request: HttpRequest<unknown>) => (isDead ? NEVER : server.answer(request)),
+          // Nothing that is still on its way reaches an app that the phone has stopped.
+          handle: (request: HttpRequest<unknown>) =>
+            isDead
+              ? NEVER
+              : new Observable<HttpEvent<unknown>>((app) => {
+                  const whileAlive = (go: () => void) => {
+                    if (!isDead) {
+                      go();
+                    }
+                  };
+                  return server.answer(request).subscribe({
+                    next: (event) => {
+                      whileAlive(() => {
+                        app.next(event);
+                      });
+                    },
+                    error: (error: unknown) => {
+                      whileAlive(() => {
+                        app.error(error);
+                      });
+                    },
+                    complete: () => {
+                      whileAlive(() => {
+                        app.complete();
+                      });
+                    },
+                  });
+                }),
         },
       },
       { provide: SessionTabs, useValue: ONLY_ONE },
