@@ -92,6 +92,46 @@ describe('the lock of the app', () => {
     });
   });
 
+  it('lets iOS show other pages only while it is open, whoever swipes from the edge', async () => {
+    const isOpen = () => phone.called('setOpen').at(-1)?.['open'];
+    phone.finger = 'userCancel';
+    const user = await lockedApp();
+    const unlock = await screen.findByRole('button', { name: 'Deblochează' });
+    expect(phone.called('setOpen')).not.toContainEqual({ open: true });
+
+    await waitFor(() => {
+      expect(unlock.ariaDisabled).toBeNull();
+    });
+    phone.finger = '';
+    await user.click(unlock);
+    await waitFor(() => {
+      expect(isOpen()).toBe(true);
+    });
+    away(4 * MINUTE);
+    await waitFor(() => {
+      expect(phone.called('setOpen').slice(-2)).toEqual([{ open: false }, { open: true }]);
+    });
+    phone.finger = 'userCancel';
+    away(5 * MINUTE);
+    await waitFor(() => {
+      expect(isOpen()).toBe(false);
+    });
+  });
+
+  it('says that it is open after each rest to a window that closes by itself, also without a lock', async () => {
+    install(phone, 'refresh-1');
+    phone.keep(LOCK, 'off');
+    await openPhoneApp();
+    await letIn();
+    expect(phone.called('setOpen')).toEqual([{ open: true }]);
+
+    phone.tell('appStateChange', { isActive: false });
+    phone.tell('appStateChange', { isActive: true });
+    await waitFor(() => {
+      expect(phone.called('setOpen')).toEqual([{ open: true }, { open: true }]);
+    });
+  });
+
   it('stays shut for anyone else', async () => {
     phone.finger = 'authenticationFailed';
     await lockedApp();

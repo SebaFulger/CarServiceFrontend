@@ -65,9 +65,7 @@ export class PhoneLock implements AppLock {
       // If nobody can say whether there is a lock, there is one.
       await this.use((await this.vault.read(`lock.${kept.userId}`).catch(() => 'on')) === 'on');
     }
-    if (this.wanted()) {
-      this.condition.set('locked');
-    }
+    this.turnTo(this.wanted() ? 'locked' : 'open');
     front.subscribe((here) => {
       if (here) {
         this.comeBack();
@@ -90,7 +88,7 @@ export class PhoneLock implements AppLock {
 
   async unlock(): Promise<void> {
     if (this.condition() === 'locked' && !this.question() && (await this.recognise())) {
-      this.condition.set('open');
+      this.turnTo('open');
     }
   }
 
@@ -104,7 +102,7 @@ export class PhoneLock implements AppLock {
   /** Nobody is signed in, so there is nothing to hide. */
   leave(): void {
     this.refused.set(false);
-    this.condition.set('open');
+    this.turnTo('open');
     void this.use(false);
   }
 
@@ -129,18 +127,25 @@ export class PhoneLock implements AppLock {
   private goAway(): void {
     this.leftAt = Date.now();
     if (this.wanted() && this.condition() === 'open') {
-      this.condition.set('covered');
+      this.turnTo('covered');
     }
   }
 
   private comeBack(): void {
     void this.lookAtPhone();
     if (this.condition() !== 'covered') {
+      // The window has closed by itself while the app was away.
+      this.turnTo(this.condition());
       return;
     }
     const away = Date.now() - this.leftAt;
     // A clock that was moved back must not hold the door open.
-    this.condition.set(away >= 0 && away < LONG_AWAY_MS ? 'open' : 'locked');
+    this.turnTo(away >= 0 && away < LONG_AWAY_MS ? 'open' : 'locked');
+  }
+
+  private turnTo(state: State): void {
+    this.condition.set(state);
+    void AppWindow.setOpen({ open: state === 'open' });
   }
 
   private async recognise(): Promise<boolean> {

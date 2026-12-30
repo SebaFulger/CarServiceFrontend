@@ -14,10 +14,16 @@ interface Bridge {
 
 const METHODS = {
   App: ['minimizeApp'],
-  AppWindow: ['setTheme', 'setSecret'],
+  AppWindow: ['setTheme', 'setSecret', 'setOpen'],
   BiometricAuthNative: ['checkBiometry', 'internalAuthenticate'],
   Filesystem: ['stat', 'readFile', 'readdir', 'writeFile', 'deleteFile', 'rmdir'],
-  PhoneSystem: ['deletePhotos', 'areMessagesShown', 'letMessagesIn', 'openNotificationSettings'],
+  PhoneSystem: [
+    'deletePhotos',
+    'clearCaches',
+    'areMessagesShown',
+    'letMessagesIn',
+    'openNotificationSettings',
+  ],
   PushNotifications: [
     'checkPermissions',
     'requestPermissions',
