@@ -35,10 +35,10 @@ describe('NavigationFailure', () => {
   });
 
   /** What the browser reports when a file of the app cannot be fetched. */
-  function failToDownload(path: string): void {
+  function failToDownload(path: string, message = 'Failed to fetch'): void {
     const pages = routes.flatMap((route) => [route, ...(route.children ?? [])]);
     const page = pages.find((route) => route.path === path) as Required<Route>;
-    vi.spyOn(page, 'loadComponent').mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.spyOn(page, 'loadComponent').mockRejectedValue(new TypeError(message));
   }
 
   it('says that the first page did not open, and starts again on request', async () => {
@@ -51,6 +51,51 @@ describe('NavigationFailure', () => {
     await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
 
     expect(restart).toHaveBeenCalledOnce();
+  });
+
+  describe('in Safari, which says the same when it has given up a script itself', () => {
+    async function tapAccount() {
+      failToDownload('account', 'Importing a module script failed.');
+      vi.spyOn(PreloadWhenSignedIn.prototype, 'preload').mockReturnValue(EMPTY);
+      const user = await openApp('/vehicles', { as: 'MECHANIC' });
+      const report = vi.spyOn(TestBed.inject(ErrorHandler), 'handleError').mockReturnValue();
+      const restart = vi.spyOn(TestBed.inject(AppRestart), 'at').mockReturnValue();
+      const account = await screen.findByRole('link', { name: /Cont/ });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await user.click(account);
+      await vi.advanceTimersByTimeAsync(1_500);
+      return { user, report, restart };
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('takes nobody back who is leaving for another address, and reports nothing', async () => {
+      const { report, restart } = await tapAccount();
+
+      // By now the other page has arrived, and this one is gone with its timers.
+      expect(restart).not.toHaveBeenCalled();
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('starts the app again if the person is still here', async () => {
+      const { report, restart } = await tapAccount();
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      expect(restart).toHaveBeenCalledExactlyOnceWith('/account');
+      expect(report).toHaveBeenCalledOnce();
+    });
+
+    it('leaves whoever has opened another page in the meantime where they are', async () => {
+      const { user, report, restart } = await tapAccount();
+      await user.click(screen.getByRole('link', { name: 'Clienți' }));
+      await vi.advanceTimersByTimeAsync(3_000);
+
+      expect(address()).toBe('/customers');
+      expect(restart).not.toHaveBeenCalled();
+      expect(report).not.toHaveBeenCalled();
+    });
   });
 
   it('stays on the page and says why when there is no signal for the next one', async () => {
