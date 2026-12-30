@@ -1,5 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/dom';
 import { closedElsewhere } from '../../../../testing/api';
+import { FakeResizeObserver } from '../../../../testing/fake-resize-observer';
+import { usePhone } from '../../../../testing/media';
 import { address, openApp, textOf } from '../../../../testing/open-app';
 import { Role } from '../../api/models';
 
@@ -34,6 +36,18 @@ describe('Shell', () => {
       'Date service',
       `Cont Ioana Șerban ${name}`,
     ]);
+  });
+
+  it('puts the button of a page on top of the navigation, however high enlarged text makes it', async () => {
+    usePhone();
+    await openApp('/no-access', { as: 'OWNER' });
+    const navigation = await screen.findByRole('navigation', { name: 'Meniu principal' });
+    vi.spyOn(navigation, 'clientHeight', 'get').mockReturnValue(118);
+
+    FakeResizeObserver.resize(navigation);
+
+    // jsdom does not hand such a value down to the page, as browsers do.
+    expect(navigation.parentElement?.style.getPropertyValue('--tabs-height')).toBe('118px');
   });
 
   it('names the shop', async () => {

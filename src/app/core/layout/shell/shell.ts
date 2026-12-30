@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -34,6 +44,8 @@ export class Shell {
   protected readonly t = inject(Texts).t;
   protected readonly wide = inject(Viewport).wide;
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly tabs = viewChild.required<ElementRef<HTMLElement>>('tabs');
 
   protected readonly role = computed(() => {
     const user = this.session.user();
@@ -52,6 +64,7 @@ export class Shell {
       timeOutline,
     });
     inject(Overlays).preload();
+    this.measureTabs(inject(DestroyRef));
 
     effect(() => {
       const reason = this.session.endReason();
@@ -61,6 +74,23 @@ export class Shell {
           reason === 'ended' ? { returnUrl: withoutSearch(this.router, this.router.url) } : {};
         void this.router.navigate(['/sign-in'], { queryParams });
       }
+    });
+  }
+
+  /**
+   * Whoever enlarges the text gets names of two lines, and with them a higher bar. The dock of a page stands on it,
+   * and would end up behind it otherwise.
+   */
+  private measureTabs(shell: DestroyRef): void {
+    afterNextRender(() => {
+      const tabs = this.tabs().nativeElement;
+      const observer = new ResizeObserver(() => {
+        this.host.nativeElement.style.setProperty('--tabs-height', `${tabs.clientHeight}px`);
+      });
+      observer.observe(tabs);
+      shell.onDestroy(() => {
+        observer.disconnect();
+      });
     });
   }
 }

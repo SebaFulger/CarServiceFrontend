@@ -1,6 +1,6 @@
 <button class="skip button" type="button" (click)="content.focus()">{{ t('shell.skip') }}</button>
 
-<nav class="tabs" data-toast-above [attr.aria-label]="t('shell.navigation')">
+<nav #tabs class="tabs" data-toast-above [attr.aria-label]="t('shell.navigation')">
   @if (wide() && session.shop(); as shop) {
     <p class="shop">
       <strong>{{ shop.name }}</strong>

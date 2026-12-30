@@ -1,5 +1,6 @@
 import { configure } from '@testing-library/dom';
 import { FakeBroadcastChannel } from './fake-broadcast-channel';
+import { FakeResizeObserver } from './fake-resize-observer';
 import { fakeMedia, resetMedia } from './media';
 
 // Below the limit for a whole test in vitest-base.config.mjs, so that a failure says what was missing.
@@ -8,6 +9,7 @@ configure({ asyncUtilTimeout: 10_000 });
 Object.assign(globalThis, {
   BroadcastChannel: FakeBroadcastChannel,
   matchMedia: fakeMedia,
+  ResizeObserver: FakeResizeObserver,
   // jsdom has no layout, so it cannot scroll.
   scrollTo: () => undefined,
 });

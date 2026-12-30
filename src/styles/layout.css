@@ -12,7 +12,8 @@ app-shell main > router-outlet + * {
  */
 .dock {
   position: sticky;
-  bottom: calc(var(--size-tabs) + var(--inset-bottom));
+  /* The shell measures the navigation. */
+  bottom: var(--tabs-height, calc(var(--size-tabs) + var(--inset-bottom)));
   z-index: var(--layer-dock);
   padding: var(--space-3) var(--space-4);
   border-top: var(--rule);

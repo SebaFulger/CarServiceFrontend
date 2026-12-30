@@ -1,25 +1,17 @@
+import { FakeResizeObserver } from '../../../testing/fake-resize-observer';
 import { followTextSize } from './text-size';
 
 describe('followTextSize', () => {
-  let measured: (height: number) => void;
+  function measured(height: number): void {
+    const [sample] = document.getElementsByClassName('system-text');
+    FakeResizeObserver.resize(sample, { height });
+  }
 
   beforeEach(() => {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: (entries: { contentRect: { height: number } }[]) => void) {
-          measured = (height) => {
-            callback([{ contentRect: { height } }]);
-          };
-        }
-        observe = vi.fn();
-      },
-    );
     followTextSize();
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     document.documentElement.style.fontSize = '';
   });
 
