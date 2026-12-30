@@ -406,6 +406,32 @@ describe('saving through the queue', () => {
     expect(server.records.get(job.id)).toMatchObject(right);
   });
 
+  it('does not take the refusal of what waits for that of a form that a full phone could not keep', async () => {
+    server.loses = () => true;
+    const { id } = await create({ mileageKm: 1 });
+    const shown = await firstValueFrom(records().get(id));
+    const work = {
+      ...workOf(shown),
+      mileageKm: 143000,
+      description: 'Discuri și plăcuțe',
+      version: 0,
+    };
+    phone.beforeWriting = () => Promise.reject(new Error('ENOSPC'));
+    await expect(firstValueFrom(records().update(shown, work, 'key-1'))).rejects.toMatchObject({
+      error: { code: 'PHONE_FULL' },
+    });
+    phone.beforeWriting = () => Promise.resolve();
+    // Only now the answer about the job comes: too few kilometres.
+    server.loses = () => false;
+    await outbox().sendAll();
+    await firstValueFrom(records().update(shown, work, 'key-1'));
+    await outbox().sendAll();
+
+    expect([...server.records.values()]).toMatchObject([
+      { mileageKm: 143000, description: 'Discuri și plăcuțe' },
+    ]);
+  });
+
   it('tells the form about a refusal, as without a queue', async () => {
     server.refuses = () => ({ status: 409, code: 'MILEAGE_CONFLICT' });
     const refused: unknown = await create().catch((error: unknown) => error);

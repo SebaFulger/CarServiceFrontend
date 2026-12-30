@@ -375,6 +375,7 @@ export class PhoneOutbox implements Outbox {
       return fail(refusal(401, 'SESSION_ENDED'));
     }
     let waiting: Answer | undefined;
+    let form: Form | undefined;
     let answer: (outcome: Outcome) => void = () => undefined;
     const outcome = new Promise<Outcome>((resolve) => (answer = resolve));
     const rule = async (queue: rules.Queue) => {
@@ -391,14 +392,17 @@ export class PhoneOutbox implements Outbox {
         entry.kind === 'photo'
           ? toAttachment(entry, stay.user, file ? URL.createObjectURL(file) : '')
           : entry.shown;
-      const form = formOf(stay, entry.recordId, { progress, staysBehind }, answer);
-      stay.forms.update((forms) => new Map(forms).set(id, form));
+      const made = formOf(stay, entry.recordId, { progress, staysBehind }, answer);
+      form = made;
+      stay.forms.update((forms) => new Map(forms).set(id, made));
       return rules.save(queue, entry);
     };
     try {
       const files = stay.files() ?? (await this.filesOf(stay));
       await this.apply(stay, files, rule, file && { id, file });
     } catch (error) {
+      // It has no entry, so it must not wait for that of another one.
+      form?.take();
       return tellThatFull(error);
     }
     if (this.isHere(stay)) {
