@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { APIRequestContext, BrowserContext, Locator, Page } from '@playwright/test';
 import { expectAccessible } from './support/accessibility';
 import { Mailbox } from './support/mailbox';
+import { isPdf, textOfPdf } from './support/pdf';
 import { takePhoto } from './support/photos';
 import { MAILBOX } from './support/stack';
 import { open } from './support/steps';
@@ -46,6 +47,10 @@ function inventSecrets(owner: string): Secrets {
   };
 }
 
+const textOf = (content: Buffer) => (isPdf(content) ? textOfPdf(content) : content.toString());
+/** Phones and plates are written with spaces in some places, and a PDF breaks a line anywhere. */
+const withoutSpaces = (text: string) => text.replace(/\s/g, '');
+
 /** Everything that the server sends to the devices of one shop, as text. */
 class Received {
   private readonly answers: Promise<string>[] = [];
@@ -53,7 +58,7 @@ class Received {
   listenTo(context: BrowserContext): void {
     context.on('response', (response) => {
       const body = response.body().then(
-        (content) => content.toString(),
+        textOf,
         // A redirect, or a page that was left before the answer was complete.
         () => '',
       );
@@ -62,7 +67,7 @@ class Received {
   }
 
   add(content: Buffer): void {
-    this.answers.push(Promise.resolve(content.toString()));
+    this.answers.push(Promise.resolve(textOf(content)));
   }
 
   async all(): Promise<string> {
@@ -103,7 +108,7 @@ async function liveADay(day: Day): Promise<void> {
     ]);
     const content = await readFile(await file.path());
     received.add(content);
-    return content.toString();
+    return textOf(content);
   };
   const enter = async (page: Page, email: string, password: string) => {
     await box(page, 'Email', 'Email').fill(email);
@@ -226,7 +231,9 @@ async function liveADay(day: Day): Promise<void> {
   const shared = await makeLink();
   await expectAccessible(owner);
   await visit(shared, async (stranger) => {
-    await expect(heading(stranger, 'Istoricul mașinii', 'Service history')).toBeVisible();
+    await expect(
+      heading(stranger, 'Ce s-a lucrat la mașină', 'Work done on the vehicle'),
+    ).toBeVisible();
     await expect(stranger.locator('body')).not.toContainText(secrets.work);
     await expectAccessible(stranger);
   });
@@ -236,7 +243,10 @@ async function liveADay(day: Day): Promise<void> {
   await expectAccessible(mechanic);
   await button(mechanic, 'Salvează lucrarea', 'Save work order').click();
   await expect(heading(mechanic, 'Lucrare', 'Work order')).toBeVisible();
-  expect((await download(mechanic, 'Descarcă PDF', 'Download PDF')).slice(0, 5)).toBe('%PDF-');
+  const report = withoutSpaces(await download(mechanic, 'Descarcă PDF', 'Download PDF'));
+  for (const written of [secrets.shopName, secrets.plate, secrets.seller, secrets.work]) {
+    expect(report).toContain(withoutSpaces(written));
+  }
 
   await received.all();
   await mechanic.context().close();
@@ -248,7 +258,11 @@ async function liveADay(day: Day): Promise<void> {
       await expect(page).not.toContainText(secret);
     }
     await expectAccessible(stranger);
-    expect((await download(stranger, 'Descarcă PDF', 'Download PDF')).slice(0, 5)).toBe('%PDF-');
+    const history = withoutSpaces(await download(stranger, 'Descarcă PDF', 'Download PDF'));
+    expect(history).toContain(withoutSpaces(secrets.work));
+    for (const secret of [secrets.seller, secrets.sellerPhone, secrets.owner, secrets.mechanic]) {
+      expect(history).not.toContain(withoutSpaces(secret));
+    }
   });
 
   // The car is sold, and its past stays with the one who paid for it.
@@ -298,6 +312,7 @@ async function liveADay(day: Day): Promise<void> {
   const erase = async (name: string) => {
     await link(owner, 'Șterge definitiv clientul', 'Erase the customer for good').click();
     await box(owner, 'Scrie numele clientului', 'Type the customer’s name').fill(name);
+    await owner.getByLabel(say('Parola actuală', 'Current password')).fill(password);
     await expectAccessible(owner);
     await button(owner, 'Șterge definitiv', 'Erase for good').click();
     await expect(heading(owner, 'Clienți', 'Customers')).toBeVisible();
@@ -384,15 +399,18 @@ test('a full day in two shops at once, and neither receives anything of the othe
     [second, first],
   ]) {
     const { secrets } = day;
-    const all =
-      (await day.received.all()) +
-      (await emailsTo(request, [secrets.ownerEmail, secrets.mechanicEmail]));
+    const emails = await emailsTo(request, [secrets.ownerEmail, secrets.mechanicEmail]);
+    // An email stays where it is, so it cannot say who was erased.
+    for (const forgotten of [secrets.seller, secrets.buyer, secrets.plate]) {
+      expect(emails).not.toContain(forgotten);
+    }
+    const all = withoutSpaces((await day.received.all()) + emails);
     // Without these the search below would find nothing because there is nothing.
-    expect(all).toContain(secrets.seller);
-    expect(all).toContain(secrets.shopName);
+    expect(all).toContain(withoutSpaces(secrets.seller));
+    expect(all).toContain(withoutSpaces(secrets.shopName));
     const strange = Object.values(neighbour.secrets as unknown as Record<string, string>);
     expect(
-      strange.filter((secret) => all.includes(secret)),
+      strange.filter((secret) => all.includes(withoutSpaces(secret))),
       `What the shop of ${secrets.owner} received of its neighbour`,
     ).toEqual([]);
   }
