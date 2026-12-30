@@ -64,7 +64,7 @@ test('shows a mechanic no way to erase or to close', async ({ page, mechanic, re
   await expect(page.getByRole('link', { name: 'Șterge definitiv clientul' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Descarcă datele clientului' })).toHaveCount(0);
   await page.goto('/shop');
-  await expect(page.getByRole('main')).toContainText('Service');
+  await expect(page.getByRole('heading', { name: 'Date service' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Închide contul service-ului' })).toHaveCount(0);
   for (const address of [`/customers/${zefira}/erase`, '/shop/close']) {
     await page.goto(address);

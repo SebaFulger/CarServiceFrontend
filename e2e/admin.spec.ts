@@ -1,7 +1,7 @@
 import { Page, Request } from '@playwright/test';
 import { expectAccessible } from './support/accessibility';
 import { Admin } from './support/admin';
-import { fillSignIn, signIn } from './support/steps';
+import { fillSignIn, reopen, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
 const CAR = { licensePlate: 'CJ 01 LUA', brand: 'Dacia', model: 'Logan' };
@@ -70,11 +70,11 @@ test('locks a shop out of every open page, and lets it back in with everything',
   await signIn(owner, shop.owner);
   await owner.goto(`/vehicles/${car}`);
   await expect(owner.getByRole('heading', { name: 'Dacia Logan' })).toBeVisible();
-  await customer.goto('/');
-  await customer.goto(url);
+  await reopen(customer, url);
   await expect(customer.getByText('Dacia Logan')).toBeVisible();
 
   await owner.goto('/audit-log');
+  await expect(owner.getByRole('heading', { name: 'Jurnal' })).toBeVisible();
   const log = owner.getByRole('main');
   await expect(log).toContainText('a suspendat accesul service-ului');
   await expect(log).toContainText('Trimite linkuri false');
