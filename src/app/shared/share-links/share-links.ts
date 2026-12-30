@@ -18,6 +18,7 @@ import { Session } from '../../core/session/session';
 import { Download } from '../download/download';
 import { ProblemMessage } from '../message/problem-message';
 import { Notice } from '../notice/notice';
+import { LinkSharer } from './link-sharer';
 
 /** One job of the vehicle, where only that is meant for the customer. */
 export interface SharedWork {
@@ -55,10 +56,10 @@ export class ShareLinks {
   private readonly documentsApi = inject(DocumentsApi);
   private readonly linksApi = inject(ShareLinksApi);
   private readonly overlays = inject(Overlays);
+  protected readonly sharer = inject(LinkSharer);
 
   protected readonly periods = DAYS;
   protected readonly days = signal(USUAL_DAYS);
-  protected readonly canSend = 'share' in navigator;
   protected readonly making = new Attempt();
   protected readonly stopping = new Attempt();
   protected readonly made = signal<{ id: string; url: string } | undefined>(undefined);
@@ -139,16 +140,15 @@ export class ShareLinks {
   protected async send(url: string): Promise<void> {
     const plate = this.plate();
     try {
-      await navigator.share({
+      await this.sharer.share({
         title: this.t(this.work() === undefined ? 'share.historyTitle' : 'share.workTitle', {
           plate,
         }),
         url,
       });
       this.said.set('');
-    } catch (error) {
-      const closed = error instanceof DOMException && error.name === 'AbortError';
-      this.said.set(closed ? '' : this.t('share.notSent'));
+    } catch {
+      this.said.set(this.t('share.notSent'));
     }
   }
 

@@ -15,6 +15,8 @@ import { errorFile, watchDownloads } from '../../../testing/downloads';
 import { openApp, textOf } from '../../../testing/open-app';
 import { LINK, NO_RECORDS, pageOf, RECORD, VEHICLE } from '../../../testing/records';
 import { Role, ServiceRecordStatus, ShareLink } from '../../core/api/models';
+import { FileSaver } from '../download/file-saver';
+import { LinkSharer } from './link-sharer';
 
 const LINKS = '/api/v1/share-links';
 const HISTORY = '/api/v1/vehicles/vehicle-logan/report.pdf';
@@ -67,6 +69,21 @@ describe('ShareLinks', () => {
 
       expect(await screen.findByText('Descărcat: Istoric CJ12STF.pdf')).toBeTruthy();
       expect(saved.map(({ name }) => name)).toEqual(['Istoric CJ12STF.pdf']);
+    });
+
+    it('and claims nothing when the sheet of the app was closed', async () => {
+      const save = vi.fn().mockResolvedValue(false);
+      TestBed.overrideProvider(FileSaver, { useValue: { save } });
+      const user = await openVehicle();
+      await user.click(screen.getByRole('button', { name: 'Descarcă PDF' }));
+      const file = new Blob(['%PDF-1.7']);
+      (await nextRequest('GET', HISTORY)).flush(file);
+
+      await waitFor(() => {
+        expect(save).toHaveBeenCalledWith(file, 'Istoric CJ12STF.pdf');
+      });
+      await screen.findByRole('button', { name: 'Descarcă PDF' });
+      expect(screen.queryByText(/^Descărcat/)).toBeNull();
     });
 
     it('of one job', async () => {
@@ -161,6 +178,21 @@ describe('ShareLinks', () => {
       } finally {
         Reflect.deleteProperty(navigator, 'share');
       }
+    });
+
+    it('that the app hands to the sheet of the phone, and says when that fails', async () => {
+      const share = vi.fn().mockRejectedValue(new Error('No sheet'));
+      TestBed.overrideProvider(LinkSharer, { useValue: { available: true, share } });
+      const user = await openVehicle();
+      await make(user);
+
+      await user.click(screen.getByRole('button', { name: 'Trimite' }));
+
+      expect(await screen.findByText(/^Nu s-a putut trimite de aici/)).toBeTruthy();
+      expect(share).toHaveBeenCalledWith({
+        title: 'Istoricul mașinii CJ 12 STF',
+        url: URL_OF_LINK,
+      });
     });
 
     it('for one job, and says when the customer would see nothing yet', async () => {

@@ -38,6 +38,7 @@ import { ProblemMessage } from '../message/problem-message';
 import { Notice } from '../notice/notice';
 import { Segmented } from '../segmented/segmented';
 import { FILE_KIND_TEXTS } from './file-kind-texts';
+import { FileOpener } from './file-opener';
 import { Picture } from './picture';
 import { UnsentNote } from './unsent-note';
 import { Place, Upload, Uploads } from './uploads';
@@ -78,6 +79,7 @@ export class Attachments {
   protected readonly uploads = inject(Uploads);
   protected readonly note = inject(UnsentNote);
   private readonly filesApi = inject(FilesApi);
+  private readonly fileOpener = inject(FileOpener);
   private readonly overlays = inject(Overlays);
   private readonly destroyRef = inject(DestroyRef);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
@@ -237,15 +239,11 @@ export class Attachments {
       return;
     }
     event.preventDefault();
-    // Later on the browser would take it for an advertisement and refuse.
-    const tab = window.open('', '_blank');
-    await this.renew();
-    const url = this.fresh() ? this.page()?.items.find((file) => file.id === id)?.url : undefined;
-    if (tab !== null && url !== undefined) {
-      tab.opener = null;
-      tab.location.replace(url);
-    } else {
-      tab?.close();
+    const opened = await this.fileOpener.open(async () => {
+      await this.renew();
+      return this.fresh() ? this.page()?.items.find((file) => file.id === id)?.url : undefined;
+    });
+    if (!opened) {
       await this.overlays.notify(this.t('files.notOpened'));
     }
   }

@@ -586,6 +586,20 @@ describe('Attachments', () => {
       });
     });
 
+    it('say so when the file could not be shown', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const user = await openJob([INVOICE]);
+      const close = vi.fn();
+      vi.spyOn(window, 'open').mockReturnValue({ close } as unknown as Window);
+      vi.setSystemTime(Date.now() + 6 * 60_000);
+
+      await user.click(await screen.findByRole('link', { name: 'Factura 1042.pdf' }));
+      loseConnection(await nextRequest('GET', FILES));
+
+      expect(await screen.findByText(/^Fișierul nu s-a deschis/)).toBeTruthy();
+      expect(close).toHaveBeenCalledOnce();
+    });
+
     it('stay on the page when there is no signal to renew them', async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       await openJob([PHOTO]);

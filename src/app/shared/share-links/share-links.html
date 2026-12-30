@@ -45,7 +45,7 @@
         />
       </label>
       <div class="ways">
-        @if (canSend) {
+        @if (sharer.available) {
           <button class="button" type="button" (click)="send(made.url)">
             <ion-icon name="share-social-outline" aria-hidden="true" />{{ t('share.send') }}
           </button>
@@ -53,7 +53,7 @@
         <button
           class="button"
           type="button"
-          [class.button-quiet]="canSend"
+          [class.button-quiet]="sharer.available"
           (click)="copy(made.url, box)"
         >
           <ion-icon name="copy-outline" aria-hidden="true" />{{ t('share.copy') }}

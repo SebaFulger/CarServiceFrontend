@@ -7,7 +7,7 @@ import { Attempt } from '../../core/api/attempt';
 import { Explained, ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
 import { Notice } from '../notice/notice';
-import { saveFile } from './save-file';
+import { FileSaver } from './file-saver';
 
 /** A button that fetches a file, with what went wrong below it. */
 @Component({
@@ -40,6 +40,7 @@ export class Download {
   protected readonly t = inject(Texts).t;
   protected readonly problemTexts = inject(ProblemTexts);
   protected readonly fetching = new Attempt({ explained: this.explained });
+  private readonly fileSaver = inject(FileSaver);
   private readonly fetched = signal<string | undefined>(undefined);
   protected readonly state = computed(() => {
     if (this.fetching.busy()) {
@@ -57,8 +58,10 @@ export class Download {
     this.fetched.set(undefined);
     await this.fetching.run(async () => {
       const name = this.fileName();
-      saveFile(await firstValueFrom(this.file()()), name);
-      this.fetched.set(name);
+      const file = await firstValueFrom(this.file()());
+      if (await this.fileSaver.save(file, name)) {
+        this.fetched.set(name);
+      }
     });
   }
 }
