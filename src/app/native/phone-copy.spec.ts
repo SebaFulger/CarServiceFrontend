@@ -198,6 +198,20 @@ describe('the copy for places without a signal', () => {
     });
   });
 
+  it('leaves nothing of a person who has deleted their account, not even what was never sent', async () => {
+    await withCopy();
+    phone.keep('push.user-ioana', 'asked');
+    phone.files.set('LIBRARY_NO_CLOUD/people/user-ioana/entry-1.1', { data: '' });
+    TestBed.inject(Session).endWithAccount();
+
+    await vi.waitFor(() => {
+      expect([...phone.files.keys()].filter((path) => path.includes('/people/'))).toEqual([]);
+      for (const name of ['session', 'key.user-ioana', 'lock.user-ioana', 'push.user-ioana']) {
+        expect(phone.kept(name), name).toBeUndefined();
+      }
+    });
+  });
+
   it('is deleted with its key when the person signs out', async () => {
     await withCopy();
     await TestBed.inject(Session).signOut();
