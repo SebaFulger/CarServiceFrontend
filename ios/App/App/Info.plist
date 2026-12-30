@@ -25,6 +25,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
@@ -40,6 +42,8 @@
 	<dict>
 		<key>UIColorName</key>
 		<string>Surface</string>
+		<key>UIImageName</key>
+		<string>LaunchPlate</string>
 	</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>

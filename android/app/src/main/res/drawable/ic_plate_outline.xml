@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same in one colour, for launchers that give all icons the colours of the wallpaper. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.076"
+        android:scaleY="2.076"
+        android:translateX="20.78"
+        android:translateY="20.78">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M5,8h22a2,2 0 0 1 2,2v12a2,2 0 0 1 -2,2H5a2,2 0 0 1 -2,-2V10a2,2 0 0 1 2,-2zM8,9.5v13h19a0.5,0.5 0 0 0 0.5,-0.5V10a0.5,0.5 0 0 0 -0.5,-0.5zM11,13h14v2.5H11zM11,18h9v2.5h-9z" />
+    </group>
+</vector>
