@@ -23,6 +23,7 @@ import { PhoneCopy } from './phone-copy';
 import { SharedFiles } from './phone-files';
 import { PhoneLock } from './phone-lock';
 import { PhoneOutbox } from './phone-outbox';
+import { PhonePush } from './phone-push';
 import { PhoneSession } from './phone-session';
 
 /** Older than this it is fetched again when the app comes to the front. */
@@ -46,6 +47,7 @@ export async function startApp(): Promise<void> {
   inject(Links).start();
   inject(BackButton).start();
   inject(NewWindows).start();
+  inject(PhonePush).start();
   void sharedFiles.clear();
   // Android enlarges the text of a web view by itself.
   if (Capacitor.getPlatform() === 'ios') {

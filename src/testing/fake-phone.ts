@@ -17,6 +17,7 @@ const METHODS = {
   AppWindow: ['setTheme', 'setSecret'],
   BiometricAuthNative: ['checkBiometry', 'internalAuthenticate'],
   Filesystem: ['stat', 'readFile', 'readdir', 'writeFile', 'deleteFile', 'rmdir'],
+  PushNotifications: ['checkPermissions', 'requestPermissions', 'register', 'createChannel'],
   SecureStorage: [
     'internalGetItem',
     'internalSetItem',
@@ -51,6 +52,9 @@ export class FakePhone {
   vaultFails = false;
   /** Whether the person lets the app use the camera. */
   camera: 'allowed' | 'unknown' | 'refused' = 'allowed';
+  /** Whether the system shows notifications, and what the person says when it asks. */
+  notifications: 'prompt' | 'granted' | 'denied' = 'prompt';
+  allowsNotifications = true;
   /** What stands in the next photo. */
   text: string[][] = [];
   private readonly listeners = new Map<string, Listener[]>();
@@ -124,6 +128,8 @@ export class FakePhone {
     this.shareIsClosed = false;
     this.vaultFails = false;
     this.camera = 'allowed';
+    this.notifications = 'prompt';
+    this.allowsNotifications = true;
     this.text = [];
   }
 
@@ -183,6 +189,14 @@ export class FakePhone {
         if (this.finger !== '') {
           throw failure(this.finger);
         }
+        return undefined;
+      case 'requestPermissions':
+        this.notifications = this.allowsNotifications ? 'granted' : 'denied';
+        return { receive: this.notifications };
+      case 'checkPermissions':
+        return { receive: this.notifications };
+      case 'register':
+        this.tell('registration', { value: 'address-1' });
         return undefined;
       case 'camera':
         return { state: this.camera };

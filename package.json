@@ -29,6 +29,7 @@
     "@capacitor/core": "9.2.1",
     "@capacitor/filesystem": "9.0.0",
     "@capacitor/ios": "9.2.1",
+    "@capacitor/push-notifications": "9.0.3",
     "@capacitor/share": "9.0.3",
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/archivo-narrow": "^5.3.1",

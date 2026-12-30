@@ -81,6 +81,7 @@ export class PhoneSession extends SessionKeeper {
       if (session !== null) {
         await this.leaveWith(session.token);
         await this.vault.remove(`lock.${session.userId}`);
+        await this.vault.remove(`push.${session.userId}`);
         this.outbox.close();
         await this.copy.forget();
         await this.folders.delete(session.userId);
@@ -116,6 +117,7 @@ export class PhoneSession extends SessionKeeper {
   /** Whoever has deleted their account leaves nothing on the phone, not even what was never sent. */
   async forgetEverythingOf(userId: string): Promise<void> {
     await this.vault.remove(`lock.${userId}`);
+    await this.vault.remove(`push.${userId}`);
     await this.folders.delete(userId);
   }
 

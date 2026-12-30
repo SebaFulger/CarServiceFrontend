@@ -34,6 +34,12 @@ if [[ "${SENTRY_DSN:-}" =~ ^(https://)[^@/]+@([^/]+)/ ]]; then
   reports_origin="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
 fi
 
+# Android needs the settings of the owner's Firebase project. Registering without them ends the whole app (ADR 0019).
+push=ios
+if [[ -f android/app/google-services.json ]]; then
+  push="ios android"
+fi
+
 npx ng build --configuration production,app
 
 www=dist/app/browser
@@ -45,6 +51,7 @@ sed -i.bak \
   -e "s|__SENTRY_ENVIRONMENT__|${SENTRY_ENVIRONMENT:-}|g" \
   -e "s|__APP_VERSION__|$version|g" \
   -e "s|__APP_STORE_ID__|${APP_STORE_ID:-}|g" \
+  -e "s|__PUSH__|$push|g" \
   "$www/index.html"
 rm "$www/index.html.bak"
 if grep -n '__[A-Z_]*__' "$www/index.html"; then

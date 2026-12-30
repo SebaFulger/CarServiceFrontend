@@ -36,19 +36,32 @@ export class Links {
     }
     const { origin, pathname, hash } = link;
     const token = hash.slice(1);
-    const forToken = WITH_TOKEN.includes(pathname);
-    if (origin !== builtIn('api-origin') || !(forToken ? token !== '' : THING.test(pathname))) {
+    if (origin !== builtIn('api-origin')) {
       return;
     }
+    if (WITH_TOKEN.includes(pathname) && token !== '') {
+      await this.arrive();
+      this.emailLink.receive(token);
+      await this.router.navigateByUrl(pathname);
+    } else {
+      await this.show(pathname);
+    }
+  }
+
+  /** Opens the page of a vehicle or a job, and nothing else that somebody may send. */
+  async show(path: string): Promise<void> {
+    if (THING.test(path)) {
+      await this.arrive();
+      await this.router.navigateByUrl(path);
+    }
+  }
+
+  private async arrive(): Promise<void> {
     if (!this.router.navigated) {
       // The first page would replace this one.
       const arrived = this.router.events.pipe(filter((event) => event instanceof NavigationEnd));
       await firstValueFrom(arrived);
     }
-    if (forToken) {
-      this.emailLink.receive(token);
-    }
-    await this.router.navigateByUrl(pathname);
   }
 }
 

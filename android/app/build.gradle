@@ -46,3 +46,8 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// The owner's Firebase project. Without it the app is the same, but never asks for notifications (ADR 0019).
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}

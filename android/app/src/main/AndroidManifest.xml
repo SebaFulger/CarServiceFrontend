@@ -54,6 +54,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Nobody hears of this phone before its owner has agreed to notifications. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="work" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/accent" />
+
         <!--
           ML Kit would tell Google which phone reads how often. This service knows where such reports go. Without it they
           are dropped, and reading works as before.

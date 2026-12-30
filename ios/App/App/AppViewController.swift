@@ -9,6 +9,11 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AppWindow())
         bridge?.registerPluginInstance(TextReader())
         webView?.allowsBackForwardNavigationGestures = true
+        if let response = AppDelegate.startedBy {
+            // The plugin keeps it until the page listens.
+            bridge?.notificationRouter.pushNotificationHandler?.didReceive(response: response)
+            AppDelegate.startedBy = nil
+        }
 
         // The app switcher shows a picture of every app, and the page has customers in it (ADR 0016).
         cover.backgroundColor = UIColor(named: "Surface")

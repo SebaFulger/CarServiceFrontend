@@ -15,7 +15,7 @@ interface Entries {
   readonly leaving: readonly string[];
 }
 
-type Entry = keyof Entries | `lock.${string}` | `key.${string}`;
+type Entry = keyof Entries | `lock.${string}` | `key.${string}` | `push.${string}`;
 type Value<Name extends Entry> = Name extends keyof Entries
   ? Entries[Name]
   : Name extends `lock.${string}`

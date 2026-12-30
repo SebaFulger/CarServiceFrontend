@@ -11,6 +11,8 @@ const config: CapacitorConfig = {
   android: { minWebViewVersion: 111 },
   server: { errorPath: 'web-view-too-old.html' },
   plugins: {
+    // Also while the app is open.
+    PushNotifications: { presentationOptions: ['banner', 'list', 'sound'] },
     SystemBars: {
       // The page reaches under the bars of the system and keeps away from them by itself.
       insetsHandling: 'css',
