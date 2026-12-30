@@ -1,5 +1,6 @@
 package ro.carservice.app;
 
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Environment;
 import androidx.activity.EdgeToEdge;
@@ -16,6 +17,13 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         deletePhotos();
+    }
+
+    /** The web view asks for the text size only when it is made. Making it again would lose what someone is typing. */
+    @Override
+    public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        getBridge().getWebView().getSettings().setTextZoom(Math.round(configuration.fontScale * 100));
     }
 
     /**
