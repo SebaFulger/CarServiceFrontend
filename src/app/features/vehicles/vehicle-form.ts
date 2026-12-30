@@ -9,7 +9,12 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+} from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -48,6 +53,7 @@ import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
 import { formatPlate, readPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
+import { Scannable } from '../../shared/scan/scannable';
 import { SEARCH_PAUSE_MS } from '../../shared/search-field/search-limits';
 import { CustomerChoice } from './customer-choice';
 import { CustomerFields } from './customer-fields';
@@ -81,6 +87,7 @@ const PAPERS = [
     ReactiveFormsModule,
     RouterLink,
     SaveForm,
+    Scannable,
   ],
   templateUrl: './vehicle-form.html',
   styleUrl: './vehicle-form.css',
@@ -270,6 +277,13 @@ export class VehicleForm {
       await this.overlays.notify(this.t('vehicleForm.saved', { plate }));
     }
   };
+
+  /** The person sees what the phone has read, and saves it or changes it like anything they have typed. */
+  protected scanned(control: FormControl<string>, text: string): void {
+    control.setValue(text);
+    control.markAsDirty();
+    control.markAsTouched();
+  }
 
   /** The first digits of any number are fewer kilometres, so the reason waits for the whole of it. */
   protected mileageTyped(): void {

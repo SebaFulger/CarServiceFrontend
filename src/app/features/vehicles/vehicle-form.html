@@ -9,15 +9,17 @@
       <fieldset>
         <legend>{{ t('vehicleForm.car') }}</legend>
         <app-field [label]="t('vehicleForm.plate')" [messages]="plateMessages">
-          <input
-            class="control capitals numeric"
-            type="text"
-            formControlName="licensePlate"
-            appControl
-            autocomplete="off"
-            autocapitalize="characters"
-            spellcheck="false"
-          />
+          <app-scannable what="plate" (scanned)="scanned(form.controls.licensePlate, $event)">
+            <input
+              class="control capitals numeric"
+              type="text"
+              formControlName="licensePlate"
+              appControl
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+            />
+          </app-scannable>
         </app-field>
         <div class="pair">
           <app-field [label]="t('vehicleForm.brand')">
@@ -86,15 +88,17 @@
               [hint]="vinHint()"
               [messages]="vinMessages"
             >
-              <input
-                class="control capitals numeric"
-                type="text"
-                formControlName="vin"
-                appControl
-                autocomplete="off"
-                autocapitalize="characters"
-                spellcheck="false"
-              />
+              <app-scannable what="vin" (scanned)="scanned(form.controls.vin, $event)">
+                <input
+                  class="control capitals numeric"
+                  type="text"
+                  formControlName="vin"
+                  appControl
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                />
+              </app-scannable>
             </app-field>
             <div class="known" role="status">
               @if (vinCheck.data()?.vehicle; as known) {

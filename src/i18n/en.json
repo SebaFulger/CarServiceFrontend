@@ -1200,5 +1200,17 @@
     "title": "The app needs an update",
     "text": "This version no longer works with the server. Install the new one.",
     "store": "Open the app store"
+  },
+  "scan": {
+    "scan": "Scan",
+    "plate": "Scan the number plate",
+    "vin": "Scan the VIN",
+    "reading": "Reading…",
+    "found": "We read {{ text }}. Check that it is right.",
+    "which": "Which one is right?",
+    "none": "None of them",
+    "noPlate": "We could not read the plate. Move closer and hold the phone straight, or type it.",
+    "noVin": "We could not read the VIN. Try the registration certificate, next to the letter E, or type it.",
+    "refused": "The app may not use the camera. Allow it in the settings of your phone, or type it by hand."
   }
 }

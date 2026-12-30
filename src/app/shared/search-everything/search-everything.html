@@ -1,4 +1,4 @@
-<div class="field">
+<app-scannable [what]="over() ? undefined : 'plate'" (scanned)="type($event)">
   <ion-icon name="search-outline" aria-hidden="true" />
   <input
     #box
@@ -23,7 +23,7 @@
     (keydown)="press($event)"
     (blur)="close()"
   />
-</div>
+</app-scannable>
 <!-- Pressing a result must not take the focus from the input, or the list would close first. -->
 <div class="results" [hidden]="!open()" (mousedown)="$event.preventDefault()">
   <div

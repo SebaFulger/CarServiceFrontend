@@ -5,7 +5,12 @@
 </ng-template>
 
 <app-page [heading]="t('vehicles.title')" [action]="session.canEdit() ? add : undefined">
-  <app-search-field [label]="t('vehicles.search')" [value]="q()" (searched)="search($event)" />
+  <app-search-field
+    [label]="t('vehicles.search')"
+    [value]="q()"
+    [scannable]="true"
+    (searched)="search($event)"
+  />
   <app-result-count class="visually-hidden" [results]="vehicles" noun="count.vehicles" />
 
   @if (vehicles.problem(); as problem) {

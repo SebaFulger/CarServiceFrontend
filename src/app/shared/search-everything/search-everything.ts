@@ -19,6 +19,7 @@ import { ListSearches } from '../../core/layout/list-searches';
 import { Suggestions } from '../combobox/suggestions';
 import { toLine } from '../forms/validators';
 import { Plate } from '../plate/plate';
+import { Scannable } from '../scan/scannable';
 
 /** The API does not search for less. */
 const SHORTEST = 2;
@@ -43,7 +44,7 @@ interface Group {
  */
 @Component({
   selector: 'app-search-everything',
-  imports: [IonIcon, Plate, RouterLink],
+  imports: [IonIcon, Plate, RouterLink, Scannable],
   templateUrl: './search-everything.html',
   styleUrl: './search-everything.css',
   host: { role: 'search', '[class.over]': 'over()' },

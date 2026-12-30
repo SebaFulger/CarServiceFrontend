@@ -1200,5 +1200,17 @@
     "title": "Aplicația trebuie actualizată",
     "text": "Versiunea aceasta nu mai merge cu serverul. Instaleaz-o pe cea nouă.",
     "store": "Deschide magazinul de aplicații"
+  },
+  "scan": {
+    "scan": "Scanează",
+    "plate": "Scanează numărul de înmatriculare",
+    "vin": "Scanează VIN-ul",
+    "reading": "Se citește…",
+    "found": "Am citit {{ text }}. Verifică dacă este corect.",
+    "which": "Care este cel corect?",
+    "none": "Niciunul",
+    "noPlate": "Nu am putut citi numărul. Apropie-te și ține telefonul drept, sau scrie-l.",
+    "noVin": "Nu am putut citi VIN-ul. Încearcă pe talon, la litera E, sau scrie-l.",
+    "refused": "Aplicația nu are voie să folosească camera. Dă-i voie din setările telefonului, sau scrie de mână."
   }
 }

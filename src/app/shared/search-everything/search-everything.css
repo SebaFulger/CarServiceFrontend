@@ -2,10 +2,6 @@
   display: block;
 }
 
-.field {
-  position: relative;
-}
-
 ion-icon {
   position: absolute;
   top: calc((var(--size-search) - var(--font-size-icon)) / 2);
