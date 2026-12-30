@@ -5,6 +5,7 @@ import { downloadProblem, Problem } from '../api/problem';
 import { ProblemTexts } from '../i18n/problem-texts';
 import { Overlays } from '../overlays/overlays';
 import { AppRestart } from './app-restart';
+import { pathOf } from './path-of';
 
 /**
  * What Safari says of a script that could not be fetched, and also of one that it has given up itself because the
@@ -37,7 +38,13 @@ export class NavigationFailure {
       return;
     }
     // Starting again at once would take the person back from where they are going.
-    const movedOn = this.router.events.pipe(filter((event) => event instanceof NavigationStart));
+    // A list may only be making up for a change of its own address, and nobody has moved on then.
+    const movedOn = this.router.events.pipe(
+      filter(
+        (event) =>
+          event instanceof NavigationStart && pathOf(event.url) !== pathOf(this.router.url),
+      ),
+    );
     timer(PAUSE_MS)
       .pipe(takeUntil(movedOn))
       .subscribe(() => {

@@ -17,6 +17,7 @@ import { address, drawn, openApp, textOf } from '../../../testing/open-app';
 import { CUSTOMER, pageOf } from '../../../testing/records';
 import { routes } from '../../app.routes';
 import { Customer } from '../../core/api/models';
+import { AppRestart } from '../../core/layout/app-restart';
 import { PreloadWhenSignedIn } from '../../core/layout/preload-when-signed-in';
 import { CustomerSheet } from './customer-sheet';
 
@@ -101,6 +102,20 @@ describe('CustomerList', () => {
 
       expect(await nextRequest('GET', '/api/v1/customers/customer-stefan')).toBeTruthy();
       expect(address()).toBe('/customers/customer-stefan');
+    });
+
+    it('still starts the app again in Safari if that script cannot be fetched', async () => {
+      const script = await tapRightAfterTyping();
+      vi.spyOn(TestBed.inject(ErrorHandler), 'handleError').mockReturnValue();
+      const restart = vi.spyOn(TestBed.inject(AppRestart), 'at').mockReturnValue();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      script.error(new TypeError('Importing a module script failed.'));
+      // The list makes up for the search now, which is nobody moving on.
+      await nextSearch();
+      await vi.advanceTimersByTimeAsync(2_500);
+      vi.useRealTimers();
+
+      expect(restart).toHaveBeenCalledExactlyOnceWith('/customers/customer-stefan');
     });
 
     it('shows the search from its first page after all if that page does not open', async () => {
