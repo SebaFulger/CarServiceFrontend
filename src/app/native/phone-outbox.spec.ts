@@ -275,6 +275,27 @@ describe('PhoneOutbox', () => {
       expect(outbox.entries()).toMatchObject([{ state: 'queued' }, { state: 'queued' }]);
     });
 
+    it('for today, because there was too much, it waits as long as it is told and gives nothing up', async () => {
+      server.reachable = false;
+      const outbox = await openedBy(VLAD);
+      await create(outbox);
+      await photo(outbox);
+      server.reachable = true;
+      server.log.length = 0;
+      server.refuses = () => ({ status: 429, code: 'RATE_LIMITED', retryAfterSeconds: 7200 });
+      const timers = vi.spyOn(globalThis, 'setTimeout');
+
+      expect(await outbox.sendAll()).toBe(false);
+      expect(server.log).toHaveLength(1);
+      expect(outbox.entries()).toMatchObject([{ state: 'queued' }, { state: 'queued' }]);
+      expect(timers.mock.calls.map(([, time]) => time)).toContain(7200 * 1000);
+
+      server.refuses = () => undefined;
+      expect(await outbox.sendAll()).toBe(true);
+      expect(server.records.size).toBe(1);
+      expect(server.photos).toHaveLength(1);
+    });
+
     it('with an error of its own, the next one gets its turn', async () => {
       server.reachable = false;
       const outbox = await openedBy(VLAD);
@@ -307,6 +328,35 @@ describe('PhoneOutbox', () => {
     expect([...server.records.values()]).toMatchObject([
       { description: 'Discuri și plăcuțe', version: 1 },
     ]);
+  });
+
+  it('takes a new key for whatever a person changes, but keeps it when it only puts two changes together', async () => {
+    const before = server.add();
+    const outbox = await openedBy(VLAD);
+    server.changeByColleague(before.id, { mileageKm: 142900 });
+    // The merged one arrives, and its answer gets lost.
+    server.loses = () => server.records.get(before.id)?.description === 'Ulei';
+    await change(outbox, before, { description: 'Ulei' });
+    server.loses = () => false;
+    const [first] = server.keysOf('PUT');
+    const shown = outbox.withWaiting(before);
+    const work = { ...workOf(shown), warrantyNote: '6 luni' };
+    server.reachable = false;
+    await outbox.change(newRequestKey(), before.id, work, { before, shown });
+    server.reachable = true;
+    server.changeByColleague(before.id, { mileageKm: 143000 });
+    expect(await outbox.sendAll()).toBe(true);
+
+    // Refused as stale means that nothing was done, so the key is unused. A repeat after that is harmless.
+    const keys = server.keysOf('PUT');
+    expect(new Set(keys).size).toBe(2);
+    expect(keys.filter((key) => key === first).length).toBeGreaterThan(1);
+    expect(server.records.get(before.id)).toMatchObject({
+      description: 'Ulei',
+      warrantyNote: '6 luni',
+      mileageKm: 143000,
+    });
+    expect(outbox.replaced()).toEqual([]);
   });
 
   it('puts a change behind a job that may have arrived already', async () => {

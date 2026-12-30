@@ -30,14 +30,16 @@ export class FakeWorkServer {
   /** What has arrived, in this order. */
   readonly log: string[] = [];
   private readonly keys = new Map<string, string>();
+  private readonly sent: { method: string; key: string }[] = [];
   reachable = true;
   /** What time it is there. */
   now = () => Date.now();
   /** Decides for each answer whether it gets lost on its way back. */
   loses: () => boolean = () => false;
   /** Decides whether it refuses, with what. */
-  refuses: (request: HttpRequest<unknown>) => { status: number; code: string } | undefined = () =>
-    undefined;
+  refuses: (
+    request: HttpRequest<unknown>,
+  ) => { status: number; code: string; retryAfterSeconds?: number } | undefined = () => undefined;
 
   /** Hears of every change of a job, with who has sent it. */
   changed: (before: ServiceRecord, after: ServiceRecord, who: string) => void = () => undefined;
@@ -53,6 +55,10 @@ export class FakeWorkServer {
       return this.loses() ? this.lost() : of(this.work(request, path) as HttpResponse<unknown>);
     }
     this.log.push(`${request.method} ${path}`);
+    this.sent.push({
+      method: request.method,
+      key: request.headers.get('Idempotency-Key') ?? '',
+    });
     const refusal = this.refuses(request);
     const response =
       refusal === undefined
@@ -60,6 +66,11 @@ export class FakeWorkServer {
         : new HttpErrorResponse({
             status: refusal.status,
             error: { code: refusal.code, fieldErrors: [] },
+            headers: new HttpHeaders(
+              refusal.retryAfterSeconds === undefined
+                ? {}
+                : { 'Retry-After': String(refusal.retryAfterSeconds) },
+            ),
           });
     if (this.loses()) {
       return this.lost();
@@ -73,6 +84,11 @@ export class FakeWorkServer {
     if (record !== undefined) {
       this.store({ ...this.toBody(record), ...change }, record);
     }
+  }
+
+  /** With which keys it was asked, in this order. */
+  keysOf(method: string): string[] {
+    return this.sent.filter((request) => request.method === method).map(({ key }) => key);
   }
 
   /** It keeps them for 30 days. */
