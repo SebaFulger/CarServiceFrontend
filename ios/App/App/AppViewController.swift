@@ -7,6 +7,7 @@ class AppViewController: CAPBridgeViewController {
 
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppWindow())
+        bridge?.registerPluginInstance(PhoneSystem())
         bridge?.registerPluginInstance(TextReader())
         webView?.allowsBackForwardNavigationGestures = true
         if let response = AppDelegate.startedBy {

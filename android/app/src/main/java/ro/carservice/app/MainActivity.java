@@ -12,10 +12,10 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         registerPlugin(AppWindow.class);
+        registerPlugin(PhoneSystem.class);
         registerPlugin(TextReader.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        CameraPhotos.delete(this);
     }
 
     /** The web view asks for the text size only when it is made. Making it again would lose what someone is typing. */

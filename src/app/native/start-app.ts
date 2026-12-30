@@ -16,6 +16,7 @@ import { AppWindow } from './app-window';
 import { BackButton } from './back-button';
 import { Cover } from './cover';
 import { front } from './front';
+import { CameraPhotos } from './camera-photos';
 import { Links } from './links';
 import { NewWindows } from './new-windows';
 import { PhoneClock } from './phone-clock';
@@ -38,6 +39,7 @@ export async function startApp(): Promise<void> {
   const copy = inject(PhoneCopy);
   const outbox = inject(PhoneOutbox);
   const clock = inject(PhoneClock);
+  const cameraPhotos = inject(CameraPhotos);
   const overlays = inject(Overlays);
   const outboxTexts = inject(OutboxTexts);
   const theme = inject(Theme);
@@ -47,6 +49,7 @@ export async function startApp(): Promise<void> {
   inject(Links).start();
   inject(BackButton).start();
   inject(NewWindows).start();
+  cameraPhotos.start();
   inject(PhonePush).start();
   void sharedFiles.clear();
   // Android enlarges the text of a web view by itself.
@@ -63,10 +66,16 @@ export async function startApp(): Promise<void> {
     const reason = session.endReason();
     if (reason !== undefined) {
       void sharedFiles.clear();
+      void cameraPhotos.delete();
       lock.leave();
     }
     if (reason === 'account-deleted' && last !== undefined) {
       void phoneSession.forgetEverythingOf(last);
+    }
+  });
+  effect(() => {
+    if (session.status() === 'anonymous') {
+      untracked(() => void outbox.lookAfterOthers());
     }
   });
   effect(() => {

@@ -1,4 +1,5 @@
 import { inject, Injectable } from '@angular/core';
+import { CameraPhotos } from './camera-photos';
 import { PersonFolder } from './person-folder';
 import { Vault } from './vault';
 
@@ -6,6 +7,7 @@ import { Vault } from './vault';
 @Injectable({ providedIn: 'root' })
 export class Folders {
   private readonly vault = inject(Vault);
+  private readonly cameraPhotos = inject(CameraPhotos);
   private readonly open = new Map<string, Promise<PersonFolder>>();
 
   of(userId: string): Promise<PersonFolder> {
@@ -23,6 +25,7 @@ export class Folders {
     await this.vault.remove(`key.${userId}`);
     const folder = await open?.catch(() => undefined);
     await (folder?.deleteAll() ?? PersonFolder.delete(userId));
+    await this.cameraPhotos.delete();
   }
 
   private async unlock(userId: string): Promise<PersonFolder> {

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { eventually } from '../../testing/eventually';
 import { FakePhone } from '../../testing/fake-phone';
 import { drawPhotos, jpeg } from '../../testing/photos';
 
@@ -81,7 +82,7 @@ describe('reading a plate with the camera', () => {
     try {
       useCamera = undefined;
       const reading = read();
-      await vi.waitFor(() => {
+      await eventually(() => {
         expect(opened).toHaveLength(1);
       });
       phone.tell('appStateChange', { isActive: false });

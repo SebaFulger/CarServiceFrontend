@@ -213,7 +213,8 @@
     "shareLinkNotFound": "Linkul nu mai există. Poate a expirat sau l-a oprit altcineva.",
     "shopClosed": "Contul acestui service este închis. Până la data din emailul primit de proprietari se poate redeschide: scrie la adresa din acel email.",
     "shopNotFound": "Service-ul nu mai există. Poate a fost șters definitiv între timp.",
-    "outboxFull": "Pe telefon așteaptă deja 100 de poze. Trimite-le întâi, când ai semnal."
+    "outboxFull": "Pe telefon așteaptă deja 100 de poze. Trimite-le întâi, când ai semnal.",
+    "maybeSent": "Am încercat să trimitem asta acum mai bine de patru săptămâni și nu știm dacă a ajuns. Caută întâi pe pagina mașinii. Dacă e deja acolo, șterge-o de aici. Dacă nu, trimite din nou."
   },
   "landing": {
     "title": "Istoricul mașinilor din service",
@@ -1225,7 +1226,8 @@
   },
   "offline": {
     "today": "Fără semnal. Date de la {{ time }}.",
-    "earlier": "Fără semnal. Date din {{ moment }}."
+    "earlier": "Fără semnal. Date din {{ moment }}.",
+    "incomplete": "Pe telefon sunt doar mașinile modificate ultima dată. Restul le vezi când ai semnal."
   },
   "outbox": {
     "title": "De trimis",
@@ -1315,6 +1317,9 @@
     "offerText": "Primești o notificare când un coleg îți dă o lucrare. Pe ecranul blocat nu apare niciun nume și niciun număr de mașină.",
     "offerYes": "Da, anunță-mă",
     "offerNo": "Nu acum",
-    "channel": "Lucrări noi"
+    "channel": "Lucrări noi",
+    "label": "Anunță-mă când primesc o lucrare",
+    "refused": "Telefonul nu lasă aplicația să arate notificări. Le poți permite din setările lui.",
+    "settings": "Deschide setările telefonului"
   }
 }

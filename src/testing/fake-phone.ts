@@ -17,7 +17,15 @@ const METHODS = {
   AppWindow: ['setTheme', 'setSecret'],
   BiometricAuthNative: ['checkBiometry', 'internalAuthenticate'],
   Filesystem: ['stat', 'readFile', 'readdir', 'writeFile', 'deleteFile', 'rmdir'],
-  PushNotifications: ['checkPermissions', 'requestPermissions', 'register', 'createChannel'],
+  PhoneSystem: ['deletePhotos', 'areMessagesShown', 'letMessagesIn', 'openNotificationSettings'],
+  PushNotifications: [
+    'checkPermissions',
+    'requestPermissions',
+    'register',
+    'unregister',
+    'createChannel',
+    'removeAllDeliveredNotifications',
+  ],
   SecureStorage: [
     'internalGetItem',
     'internalSetItem',
@@ -59,6 +67,8 @@ export class FakePhone {
   /** Whether the system shows notifications, and what the person says when it asks. */
   notifications: 'prompt' | 'granted' | 'denied' = 'prompt';
   allowsNotifications = true;
+  /** Android: false if they are switched off in the settings, whatever the permission says. */
+  showsNotifications = true;
   /** What stands in the next photo. */
   text: string[][] = [];
   private readonly listeners = new Map<string, Listener[]>();
@@ -139,6 +149,7 @@ export class FakePhone {
     this.camera = 'allowed';
     this.notifications = 'prompt';
     this.allowsNotifications = true;
+    this.showsNotifications = true;
     this.text = [];
   }
 
@@ -166,7 +177,7 @@ export class FakePhone {
         }
         return {};
       case 'writeFile':
-        this.files.set(path, options);
+        this.files.set(path, { ...options, mtime: Date.now() });
         return { uri: `file:///${path}` };
       case 'readFile':
         if (!this.files.has(path) || this.unreadable.has(path)) {
@@ -176,7 +187,12 @@ export class FakePhone {
       case 'readdir': {
         const inside = [...this.files.keys()].filter((file) => file.startsWith(`${path}/`));
         const names = inside.map((file) => file.slice(path.length + 1).split('/')[0]);
-        return { files: [...new Set(names)].map((name) => ({ name })) };
+        return {
+          files: [...new Set(names)].map((name) => ({
+            name,
+            mtime: this.files.get(`${path}/${name}`)?.['mtime'] ?? 0,
+          })),
+        };
       }
       case 'deleteFile':
         this.files.delete(path);
@@ -204,6 +220,8 @@ export class FakePhone {
         return { receive: this.notifications };
       case 'checkPermissions':
         return { receive: this.notifications };
+      case 'areMessagesShown':
+        return { shown: this.showsNotifications };
       case 'register':
         this.tell('registration', { value: 'address-1' });
         return undefined;

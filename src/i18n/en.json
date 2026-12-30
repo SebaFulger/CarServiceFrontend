@@ -213,7 +213,8 @@
     "shareLinkNotFound": "The link no longer exists. It may have expired, or someone else has stopped it.",
     "shopClosed": "The account of this shop is closed. It can be opened again until the date in the email that the owners received: write to the address in that email.",
     "shopNotFound": "This shop no longer exists. It may have been deleted for good in the meantime.",
-    "outboxFull": "100 photos are already waiting on the phone. Send them first, when you have a signal."
+    "outboxFull": "100 photos are already waiting on the phone. Send them first, when you have a signal.",
+    "maybeSent": "We tried to send this more than four weeks ago and do not know whether it arrived. First look on the page of the vehicle. If it is there already, delete it here. If not, send it again."
   },
   "landing": {
     "title": "Vehicle history for repair shops",
@@ -1225,7 +1226,8 @@
   },
   "offline": {
     "today": "No signal. Data as of {{ time }}.",
-    "earlier": "No signal. Data as of {{ moment }}."
+    "earlier": "No signal. Data as of {{ moment }}.",
+    "incomplete": "Only the vehicles changed last are on the phone. You see the rest when you have a signal."
   },
   "outbox": {
     "title": "To send",
@@ -1315,6 +1317,9 @@
     "offerText": "You get a notification when a colleague gives you a work order. No name and no number plate appears on the locked screen.",
     "offerYes": "Yes, tell me",
     "offerNo": "Not now",
-    "channel": "New work orders"
+    "channel": "New work orders",
+    "label": "Tell me when I am given a work order",
+    "refused": "Your phone does not let the app show notifications. You can allow them in its settings.",
+    "settings": "Open the settings of the phone"
   }
 }
