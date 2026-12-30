@@ -1,12 +1,11 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, fromEvent, retry, takeUntil, throwError, timer } from 'rxjs';
-import { AuthApi } from '../api/auth-api';
 import { CurrentUser, LoginRequest, SessionResponse } from '../api/models';
 import { isConnectionProblem, Problem, toProblem } from '../api/problem';
 import { UsersApi } from '../api/users-api';
 import { AppRestart } from '../layout/app-restart';
-import { DeviceStorage } from '../storage/device-storage';
+import { SessionKeeper } from './session-keeper';
 import { EndReason, SessionTabs } from './session-tabs';
 
 type State =
@@ -34,9 +33,8 @@ const LONG_ENOUGH_MS = 5 * 60_000;
 /** Who is signed in. The access token lives here, in memory, and nowhere else. */
 @Injectable({ providedIn: 'root' })
 export class Session {
-  private readonly authApi = inject(AuthApi);
+  private readonly keeper = inject(SessionKeeper);
   private readonly usersApi = inject(UsersApi);
-  private readonly storage = inject(DeviceStorage);
   private readonly tabs = inject(SessionTabs);
   private readonly appRestart = inject(AppRestart);
 
@@ -47,11 +45,6 @@ export class Session {
     readonly token: Promise<string | undefined>;
   };
   private settle!: () => void;
-  /**
-   * What this tab has found or left on the device to say that someone is signed in. Someone else may have put
-   * their own in its place since, and that one is not for this tab to remove.
-   */
-  private mark: string | null = null;
 
   readonly status = computed(() => this.state().status);
   readonly user = computed(() => {
@@ -120,10 +113,9 @@ export class Session {
     this.change({ status: 'anonymous' });
   }
 
-  /** Picks up the session of an earlier visit. A visitor without one causes no failing request. */
+  /** Picks up the session of an earlier visit, if there is one. */
   async restore(): Promise<void> {
-    this.mark = this.storage.read('session');
-    if (this.mark === null) {
+    if (!(await this.keeper.known())) {
       this.change({ status: 'anonymous' });
       return;
     }
@@ -139,7 +131,7 @@ export class Session {
 
   async signIn(credentials: LoginRequest): Promise<void> {
     await this.tabs.exclusively(async () => {
-      this.adoptAndTell(await firstValueFrom(this.authApi.login(credentials)));
+      this.adoptAndTell(await firstValueFrom(this.keeper.login(credentials)));
     });
   }
 
@@ -155,7 +147,7 @@ export class Session {
       // before the message about them arrives. The API then leaves them alone, because of the id. An API from
       // before the ids gave none, and staying signed in would be worse than leaving without it.
       const { sessionId } = this;
-      await firstValueFrom(this.authApi.logout(sessionId));
+      await firstValueFrom(this.keeper.logout(sessionId));
       if (!over()) {
         this.closeAndTell('signed-out', sessionId);
       }
@@ -228,7 +220,7 @@ export class Session {
     }
     try {
       const session = await firstValueFrom(
-        this.authApi.refresh().pipe(
+        this.keeper.refresh().pipe(
           // The answer may have been lost after the server rotated the token. The API accepts the same
           // token again for 30 seconds, so one retry saves the session.
           retry({
@@ -263,8 +255,7 @@ export class Session {
 
   private adopt({ sessionId, accessToken, user }: SessionResponse, expiresAt: number): void {
     const previous = this.user();
-    this.storage.write('session', sessionId);
-    this.mark = this.storage.read('session');
+    this.keeper.adopted(sessionId);
     if (previous === undefined || previous.id === user.id) {
       this.change({ status: 'authenticated', sessionId, accessToken, expiresAt, user });
     } else {
@@ -284,9 +275,7 @@ export class Session {
   }
 
   private close(reason: EndReason, erasedAfter?: string): void {
-    if (this.storage.read('session') === this.mark) {
-      this.storage.remove('session');
-    }
+    void this.keeper.forget();
     this.change({ status: 'anonymous', reason, erasedAfter });
   }
 
