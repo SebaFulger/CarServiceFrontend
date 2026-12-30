@@ -1,28 +1,34 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, forkJoin } from 'rxjs';
 import { Work } from '../../core/api/attempt';
 import { CustomersApi } from '../../core/api/customers-api';
 import { loader } from '../../core/api/loader';
+import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Texts } from '../../core/i18n/texts';
+import { PAGE_SIZE } from '../../core/layout/list-address';
 import { ListSearches } from '../../core/layout/list-searches';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { Visits } from '../../core/layout/visits';
 import { Overlays } from '../../core/overlays/overlays';
+import { Session } from '../../core/session/session';
 import { Field, FieldMessages } from '../../shared/forms/field';
 import { FieldControl } from '../../shared/forms/field-control';
 import { FormActions } from '../../shared/forms/form-actions';
 import { FormSkeleton } from '../../shared/forms/form-skeleton';
+import { Revealable } from '../../shared/forms/revealable';
 import { SaveForm } from '../../shared/forms/save-form';
 import { required, toLine } from '../../shared/forms/validators';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
 import { VehicleRows } from '../../shared/vehicle-rows/vehicle-rows';
 import { CustomerDownload } from './customer-download';
-import { Erasures } from './erasure';
 
-/** Says what goes with a customer and what does not, and erases them once their name has been typed. */
+/**
+ * Says what goes with a customer and what does not, and erases them. The name shows that
+ * it is the right customer, and the password that it is the right person.
+ */
 @Component({
   selector: 'app-erase-form',
   imports: [
@@ -34,6 +40,7 @@ import { Erasures } from './erasure';
     Page,
     ProblemMessage,
     ReactiveFormsModule,
+    Revealable,
     RouterLink,
     SaveForm,
     VehicleRows,
@@ -45,44 +52,51 @@ import { Erasures } from './erasure';
 export class EraseForm {
   readonly id = input.required<string>();
 
+  protected readonly session = inject(Session);
   private readonly texts = inject(Texts);
   protected readonly t = this.texts.t;
   private readonly customersApi = inject(CustomersApi);
-  private readonly erasures = inject(Erasures);
+  private readonly vehiclesApi = inject(VehiclesApi);
   private readonly searches = inject(ListSearches);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
 
-  protected readonly erasure = loader(this.id, (id) => this.erasures.of(id));
+  protected readonly erasure = loader(this.id, (id) =>
+    forkJoin({
+      customer: this.customersApi.get(id),
+      vehicles: this.vehiclesApi.list({ customerId: id, page: 0, size: PAGE_SIZE }),
+      counts: this.customersApi.erasure(id),
+    }),
+  );
   protected readonly back = computed(() => ({
     address: `/customers/${this.id()}`,
     name: this.t('customer.title'),
   }));
   /** What goes, besides the vehicles that are listed one by one. */
   protected readonly goes = computed(() => {
-    const { vehicles, amount } = this.erasure.data() ?? {};
+    const { vehicles, serviceRecords, attachments } = this.erasure.data()?.counts ?? {};
     const lines = [this.t('erase.person')];
-    if (!vehicles?.totalItems) {
+    if (!vehicles) {
       return lines;
     }
     const { count } = this.texts;
-    if (amount === undefined) {
-      lines.push(this.t('erase.countless'));
+    if (serviceRecords) {
+      lines.push(this.t('erase.jobs', { jobs: count('count.jobs', serviceRecords) }));
     }
-    if (amount?.jobs) {
-      lines.push(this.t('erase.jobs', { jobs: count('count.jobs', amount.jobs) }));
-    }
-    if (amount?.files) {
-      lines.push(this.t('erase.files', { files: count('count.files', amount.files) }));
+    if (attachments) {
+      lines.push(this.t('erase.files', { files: count('count.files', attachments) }));
     }
     lines.push(this.t('erase.links'));
-    lines.push(count('count.vehicles', vehicles.totalItems));
+    lines.push(count('count.vehicles', vehicles));
     return lines;
   });
 
+  /** The limit of a day. Nobody can wait for it in front of the page. */
+  protected readonly explained = computed(() => ({ RATE_LIMITED: this.t('erase.enoughToday') }));
   protected readonly nameMessages: FieldMessages = { INVALID_VALUE: 'erase.nameDiffers' };
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: ['', [required, (control: AbstractControl<string>) => this.nameRule(control)]],
+    currentPassword: ['', required],
   });
 
   constructor() {
@@ -90,7 +104,8 @@ export class EraseForm {
   }
 
   protected readonly erase: Work = async (stillOpen) => {
-    await firstValueFrom(this.customersApi.erase(this.id()));
+    const { currentPassword } = this.form.getRawValue();
+    await firstValueFrom(this.customersApi.erase(this.id(), { currentPassword }));
     this.form.markAsPristine();
     this.searches.forget();
     if (stillOpen()) {

@@ -1,51 +1,47 @@
-import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { screen, waitFor } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
-import { loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
+import { bodyOf, loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { watchDownloads } from '../../../testing/downloads';
 import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
-import { CUSTOMER, NO_VEHICLES, pageOf, PHOTO, RECORD, VEHICLE } from '../../../testing/records';
-import { Customer, VehiclePage } from '../../core/api/models';
+import { CUSTOMER, NO_VEHICLES, pageOf, VEHICLE } from '../../../testing/records';
+import { Customer, CustomerErasure, VehiclePage } from '../../core/api/models';
 import { ListSearches } from '../../core/layout/list-searches';
 
 const CUSTOMER_URL = '/api/v1/customers/customer-stefan';
 const VEHICLES = '/api/v1/vehicles';
-const RECORDS = '/api/v1/service-records';
-const FILES = '/api/v1/attachments';
+const ERASURE = `${CUSTOMER_URL}/erasure`;
+const NOTHING: CustomerErasure = { vehicles: 0, serviceRecords: 0, attachments: 0 };
+const PASSWORD = 'parola-ioanei';
 const DUSTER = { ...VEHICLE, id: 'vehicle-duster', licensePlate: 'CJ44DUS', model: 'Duster' };
 
 describe('EraseForm', () => {
   async function open(
     vehicles: VehiclePage = NO_VEHICLES,
     customer: Customer = CUSTOMER,
+    counts: CustomerErasure = NOTHING,
   ): Promise<UserEvent> {
     const user = await openApp('/customers/customer-stefan/erase', { as: 'OWNER' });
     (await nextRequest('GET', CUSTOMER_URL)).flush(customer);
-    (await nextRequest('GET', VEHICLES)).flush(vehicles);
+    const cars = await nextRequest('GET', VEHICLES);
+    expect(queryOf(cars)).toMatchObject({ customerId: 'customer-stefan', page: '0' });
+    cars.flush(vehicles);
+    (await nextRequest('GET', ERASURE)).flush(counts);
     return user;
   }
 
   async function confirm(user: UserEvent, name = 'Ștefan Țurcanu'): Promise<void> {
     await user.type(await screen.findByLabelText('Scrie numele clientului'), name);
+    await user.type(screen.getByLabelText('Parola actuală'), PASSWORD);
     await user.click(screen.getByRole('button', { name: 'Șterge definitiv' }));
   }
 
   it('says how much goes, for all vehicles together', async () => {
-    await openApp('/customers/customer-stefan/erase', { as: 'OWNER' });
-    (await nextRequest('GET', CUSTOMER_URL)).flush(CUSTOMER);
-    const cars = await nextRequest('GET', VEHICLES);
-    expect(queryOf(cars)).toMatchObject({ customerId: 'customer-stefan', page: '0' });
-    cars.flush(pageOf([VEHICLE, DUSTER]));
-    for (const [url, item, totals] of [
-      [RECORDS, RECORD, { 'vehicle-logan': 6, 'vehicle-duster': 1 }],
-      [FILES, PHOTO, { 'vehicle-logan': 20, 'vehicle-duster': 0 }],
-    ] as const) {
-      for (const [vehicleId, totalItems] of Object.entries(totals)) {
-        const request = await vi.waitFor(() => requestFor(url, vehicleId));
-        request.flush(pageOf([item], { totalItems }));
-      }
-    }
+    await open(pageOf([VEHICLE, DUSTER]), CUSTOMER, {
+      vehicles: 2,
+      serviceRecords: 7,
+      attachments: 20,
+    });
 
     await screen.findByRole('heading', { name: 'Ce se șterge' });
     const said = screen.getAllByRole('listitem').map(textOf);
@@ -57,11 +53,16 @@ describe('EraseForm', () => {
     );
   });
 
-  it('does not count one by one what a company has, and still says that it goes', async () => {
-    await open(pageOf([VEHICLE], { totalItems: 45 }));
+  it('has the numbers for a company with more vehicles than fit on a page', async () => {
+    await open(pageOf([VEHICLE], { totalItems: 145 }), CUSTOMER, {
+      vehicles: 145,
+      serviceRecords: 1240,
+      attachments: 0,
+    });
 
-    expect(await screen.findByText('45 de mașini')).toBeTruthy();
-    expect(screen.getByText('Toate lucrările, pozele și documentele acestor mașini')).toBeTruthy();
+    expect(await screen.findByText('145 de mașini')).toBeTruthy();
+    expect(screen.getByText('1.240 de lucrări: tot ce s-a lucrat la mașinile lui')).toBeTruthy();
+    expect(screen.queryByText(/pozele și documentele mașinilor/)).toBeNull();
   });
 
   it('tries again when the numbers could not be loaded', async () => {
@@ -93,7 +94,70 @@ describe('EraseForm', () => {
     // As someone types it who has no Romanian keyboard.
     await user.type(name, ' stefan  TURCANU');
     await user.click(screen.getByRole('button', { name: 'Șterge definitiv' }));
-    expect(await nextRequest('DELETE', CUSTOMER_URL)).toBeTruthy();
+    expect(bodyOf(await nextRequest('POST', ERASURE))).toEqual({ currentPassword: PASSWORD });
+  });
+
+  it('asks for the password before anything is sent', async () => {
+    const user = await open();
+    await user.type(await screen.findByLabelText('Scrie numele clientului'), 'Ștefan Țurcanu');
+    await user.click(screen.getByRole('button', { name: 'Șterge definitiv' }));
+
+    await waitFor(() => {
+      expect(mistakeIn(screen.getByLabelText('Parola actuală'))).toBe('Completează acest câmp.');
+    });
+  });
+
+  it('says at the field that the password is wrong, and keeps what was typed', async () => {
+    const user = await open();
+    await confirm(user);
+    refuse(await nextRequest('POST', ERASURE), 400, 'VALIDATION_FAILED', {
+      fields: { currentPassword: 'INCORRECT_PASSWORD' },
+    });
+
+    const password = screen.getByLabelText<HTMLInputElement>('Parola actuală');
+    await waitFor(() => {
+      expect(mistakeIn(password)).toBe('Parola actuală nu este corectă.');
+    });
+    expect(document.activeElement).toBe(password);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(password.value).toBe(PASSWORD);
+    expect(screen.getByLabelText<HTMLInputElement>('Scrie numele clientului').value).toBe(
+      'Ștefan Țurcanu',
+    );
+    expect(address()).toBe('/customers/customer-stefan/erase');
+  });
+
+  it.each([
+    [
+      'RATE_LIMITED',
+      'Poți șterge definitiv cel mult 5 clienți într-o zi. Încearcă din nou mâine. ' +
+        'Dacă ai de șters mulți, scrie-ne la adresa din emailul despre ștergere.',
+    ],
+    [
+      'TOO_MANY_ATTEMPTS',
+      'Prea multe încercări cu parola greșită. Încearcă din nou peste 15 minute.',
+    ],
+  ])('says how long to wait: %s', async (code, text) => {
+    const user = await open();
+    await confirm(user);
+    refuse(await nextRequest('POST', ERASURE), 429, code, { headers: { 'Retry-After': '900' } });
+
+    expect(textOf(await screen.findByRole('alert'))).toBe(text);
+    expect(screen.getByLabelText<HTMLInputElement>('Parola actuală').value).toBe(PASSWORD);
+  });
+
+  it('writes the password down nowhere', async () => {
+    const user = await open();
+    await confirm(user);
+    (await nextRequest('POST', ERASURE)).flush(null);
+    await nextRequest('GET', '/api/v1/customers');
+
+    const kept = JSON.stringify([
+      Object.entries(localStorage),
+      Object.entries(sessionStorage),
+      history.state,
+    ]);
+    expect(kept + document.cookie + address() + document.body.innerHTML).not.toContain(PASSWORD);
   });
 
   it('goes back to the list, and forgets what was searched for', async () => {
@@ -101,7 +165,7 @@ describe('EraseForm', () => {
     const searches = TestBed.inject(ListSearches);
     searches.customers.set('turcanu');
     await confirm(user);
-    (await nextRequest('DELETE', CUSTOMER_URL)).flush(null);
+    (await nextRequest('POST', ERASURE)).flush(null);
 
     const list = await nextRequest('GET', '/api/v1/customers');
     expect(queryOf(list)).not.toHaveProperty('q');
@@ -116,14 +180,14 @@ describe('EraseForm', () => {
   it('keeps the name when the answer got lost, and says what a second attempt does', async () => {
     const user = await open();
     await confirm(user);
-    loseConnection(await nextRequest('DELETE', CUSTOMER_URL));
+    loseConnection(await nextRequest('POST', ERASURE));
 
     expect(textOf(await screen.findByRole('alert'))).toContain('Nu știm dacă s-a șters.');
     expect(screen.getByLabelText<HTMLInputElement>('Scrie numele clientului').value).toBe(
       'Ștefan Țurcanu',
     );
     await user.click(screen.getByRole('button', { name: 'Șterge definitiv' }));
-    refuse(await nextRequest('DELETE', CUSTOMER_URL), 404, 'CUSTOMER_NOT_FOUND');
+    refuse(await nextRequest('POST', ERASURE), 404, 'CUSTOMER_NOT_FOUND');
     await waitFor(() => {
       expect(textOf(screen.getByRole('alert'))).toBe('Clientul nu există sau a fost șters.');
     });
@@ -153,11 +217,3 @@ describe('EraseForm', () => {
     vi.useRealTimers();
   });
 });
-
-function requestFor(url: string, vehicleId: string) {
-  const [request] = TestBed.inject(HttpTestingController).match(
-    (candidate) => candidate.url === url && candidate.params.get('vehicleId') === vehicleId,
-  );
-  expect(request).toBeDefined();
-  return request;
-}

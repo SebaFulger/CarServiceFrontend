@@ -569,7 +569,7 @@ export interface paths {
          * Close the shop and have everything deleted
          * @description Roles: OWNER. At once: all sessions end, share links stop working, and signing in answers `SHOP_CLOSED`. After
          *     30 days everything is erased for good. Until then a platform admin can open the shop again. All owners get an
-         *     email with the date. A wrong password is a 400 on `currentPassword`, and counts towards the same lock as
+         *     email with the date, and so does whoever was one in the last 30 days. A wrong password is a 400 on `currentPassword`, and counts towards the same lock as
          *     sign-in.
          */
         post: operations["closeShop"];
@@ -623,13 +623,40 @@ export interface paths {
          */
         put: operations["updateCustomer"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{id}/erasure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * How much would go with a customer
+         * @description Roles: OWNER. Erases nothing. What the shop has deleted already goes too, and is not counted here.
+         */
+        get: operations["getCustomerErasure"];
+        put?: never;
         /**
          * Erase a customer for good
          * @description Roles: OWNER. For a request under the GDPR; to tidy up, archive instead. Deletes the customer, the vehicles they
          *     own now with their whole history, and the files and share links of those. A vehicle that belongs to someone else
-         *     by now stays, without a trace of this customer. Nothing can be brought back.
+         *     by now stays, without a trace of this customer. Nothing can be brought back. All owners get an email that a
+         *     customer was erased, which does not say whom.
+         *
+         *     A wrong password is a 400 on `currentPassword`, and counts towards the same lock as sign-in. A customer who does
+         *     not exist is a 404 before the password is looked at. A shop can erase 5 customers in 24 hours. After that it is a
+         *     429 `RATE_LIMITED`.
          */
-        delete: operations["eraseCustomer"];
+        post: operations["eraseCustomer"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -692,6 +719,7 @@ export interface paths {
          * Everything the shop has stored about a customer
          * @description Roles: OWNER. For a request under the GDPR. The vehicles they own now, all work on those, and work they brought
          *     other vehicles in for. Files are named here and downloaded from the page of the vehicle. Counts as an export.
+         *     400 `EXPORT_TOO_LARGE` for more than 10,000 vehicles, jobs or files.
          */
         get: operations["exportCustomer"];
         put?: never;
@@ -762,8 +790,8 @@ export interface paths {
          * Give a vehicle another owner
          * @description Roles: OWNER, MECHANIC. The history stays with the vehicle. With `TRANSFER`, past work keeps the customer who
          *     brought the vehicle in, and its share links stop working. With `CORRECTION`, past work that names the wrong
-         *     customer gets the right one. A vehicle without a customer hands its first one to all its past work, in both
-         *     modes. 404 `CUSTOMER_NOT_FOUND` if the customer does not exist in the shop. An archived customer may get a
+         *     customer gets the right one, and the links go on working. A vehicle without a customer hands its first one to all
+         *     its past work, in both modes. The links follow the mode then too. 404 `CUSTOMER_NOT_FOUND` if the customer does not exist in the shop. An archived customer may get a
          *     vehicle, and stays archived. The audit log has `CUSTOMER_CHANGED` for a transfer and `CUSTOMER_CORRECTED` for a
          *     correction.
          *
@@ -1020,7 +1048,9 @@ export interface paths {
         /**
          * Set the shop's logo
          * @description Roles: OWNER. Replaces the one before. At most 1 MB (413) and 2000 by 2000 pixels, otherwise 400
-         *     `FILE_NOT_ACCEPTED`. The other rules and answers are those of `uploadAttachment`.
+         *     `FILE_NOT_ACCEPTED`. The API opens the picture and keeps only a PNG of at most 625 by 250 pixels, drawn from it.
+         *     One that cannot be opened within 3 seconds is a 400 `FILE_NOT_ACCEPTED` too, and the one before stays. 429
+         *     `RATE_LIMITED` while other logos are being opened. The other rules and answers are those of `uploadAttachment`.
          */
         put: operations["uploadShopLogo"];
         post?: never;
@@ -1111,7 +1141,8 @@ export interface paths {
         /**
          * Make a link that shows a vehicle's history, or one job, without an account
          * @description Roles: OWNER, MECHANIC. 404 `VEHICLE_NOT_FOUND`, or `SERVICE_RECORD_NOT_FOUND` also if the job belongs to another
-         *     vehicle.
+         *     vehicle. A link for a job that is not finished can be made, and its report is empty until the job is done. A link
+         *     goes on working when the colleague who made it leaves.
          */
         post: operations["createShareLink"];
         delete?: never;
@@ -1312,6 +1343,25 @@ export interface paths {
          * @description Names of shops and numbers. Nothing about their customers, vehicles, work or people.
          */
         get: operations["listShops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/shops/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** One shop and how much it uses */
+        get: operations["getAdminShop"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1712,6 +1762,17 @@ export interface components {
             id: string;
             name: string;
             phone?: string;
+        };
+        CustomerErasure: {
+            /** Format: int32 */
+            vehicles: number;
+            /** Format: int32 */
+            serviceRecords: number;
+            /** Format: int32 */
+            attachments: number;
+        };
+        EraseCustomerRequest: {
+            currentPassword: string;
         };
         CustomerExport: {
             /** Format: date-time */
@@ -3252,7 +3313,7 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
-    eraseCustomer: {
+    getCustomerErasure: {
         parameters: {
             query?: never;
             header?: never;
@@ -3263,6 +3324,34 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description What `eraseCustomer` would take with it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErasure"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    eraseCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EraseCustomerRequest"];
+            };
+        };
+        responses: {
             /** @description Customer erased */
             204: {
                 headers: {
@@ -3271,6 +3360,7 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
             default: components["responses"]["Error"];
         };
     };
@@ -3924,6 +4014,7 @@ export interface operations {
                 };
             };
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
             503: components["responses"]["Unavailable"];
             default: components["responses"]["Error"];
         };
@@ -4317,6 +4408,30 @@ export interface operations {
                     "application/json": components["schemas"]["AdminShopPage"];
                 };
             };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAdminShop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shop */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminShop"];
+                };
+            };
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };

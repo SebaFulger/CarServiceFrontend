@@ -1088,7 +1088,6 @@
     "jobs": "{{ jobs }}: everything done on their vehicles",
     "files": "{{ files }}: the photos and documents of the vehicles",
     "links": "The links to the history of their vehicles",
-    "countless": "All work orders, photos and documents of these vehicles",
     "sold": "Have they sold a vehicle? Open it and change the owner first, to keep its history.",
     "stays": "What stays",
     "otherOwners": "Vehicles that belong to someone else by now. They no longer show that this customer brought them in.",
@@ -1101,7 +1100,8 @@
     "button": "Erase for good",
     "busy": "Erasing…",
     "done": "The customer has been erased for good, with everything that belonged to them.",
-    "maybeDone": "We do not know whether it was erased. Try again. If it was already gone, we tell you."
+    "maybeDone": "We do not know whether it was erased. Try again. If it was already gone, we tell you.",
+    "enoughToday": "You can erase at most 5 customers for good in one day. Try again tomorrow. If you have many to erase, write to us at the address in the email about the erasure."
   },
   "closing": {
     "title": "Close the shop’s account",

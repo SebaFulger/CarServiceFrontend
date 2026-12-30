@@ -1088,7 +1088,6 @@
     "jobs": "{{ jobs }}: tot ce s-a lucrat la mașinile lui",
     "files": "{{ files }}: pozele și documentele mașinilor",
     "links": "Linkurile cu istoricul mașinilor lui",
-    "countless": "Toate lucrările, pozele și documentele acestor mașini",
     "sold": "A vândut vreo mașină? Deschide-o și schimbă întâi proprietarul, ca să îi păstrezi istoricul.",
     "stays": "Ce rămâne",
     "otherOwners": "Mașinile care au acum alt proprietar. Nu se mai vede că le-a adus el.",
@@ -1101,7 +1100,8 @@
     "button": "Șterge definitiv",
     "busy": "Se șterge…",
     "done": "Clientul a fost șters definitiv, cu tot ce ținea de el.",
-    "maybeDone": "Nu știm dacă s-a șters. Încearcă din nou. Dacă era deja șters, îți spunem."
+    "maybeDone": "Nu știm dacă s-a șters. Încearcă din nou. Dacă era deja șters, îți spunem.",
+    "enoughToday": "Poți șterge definitiv cel mult 5 clienți într-o zi. Încearcă din nou mâine. Dacă ai de șters mulți, scrie-ne la adresa din emailul despre ștergere."
   },
   "closing": {
     "title": "Închide contul service-ului",

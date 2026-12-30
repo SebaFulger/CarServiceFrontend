@@ -5,8 +5,10 @@ import { apiUrl, queryParams } from './api-url';
 import {
   CreateCustomerRequest,
   Customer,
+  CustomerErasure,
   CustomerPage,
   CustomerQuery,
+  EraseCustomerRequest,
   UpdateCustomerRequest,
 } from './models';
 
@@ -41,8 +43,15 @@ export class CustomersApi {
     return this.http.post<Customer>(`${apiUrl('/customers', id)}/restore`, null);
   }
 
+  /** How much `erase` would take with it. */
+  erasure(id: string): Observable<CustomerErasure> {
+    return this.http.get<CustomerErasure>(`${apiUrl('/customers', id)}/erasure`);
+  }
+
   /** Deletes the customer, their vehicles and all work on those for good. */
-  erase(id: string): Observable<void> {
-    return this.http.delete<void>(apiUrl('/customers', id), { timeout: ERASURE_TIMEOUT_MS });
+  erase(id: string, body: EraseCustomerRequest): Observable<void> {
+    return this.http.post<void>(`${apiUrl('/customers', id)}/erasure`, body, {
+      timeout: ERASURE_TIMEOUT_MS,
+    });
   }
 }

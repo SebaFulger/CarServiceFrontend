@@ -20,7 +20,7 @@
               <li>{{ line }}</li>
             }
           </ul>
-          @if (erasure.vehicles.totalItems > 0) {
+          @if (erasure.counts.vehicles > 0) {
             <app-vehicle-rows [vehicles]="erasure.vehicles.items" />
             <p class="muted">{{ t('erase.sold') }}</p>
           }
@@ -59,6 +59,19 @@
                   spellcheck="false"
                 />
               </app-field>
+              <!-- Tells a password manager whose password this is. -->
+              <input type="text" autocomplete="username" [value]="session.user()?.email" hidden />
+              <app-field [label]="t('password.current')">
+                <app-revealable>
+                  <input
+                    class="control"
+                    type="password"
+                    formControlName="currentPassword"
+                    appControl
+                    autocomplete="current-password"
+                  />
+                </app-revealable>
+              </app-field>
             </fieldset>
             <app-form-actions
               [docked]="false"
@@ -67,6 +80,7 @@
               [busyLabel]="t('erase.busy')"
               [cancel]="back().address"
               [answerLost]="t('erase.maybeDone')"
+              [explained]="explained()"
             />
           </form>
         </section>
