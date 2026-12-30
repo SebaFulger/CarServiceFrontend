@@ -93,11 +93,11 @@ export class Cover {
   }
 }
 
-/** The page of the app in the store. Apple gives it a number with the first upload. */
+/** The page of this app in the store of the phone. An app for staging has none. */
 function storePage(): string | undefined {
-  if (Capacitor.getPlatform() === 'android') {
-    return 'https://play.google.com/store/apps/details?id=ro.carservice.app';
-  }
-  const id = builtIn('app-store-id');
-  return id === '' ? undefined : `https://apps.apple.com/app/id${id}`;
+  const [id, page] =
+    Capacitor.getPlatform() === 'android'
+      ? [builtIn('play-store-id'), 'https://play.google.com/store/apps/details?id=']
+      : [builtIn('app-store-id'), 'https://apps.apple.com/app/id'];
+  return id === '' ? undefined : page + id;
 }

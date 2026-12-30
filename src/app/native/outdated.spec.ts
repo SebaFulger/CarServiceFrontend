@@ -1,8 +1,10 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { screen } from '@testing-library/dom';
 import { refuse } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
+import { openPhoneApp } from '../../testing/open-phone-app';
 
 new FakePhone('android');
 
@@ -45,5 +47,30 @@ describe('the version of the app', () => {
     const { request, outdated } = await send('/api/v1/vehicles');
     refuse(request, 426, 'CLIENT_TOO_OLD');
     expect(outdated.yes()).toBe(true);
+  });
+
+  describe('that is too old leads to the store', () => {
+    afterEach(() => {
+      document.head.querySelector('meta[name="play-store-id"]')?.remove();
+      document.body.replaceChildren();
+    });
+
+    async function tooOld(id: string) {
+      const tag = `<meta name="play-store-id" content="${id}" />`;
+      document.head.insertAdjacentHTML('beforeend', tag);
+      await openPhoneApp();
+      const { Outdated } = await import('./outdated');
+      TestBed.inject(Outdated).set();
+      await screen.findByRole('heading', { name: 'Aplicația trebuie actualizată' });
+      return screen.queryByRole('button', { name: 'Deschide magazinul de aplicații' });
+    }
+
+    it('if the store has it', async () => {
+      expect(await tooOld('ro.carservice.app')).not.toBeNull();
+    });
+
+    it('but not from an app for staging, which no store has', async () => {
+      expect(await tooOld('')).toBeNull();
+    });
   });
 });

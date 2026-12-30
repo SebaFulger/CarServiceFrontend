@@ -40,6 +40,14 @@ if [[ -f android/app/google-services.json ]]; then
   push="ios android"
 fi
 
+# Both stores only have the app for everybody. One with a suffix, such as that for staging, must not send anyone there.
+app_store_id="${APP_STORE_ID:-}"
+play_store_id=ro.carservice.app
+if [[ -n "$id_suffix" ]]; then
+  app_store_id=
+  play_store_id=
+fi
+
 npx ng build --configuration production,app
 
 www=dist/app/browser
@@ -50,7 +58,8 @@ sed -i.bak \
   -e "s|__SENTRY_DSN__|${SENTRY_DSN:-}|g" \
   -e "s|__SENTRY_ENVIRONMENT__|${SENTRY_ENVIRONMENT:-}|g" \
   -e "s|__APP_VERSION__|$version|g" \
-  -e "s|__APP_STORE_ID__|${APP_STORE_ID:-}|g" \
+  -e "s|__APP_STORE_ID__|$app_store_id|g" \
+  -e "s|__PLAY_STORE_ID__|$play_store_id|g" \
   -e "s|__PUSH__|$push|g" \
   "$www/index.html"
 rm "$www/index.html.bak"
