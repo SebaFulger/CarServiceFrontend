@@ -2,6 +2,7 @@ import { computed, effect, inject, Signal, signal, untracked } from '@angular/co
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, map, Observable, of, switchMap } from 'rxjs';
 import { OFFLINE_COPY } from '../device/offline-copy';
+import { OUTBOX } from '../device/outbox';
 import { UnsavedChanges } from '../layout/unsaved-changes';
 import { Problem, toProblem } from './problem';
 
@@ -23,7 +24,8 @@ interface State<Data> {
 /**
  * Loads data whenever the request changes, and cancels the request before it: an answer to an older
  * search never replaces a newer one. No request is sent while it is undefined. What a phone has shown without a
- * signal is asked for again as soon as there is one, unless that would undo what someone is typing.
+ * signal is asked for again as soon as there is one, and all of it once something that waited has been sent, unless
+ * that would undo what someone is typing.
  *
  * @param keep Whether the last answer stays while the next one is on its way.
  */
@@ -63,12 +65,27 @@ export function loader<Request, Data>(
       state.set(result);
     });
 
-  if (copy !== null) {
+  const outbox = inject(OUTBOX);
+  if (copy !== null || outbox !== null) {
     const unsavedChanges = inject(UnsavedChanges);
-    effect(() => {
-      if (copy.asOf() === undefined && untracked(state).withoutSignal && !unsavedChanges.exist()) {
+    const refresh = () => {
+      if (!unsavedChanges.exist()) {
         quiet = true;
         attempt.update((count) => count + 1);
+      }
+    };
+    effect(() => {
+      if (copy?.asOf() === undefined && untracked(state).withoutSignal) {
+        refresh();
+      }
+    });
+    let waiting = 0;
+    effect(() => {
+      const before = waiting;
+      waiting = outbox?.entries().length ?? 0;
+      // Something has reached the server, and only there it gets its total and its place in a list.
+      if (waiting < before) {
+        refresh();
       }
     });
   }

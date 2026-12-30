@@ -61,9 +61,15 @@
         } @else if (lock) {
           <p>{{ t('lock.impossible') }}</p>
         }
+        @if (outbox) {
+          <app-others-waiting />
+        }
       </section>
 
       <section class="leave">
+        @if (notSent()) {
+          <app-notice>{{ t('outbox.signOutFailed') }}</app-notice>
+        }
         @if (signingOut.problem(); as problem) {
           <app-notice>
             {{ t('account.stillSignedIn', { problem: problemTexts.describe(problem) }) }}

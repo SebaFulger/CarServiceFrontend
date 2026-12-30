@@ -25,6 +25,7 @@ import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { UsersApi } from '../../core/api/users-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
+import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
 import { STATUS_TEXTS } from '../../core/i18n/work-texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
@@ -47,6 +48,7 @@ import {
 } from '../../shared/forms/validators';
 import { Message } from '../../shared/message/message';
 import { ProblemMessage } from '../../shared/message/problem-message';
+import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
@@ -62,6 +64,7 @@ import { LineEditor } from '../../shared/work-lines/line-editor';
 import { WorkLines } from '../../shared/work-lines/work-lines';
 import { MileageCheck } from './mileage-check';
 import { TemplatePicker } from './template-picker';
+import { WaitingWork } from '../../shared/waiting/waiting-work';
 import { UsualJob } from './usual-job';
 import { VehiclePicker } from './vehicle-picker';
 
@@ -81,6 +84,7 @@ const FIRST_DAY = '1950-01-01';
     FormActions,
     FormSkeleton,
     Message,
+    Notice,
     Page,
     Plate,
     ProblemMessage,
@@ -110,6 +114,8 @@ export class ServiceRecordForm {
   private readonly usersApi = inject(UsersApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
+  private readonly waitingWork = inject(WaitingWork);
+  private readonly problemTexts = inject(ProblemTexts);
 
   /** On a phone the few fields follow each other. Only screen readers still get the headings. */
   protected readonly wide = inject(Viewport).wide;
@@ -172,6 +178,26 @@ export class ServiceRecordForm {
   protected readonly fixedVehicle = computed(
     (): VehicleSummary | undefined => this.record.data()?.vehicle ?? this.vehicle.data(),
   );
+
+  /** Why the server did not take this work when the phone sent it. */
+  protected readonly refused = computed(() => {
+    const id = this.id();
+    return id === undefined ? undefined : this.waitingWork.of(id)?.problem;
+  });
+  /** The mileage speaks for itself, next to its field. */
+  protected readonly reason = computed(() => {
+    const problem = this.refused();
+    return problem === undefined || problem.code === 'MILEAGE_CONFLICT'
+      ? undefined
+      : this.problemTexts.describe(problem);
+  });
+  /** What waits on the phone has no total yet. */
+  protected readonly addedUp = computed(() => {
+    const record = this.record.data();
+    return record !== undefined && this.waitingWork.of(record.id) === undefined
+      ? record
+      : undefined;
+  });
 
   /** The server says no to a mechanic, so they do not fill in a form for nothing. */
   protected readonly locked = computed(
@@ -282,7 +308,10 @@ export class ServiceRecordForm {
     } else {
       // Those who stay see it on the page of the work.
       const plate = formatPlate(saved.vehicle.licensePlate);
-      await this.overlays.notify(this.t('workForm.saved', { plate }));
+      const waits = this.waitingWork.of(saved.id) !== undefined;
+      await this.overlays.notify(
+        waits ? this.t('outbox.newWaits') : this.t('workForm.saved', { plate }),
+      );
     }
   };
 
@@ -319,6 +348,10 @@ export class ServiceRecordForm {
     this.lines.reset(lines);
     this.mileage.settle(this.form.controls.mileageKm.value);
     this.usualJob.forget();
+    if (this.refused()?.code === 'MILEAGE_CONFLICT') {
+      this.mileage.refuse(this.form.controls.mileageKm.value);
+      this.form.controls.mileageOverrideReason.updateValueAndValidity();
+    }
   }
 
   private dayRule({ value }: AbstractControl<string>) {

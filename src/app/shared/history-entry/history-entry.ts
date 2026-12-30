@@ -4,6 +4,7 @@ import { ServiceRecord, VehicleSummary } from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { Plate } from '../plate/plate';
+import { WaitingTag } from '../waiting/waiting-tag';
 import { WorkStatus } from '../work-status/work-status';
 
 export type HistoryItem = Pick<
@@ -17,7 +18,7 @@ export type HistoryItem = Pick<
 /** One piece of work in the history of a car. It adapts to the room it gets, not to the screen. */
 @Component({
   selector: 'app-history-entry',
-  imports: [Plate, RouterLink, WorkStatus],
+  imports: [Plate, RouterLink, WaitingTag, WorkStatus],
   template: `
     <div class="entry numeric" [class.with-vehicle]="vehicle()">
       @if (vehicle(); as vehicle) {
@@ -47,10 +48,16 @@ export type HistoryItem = Pick<
             <app-work-status [status]="status" />
           }
         }
+        @if (waiting()) {
+          <app-waiting-tag />
+        }
       </div>
       <div class="end">
         <p class="who">{{ item().mechanic.fullName }}</p>
-        <p class="total">{{ formats.money(item().total) }}</p>
+        <!-- Only the server adds up. -->
+        @if (!waiting()) {
+          <p class="total">{{ formats.money(item().total) }}</p>
+        }
       </div>
     </div>
   `,
@@ -61,6 +68,8 @@ export class HistoryEntry {
   readonly item = input.required<HistoryItem>();
   /** Named where the entries belong to different cars. */
   readonly vehicle = input<VehicleSummary>();
+  /** Saved on the phone, and not on the server as it is shown. */
+  readonly waiting = input(false);
   /** Where to read all of it. The whole entry leads there. */
   readonly link = input<string>();
 

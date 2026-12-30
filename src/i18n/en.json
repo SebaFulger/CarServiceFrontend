@@ -116,6 +116,11 @@
       "one": "{{ count }} shop",
       "few": "{{ count }} shops",
       "other": "{{ count }} shops"
+    },
+    "unsent": {
+      "one": "{{ count }} work order or photo",
+      "few": "{{ count }} work orders or photos",
+      "other": "{{ count }} work orders or photos"
     }
   },
   "pager": {
@@ -1200,7 +1205,9 @@
   "outdated": {
     "title": "The app needs an update",
     "text": "This version no longer works with the server. Install the new one.",
-    "store": "Open the app store"
+    "store": "Open the app store",
+    "waiting": "Waiting on the phone, and sent after the update: {{ count }}.",
+    "read": "See what is on the phone"
   },
   "scan": {
     "scan": "Scan",
@@ -1217,5 +1224,59 @@
   "offline": {
     "today": "No signal. Data as of {{ time }}.",
     "earlier": "No signal. Data as of {{ moment }}."
+  },
+  "outbox": {
+    "title": "To send",
+    "tag": "To send",
+    "about": "What you wrote without a signal is saved on the phone, and goes by itself while the app is open.",
+    "sendNow": "Send now",
+    "sending": "Sending…",
+    "allSent": "Everything is on the server.",
+    "notAllSent": "Not everything has gone. The rest keeps waiting here.",
+    "needsYou": "Need you",
+    "goes": "Go by themselves",
+    "new": "New work order",
+    "change": "Change",
+    "photo": "Photo or document",
+    "newWaits": "Saved on the phone. It goes by itself when you have a signal.",
+    "changeWaits": "The changes are on the phone. They go by themselves when you have a signal.",
+    "photoWaits": "On the phone. It goes by itself when you have a signal.",
+    "totalLater": "The total comes after sending",
+    "mileage": "The mileage does not fit the vehicle. Correct it, or ask an owner to save the work order.",
+    "mileageOwner": "The mileage does not fit the vehicle. Correct it, or write down why it is like that.",
+    "forbidden": "The work order was invoiced meanwhile, or your role has changed. Copy the text and talk to an owner.",
+    "correct": "Correct it",
+    "retry": "Send again",
+    "copy": "Copy the text",
+    "copied": "The text was copied.",
+    "notCopied": "The phone did not copy the text. Open the work order and copy it there.",
+    "discard": "Delete",
+    "discardTitle": "Delete what was not sent for {{ plate }}?",
+    "discardChangeTitle": "Give up the changes for {{ plate }}?",
+    "discardText": "“{{ text }}” is not on the server and will be lost.",
+    "discardNewText": "“{{ text }}” is not on the server and will be lost, together with the photos that wait for the work order.",
+    "linesQuestion": "You and somebody else have both changed the labour and parts. Which ones stay? You can add the others afterwards with “Edit work order”.",
+    "linesMine": "Yours",
+    "linesTheirs": "On the server",
+    "keepMine": "Keep mine",
+    "keepTheirs": "Keep those on the server",
+    "onlyHere": "only here",
+    "noLines": "No lines",
+    "replaced": "Somebody else changed the work order at the same time. Your text has stayed, and this one was replaced:",
+    "replacedSeen": "Got it",
+    "replacedEmpty": "empty",
+    "line": "To send: {{ count }}.",
+    "lineStopped": "Need you: {{ count }}.",
+    "see": "See",
+    "emptyTitle": "Nothing to send",
+    "emptyText": "Everything you wrote is on the server.",
+    "others": "Somebody else has {{ count }} on this phone that were not sent.",
+    "discardOthers": "Delete what is left",
+    "discardOthersTitle": "Delete {{ count }} of somebody else?",
+    "discardOthersText": "They are not on the server and will be lost. That person can still send them by signing in on this phone.",
+    "signOutTitle": "Not sent yet: {{ count }}",
+    "signOutLeave": "Delete them and sign out",
+    "signOutFailed": "Not everything has gone. Try again when you have a signal, or sign out without the rest.",
+    "clockWrong": "The clock of the phone is wrong. For dates we use the time of the server."
   }
 }

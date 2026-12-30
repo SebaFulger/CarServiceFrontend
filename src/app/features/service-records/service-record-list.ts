@@ -31,6 +31,8 @@ import { RowLink } from '../../shared/table/row-link';
 import { SortHeader } from '../../shared/table/sort-header';
 import { SortSelect } from '../../shared/table/sort-select';
 import { nextSorting, readSorting, SortOptions } from '../../shared/table/sorting';
+import { WaitingTag } from '../../shared/waiting/waiting-tag';
+import { WaitingWork } from '../../shared/waiting/waiting-work';
 import { WorkStatus } from '../../shared/work-status/work-status';
 
 const SORTS: SortOptions<ServiceRecordSort> = {
@@ -60,6 +62,7 @@ const STATUSES = Object.keys(STATUS_TEXTS) as ServiceRecordStatus[];
     SelectFilter,
     SortHeader,
     SortSelect,
+    WaitingTag,
     WorkStatus,
   ],
   templateUrl: './service-record-list.html',
@@ -77,6 +80,7 @@ export class ServiceRecordList {
   readonly page = input<string>();
 
   protected readonly session = inject(Session);
+  protected readonly waitingWork = inject(WaitingWork);
   protected readonly wide = inject(Viewport).wide;
   protected readonly formats = inject(Formats);
   protected readonly t = inject(Texts).t;

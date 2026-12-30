@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { filter, firstValueFrom } from 'rxjs';
 import { Attempt } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import { ServiceRecord } from '../../core/api/models';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
+import { hasIdOfPhone, OUTBOX } from '../../core/device/outbox';
 import { Formats } from '../../core/i18n/formats';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
@@ -23,6 +25,9 @@ import { Page } from '../../shared/page/page';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
 import { ShareLinks } from '../../shared/share-links/share-links';
+import { ReplacedNotes } from '../../shared/waiting/replaced-notes';
+import { WaitingEntry } from '../../shared/waiting/waiting-entry';
+import { WaitingWork } from '../../shared/waiting/waiting-work';
 import { WorkStatus } from '../../shared/work-status/work-status';
 
 /** One work order in full: a list shows only the beginning of a long note. */
@@ -35,8 +40,10 @@ import { WorkStatus } from '../../shared/work-status/work-status';
     Page,
     Plate,
     ProblemMessage,
+    ReplacedNotes,
     RouterLink,
     ShareLinks,
+    WaitingEntry,
     WorkStatus,
   ],
   templateUrl: './service-record-sheet.html',
@@ -55,6 +62,8 @@ export class ServiceRecordSheet {
   private readonly recordsApi = inject(ServiceRecordsApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
+  private readonly router = inject(Router);
+  private readonly waitingWork = inject(WaitingWork);
 
   protected readonly record = loader(this.id, (id) => this.recordsApi.get(id));
   protected readonly place = computed((): Place | undefined => {
@@ -77,6 +86,11 @@ export class ServiceRecordSheet {
       !this.session.isOwner(),
   );
   protected readonly editable = computed(() => (this.locked() ? undefined : this.record.data()));
+  /** Set while the server does not have the job as it is shown here. */
+  protected readonly waiting = computed(() => this.waitingWork.of(this.id()));
+  /** What was sent, but not answered yet, may be there already. */
+  protected readonly changeable = computed(() => this.waiting()?.editable !== false);
+  protected readonly unknownToServer = computed(() => hasIdOfPhone(this.id()));
 
   /** Back to the car, for someone who came from there. */
   protected readonly back = computed(() => {
@@ -88,6 +102,14 @@ export class ServiceRecordSheet {
   });
 
   constructor() {
+    inject(OUTBOX)
+      ?.sent.pipe(
+        filter(({ from }) => from === this.id()),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ to }) => {
+        void this.router.navigate(['/service-records', to], { replaceUrl: true });
+      });
     const title = inject(PageTitle);
     effect(() => {
       const record = this.record.data();

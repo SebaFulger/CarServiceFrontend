@@ -1,5 +1,9 @@
-p {
-  padding: var(--space-2) var(--space-4);
+div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  padding: var(--space-1) var(--space-4);
   border-bottom: var(--rule);
   background: var(--color-surface-sunken);
   font-size: var(--font-size-meta);
@@ -7,7 +11,25 @@ p {
 }
 
 /* A screen reader has to know it before something is said in it. */
-p:empty {
+div:not(:has(p)) {
   padding: 0;
   border: 0;
+}
+
+p {
+  padding-block: var(--space-1);
+}
+
+p:has(.link) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  padding-block: 0;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
 }

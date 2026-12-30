@@ -110,7 +110,11 @@
             <ol>
               @for (record of part.jobs; track record.id) {
                 <li>
-                  <app-history-entry [item]="record" [link]="'/service-records/' + record.id" />
+                  <app-history-entry
+                    [item]="record"
+                    [waiting]="waitingWork.of(record.id) !== undefined"
+                    [link]="'/service-records/' + record.id"
+                  />
                 </li>
               }
             </ol>

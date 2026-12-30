@@ -1,4 +1,6 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { OUTBOX } from './core/device/outbox';
 import { TextKey } from './core/i18n/text-key';
 import { ON_DEMAND } from './core/layout/preload-when-signed-in';
 import { unsavedChangesGuard } from './core/layout/unsaved-changes';
@@ -172,6 +174,14 @@ export const routes: Routes = [
         canDeactivate: [unsavedChangesGuard],
         loadComponent: async () =>
           (await import('./features/service-records/service-record-form')).ServiceRecordForm,
+      },
+      {
+        path: 'outbox',
+        title: 'outbox.title' satisfies TextKey,
+        // Only a phone keeps something to send. In a browser there is no such page.
+        canMatch: [() => inject(OUTBOX) !== null],
+        data: { [ON_DEMAND]: true },
+        loadComponent: async () => (await import('./features/outbox/outbox-page')).OutboxPage,
       },
       {
         path: 'job-templates',

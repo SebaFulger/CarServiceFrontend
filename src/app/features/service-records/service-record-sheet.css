@@ -26,6 +26,10 @@ app-notice {
   text-decoration: underline;
 }
 
+.note {
+  margin-block: var(--space-2) var(--space-4);
+}
+
 .facts {
   margin-top: var(--space-3);
 }

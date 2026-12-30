@@ -1,0 +1,20 @@
+app-notice {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+dl {
+  display: grid;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+dd {
+  white-space: pre-line;
+}

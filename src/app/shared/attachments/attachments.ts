@@ -28,6 +28,7 @@ import { FilesApi } from '../../core/api/files-api';
 import { loader } from '../../core/api/loader';
 import { Attachment, AttachmentKind, AttachmentPage, AttachmentQuery } from '../../core/api/models';
 import { isOutcomeUnknown } from '../../core/api/problem';
+import { hasIdOfPhone } from '../../core/device/outbox';
 import { Formats } from '../../core/i18n/formats';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
@@ -37,6 +38,7 @@ import { Session } from '../../core/session/session';
 import { ProblemMessage } from '../message/problem-message';
 import { Notice } from '../notice/notice';
 import { Segmented } from '../segmented/segmented';
+import { WaitingTag } from '../waiting/waiting-tag';
 import { FILE_KIND_TEXTS } from './file-kind-texts';
 import { FileOpener } from './file-opener';
 import { Picture } from './picture';
@@ -61,7 +63,7 @@ const CHECK_EVERY_MS = 30_000;
  */
 @Component({
   selector: 'app-attachments',
-  imports: [IonIcon, Notice, Picture, ProblemMessage, RouterLink, Segmented],
+  imports: [IonIcon, Notice, Picture, ProblemMessage, RouterLink, Segmented, WaitingTag],
   templateUrl: './attachments.html',
   styleUrl: './attachments.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,6 +95,7 @@ export class Attachments {
   );
   protected readonly kind = signal<AttachmentKind>('OTHER');
   protected readonly deletion = new Attempt();
+  protected readonly onPhone = hasIdOfPhone;
 
   private readonly vehicleId = computed(() => this.place().vehicleId);
   private readonly serviceRecordId = computed(() => this.place().serviceRecordId);

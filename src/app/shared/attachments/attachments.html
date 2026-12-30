@@ -148,6 +148,9 @@
           </a>
           <div class="about">
             <p>
+              @if (onPhone(file.id)) {
+                <app-waiting-tag />
+              }
               @if (file.kind !== 'OTHER') {
                 <strong>{{ t(kindTexts[file.kind]) }}</strong>
               }

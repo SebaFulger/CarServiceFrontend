@@ -7,7 +7,10 @@
   } @else if (locked()) {
     <app-message [heading]="t('workForm.lockedTitle')" [text]="t('work.locked')" />
   } @else if (ready()) {
-    <form class="form" [formGroup]="form" [appSaveForm]="save">
+    <form class="form" [formGroup]="form" [appSaveForm]="save" [refused]="refused()">
+      @if (reason(); as reason) {
+        <app-notice class="refused">{{ reason }}</app-notice>
+      }
       <fieldset>
         <legend [class.visually-hidden]="!wide()">{{ t('workForm.when') }}</legend>
         @if (fixedVehicle(); as vehicle) {
@@ -134,7 +137,7 @@
         <div class="total">
           <strong>{{ t('work.total') }}</strong>
           <p>
-            @if (record.data(); as record) {
+            @if (addedUp(); as record) {
               <span class="numeric">{{
                 t('workForm.totalBefore', { total: formats.money(record.total) })
               }}</span>

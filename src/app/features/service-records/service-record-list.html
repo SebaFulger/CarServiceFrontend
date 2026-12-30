@@ -94,7 +94,13 @@
                   <td class="fixed"><app-work-status [status]="record.status" /></td>
                   <td>{{ record.mechanic.fullName }}</td>
                   <td class="end fixed">{{ formats.kilometres(record.mileageKm) }}</td>
-                  <td class="end fixed">{{ formats.money(record.total) }}</td>
+                  <td class="end fixed">
+                    @if (waitingWork.of(record.id)) {
+                      <app-waiting-tag />
+                    } @else {
+                      {{ formats.money(record.total) }}
+                    }
+                  </td>
                 </tr>
               }
             </tbody>
@@ -106,6 +112,7 @@
                 <app-history-entry
                   [item]="record"
                   [vehicle]="record.vehicle"
+                  [waiting]="waitingWork.of(record.id) !== undefined"
                   [link]="'/service-records/' + record.id"
                 />
               </li>

@@ -59,7 +59,8 @@ time {
   overflow-wrap: anywhere;
 }
 
-app-work-status {
+app-work-status,
+app-waiting-tag {
   margin-top: var(--space-1);
 }
 

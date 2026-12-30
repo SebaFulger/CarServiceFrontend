@@ -5,6 +5,7 @@ import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronBackOutline, searchOutline } from 'ionicons/icons';
 import { OFFLINE_COPY } from '../../core/device/offline-copy';
+import { OUTBOX } from '../../core/device/outbox';
 import { Texts } from '../../core/i18n/texts';
 import { PageHeading } from '../../core/layout/page-heading';
 import { Viewport } from '../../core/layout/viewport';
@@ -38,7 +39,8 @@ export class Page {
   protected readonly wide = inject(Viewport).wide;
   protected readonly t = inject(Texts).t;
   private readonly visits = inject(Visits);
-  protected readonly copy = inject(OFFLINE_COPY);
+  /** Browsers keep nothing, so they have nothing to say about it. */
+  protected readonly ofPhone = inject(OFFLINE_COPY) !== null || inject(OUTBOX) !== null;
 
   constructor() {
     addIcons({ chevronBackOutline, searchOutline });

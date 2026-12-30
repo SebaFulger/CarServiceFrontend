@@ -20,15 +20,17 @@ import { Session } from '../../core/session/session';
       <!-- Nothing to offer. -->
     } @else if (wide()) {
       @if (session.isOwner()) {
-        <a
-          class="icon-button"
-          routerLink="/audit-log"
-          [queryParams]="{ subjectId: subjectId() }"
-          [title]="t('log.ofThis')"
-          [attr.aria-label]="t('log.ofThis')"
-        >
-          <ion-icon name="time-outline" aria-hidden="true" />
-        </a>
+        @if (subjectId(); as subjectId) {
+          <a
+            class="icon-button"
+            routerLink="/audit-log"
+            [queryParams]="{ subjectId }"
+            [title]="t('log.ofThis')"
+            [attr.aria-label]="t('log.ofThis')"
+          >
+            <ion-icon name="time-outline" aria-hidden="true" />
+          </a>
+        }
         @if (deleteText(); as text) {
           <button
             class="button button-danger"
@@ -71,8 +73,8 @@ import { Session } from '../../core/session/session';
 export class ItemActions {
   /** What the menu is about, for example the plate. */
   readonly heading = input.required<string>();
-  /** What the log is asked for, when an owner wants to know who changed it. */
-  readonly subjectId = input.required<string>();
+  /** What the log is asked for, when an owner wants to know who changed it. Left out for what is in no log yet. */
+  readonly subjectId = input<string>();
   /** Left out where the page itself is the form. */
   readonly edit = input<{ readonly text: string; readonly address: string }>();
   /** Left out where nothing can be deleted. */
@@ -106,7 +108,9 @@ export class ItemActions {
       items.push({ id: 'other', ...other });
     }
     if (this.session.isOwner()) {
-      items.push({ id: 'log', text: this.t('log.ofThis'), icon: 'time-outline' });
+      if (this.subjectId() !== undefined) {
+        items.push({ id: 'log', text: this.t('log.ofThis'), icon: 'time-outline' });
+      }
       if (deleteText !== undefined) {
         items.push({ id: 'delete', text: deleteText, icon: 'trash-outline', destructive: true });
       }

@@ -16,6 +16,10 @@
   text-align: end;
 }
 
+.refused {
+  grid-column: 1 / -1;
+}
+
 /* Stands between the mileage and the reason for it. */
 .conflict {
   color: var(--color-warn);

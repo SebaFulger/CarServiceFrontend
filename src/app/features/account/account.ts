@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { addIcons } from 'ionicons';
+import { cloudUploadOutline, trashOutline } from 'ionicons/icons';
 import { Attempt } from '../../core/api/attempt';
 import { APP_LOCK } from '../../core/device/app-lock';
+import { OUTBOX, Outbox } from '../../core/device/outbox';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { ROLE_TEXTS } from '../../core/i18n/role-texts';
 import { Texts } from '../../core/i18n/texts';
@@ -14,11 +17,12 @@ import { LanguageSwitch } from '../../shared/language-switch/language-switch';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { Segmented } from '../../shared/segmented/segmented';
+import { OthersWaiting } from '../../shared/waiting/others-waiting';
 
 /** The person who is signed in, and how the app looks on this device. */
 @Component({
   selector: 'app-account',
-  imports: [LanguageSwitch, Notice, Page, RouterLink, Segmented],
+  imports: [LanguageSwitch, Notice, OthersWaiting, Page, RouterLink, Segmented],
   templateUrl: './account.html',
   styleUrl: './account.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +35,7 @@ export class Account {
   protected readonly t = this.texts.t;
   private readonly uploads = inject(Uploads);
   private readonly overlays = inject(Overlays);
+  protected readonly outbox = inject(OUTBOX);
   protected readonly wide = inject(Viewport).wide;
 
   protected readonly roleTexts = ROLE_TEXTS;
@@ -39,6 +44,12 @@ export class Account {
   );
   protected readonly signingOut = new Attempt();
   protected readonly lock = inject(APP_LOCK);
+  /** What was to be sent before leaving is still here. */
+  protected readonly notSent = signal(false);
+
+  constructor() {
+    addIcons({ cloudUploadOutline, trashOutline });
+  }
 
   /** The box goes back if the finger was not recognised. */
   protected async turnLock(box: HTMLInputElement): Promise<void> {
@@ -46,6 +57,10 @@ export class Account {
   }
 
   protected async signOut(): Promise<void> {
+    this.notSent.set(false);
+    if (this.outbox !== null && !(await this.emptied(this.outbox))) {
+      return;
+    }
     const unsent = this.uploads.unsent().length;
     const leave =
       unsent === 0 ||
@@ -60,5 +75,32 @@ export class Account {
       return;
     }
     await this.signingOut.run(() => this.session.signOut());
+  }
+
+  /** Signing out deletes what the phone keeps. Returns whether nothing is lost by that, or the person agrees. */
+  private async emptied(outbox: Outbox): Promise<boolean> {
+    const waiting = outbox.entries().length;
+    if (waiting === 0) {
+      return true;
+    }
+    const count = this.texts.count('count.unsent', waiting);
+    const choice = await this.overlays.choose(this.t('outbox.signOutTitle', { count }), [
+      { id: 'send', text: this.t('outbox.sendNow'), icon: 'cloud-upload-outline' },
+      {
+        id: 'leave',
+        text: this.t('outbox.signOutLeave'),
+        icon: 'trash-outline',
+        destructive: true,
+      },
+    ]);
+    if (choice !== 'send') {
+      return choice === 'leave';
+    }
+    let sent = false as boolean;
+    await this.signingOut.run(async () => {
+      sent = await outbox.sendAll();
+    });
+    this.notSent.set(!sent && this.signingOut.problem() === undefined);
+    return sent;
   }
 }

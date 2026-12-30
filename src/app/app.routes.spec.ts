@@ -62,6 +62,8 @@ const LINK_PAGES: Record<string, string> = {
 };
 /** For platform admins. It has nothing to do with the shops, see `features/admin/`. */
 const ADMIN_PAGE = 'admin';
+/** Only where something can wait to be sent, see `features/outbox/`. */
+const PHONE_PAGE = 'outbox';
 
 function pathsOf(tree: Routes): string[] {
   return tree.flatMap(({ path = '', children }) => (children ? pathsOf(children) : [path]));
@@ -93,6 +95,7 @@ describe('routes', () => {
         ...Object.keys(PUBLIC_PAGES),
         ...Object.keys(LINK_PAGES),
         ADMIN_PAGE,
+        PHONE_PAGE,
         '**',
       ].sort(),
     );

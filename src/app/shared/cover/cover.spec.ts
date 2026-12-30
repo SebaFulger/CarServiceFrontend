@@ -88,6 +88,24 @@ describe('what lies over the app of a phone', () => {
       expect(opened).toHaveBeenCalledOnce();
     });
 
+    it('says how much waits for the update, and leads to what the phone still knows', async () => {
+      const read = vi.fn();
+      await show(Outdated, {
+        bindings: [
+          inputBinding('store', () => true),
+          inputBinding('waiting', () => 3),
+          inputBinding('readable', () => true),
+          outputBinding('read', read),
+        ],
+      });
+
+      expect(
+        screen.getByText('Așteaptă pe telefon și pleacă după actualizare: 3 lucrări sau poze.'),
+      ).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: 'Vezi ce e pe telefon' }));
+      expect(read).toHaveBeenCalledOnce();
+    });
+
     it('offers no button that leads nowhere', async () => {
       await show(Outdated, { bindings: [inputBinding('store', () => false)] });
 

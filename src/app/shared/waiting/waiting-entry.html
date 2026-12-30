@@ -1,0 +1,28 @@
+@if (entry().lines; as lines) {
+  <app-lines-question [mine]="lines.mine" [theirs]="lines.theirs" (chosen)="chooseLines($event)" />
+} @else if (problem(); as problem) {
+  <app-notice>{{ problem }}</app-notice>
+} @else {
+  <p class="state" role="status">{{ state() }}</p>
+}
+@if (entry().state === 'stopped' || discardable()) {
+  <div class="ways">
+    @if (correction(); as address) {
+      <a class="button" [routerLink]="address">{{ t('outbox.correct') }}</a>
+    }
+    @if (repeatable()) {
+      <button class="button" type="button" (click)="retry()">{{ t('outbox.retry') }}</button>
+    }
+    @if (entry().state === 'stopped' && entry().kind !== 'photo') {
+      <button class="button button-quiet" type="button" (click)="copy()">
+        {{ t('outbox.copy') }}
+      </button>
+    }
+    @if (discardable()) {
+      <button class="button button-danger" type="button" (click)="discard()">
+        {{ t('outbox.discard') }}
+      </button>
+    }
+  </div>
+}
+<p class="state" role="status">{{ said() }}</p>

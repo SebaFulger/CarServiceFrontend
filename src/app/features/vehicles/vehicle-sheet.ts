@@ -31,6 +31,7 @@ import { ResultCount } from '../../shared/pager/result-count';
 import { PhoneLink } from '../../shared/phone-link/phone-link';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
+import { WaitingWork } from '../../shared/waiting/waiting-work';
 import { ShareLinks } from '../../shared/share-links/share-links';
 import { FUEL_TEXTS } from '../../core/i18n/fuel-texts';
 
@@ -61,6 +62,7 @@ export class VehicleSheet {
   readonly page = input<string>();
 
   protected readonly session = inject(Session);
+  protected readonly waitingWork = inject(WaitingWork);
   protected readonly formats = inject(Formats);
   protected readonly problemTexts = inject(ProblemTexts);
   private readonly texts = inject(Texts);

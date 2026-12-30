@@ -1,11 +1,11 @@
 <app-page [heading]="t('workSheet.title')" [back]="back()">
-  @if (editable(); as record) {
+  @if (changeable() && editable(); as record) {
     <app-item-actions
       pageActions
       [heading]="formats.day(record.serviceDate)"
-      [subjectId]="record.id"
+      [subjectId]="unknownToServer() ? undefined : record.id"
       [edit]="{ text: t('workSheet.edit'), address: '/service-records/' + record.id + '/edit' }"
-      [deleteText]="t('workSheet.delete')"
+      [deleteText]="unknownToServer() ? undefined : t('workSheet.delete')"
       [busy]="deletion.busy()"
       (delete)="delete(record)"
     />
@@ -25,6 +25,10 @@
     @if (locked()) {
       <app-notice kind="info">{{ t('work.locked') }}</app-notice>
     }
+    @if (waiting(); as entry) {
+      <app-waiting-entry class="note" [entry]="entry" />
+    }
+    <app-replaced-notes class="note" [recordId]="record.id" />
     <dl class="facts numeric">
       <div>
         <dt>{{ t('work.status') }}</dt>
@@ -84,7 +88,9 @@
                   <td>{{ line.description }}</td>
                   <td class="end fixed">{{ formats.quantity(line.quantity) }}</td>
                   <td class="end fixed">{{ formats.amount(line.unitPrice) }}</td>
-                  <td class="end fixed">{{ formats.money(line.lineTotal) }}</td>
+                  <td class="end fixed">
+                    {{ waiting() ? '' : formats.money(line.lineTotal) }}
+                  </td>
                 </tr>
               }
             </tbody>
@@ -94,7 +100,9 @@
             @for (line of record.lines; track $index) {
               <li>
                 <span class="what">{{ line.description }}</span>
-                <strong>{{ formats.money(line.lineTotal) }}</strong>
+                @if (!waiting()) {
+                  <strong>{{ formats.money(line.lineTotal) }}</strong>
+                }
                 <span class="how">
                   {{ t(kindTexts[line.kind]) }}, {{ formats.quantity(line.quantity) }} ×
                   {{ formats.money(line.unitPrice) }}
@@ -105,13 +113,19 @@
         }
       }
       <p class="total">
-        <span>{{ t('work.total') }}</span>
-        <strong>{{ formats.money(record.total) }}</strong>
+        @if (waiting()) {
+          <span>{{ t('outbox.totalLater') }}</span>
+        } @else {
+          <span>{{ t('work.total') }}</span>
+          <strong>{{ formats.money(record.total) }}</strong>
+        }
       </p>
     </section>
     @if (place(); as place) {
       <app-attachments [place]="place" />
-      <app-share-links [vehicleId]="place.vehicleId" [plate]="place.plate" [work]="record" />
+      @if (!waiting()) {
+        <app-share-links [vehicleId]="place.vehicleId" [plate]="place.plate" [work]="record" />
+      }
     }
   } @else {
     <div class="waiting" aria-hidden="true">

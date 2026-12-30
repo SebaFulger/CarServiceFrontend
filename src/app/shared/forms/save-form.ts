@@ -2,6 +2,7 @@ import {
   afterNextRender,
   DestroyRef,
   Directive,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -12,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormGroup, FormGroupDirective } from '@angular/forms';
 import { Attempt, Work } from '../../core/api/attempt';
 import { FieldError } from '../../core/api/models';
+import { Problem } from '../../core/api/problem';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { FormFields } from './form-fields';
 
@@ -24,6 +26,9 @@ import { FormFields } from './form-fields';
 export class SaveForm {
   /** Sends the form and leaves the page. Throws if the server refuses. */
   readonly appSaveForm = input.required<Work>();
+
+  /** What the server had against it when a phone sent it, long after the form was closed. */
+  readonly refused = input<Problem>();
 
   private readonly form = inject(FormGroupDirective);
   private readonly fields = inject(FormFields);
@@ -45,6 +50,18 @@ export class SaveForm {
 
   constructor() {
     this.form.ngSubmit.pipe(takeUntilDestroyed()).subscribe(() => void this.submit());
+    effect(() => {
+      const mistakes = this.refused()?.fieldErrors ?? [];
+      if (mistakes.length > 0) {
+        // The fields have to be there, and filled.
+        afterNextRender(
+          () => {
+            this.mark(mistakes);
+          },
+          { injector: this.injector },
+        );
+      }
+    });
   }
 
   /** The page has found out by itself what the problem was about, and stays open. */
@@ -98,6 +115,17 @@ export class SaveForm {
     const unplaced = errors.filter((error) => !this.place(error, form));
     if (errors.length > 0 && unplaced.length === 0) {
       this.attempt.forget();
+    }
+  }
+
+  private mark(mistakes: readonly FieldError[]): void {
+    const { control: form } = this.form;
+    for (const mistake of mistakes) {
+      const control = find(form, mistake.field);
+      // Nobody has typed here yet, and a field shows its mistakes only after that.
+      control?.markAsTouched();
+      control?.markAsDirty();
+      this.place(mistake, form);
     }
   }
 
