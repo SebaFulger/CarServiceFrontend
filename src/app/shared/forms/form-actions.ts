@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { Router } from '@angular/router';
-import { isOutcomeUnknown, ProblemCode } from '../../core/api/problem';
-import { ProblemTexts } from '../../core/i18n/problem-texts';
+import { isOutcomeUnknown } from '../../core/api/problem';
+import { Explained, ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
 import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
@@ -31,8 +31,7 @@ export class FormActions {
    * harm or mislead. The content of this element stands next to it.
    */
   readonly answerLost = input<string>();
-  /** What a problem means on this page, where the general text would mislead. */
-  readonly explained = input<Partial<Record<ProblemCode, string>>>({});
+  readonly explained = input<Explained>({});
   /** The person gives up their changes for the ones that someone else has saved. */
   readonly reload = output();
 
@@ -56,9 +55,6 @@ export class FormActions {
   });
   protected readonly problem = computed(() => {
     const problem = this.form.problem();
-    return (
-      problem &&
-      (this.uncertain() ?? this.explained()[problem.code] ?? this.problemTexts.describe(problem))
-    );
+    return problem && (this.uncertain() ?? this.problemTexts.describe(problem, this.explained()));
   });
 }

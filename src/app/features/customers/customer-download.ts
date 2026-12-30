@@ -9,7 +9,12 @@ import { Download } from '../../shared/download/download';
   selector: 'app-customer-download',
   imports: [Download],
   template: `
-    <app-download [label]="t('customer.export')" [fileName]="fileName()" [file]="file" />
+    <app-download
+      [label]="t('customer.export')"
+      [fileName]="fileName()"
+      [file]="file"
+      [explained]="explained()"
+    />
     <p>{{ t('customer.exportAbout') }}</p>
   `,
   styleUrl: './customer-download.css',
@@ -25,5 +30,9 @@ export class CustomerDownload {
   protected readonly fileName = computed(() =>
     this.t('customer.exportFile', { day: this.formats.today() }),
   );
+  /** A period cannot be chosen here. */
+  protected readonly explained = computed(() => ({
+    EXPORT_TOO_LARGE: this.t('customer.exportTooLarge'),
+  }));
   protected readonly file = () => this.documentsApi.customerData(this.id());
 }

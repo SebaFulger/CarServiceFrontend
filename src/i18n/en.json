@@ -456,7 +456,8 @@
     "privacyAbout": "For when the customer asks for the data you have about them, or wants you to delete it.",
     "export": "Download the customer’s data",
     "exportAbout": "A JSON file with their details, vehicles and work orders. Photos and documents are only named: download them from the page of the vehicle. The download appears in the log.",
-    "exportFile": "Customer data {{ day }}.json"
+    "exportFile": "Customer data {{ day }}.json",
+    "exportTooLarge": "There is too much data for a single file. Download the work orders by period, under “Download the data”."
   },
   "customerForm": {
     "createTitle": "New customer",

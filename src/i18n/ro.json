@@ -456,7 +456,8 @@
     "privacyAbout": "Pentru când clientul îți cere datele pe care le ai despre el sau vrea să le ștergi.",
     "export": "Descarcă datele clientului",
     "exportAbout": "Un fișier JSON cu datele lui, mașinile și lucrările. Pozele și documentele sunt doar numite: le descarci din fișa mașinii. Descărcarea apare în jurnal.",
-    "exportFile": "Date client {{ day }}.json"
+    "exportFile": "Date client {{ day }}.json",
+    "exportTooLarge": "Sunt prea multe date pentru un singur fișier. Descarcă lucrările pe perioade, din „Descarcă datele”."
   },
   "customerForm": {
     "createTitle": "Client nou",

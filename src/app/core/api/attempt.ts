@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, ErrorHandler, inject, signal } from '@angular/core';
-import { ProblemTexts } from '../i18n/problem-texts';
+import { Explained, ProblemTexts } from '../i18n/problem-texts';
 import { Overlays } from '../overlays/overlays';
 import { Problem, toProblem } from './problem';
 
@@ -25,8 +25,16 @@ export class Attempt {
   readonly busy = this.running.asReadonly();
   readonly problem = this.failure.asReadonly();
 
-  /** @param endsWithPage Whoever leaves the page gives it up, so its failure is no news to them. */
-  constructor(private readonly options: { readonly endsWithPage?: boolean } = {}) {}
+  /**
+   * @param endsWithPage Whoever leaves the page gives it up, so its failure is no news to them.
+   * @param explained What a problem means here, for someone who hears of it on another page.
+   */
+  constructor(
+    private readonly options: {
+      readonly endsWithPage?: boolean;
+      readonly explained?: () => Explained;
+    } = {},
+  ) {}
 
   async run(work: Work): Promise<void> {
     if (this.running()) {
@@ -43,7 +51,7 @@ export class Attempt {
       const problem = toProblem(error);
       this.failure.set(problem);
       if (this.page.destroyed && !this.options.endsWithPage) {
-        void this.overlays.notify(this.problemTexts.describe(problem));
+        void this.overlays.notify(this.problemTexts.describe(problem, this.options.explained?.()));
       }
     } finally {
       this.running.set(false);

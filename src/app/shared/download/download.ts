@@ -4,7 +4,7 @@ import { addIcons } from 'ionicons';
 import { downloadOutline } from 'ionicons/icons';
 import { firstValueFrom, Observable } from 'rxjs';
 import { Attempt } from '../../core/api/attempt';
-import { ProblemTexts } from '../../core/i18n/problem-texts';
+import { Explained, ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
 import { Notice } from '../notice/notice';
 import { saveFile } from './save-file';
@@ -25,7 +25,7 @@ import { saveFile } from './save-file';
     </button>
     <p class="visually-hidden" role="status">{{ state() }}</p>
     @if (fetching.problem(); as problem) {
-      <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+      <app-notice>{{ problemTexts.describe(problem, explained()) }}</app-notice>
     }
   `,
   styleUrl: './download.css',
@@ -35,10 +35,11 @@ export class Download {
   readonly label = input.required<string>();
   readonly fileName = input.required<string>();
   readonly file = input.required<() => Observable<Blob>>();
+  readonly explained = input<Explained>({});
 
   protected readonly t = inject(Texts).t;
   protected readonly problemTexts = inject(ProblemTexts);
-  protected readonly fetching = new Attempt();
+  protected readonly fetching = new Attempt({ explained: this.explained });
   private readonly fetched = signal<string | undefined>(undefined);
   protected readonly state = computed(() => {
     if (this.fetching.busy()) {

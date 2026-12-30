@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { screen, waitFor } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
-import { watchDownloads } from '../../../testing/downloads';
+import { errorFile, watchDownloads } from '../../../testing/downloads';
 import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { CUSTOMER, NO_VEHICLES, pageOf, VEHICLE } from '../../../testing/records';
 import { Customer, CustomerErasure, VehiclePage } from '../../core/api/models';
@@ -198,6 +198,20 @@ describe('EraseForm', () => {
 
     expect(await screen.findByText(/Clientul este în arhivă/)).toBeTruthy();
     expect(screen.queryByText(/Arhivează-l/)).toBeNull();
+  });
+
+  it('says where to get the data of a customer who has too much for one file', async () => {
+    const user = await open();
+    await user.click(await screen.findByRole('button', { name: 'Descarcă datele clientului' }));
+    (await nextRequest('GET', `${CUSTOMER_URL}/export`)).flush(errorFile(400, 'EXPORT_TOO_LARGE'), {
+      status: 400,
+      statusText: 'Bad Request',
+    });
+
+    expect(textOf(await screen.findByRole('alert'))).toBe(
+      'Sunt prea multe date pentru un singur fișier. Descarcă lucrările pe perioade, ' +
+        'din „Descarcă datele”.',
+    );
   });
 
   it('hands over the data as a file whose name does not say whose it is', async () => {

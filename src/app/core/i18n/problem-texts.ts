@@ -3,6 +3,9 @@ import { Problem, ProblemCode } from '../api/problem';
 import { TextKey } from './text-key';
 import { Texts } from './texts';
 
+/** What a problem means on one page, where the general text would mislead. */
+export type Explained = Partial<Record<ProblemCode, string>>;
+
 /** Codes without an entry are our own mistakes, or newer than this version of the app. */
 const TEXTS: Partial<Record<ProblemCode, TextKey>> = {
   OFFLINE: 'problem.offline',
@@ -51,7 +54,11 @@ const TEXTS: Partial<Record<ProblemCode, TextKey>> = {
 export class ProblemTexts {
   private readonly texts = inject(Texts);
 
-  describe({ code, requestId, retryAfterSeconds }: Problem): string {
+  describe({ code, requestId, retryAfterSeconds }: Problem, explained: Explained = {}): string {
+    const own = explained[code];
+    if (own !== undefined) {
+      return own;
+    }
     const { t } = this.texts;
     const key = TEXTS[code];
     if (key === undefined) {
