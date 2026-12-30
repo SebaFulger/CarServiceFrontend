@@ -9,6 +9,8 @@ const NOTICEABLE_MS = 5 * 60_000;
 export class PhoneClock extends ServerClock {
   /** How far the server is ahead of this phone, in milliseconds. */
   difference = 0;
+  /** The server has told the time since the app was opened. Until then it is only as right as the last time. */
+  isKnown = false;
   private readonly far = signal(false);
   readonly isWrong = this.far.asReadonly();
 
@@ -21,6 +23,7 @@ export class PhoneClock extends ServerClock {
     const time = Date.parse(date ?? '');
     if (!Number.isNaN(time)) {
       this.difference = time - Date.now();
+      this.isKnown = true;
       this.far.set(Math.abs(this.difference) > NOTICEABLE_MS);
     }
   }

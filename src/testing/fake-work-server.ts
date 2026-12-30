@@ -1,4 +1,10 @@
-import { HttpErrorResponse, HttpEvent, HttpRequest, HttpResponse } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpEvent,
+  HttpHeaders,
+  HttpRequest,
+  HttpResponse,
+} from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import {
   Attachment,
@@ -25,6 +31,8 @@ export class FakeWorkServer {
   readonly log: string[] = [];
   private readonly keys = new Map<string, string>();
   reachable = true;
+  /** What time it is there. */
+  now = () => Date.now();
   /** Decides for each answer whether it gets lost on its way back. */
   loses: () => boolean = () => false;
   /** Decides whether it refuses, with what. */
@@ -40,6 +48,10 @@ export class FakeWorkServer {
       return this.lost();
     }
     const path = request.url.replace('/api/v1', '');
+    if (path === '/users/me') {
+      // Only asked to see whether there is a signal.
+      return this.loses() ? this.lost() : of(this.work(request, path) as HttpResponse<unknown>);
+    }
     this.log.push(`${request.method} ${path}`);
     const refusal = this.refuses(request);
     const response =
@@ -63,6 +75,11 @@ export class FakeWorkServer {
     }
   }
 
+  /** It keeps them for 30 days. */
+  forgetKeys(): void {
+    this.keys.clear();
+  }
+
   add(record: Partial<ServiceRecord> = {}): ServiceRecord {
     const added = { ...RECORD, ...record };
     this.records.set(added.id, added);
@@ -76,6 +93,10 @@ export class FakeWorkServer {
     if (path === '/uploads/attachments') {
       const existing = this.photos.find((photo) => photo.id === made);
       return this.made(key, existing ?? this.photo(request), 201);
+    }
+    if (path === '/users/me') {
+      const headers = new HttpHeaders({ Date: new Date(this.now()).toUTCString() });
+      return new HttpResponse({ status: 200, body: {}, headers });
     }
     if (kind !== 'service-records') {
       return refused(404, 'NOT_FOUND');

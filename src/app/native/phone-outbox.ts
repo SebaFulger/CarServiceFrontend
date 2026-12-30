@@ -58,6 +58,8 @@ const NOT_NOW: readonly string[] = [
 
 const ENTRY = 'entry-';
 const PHOTO = 'photo-';
+/** The server remembers a key for 30 days. The rest is for clocks and for slow lines. */
+const REMEMBERED_MS = 28 * 24 * 60 * 60_000;
 const REPLACED = 'replaced';
 const ARRIVED = 'arrived';
 
@@ -157,9 +159,7 @@ export class PhoneOutbox implements Outbox {
     this.notes.set([]);
     this.arrived.clear();
     this.written.clear();
-    for (const listener of this.listeners.values()) {
-      listener.settle('waits');
-    }
+    this.letFormsGo();
     this.listeners.clear();
     this.atForm.set(new Set());
     for (const url of this.pictures.values()) {
@@ -361,7 +361,8 @@ export class PhoneOutbox implements Outbox {
   // What a person decides
 
   retry(id: string): void {
-    void this.patch(id, { stopped: false, problem: undefined }).then(() => {
+    const patch = { stopped: false, problem: undefined, tried: false };
+    void this.patch(id, patch).then(() => {
       this.wake();
     });
   }
@@ -483,18 +484,30 @@ export class PhoneOutbox implements Outbox {
 
   private async sendInOrder(): Promise<void> {
     const before = this.stored().length;
-    if (this.copy.asOf() !== undefined && !(await this.isServerThere())) {
-      // What was never sent can still be changed, so nothing is tried in vain.
-      this.again = false;
-      this.pause(0);
-      return;
-    }
+    let isThere = false;
     while (this.again) {
       this.again = false;
+      // Without the time of the server nobody can say how old an attempt is.
+      const isUnsure = this.copy.asOf() !== undefined || !this.clock.isKnown;
+      isThere ||= !isUnsure;
+      if (!isThere && this.stored().length > 0 && !(isThere = await this.isServerThere())) {
+        if (this.again as boolean) {
+          continue;
+        }
+        // What was never sent can still be changed, so nothing is tried in vain.
+        this.letFormsGo();
+        this.pause(0);
+        return;
+      }
       let pause: number | undefined;
       for (const { id } of this.stored()) {
         const entry = this.find(id);
         if (entry === undefined || entry.stopped || !this.isReady(entry)) {
+          continue;
+        }
+        if (this.isForgotten(entry)) {
+          const problem = { code: 'MAYBE_SENT', fieldErrors: [] } as const;
+          await this.save({ ...entry, stopped: true, problem });
           continue;
         }
         const result = await this.attempt(entry);
@@ -504,9 +517,7 @@ export class PhoneOutbox implements Outbox {
         }
         if (result === 'not-now') {
           this.pause(this.waitOf);
-          for (const listener of [...this.listeners.values()]) {
-            listener.settle('waits');
-          }
+          this.letFormsGo();
           return;
         }
         if (result === 'later') {
@@ -523,12 +534,23 @@ export class PhoneOutbox implements Outbox {
     }
   }
 
+  /** Nothing goes out for now. What they have saved waits here. */
+  private letFormsGo(): void {
+    for (const listener of [...this.listeners.values()]) {
+      listener.settle('waits');
+    }
+  }
+
   /** A small question. Whatever the answer is, it shows that there is a signal again. */
   private async isServerThere(): Promise<boolean> {
     try {
-      await firstValueFrom(
-        this.http.get(apiUrl('/users/me'), { context: new HttpContext().set(FROM_OUTBOX, true) }),
+      const { headers } = await firstValueFrom(
+        this.http.get(apiUrl('/users/me'), {
+          context: new HttpContext().set(FROM_OUTBOX, true),
+          observe: 'response',
+        }),
       );
+      this.clock.learn(headers.get('Date'));
       return true;
     } catch (error) {
       return !isConnectionProblem(toProblem(error));
@@ -550,7 +572,7 @@ export class PhoneOutbox implements Outbox {
     this.sending.set(entry.id);
     try {
       if (!entry.tried) {
-        entry = { ...entry, tried: true };
+        entry = { ...entry, tried: true, triedSince: this.clock.now() };
         await this.save(entry);
       }
       for (let joins = 0; ; joins++) {
@@ -854,7 +876,10 @@ export class PhoneOutbox implements Outbox {
     }
   }
 
-  private async patch(id: string, change: Pick<Entry, 'stopped' | 'problem'>): Promise<void> {
+  private async patch(
+    id: string,
+    change: Pick<Entry, 'stopped' | 'problem' | 'tried'>,
+  ): Promise<void> {
     const entry = this.find(id);
     if (entry !== undefined) {
       await this.save({ ...entry, ...change });
@@ -883,11 +908,13 @@ export class PhoneOutbox implements Outbox {
     await (await this.opened)?.write(name, new Blob([JSON.stringify(content)]));
   }
 
-  private async lookAfterOthers(): Promise<void> {
+  /** Also when nobody is signed in: what nobody has touched for 30 days goes. */
+  async lookAfterOthers(): Promise<void> {
     let count = 0;
     for (const userId of await this.otherPeople()) {
       const traces = await PersonFolder.traces(userId, ENTRY);
-      if (Date.now() - traces.lastWritten > KEPT_MS) {
+      // A clock that somebody has turned ahead must not cost anybody their work.
+      if (Math.min(Date.now(), this.clock.now()) - traces.lastWritten > KEPT_MS) {
         await this.folders.delete(userId);
       } else {
         count += traces.count;
@@ -924,6 +951,11 @@ export class PhoneOutbox implements Outbox {
   }
 
   /** A photo waits for its job, and a change for the one before it. */
+  /** The server may have it and no longer know its key, so it would make it a second time. */
+  private isForgotten({ tried, triedSince }: Entry): boolean {
+    return tried && triedSince !== undefined && this.clock.now() - triedSince > REMEMBERED_MS;
+  }
+
   private isReady(entry: Entry): boolean {
     const jobIsThere = entry.recordId === undefined || !isWaitingId(this.realId(entry.recordId));
     return entry.kind === 'new' || (jobIsThere && !(entry.kind === 'change' && !entry.before));

@@ -25,6 +25,8 @@ interface Common {
   readonly since: number;
   /** It was sent, and nobody knows whether it arrived. */
   readonly tried: boolean;
+  /** When it was sent for the first time. The server remembers a key for 30 days from its first arrival. */
+  readonly triedSince?: number;
   /** A person has to do something. */
   readonly stopped: boolean;
   readonly problem?: Problem;

@@ -3,7 +3,7 @@ import { ApiError, ErrorCode, FieldError } from './models';
 
 /** Failures that happen before the API can answer with a code of its own. The last one is a full queue on a phone. */
 type TransportCode =
-  'OFFLINE' | 'TIMEOUT' | 'UNAVAILABLE' | 'UNEXPECTED' | 'OUTDATED' | 'OUTBOX_FULL';
+  'OFFLINE' | 'TIMEOUT' | 'UNAVAILABLE' | 'UNEXPECTED' | 'OUTDATED' | 'OUTBOX_FULL' | 'MAYBE_SENT';
 
 export type ProblemCode = ErrorCode | TransportCode;
 

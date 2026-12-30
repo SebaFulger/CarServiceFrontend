@@ -1,6 +1,7 @@
 import { HttpBackend, HttpResponse, provideHttpClient } from '@angular/common/http';
 import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { eventually } from '../../testing/eventually';
 import { currentUser } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { FakeWorkServer } from '../../testing/fake-work-server';
@@ -446,6 +447,112 @@ describe('PhoneOutbox', () => {
     expect([...phone.files.keys()].filter((path) => path.includes('/people/'))).toEqual([]);
   });
 
+  describe('after four weeks', () => {
+    const DAY = 24 * 60 * 60_000;
+
+    /** The answer got lost, so the job may be there or not. */
+    async function sentWithoutAnswer(): Promise<void> {
+      const outbox = await openedBy(VLAD);
+      server.loses = () => server.log.length > 0;
+      await create(outbox);
+      server.loses = () => false;
+      outbox.close();
+    }
+
+    it.each([
+      ['by the clock of the phone', 0],
+      ['by that of the server, when the one of the phone has stopped', 29 * DAY],
+    ])('it asks before it sends something a second time, %s', async (_, ahead) => {
+      await sentWithoutAnswer();
+      expect(server.records.size).toBe(1);
+      const later = Date.now() + 29 * DAY;
+      vi.spyOn(Date, 'now').mockReturnValue(later - ahead);
+      server.now = () => later;
+      const outbox = await openedBy(VLAD);
+
+      expect(await outbox.sendAll()).toBe(false);
+      expect(outbox.entries()).toMatchObject([
+        { state: 'stopped', problem: { code: 'MAYBE_SENT' } },
+      ]);
+      expect(server.log).toHaveLength(1);
+
+      // The person has looked, and it is not there.
+      server.records.clear();
+      server.forgetKeys();
+      outbox.retry(outbox.entries()[0].id);
+      await eventually(() => {
+        expect(server.records.size).toBe(1);
+      });
+      expect(outbox.entries()).toEqual([]);
+    });
+
+    it('it counts from the first time, because the server does so too', async () => {
+      await sentWithoutAnswer();
+      const start = Date.now();
+      const now = vi.spyOn(Date, 'now').mockReturnValue(start + 27 * DAY);
+      server.loses = () => true;
+      const again = await openedBy(VLAD);
+      server.loses = () => server.log.length > 1;
+      await again.sendAll();
+      expect(server.log).toHaveLength(2);
+      again.close();
+      server.loses = () => false;
+      now.mockReturnValue(start + 31 * DAY);
+      const outbox = await openedBy(VLAD);
+
+      expect(await outbox.sendAll()).toBe(false);
+      expect(outbox.entries()).toMatchObject([{ problem: { code: 'MAYBE_SENT' } }]);
+      expect(server.log).toHaveLength(2);
+    });
+
+    it('what was never sent still goes by itself', async () => {
+      server.reachable = false;
+      (
+        await openedBy(VLAD).then(async (outbox) => {
+          await create(outbox);
+          return outbox;
+        })
+      ).close();
+      server.reachable = true;
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 40 * DAY);
+      const outbox = await openedBy(VLAD);
+
+      expect(await outbox.sendAll()).toBe(true);
+      expect(server.records.size).toBe(1);
+    });
+
+    it('nothing stays of people who do not come back, also if nobody signs in', async () => {
+      server.reachable = false;
+      const outbox = await openedBy(VLAD);
+      await photo(outbox);
+      outbox.close();
+      const people = () => [...phone.files.keys()].filter((path) => path.includes('/people/'));
+      const start = Date.now();
+      const now = vi.spyOn(Date, 'now').mockReturnValue(start + 29 * DAY);
+      await outbox.lookAfterOthers();
+      expect(people()).not.toEqual([]);
+
+      now.mockReturnValue(start + 31 * DAY);
+      await outbox.lookAfterOthers();
+      expect(people()).toEqual([]);
+      expect(phone.kept(`key.${VLAD.id}`)).toBeUndefined();
+    });
+
+    it('a clock that somebody has turned ahead costs nobody their work', async () => {
+      server.reachable = false;
+      const outbox = await openedBy(VLAD);
+      await create(outbox);
+      outbox.close();
+      const start = Date.now();
+      vi.spyOn(Date, 'now').mockReturnValue(start + 400 * DAY);
+      const { PhoneClock } = await import('./phone-clock');
+      injectorOf.get(outbox)?.get(PhoneClock).learn(new Date(start).toUTCString());
+      await outbox.lookAfterOthers();
+
+      expect([...phone.files.keys()].join()).toContain('/entry-');
+    });
+  });
+
   it('takes a hundred photos and not one more', async () => {
     server.reachable = false;
     const outbox = await openedBy(VLAD);
@@ -465,7 +572,7 @@ describe('PhoneOutbox', () => {
     server.reachable = true;
 
     const other = await openedBy(IOANA);
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(other.others()).toBe(2);
     });
     await other.sendAll();
@@ -492,16 +599,19 @@ describe('PhoneOutbox', () => {
       return { status: 503, code: 'SERVICE_UNAVAILABLE' };
     };
     server.reachable = true;
+    const sentTimes = (times: number) =>
+      eventually(() => {
+        expect(attempts).toHaveBeenCalledTimes(times);
+      });
     await vi.advanceTimersByTimeAsync(4000);
     expect(attempts).toHaveBeenCalledTimes(0);
     await vi.advanceTimersByTimeAsync(2000);
-    expect(attempts).toHaveBeenCalledTimes(1);
+    await sentTimes(1);
     await vi.advanceTimersByTimeAsync(25_000);
     expect(attempts).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(6000);
-    expect(attempts).toHaveBeenCalledTimes(2);
+    await sentTimes(2);
     outbox.wake();
-    await vi.advanceTimersByTimeAsync(100);
-    expect(attempts).toHaveBeenCalledTimes(3);
+    await sentTimes(3);
   });
 });
