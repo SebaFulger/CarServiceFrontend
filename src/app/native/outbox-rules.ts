@@ -15,6 +15,9 @@ import { Changes, join, Joined, sameLines, withChanges, Work, workOf } from './w
 
 /** The server remembers a key for 30 days. The rest is for clocks and for slow lines. */
 const REMEMBERED_MS = 28 * 24 * 60 * 60_000;
+/** So long the server may fail at one entry before a person has to look at it. */
+const FAILING_MS = 24 * 60 * 60_000;
+const MAYBE_SENT: Problem = { code: 'MAYBE_SENT', fieldErrors: [] };
 
 /** They concern everything that waits, not the entry that has met them. */
 const NOT_NOW: readonly string[] = [
@@ -84,7 +87,7 @@ export function retry(queue: Queue, id: string, now: number): Queue {
     case 'refused':
       return tidy(put(queue, { ...entry, ...UNUSED }));
     case 'unclear':
-      return put(queue, { ...entry, state: 'sent', sentSince: now, problem: undefined });
+      return put(queue, { ...entry, ...UNUSED, state: 'sent', sentSince: now });
     default:
       return queue;
   }
@@ -149,7 +152,7 @@ export function send(queue: Queue, id: string, now: number): Queue {
   }
   // The server may have it and no longer know its key, so it would make it a second time.
   return entry?.state === 'sent' && now - (entry.sentSince ?? now) > REMEMBERED_MS
-    ? unclear(queue, id, { code: 'MAYBE_SENT', fieldErrors: [] })
+    ? unclear(queue, id, MAYBE_SENT)
     : queue;
 }
 
@@ -210,6 +213,18 @@ export function refused(queue: Queue, id: string, problem: Problem, isAtForm: bo
   return isAtForm && isAlone
     ? without(queue, (other) => other === entry)
     : tidy(put(queue, { ...entry, ...UNUSED, state: 'refused', problem }));
+}
+
+/** The server has failed at it, so it may have it or not. The jobs of the same car wait for it, but not for ever. */
+export function failed(queue: Queue, id: string, problem: Problem, now: number): Queue {
+  const entry = find(queue, id);
+  if (entry === undefined || problem.code !== 'INTERNAL_ERROR') {
+    return queue;
+  }
+  const { failingSince = now } = entry;
+  return now - failingSince > FAILING_MS
+    ? unclear(queue, id, MAYBE_SENT)
+    : put(queue, { ...entry, failingSince });
 }
 
 export function unclear(queue: Queue, id: string, problem: Problem): Queue {
@@ -278,7 +293,12 @@ export function workFor(queue: Queue, recordId: string): WaitingJob | undefined 
 
 // Inside
 
-const UNUSED = { state: 'waits', sentSince: undefined, problem: undefined } as const;
+const UNUSED = {
+  state: 'waits',
+  sentSince: undefined,
+  failingSince: undefined,
+  problem: undefined,
+} as const;
 
 function put(queue: Queue, entry: Entry): Queue {
   return {
@@ -314,8 +334,8 @@ function noted(queue: Queue, recordId: string, replaced: Joined['replaced']): Qu
 }
 
 /**
- * Nothing stands behind an entry that the server does not have. It goes into it, and both leave together. Only lines that
- * its form had not shown stay on their own, until the server has the others and the person can be asked.
+ * Nothing stands behind an entry that the server does not have. It goes into it, and both leave together. Only lines whose
+ * form had not shown those of the entry stay on their own, until the server has the rest and the person can be asked.
  */
 function tidy(queue: Queue): Queue {
   for (const entry of queue.entries) {
@@ -327,11 +347,14 @@ function tidy(queue: Queue): Queue {
       continue;
     }
     const { replaced, linesDiffer } = join(entry.basis, entry.changes, ahead.shown);
-    if (linesDiffer) {
+    const { lines, ...others } = entry.changes;
+    if (linesDiffer && Object.keys(others).length === 0) {
       continue;
     }
-    const both = merged(ahead, entry);
-    const rest = without(queue, (other) => other === entry);
+    const both = merged(ahead, linesDiffer ? { ...entry, changes: others } : entry);
+    const rest = linesDiffer
+      ? put(queue, { ...entry, changes: { lines } })
+      : without(queue, (other) => other === entry);
     const next = noted(put(rest, both), entry.recordId, replaced);
     const latest = both.kind === 'change' ? (both.theirs ?? both.before) : undefined;
     return tidy(latest === undefined ? next : putInto(next, both.id, latest));

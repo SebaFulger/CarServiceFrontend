@@ -291,11 +291,6 @@ export class PhoneOutbox implements Outbox {
     void this.decide((queue) => rules.retry(queue, id, this.clock.now()));
   }
 
-  async discard(id: string): Promise<void> {
-    await this.giveUp(id);
-  }
-
-  /** Returns false if it has arrived in the meantime, or if nobody knows whether it has. */
   async giveUp(id: string): Promise<boolean> {
     if (this.sending() === id) {
       // The question was open for a while, and only the answer shows whether there is still something to give up.
@@ -595,6 +590,9 @@ export class PhoneOutbox implements Outbox {
         return problem.retryAfterSeconds ?? 0;
       case 'later':
         stay.forms().get(id)?.settle('waits');
+        await this.apply(stay, files, (queue) =>
+          rules.failed(queue, id, problem, this.clock.now()),
+        );
         break;
       case 'stale':
         await this.apply(stay, files, (queue) => rules.stale(queue, id));

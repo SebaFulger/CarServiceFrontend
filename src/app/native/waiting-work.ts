@@ -39,6 +39,8 @@ interface Common {
   readonly state: State;
   /** When it was sent for the first time. The server remembers a key for 30 days from its first arrival. */
   readonly sentSince?: number;
+  /** When the server began to fail at it. */
+  readonly failingSince?: number;
   /** Why it was refused, or is unclear. */
   readonly problem?: Problem;
 }

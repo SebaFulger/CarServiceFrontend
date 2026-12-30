@@ -21,28 +21,30 @@ import {
   VehicleSummary,
 } from '../core/api/models';
 import { isConnectionProblem, toProblem } from '../core/api/problem';
+import { SHOWN } from '../core/device/outbox';
 import { finder, searchKey } from './copy-search';
 import { FROM_OUTBOX } from './from-outbox';
 import { withoutLines, workFilter } from './offline-answers';
 import { PhoneCopy } from './phone-copy';
 import { Loaded, PhoneOutbox } from './phone-outbox';
 import { entryOf, isWaitingId } from './waiting-work';
+import { Work } from './work-changes';
 
 const ID = /waiting-[0-9a-f-]{36}/;
 
-/** What pages have loaded a moment ago. A form changes a job that it has asked for before. */
+/** What pages have loaded a moment ago. */
 @Injectable({ providedIn: 'root' })
 export class Seen {
-  private readonly jobs = new Map<string, Loaded>();
+  private readonly jobs = new WeakMap<ServiceRecord, Loaded>();
   readonly vehicles = new Map<string, VehicleSummary>();
 
-  /** As it was in this version, because somebody may have loaded a newer one since. */
-  job(id: string, version: number): Loaded | undefined {
-    return this.jobs.get(`${id} ${version}`);
+  /** @param shown What a form has got. The same job may have been loaded again since, with more that waits for it. */
+  job(shown: ServiceRecord): Loaded {
+    return this.jobs.get(shown) ?? { shown };
   }
 
-  keepJob(id: string, loaded: Loaded): void {
-    this.jobs.set(`${id} ${loaded.shown.version}`, loaded);
+  keepJob(loaded: Loaded): void {
+    this.jobs.set(loaded.shown, loaded);
   }
 }
 
@@ -71,7 +73,7 @@ export const outboxInterceptor: HttpInterceptorFn = (request, next) => {
         return defer(() => outbox.create(keyOf(real), body, vehicleOf(body.vehicleId, seen, copy)));
       }
       case 'PUT':
-        return saveChange(request, id ?? '', { outbox, seen, go });
+        return saveChange(real, id ?? '', { outbox, seen, go });
       case 'DELETE':
         return isWaitingId(id ?? '') ? giveUp(id ?? '', outbox) : go();
       case 'GET':
@@ -122,24 +124,25 @@ interface Parts {
   readonly go: () => Observable<HttpEvent<unknown>>;
 }
 
-/** @param request As the page has made it: a job that has arrived since had another id when its form was opened. */
 function saveChange(
   request: HttpRequest<unknown>,
   id: string,
   { outbox, seen, go }: Omit<Parts, 'copy'>,
 ): Observable<HttpEvent<unknown>> {
-  const { version, ...work } = request.body as UpdateServiceRecordRequest;
-  const [idOfPage] = ID.exec(request.url) ?? [id];
-  const loaded = seen.job(idOfPage, version);
-  if (loaded === undefined) {
+  const work: Work = request.body as UpdateServiceRecordRequest;
+  const shown = request.context.get(SHOWN);
+  if (shown === undefined) {
     // Without the job as it was, nobody could put two changes together.
     return go();
   }
+  const loaded = seen.job(shown);
   return defer(() => outbox.change(keyOf(request), id, work, loaded)).pipe(
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && outbox.workFor(id) !== undefined) {
+      // A full phone has kept nothing of it, even if something else about the job waits.
+      const isKept = toProblem(error).code !== 'PHONE_FULL' && outbox.workFor(id) !== undefined;
+      if (isKept) {
         // Refused, but it stays there as the form has sent it. From now on the form changes that.
-        seen.keepJob(idOfPage, { ...loaded, sent: work });
+        seen.keepJob({ ...loaded, sent: work });
       }
       return throwError(() => error);
     }),
@@ -165,14 +168,14 @@ function oneJob(
       return throwError(() => notFound());
     }
     const { shown } = waiting;
-    seen.keepJob(id, { shown });
+    seen.keepJob({ shown });
     return of(new HttpResponse({ status: 200, body: shown }));
   }
   return go().pipe(
     map(
       changed<ServiceRecord>((record) => {
         const shown = outbox.withWaiting(record);
-        seen.keepJob(record.id, { before: record, shown });
+        seen.keepJob({ before: record, shown });
         return shown;
       }),
     ),

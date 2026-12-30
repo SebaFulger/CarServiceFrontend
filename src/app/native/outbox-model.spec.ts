@@ -13,10 +13,10 @@ const phone = new FakePhone('ios');
 
 /**
  * How many days it tries. A longer run looks further, from another day on:
- * `QUEUE_DAYS=100000 QUEUE_FROM=5000 npm test -- --watch=false --include "src/app/native/outbox-model.spec.ts"`
+ * `QUEUE_DAYS=100000 QUEUE_FROM=20000 npm test -- --watch=false --include "src/app/native/outbox-model.spec.ts"`
  */
 const { process } = globalThis as { process?: { env: Record<string, string | undefined> } };
-const DAYS = Number(process?.env['QUEUE_DAYS'] ?? 5000);
+const DAYS = Number(process?.env['QUEUE_DAYS'] ?? 20_000);
 const FROM = Number(process?.env['QUEUE_FROM'] ?? 1);
 const STEPS = 14;
 const NO_ROOM = 'ENOSPC';
@@ -53,6 +53,8 @@ interface Form {
   work: Work;
   /** What it has added in vain. */
   refused: string[];
+  /** Of what it has sent last. The same once more has the same one. */
+  key: string;
   /** Its button turns, so nobody can press it again. */
   isBusy: boolean;
 }
@@ -154,6 +156,8 @@ class Day {
   private readonly told = new Set<string>();
   private readonly held: (() => void)[] = [];
   private readonly wrong: string[] = [];
+  /** Whatever has stopped at some time. The next jobs of the car went on meanwhile. */
+  private readonly stopped = new Set<string>();
   private jobs = 0;
   private form?: Form;
   readonly story: string[] = [];
@@ -225,9 +229,9 @@ class Day {
   private expectInOrder({ description }: ServiceRecord): void {
     const numberOf = (text: string) => Number(wordsOf(text)[0].split('@job')[1]);
     const arrived = numberOf(description);
-    for (const { kind, state, text } of this.app.outbox.entries()) {
+    for (const { id, kind, state, text } of this.app.outbox.entries()) {
       const isEarlier = numberOf(text) < arrived && carOf(text) === carOf(description);
-      if (kind === 'new' && state !== 'stopped' && isEarlier) {
+      if (kind === 'new' && state !== 'stopped' && !this.stopped.has(id) && isEarlier) {
         this.wrong.push(`${description} has overtaken ${text}`);
       }
     }
@@ -285,7 +289,16 @@ class Day {
     }
   }
 
+  private noteStopped(): void {
+    for (const { id, state } of this.app.outbox.entries()) {
+      if (state === 'stopped') {
+        this.stopped.add(id);
+      }
+    }
+  }
+
   private async doSomething(): Promise<void> {
+    this.noteStopped();
     const steps: [number, string, () => void | Promise<void>][] = [
       [5, 'writes a new job', () => this.writeNewJob()],
       [5, 'opens a job', () => this.openJob()],
@@ -330,7 +343,7 @@ class Day {
           this.files.stopAfter = Math.floor(this.roll() * 6);
         },
       ],
-      [1, 'no room', () => void (this.disk.isFull = !this.disk.isFull)],
+      [2, 'no room', () => void (this.disk.isFull = !this.disk.isFull)],
       [
         1,
         'the session ends on the server',
@@ -384,7 +397,7 @@ class Day {
       status: 'DONE',
       lines: [],
     };
-    this.form = { work, job: `job${String(++this.jobs)}`, refused: [], isBusy: false };
+    this.form = { work, job: `job${String(++this.jobs)}`, refused: [], key: '', isBusy: false };
     return this.save();
   }
 
@@ -414,18 +427,22 @@ class Day {
     await turn();
     if (record !== undefined && record.status !== 'INVOICED') {
       const [job] = wordsOf(record.description).map((text) => text.split('@')[1]);
-      this.form = { record, work: workOf(record), job, refused: [], isBusy: false };
+      this.form = { record, work: workOf(record), job, refused: [], key: '', isBusy: false };
     }
     return this.form !== undefined;
   }
 
-  /** Always something new, sometimes with kilometres that the server does not take. */
+  /** Nearly always something new, sometimes with kilometres that the server does not take. */
   private async save(isRight = this.chance(0.6)): Promise<void> {
-    const { form, app } = this;
-    if (form === undefined || form.isBusy || app.session.user() === undefined) {
+    const { form } = this;
+    if (form === undefined || form.isBusy || this.app.session.user() === undefined) {
       return;
     }
-    form.isBusy = true;
+    if (form.refused.length > 0 && this.chance(0.3)) {
+      this.story.push('  presses the button again');
+      await this.send(form);
+      return;
+    }
     let { description, lines = [] } = form.work;
     const isReplaced = form.refused.length > 0 && this.chance(0.5);
     if (isReplaced) {
@@ -447,11 +464,18 @@ class Day {
       lines,
       mileageKm: isRight ? 143_000 + this.texts.size : 1 + (this.texts.size % 900),
     };
-    const { record, work } = form;
+    form.key = newRequestKey();
+    await this.send(form, added, isReplaced);
+  }
+
+  private async send(form: Form, added: string[] = [], isReplaced = false): Promise<void> {
+    const { records } = this.app;
+    const { record, work, key } = form;
+    form.isBusy = true;
     const saving = firstValueFrom(
       record === undefined
-        ? app.records.create({ ...work, vehicleId: carOf(form.job) }, newRequestKey())
-        : app.records.update(record.id, { ...work, version: record.version }, newRequestKey()),
+        ? records.create({ ...work, vehicleId: carOf(form.job) }, key)
+        : records.update(record, { ...work, version: record.version }, key),
     );
     const isOver = () => !form.isBusy;
     saving.then(
@@ -556,6 +580,7 @@ class Day {
     if (entry === undefined) {
       return;
     }
+    this.noteStopped();
     const { outbox } = this.app;
     const { id, state, editable, problem, recordId = '', lines, text } = entry;
     const code = problem?.code ?? '';
@@ -568,7 +593,7 @@ class Day {
       outbox.retry(id);
     } else if (state === 'stopped' || (state === 'queued' && editable)) {
       this.giveUp(entry);
-      void outbox.discard(id);
+      void outbox.giveUp(id);
     }
     await turn();
   }

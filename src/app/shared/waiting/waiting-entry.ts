@@ -104,8 +104,8 @@ export class WaitingEntry {
       confirm: this.t('outbox.discard'),
       destructive: true,
     });
-    if (confirmed) {
-      await this.outbox?.discard(id);
+    if (confirmed && (await this.outbox?.giveUp(id)) === false) {
+      await this.overlays.notify(this.t('outbox.notDiscarded'));
     }
   }
 }

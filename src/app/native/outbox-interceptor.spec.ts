@@ -14,6 +14,7 @@ import { WaitingWork } from '../shared/waiting/waiting-work';
 import { Work, workOf } from './work-changes';
 
 const phone = new FakePhone('ios');
+const VLAD = { ...currentUser('MECHANIC'), id: 'user-vlad', email: 'vlad@atelier-nord.test' };
 const NEW = { ...workOf(RECORD), vehicleId: VEHICLE.id, description: 'Discuri față' };
 
 /** The pages use the same services as in a browser, and know nothing of the queue. */
@@ -83,18 +84,19 @@ describe('saving through the queue', () => {
     server.reachable = true;
     await outbox().sendAll();
 
-    expect(await firstValueFrom(records().get(id))).toMatchObject({ id: 'record-1' });
-    await firstValueFrom(records().update(id, { ...NEW, mileageKm: 143000, version: 1 }, 'key-2'));
+    const job = await firstValueFrom(records().get(id));
+    expect(job).toMatchObject({ id: 'record-1' });
+    await firstValueFrom(records().update(job, { ...NEW, mileageKm: 143000, version: 1 }, 'key-2'));
     expect(server.records.get('record-1')?.mileageKm).toBe(143000);
   });
 
   it('puts what waits into the lists, but only where it belongs', async () => {
     const old = server.add();
-    await firstValueFrom(records().get(old.id));
+    const shown = await firstValueFrom(records().get(old.id));
     server.reachable = false;
     await create({ status: 'IN_PROGRESS' });
     await firstValueFrom(
-      records().update(old.id, { ...workOf(old), description: 'Ulei', version: 1 }, 'key-1'),
+      records().update(shown, { ...workOf(old), description: 'Ulei', version: 1 }, 'key-1'),
     );
     server.reachable = true;
     // The list is asked for before anything has been sent.
@@ -112,7 +114,7 @@ describe('saving through the queue', () => {
   describe('when the form of a job that waits is open', () => {
     const save = async (from: ServiceRecord, work: Partial<Work>) => {
       const body = { ...workOf(from), ...work, version: from.version };
-      const saving = firstValueFrom(records().update(from.id, body, newRequestKey()));
+      const saving = firstValueFrom(records().update(from, body, newRequestKey()));
       return saving.then(
         ({ id }) => id,
         (error: unknown) => toProblem(error).code,
@@ -164,7 +166,7 @@ describe('saving through the queue', () => {
     const waiting = await create({ description: 'Discuri' });
     const shown = await firstValueFrom(records().get(waiting.id));
     await firstValueFrom(
-      records().update(waiting.id, { ...workOf(shown), warrantyNote: '6 luni', version: 0 }, 'key'),
+      records().update(shown, { ...workOf(shown), warrantyNote: '6 luni', version: 0 }, 'key'),
     );
     server.refuses = ({ method }) => (method === 'PUT' ? isDown() : undefined);
     await outbox().sendAll();
@@ -210,7 +212,7 @@ describe('saving through the queue', () => {
       const loaded = await firstValueFrom(records().get(old.id));
       server.changeByColleague(old.id, { mileageKm: 142900 });
       await firstValueFrom(
-        records().update(old.id, { ...workOf(loaded), description: 'Ulei', version: 1 }, 'key-1'),
+        records().update(loaded, { ...workOf(loaded), description: 'Ulei', version: 1 }, 'key-1'),
       );
 
       expect(server.records.get(old.id)).toMatchObject({
@@ -231,6 +233,118 @@ describe('saving through the queue', () => {
         { state: 'stopped', problem: { code: 'SOMETHING_NEW' } },
       ]);
     });
+  });
+
+  it('knows what a form has shown, also when the job is loaded again while it is being saved', async () => {
+    const shown = await firstValueFrom(records().get(server.add().id));
+    const save = (mileageKm: number) =>
+      firstValueFrom(
+        records().update(
+          shown,
+          { ...workOf(shown), description: 'Discuri', mileageKm, version: 1 },
+          newRequestKey(),
+        ),
+      );
+    // While it is under way, another part of the page gets the job with what is being saved.
+    server.delays = () => {
+      server.delays = () => undefined;
+      return firstValueFrom(records().get(shown.id)).then(() => undefined);
+    };
+    await expect(save(1)).rejects.toMatchObject({ error: { code: 'MILEAGE_CONFLICT' } });
+
+    await save(143000);
+    expect(server.records.get(shown.id)?.description).toBe('Discuri');
+  });
+
+  it('replaces no text of a colleague in silence when a form goes on after a restart', async () => {
+    const { id } = server.add();
+    const written = JSON.stringify(await firstValueFrom(records().get(id)));
+    server.changeByColleague(id, { description: 'Scris de colegă', warrantyNote: '24 luni' });
+    const shown = JSON.parse(written) as ServiceRecord;
+    await firstValueFrom(
+      records().update(shown, { ...workOf(shown), description: 'Discuri', version: 1 }, 'key'),
+    );
+
+    expect(server.records.get(id)).toMatchObject({
+      description: 'Discuri',
+      warrantyNote: '24 luni',
+    });
+    expect(outbox().replaced()).toMatchObject([{ recordId: id, text: 'Scris de colegă' }]);
+  });
+
+  it('sends a correction with new lines although a colleague has changed the lines', async () => {
+    const { id } = server.add();
+    const line = { kind: 'PART', description: 'Filtru', quantity: 1, unitPrice: 45 } as const;
+    const seen = await firstValueFrom(records().get(id));
+    server.reachable = false;
+    await firstValueFrom(
+      records().update(seen, { ...workOf(seen), mileageKm: 1, version: 1 }, newRequestKey()),
+    );
+    server.reachable = true;
+    await outbox().sendAll();
+    expect(outbox().entries()).toMatchObject([{ state: 'stopped' }]);
+    server.changeByColleague(id, { lines: [{ ...line, description: 'Ulei' }] });
+
+    const shown = await firstValueFrom(records().get(id));
+    const lines = [...(workOf(shown).lines ?? []), line];
+    await firstValueFrom(
+      records().update(
+        shown,
+        { ...workOf(shown), mileageKm: 143500, lines, version: shown.version },
+        newRequestKey(),
+      ),
+    );
+    await outbox().sendAll();
+
+    expect(outbox().entries()).toEqual([]);
+    expect(server.records.get(id)).toMatchObject({
+      mileageKm: 143500,
+      lines: [{ description: 'Ulei' }, { description: 'Filtru' }],
+    });
+  });
+
+  it('tells nobody about the photos that somebody else has lost', async () => {
+    app.unsentNote.write(['/service-records/of-ioana']);
+    app.session.end();
+    await app.signIn(VLAD);
+    // The camera opens.
+    app.unsentNote.expectPhoto('/service-records/of-vlad');
+    const written = () => [...phone.files.keys()].some((path) => path.includes('page-files'));
+    await vi.waitFor(() => {
+      expect(written()).toBe(true);
+    });
+    app.kill();
+
+    app = await openWorkApp(server);
+    await app.signIn(VLAD);
+    await vi.waitFor(() => {
+      expect(app.unsentNote.lostPages()).toEqual(['/service-records/of-vlad']);
+    });
+  });
+
+  it('saves at the second try what a full phone could not keep', async () => {
+    const job = server.add();
+    const shown = await firstValueFrom(records().get(job.id));
+    server.reachable = false;
+    const save = (work: Partial<Work>) =>
+      firstValueFrom(
+        records().update(
+          shown,
+          { ...workOf(shown), ...work, version: shown.version },
+          newRequestKey(),
+        ),
+      );
+    // One change waits already, so there is something about this job in the queue.
+    await save({ mileageKm: 143000 });
+    const right = { mileageKm: 143000, description: 'Discuri față și plăcuțe', lines: [] };
+    phone.beforeWriting = () => Promise.reject(new Error('ENOSPC'));
+    await expect(save(right)).rejects.toMatchObject({ error: { code: 'PHONE_FULL' } });
+    phone.beforeWriting = () => Promise.resolve();
+    await save(right);
+
+    server.reachable = true;
+    expect(await outbox().sendAll()).toBe(true);
+    expect(server.records.get(job.id)).toMatchObject(right);
   });
 
   it('tells the form about a refusal, as without a queue', async () => {

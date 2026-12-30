@@ -373,7 +373,7 @@ describe('PhoneOutbox', () => {
     const job = bodyOf(await create(outbox));
     await photo(outbox, job.id);
     await photo(outbox);
-    await outbox.discard(outbox.entries()[0].id);
+    await outbox.giveUp(outbox.entries()[0].id);
 
     expect(outbox.entries()).toMatchObject([{ kind: 'photo', recordId: undefined }]);
   });
@@ -580,7 +580,7 @@ describe('PhoneOutbox', () => {
       const [unclear] = outbox.entries();
       expect(unclear).toMatchObject({ state: 'stopped', editable: false });
 
-      await outbox.discard(unclear.id);
+      await outbox.giveUp(unclear.id);
       expect(await outbox.sendAll()).toBe(true);
       expect(server.records.get(before.id)).toMatchObject({
         description: before.description,

@@ -119,11 +119,25 @@ describe('OutboxPage', () => {
     expect(question.textContent).toContain(
       '„Schimb plăcuțe față” nu este pe server și se pierde, împreună cu pozele',
     );
-    expect(outbox.discard).not.toHaveBeenCalled();
+    expect(outbox.giveUp).not.toHaveBeenCalled();
     await user.click(within(question).getByRole('button', { name: 'Șterge' }));
 
     expect(await screen.findByRole('heading', { name: 'Nimic de trimis' })).toBeTruthy();
-    expect(outbox.discard).toHaveBeenCalledExactlyOnceWith('entry-new');
+    expect(outbox.giveUp).toHaveBeenCalledExactlyOnceWith('entry-new');
+  });
+
+  it('says so when something has left while the question was open', async () => {
+    const user = await open([NEW_JOB]);
+    outbox.giveUp.mockResolvedValueOnce(false);
+    await user.click(screen.getByRole('button', { name: 'Șterge' }));
+    const question = await screen.findByRole('alertdialog');
+    await user.click(within(question).getByRole('button', { name: 'Șterge' }));
+
+    await waitFor(() => {
+      expect(document.querySelector('ion-toast')?.message).toBe(
+        'Nu s-a mai putut șterge: a ajuns deja sau tocmai se trimite.',
+      );
+    });
   });
 
   it('leaves alone what may have arrived already', async () => {
@@ -181,7 +195,7 @@ describe('OutboxPage', () => {
 
     expect(
       await screen.findByText(
-        'O altă persoană nu a trimis tot de pe acest telefon. Au rămas: 2 lucrări sau poze.',
+        'O altă persoană nu a trimis tot de pe acest telefon. Mai așteaptă 2 lucrări sau poze.',
       ),
     ).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Șterge ce a rămas' }));

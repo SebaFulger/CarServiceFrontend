@@ -383,7 +383,10 @@ describe('ServiceRecordForm', () => {
     const again = await nextRequest('POST', RECORDS);
     expect(keyOf(again)).toBe(keyOf(lost));
     loseConnection(again);
-    await screen.findByRole('alert');
+    // What went wrong before still stands there for a moment, but nobody can type yet.
+    await waitFor(() => {
+      expect(input('Ce s-a lucrat').closest('fieldset')?.disabled).toBe(false);
+    });
 
     await user.type(input('Ce s-a lucrat'), ' și filtre');
     await user.click(save());
@@ -499,7 +502,7 @@ describe('ServiceRecordForm', () => {
       });
     });
 
-    it('puts only what was typed into a job that a colleague has changed since', async () => {
+    it('goes on with a job as the person saw it, so that the queue can tell what a colleague has changed since', async () => {
       const user = await openEdit('MECHANIC');
       await user.type(input('Ce s-a lucrat'), ' de aer');
       memory.leaving.next();
@@ -514,8 +517,7 @@ describe('ServiceRecordForm', () => {
       await later.click(save());
       expect(bodyOf(await nextRequest('PUT', RECORD_URL))).toMatchObject({
         description: 'Schimb ulei și filtre de aer',
-        warrantyNote: '24 luni',
-        version: 2,
+        version: RECORD.version,
       });
     });
 
@@ -580,6 +582,20 @@ describe('ServiceRecordForm', () => {
       memory.leaving.next();
 
       expect(memory.written.job).toBeUndefined();
+    });
+
+    it('writes it down after all if it is refused while the app is away', async () => {
+      const user = await openFromVehicle();
+      await user.type(input('Kilometraj'), '142380');
+      await user.type(input('Ce s-a lucrat'), 'Schimb ulei');
+      await user.click(save());
+      const request = await nextRequest('POST', RECORDS);
+      memory.leaving.next();
+      refuse(request, 403, 'FORBIDDEN');
+
+      await waitFor(() => {
+        expect(memory.written.job).toMatchObject({ typed: { description: 'Schimb ulei' } });
+      });
     });
 
     it('forgets it when the person does not want it any more', async () => {

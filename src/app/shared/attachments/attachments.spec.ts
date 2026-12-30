@@ -526,10 +526,10 @@ describe('Attachments', () => {
       (await nextRequest('GET', JOB)).flush(RECORD);
       (await nextRequest('GET', FILES)).flush(pageOf([OWN]));
 
-      expect(await screen.findByText(/Pot lipsi 2 fișiere\./)).toBeTruthy();
+      expect(await screen.findByText(/Posibil lipsă: 2 fișiere\./)).toBeTruthy();
       await user.click(screen.getByRole('button', { name: 'Am înțeles' }));
       await waitFor(() => {
-        expect(screen.queryByText(/Pot lipsi/)).toBeNull();
+        expect(screen.queryByText(/Posibil lipsă/)).toBeNull();
       });
       expect(sessionStorage.length).toBe(0);
     });
@@ -548,7 +548,7 @@ describe('Attachments', () => {
       TestBed.overrideProvider(PAGE_MEMORY, { useValue: memory });
       const later = await openApp('/account', { as: 'MECHANIC' });
 
-      expect(await screen.findByText(/Pot lipsi 1 fișier\./)).toBeTruthy();
+      expect(await screen.findByText(/Posibil lipsă: 1 fișier\./)).toBeTruthy();
       expect(screen.getByRole('link', { name: 'Vezi unde' }).getAttribute('href')).toBe(
         `/service-records/${RECORD.id}`,
       );

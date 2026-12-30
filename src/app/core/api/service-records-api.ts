@@ -1,6 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { SHOWN } from '../device/outbox';
 import { apiUrl, queryParams } from './api-url';
 import {
   CreateServiceRecordRequest,
@@ -31,8 +32,14 @@ export class ServiceRecordsApi {
     });
   }
 
-  update(id: string, body: UpdateServiceRecordRequest, key: string): Observable<ServiceRecord> {
-    return this.http.put<ServiceRecord>(apiUrl('/service-records', id), body, {
+  /** @param shown The job as the person saw it when they began. */
+  update(
+    shown: ServiceRecord,
+    body: UpdateServiceRecordRequest,
+    key: string,
+  ): Observable<ServiceRecord> {
+    return this.http.put<ServiceRecord>(apiUrl('/service-records', shown.id), body, {
+      context: new HttpContext().set(SHOWN, shown),
       headers: onlyOnce(key),
     });
   }

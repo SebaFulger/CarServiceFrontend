@@ -187,6 +187,27 @@ describe('the rules of the queue', () => {
     expect(later.entries).toMatchObject([{ state: 'unclear', problem: { code: 'MAYBE_SENT' } }]);
   });
 
+  describe('when the server fails at an entry', () => {
+    const FAILURE: Problem = { code: 'INTERNAL_ERROR', fieldErrors: [] };
+    const failedAt = (queue: rules.Queue, day: number, problem = FAILURE) =>
+      rules.failed(queue, 'first', problem, NOW + day * DAY);
+
+    it('a person may decide after a day, so that the next jobs of the car can go', () => {
+      const queue = failedAt(inState('sent'), 0);
+      expect(statesOf(failedAt(queue, 0.9))).toEqual(['first sent']);
+      expect(failedAt(queue, 1.1).entries).toMatchObject([
+        { state: 'unclear', problem: { code: 'MAYBE_SENT' } },
+      ]);
+    });
+
+    it('the days without a signal do not count, and nor does a server that is being repaired', () => {
+      expect(statesOf(failedAt(inState('sent'), 3))).toEqual(['first sent']);
+      const repaired: Problem = { code: 'UNAVAILABLE', fieldErrors: [] };
+      const queue = failedAt(inState('sent'), 0, repaired);
+      expect(statesOf(failedAt(queue, 3, repaired))).toEqual(['first sent']);
+    });
+  });
+
   it.each([
     [0, undefined, 'not-now'],
     [200, undefined, 'not-now'],

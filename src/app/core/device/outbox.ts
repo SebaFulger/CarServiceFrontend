@@ -1,6 +1,7 @@
+import { HttpContextToken } from '@angular/common/http';
 import { InjectionToken, Signal } from '@angular/core';
 import { Observable } from 'rxjs';
-import { UpdateServiceRecordRequest, WorkLineInput } from '../api/models';
+import { ServiceRecord, UpdateServiceRecordRequest, WorkLineInput } from '../api/models';
 import { Problem } from '../api/problem';
 
 /** Something that is saved on the phone and has yet to reach the server (ADR 0017). */
@@ -49,8 +50,11 @@ export interface Outbox {
   /** How much other people have left on this phone. */
   readonly others: Signal<number>;
   retry(id: string): void;
-  /** For good, and with the photos that wait for it. */
-  discard(id: string): Promise<void>;
+  /**
+   * For good, and with the photos that wait for it. Resolves to false if it has arrived in the meantime, or if nobody
+   * knows whether it has.
+   */
+  giveUp(id: string): Promise<boolean>;
   chooseLines(id: string, whose: 'mine' | 'theirs'): Promise<void>;
   closeReplaced(recordId: string): void;
   /** Resolves to true if nothing is left. */
@@ -60,6 +64,9 @@ export interface Outbox {
 
 /** Null in a browser, which saves on the server or not at all. */
 export const OUTBOX = new InjectionToken<Outbox | null>('OUTBOX', { factory: () => null });
+
+/** The job as its form has shown it, so that the queue can tell what the person has changed. */
+export const SHOWN = new HttpContextToken<ServiceRecord | undefined>(() => undefined);
 
 /** What the phone calls something new until the server gives it an id. */
 export function hasIdOfPhone(id: string): boolean {

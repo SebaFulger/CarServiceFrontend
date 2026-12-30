@@ -247,12 +247,14 @@ export class ServiceRecordForm {
     this.record.data,
   );
   protected readonly usualJob = new UsualJob(this.form, this.lines);
+  /** What the form was filled in from, and not what the server may have by now. */
+  private shown?: ServiceRecord;
   private readonly draft = new JobDraft(this.form, this.lines, () => {
     const id = this.id();
     const vehicleId = this.vehicleId();
     return {
-      isNew: id === undefined,
       plate: this.form.controls.vehicle.value?.licensePlate ?? '',
+      record: this.shown,
       address:
         id !== undefined
           ? `/service-records/${id}/edit`
@@ -275,12 +277,15 @@ export class ServiceRecordForm {
       const vehicle = this.vehicle.data() ?? null;
       // Nothing else may fill the form again: a renewed session, for one, would undo what was typed.
       untracked(() => {
+        const kept = this.ready() ? this.draft.take() : undefined;
         if (record !== undefined) {
-          this.fill(record);
+          this.shown = kept?.record ?? record;
+          this.fill(this.shown);
         } else if (this.id() === undefined) {
           this.start(vehicle);
         }
-        if (this.ready() && this.draft.goOn()) {
+        if (kept !== undefined) {
+          this.draft.putBack(kept);
           this.mileage.settle(this.form.controls.mileageKm.value);
         }
       });
@@ -303,16 +308,18 @@ export class ServiceRecordForm {
         ? toOptionalLine(typed.mileageOverrideReason)
         : undefined,
     };
-    const record = this.record.data();
+    const { shown } = this;
     let saved: ServiceRecord;
     try {
-      saved = await (record === undefined
-        ? this.creation.send({ ...work, vehicleId: vehicle?.id ?? '' }, (body, key) =>
-            this.recordsApi.create(body, key),
-          )
-        : this.correction.send({ ...work, version: record.version }, (body, key) =>
-            this.recordsApi.update(record.id, body, key),
-          ));
+      saved = await this.draft.whileSaving(() =>
+        shown === undefined
+          ? this.creation.send({ ...work, vehicleId: vehicle?.id ?? '' }, (body, key) =>
+              this.recordsApi.create(body, key),
+            )
+          : this.correction.send({ ...work, version: shown.version }, (body, key) =>
+              this.recordsApi.update(shown, body, key),
+            ),
+      );
     } catch (error) {
       if (toProblem(error).code === 'MILEAGE_CONFLICT') {
         this.mileage.refuse(typed.mileageKm);
@@ -321,7 +328,6 @@ export class ServiceRecordForm {
       throw error;
     }
     this.form.markAsPristine();
-    this.draft.drop();
     if (stillOpen()) {
       await this.visits.returnTo(`/service-records/${saved.id}`, { replaceUrl: true });
     } else {

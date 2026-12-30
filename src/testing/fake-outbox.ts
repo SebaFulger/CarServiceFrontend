@@ -14,9 +14,9 @@ export class FakeOutbox implements Outbox {
   readonly closeReplaced = vi.fn((recordId: string) => {
     this.replaced.update((notes) => notes.filter((note) => note.recordId !== recordId));
   });
-  readonly discard = vi.fn((id: string) => {
+  readonly giveUp = vi.fn((id: string) => {
     this.entries.update((entries) => entries.filter((entry) => entry.id !== id));
-    return Promise.resolve();
+    return Promise.resolve(true);
   });
   readonly discardOthers = vi.fn(() => {
     this.others.set(0);

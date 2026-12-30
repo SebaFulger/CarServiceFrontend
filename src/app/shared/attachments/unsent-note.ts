@@ -23,13 +23,21 @@ export class UnsentNote {
   private readonly lost = linkedSignal(() =>
     this.memory === null ? read() : noteOf(this.memory.left().files),
   );
-  private unsent: readonly string[] = [];
-  private camera?: string;
+  private readonly user = computed(() => this.session.user()?.id);
+  /** Both are of one person, and nothing of it goes on for the next. */
+  private readonly unsent = linkedSignal<string | undefined, readonly string[]>({
+    source: this.user,
+    computation: () => [],
+  });
+  private readonly camera = linkedSignal<string | undefined, readonly string[]>({
+    source: this.user,
+    computation: () => [],
+  });
 
   /** The pages where files were lost, once for each file, if they were of the person who is signed in. */
   readonly lostPages = computed(() => {
     const { userId, pages } = this.lost();
-    return userId === this.session.user()?.id ? pages : [];
+    return userId === this.user() ? pages : [];
   });
 
   /** The person knows, so it need not be said again. */
@@ -42,7 +50,7 @@ export class UnsentNote {
   }
 
   write(unsent: readonly string[]): void {
-    this.unsent = unsent;
+    this.unsent.set(unsent);
     this.keep();
   }
 
@@ -51,21 +59,21 @@ export class UnsentNote {
    * behind it, and then the photo has nowhere to go.
    */
   expectPhoto(address?: string): void {
-    this.camera = address;
+    this.camera.set(address === undefined ? [] : [address]);
     this.keep();
   }
 
   clear(): void {
     this.lost.set(NOTHING);
-    this.unsent = [];
+    this.unsent.set([]);
+    this.camera.set([]);
     this.store(NOTHING);
   }
 
   private keep(): void {
-    const userId = this.session.user()?.id;
+    const userId = this.user();
     if (userId !== undefined) {
-      const camera = this.camera === undefined ? [] : [this.camera];
-      this.store({ userId, pages: [...this.lostPages(), ...this.unsent, ...camera] });
+      this.store({ userId, pages: [...this.lostPages(), ...this.unsent(), ...this.camera()] });
     }
   }
 

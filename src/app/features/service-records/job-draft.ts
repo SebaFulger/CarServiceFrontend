@@ -1,6 +1,7 @@
 import { DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
+import { ServiceRecord } from '../../core/api/models';
 import { PAGE_MEMORY } from '../../core/device/page-memory';
 import { KeptJob } from '../../shared/kept-job/kept-job';
 import { LineEditor } from '../../shared/work-lines/line-editor';
@@ -8,8 +9,8 @@ import { LineEditor } from '../../shared/work-lines/line-editor';
 interface Page {
   readonly address: string;
   readonly plate: string;
-  /** Otherwise the server knows the job, and may know more about it by the time the person goes on. */
-  readonly isNew: boolean;
+  /** What the form was filled in from. Left out for a new job. */
+  readonly record?: ServiceRecord;
 }
 
 /**
@@ -19,6 +20,8 @@ interface Page {
 export class JobDraft {
   private readonly memory = inject(PAGE_MEMORY);
   private isKept = false;
+  /** The queue has it, and sends it after a start as well. Offered again, it would become a second job. */
+  private isSaving = false;
 
   constructor(
     private readonly form: FormGroup,
@@ -35,44 +38,70 @@ export class JobDraft {
     });
   }
 
-  /** It was saved, or given up on purpose. */
-  drop(): void {
+  /** What was left for this page. It is the turn of the form then, so nobody else is told of it. */
+  take(): KeptJob | undefined {
+    const job = this.memory?.left().job as KeptJob | undefined;
+    if (job?.address !== this.page().address) {
+      return undefined;
+    }
+    this.memory?.forget('job');
+    this.isKept = true;
+    return job;
+  }
+
+  /** Call it once the form is filled in from the job as the person saw it. */
+  putBack({ typed, lines }: KeptJob): void {
+    this.form.patchValue(typed);
+    for (const name of Object.keys(typed)) {
+      this.form.get(name)?.markAsDirty();
+    }
+    if (lines !== undefined) {
+      this.lines.putText(lines);
+    }
+  }
+
+  async whileSaving<Answer>(save: () => Promise<Answer>): Promise<Answer> {
+    const wasKept = this.isKept;
+    this.drop();
+    this.isSaving = true;
+    const saving = save().finally(() => {
+      this.isSaving = false;
+    });
+    try {
+      return await saving;
+    } catch (error) {
+      if (wasKept || this.isKept) {
+        this.keep();
+      }
+      throw error;
+    }
+  }
+
+  private drop(): void {
     if (this.isKept) {
       this.isKept = false;
       this.memory?.write('job');
     }
   }
 
-  /** Call it once the form is filled in. Returns whether there was anything. Whatever the person had not touched is as the server has it now. */
-  goOn(): boolean {
-    const job = this.memory?.left().job as KeptJob | undefined;
-    if (job?.address !== this.page().address) {
-      return false;
-    }
-    this.memory?.forget('job');
-    this.isKept = true;
-    this.form.patchValue(job.typed);
-    for (const name of Object.keys(job.typed)) {
-      this.form.get(name)?.markAsDirty();
-    }
-    if (job.lines !== undefined) {
-      this.lines.putText(job.lines);
-    }
-    return true;
-  }
-
   private keep(): void {
-    const { address, plate, isNew } = this.page();
+    this.isKept = true;
+    if (this.isSaving) {
+      // Only if it comes back.
+      return;
+    }
+    const { address, plate, record } = this.page();
     const typed = Object.entries(this.form.controls).filter(
-      ([, control]) => control !== this.lines.array && (isNew || control.dirty),
+      ([, control]) => control !== this.lines.array && (record === undefined || control.dirty),
     );
     const job: KeptJob = {
       address,
       plate,
+      // Nobody has to know the customer to go on.
+      record: record && { ...record, customer: undefined },
       typed: Object.fromEntries(typed.map(([name, { value }]) => [name, value as unknown])),
       lines: this.lines.array.dirty ? this.lines.text() : undefined,
     };
-    this.isKept = true;
     this.memory?.write('job', job);
   }
 }

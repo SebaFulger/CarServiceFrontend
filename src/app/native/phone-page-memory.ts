@@ -25,9 +25,9 @@ export class PhonePageMemory implements PageMemory {
    *
    * @param sitting When it ends, nobody is told anything. The files stay for the same person.
    */
-  async open(userId: string, sitting: AbortSignal): Promise<void> {
+  open(userId: string, sitting: AbortSignal): Promise<void> {
     if (sitting.aborted || this.sitting === sitting) {
-      return;
+      return Promise.resolve();
     }
     this.sitting = sitting;
     const opened = this.folders.of(userId);
@@ -38,15 +38,14 @@ export class PhonePageMemory implements PageMemory {
         this.found.set({});
       }
     });
-    const folder = await opened;
-    const left: Record<string, unknown> = {};
-    for (const name of folder.names().filter((name) => name.startsWith(PAGE))) {
-      const file = await folder.read(name);
-      left[name.slice(PAGE.length)] = file && JSON.parse(new TextDecoder().decode(file));
-    }
-    if (this.folder === opened) {
-      this.found.set(left);
-    }
+    const reading = this.last.then(async () => {
+      const left = await contentOf(await opened);
+      if (this.folder === opened) {
+        this.found.set(left);
+      }
+    });
+    this.last = reading.catch(() => undefined);
+    return reading;
   }
 
   forget(part: keyof LeftBehind): void {
@@ -65,4 +64,13 @@ export class PhonePageMemory implements PageMemory {
       // It is only for the worst case, and nobody can do anything about it.
       .catch(() => undefined);
   }
+}
+
+async function contentOf(folder: PersonFolder): Promise<LeftBehind> {
+  const left: Record<string, unknown> = {};
+  for (const name of folder.names().filter((name) => name.startsWith(PAGE))) {
+    const file = await folder.read(name);
+    left[name.slice(PAGE.length)] = file && JSON.parse(new TextDecoder().decode(file));
+  }
+  return left;
 }

@@ -119,7 +119,7 @@ describe('DeletionForm', () => {
     await open();
 
     expect(
-      screen.getByText(/^Nu s-au trimis încă de pe acest telefon: 1 lucrare sau poză\./),
+      screen.getByText(/^Încă netrimis de pe acest telefon: 1 lucrare sau poză\./),
     ).toBeTruthy();
   });
 });

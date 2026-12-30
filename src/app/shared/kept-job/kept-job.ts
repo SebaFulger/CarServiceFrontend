@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { ServiceRecord } from '../../core/api/models';
 import { PAGE_MEMORY } from '../../core/device/page-memory';
 import { Texts } from '../../core/i18n/texts';
 import { pathOf } from '../../core/layout/path-of';
@@ -14,6 +15,8 @@ export interface KeptJob {
   readonly address: string;
   /** Empty if no car was chosen yet. */
   readonly plate: string;
+  /** The job as the person saw it, or what a colleague has written since would be replaced without a word. */
+  readonly record?: ServiceRecord;
   /** What was typed, by the names of the fields. */
   readonly typed: Readonly<Record<string, unknown>>;
   /** Left out if nobody has touched them. */

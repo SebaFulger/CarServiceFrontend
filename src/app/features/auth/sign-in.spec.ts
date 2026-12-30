@@ -200,7 +200,7 @@ describe('SignIn', () => {
     outbox.others.set(2);
     expect(
       await screen.findByText(
-        'Încă netrimise de pe acest telefon: 2 lucrări sau poze. Pleacă după ce intră în cont cine le-a scris.',
+        'Încă netrimis de pe acest telefon: 2 lucrări sau poze. Pleacă după ce persoana respectivă intră în cont.',
       ),
     ).toBeTruthy();
   });
