@@ -1,18 +1,23 @@
 import Capacitor
 import UIKit
-import WebKit
 
 /// The page, and what lies over it while the app is not in front.
-class AppViewController: CAPBridgeViewController {
+class AppViewController: CAPBridgeViewController, UIGestureRecognizerDelegate {
     private let cover = UIView()
-    /// The page says when the lock is open. It never is before the page has said so, and not after a rest either.
-    private var isOpen = false
+    private let appWindow = AppWindow()
 
     override open func capacitorDidLoad() {
-        bridge?.registerPluginInstance(AppWindow())
+        bridge?.registerPluginInstance(appWindow)
         bridge?.registerPluginInstance(PhoneSystem())
         bridge?.registerPluginInstance(TextReader())
-        allowOtherPages(false)
+        // The gesture of iOS shows the page before from a picture that it has kept, also over the lock and to the next person
+        // (ADR 0016). So the page goes back itself. The preview of a link would lie over the lock as well.
+        webView?.allowsBackForwardNavigationGestures = false
+        webView?.allowsLinkPreview = false
+        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(goBack))
+        edge.edges = .left
+        edge.delegate = self
+        webView?.addGestureRecognizer(edge)
         if let response = AppDelegate.startedBy {
             // The plugin keeps it until the page listens.
             bridge?.notificationRouter.pushNotificationHandler?.didReceive(response: response)
@@ -25,38 +30,31 @@ class AppViewController: CAPBridgeViewController {
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(hidePage), name: UIScene.willDeactivateNotification, object: nil)
         center.addObserver(self, selector: #selector(showPage), name: UIScene.didActivateNotification, object: nil)
-        center.addObserver(self, selector: #selector(rest), name: UIScene.didEnterBackgroundNotification, object: nil)
     }
 
-    /// Call it on the main thread. A word that arrives while the app is away comes from before that, so it counts for nothing.
-    func setOpen(_ open: Bool) {
-        let state = view.window?.windowScene?.activationState
-        isOpen = open && state != .background
-        // Otherwise `showPage` does it, once the app is in front.
-        allowOtherPages(isOpen && state == .foregroundActive)
+    /// The page scrolls at the same time.
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool {
+        true
     }
 
-    /// The lock is a dialog of the page. A swipe from the edge and the preview of a link show other pages, over which it has
-    /// no power: iOS draws them itself, from pictures that it has kept (ADR 0016).
-    private func allowOtherPages(_ allowed: Bool) {
-        webView?.allowsBackForwardNavigationGestures = allowed
-        webView?.allowsLinkPreview = allowed
+    @objc private func goBack(_ edge: UIScreenEdgePanGestureRecognizer) {
+        guard edge.state == .ended, let page = webView else { return }
+        let isFar = edge.translation(in: page).x > page.bounds.width / 3
+        let speed = edge.velocity(in: page).x
+        if speed > 500 || (isFar && speed >= 0) {
+            appWindow.goBack(canGoBack: page.canGoBack)
+        }
     }
 
     @objc private func hidePage() {
-        allowOtherPages(false)
         guard let window = view.window else { return }
         cover.frame = window.bounds
         window.addSubview(cover)
     }
 
-    /// Also after something that only lay over the app, such as the Control Center.
     @objc private func showPage() {
         cover.removeFromSuperview()
-        allowOtherPages(isOpen)
-    }
-
-    @objc private func rest() {
-        isOpen = false
     }
 }

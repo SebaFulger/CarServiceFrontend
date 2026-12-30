@@ -14,7 +14,7 @@ interface Bridge {
 
 const METHODS = {
   App: ['minimizeApp'],
-  AppWindow: ['setTheme', 'setSecret', 'setOpen'],
+  AppWindow: ['setTheme', 'setSecret'],
   BiometricAuthNative: ['checkBiometry', 'internalAuthenticate'],
   Filesystem: ['stat', 'readFile', 'readdir', 'writeFile', 'deleteFile', 'rmdir'],
   PhoneSystem: [

@@ -1,13 +1,18 @@
 import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { Location } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { pathOf } from '../core/layout/path-of';
 import { Overlays } from '../core/overlays/overlays';
 import { Session } from '../core/session/session';
+import { AppWindow } from './app-window';
 import { Outdated } from './outdated';
 import { PhoneLock } from './phone-lock';
 
-/** Android's back button or gesture: first what lies on top of the page, then the page, then the app. */
+/**
+ * The back button or gesture of Android, and a swipe from the edge on iOS: first what lies on top of the page, then the
+ * page, and on Android the app.
+ */
 @Injectable({ providedIn: 'root' })
 export class BackButton {
   private readonly location = inject(Location);
@@ -17,9 +22,11 @@ export class BackButton {
   private readonly outdated = inject(Outdated);
 
   start(): void {
-    void App.addListener('backButton', ({ canGoBack }) => {
+    const press = ({ canGoBack }: { canGoBack: boolean }) => {
       this.press(canGoBack);
-    });
+    };
+    void App.addListener('backButton', press);
+    void AppWindow.addListener('back', press);
   }
 
   private press(canGoBack: boolean): void {
@@ -28,7 +35,9 @@ export class BackButton {
       return;
     }
     if (covered || !canGoBack || this.isDoor()) {
-      void App.minimizeApp();
+      if (Capacitor.getPlatform() === 'android') {
+        void App.minimizeApp();
+      }
     } else {
       this.location.back();
     }

@@ -38,10 +38,4 @@ public class AppWindow extends Plugin {
             call.resolve();
         });
     }
-
-    /** Nothing to do: the web view of Android shows no other page by itself. */
-    @PluginMethod
-    public void setOpen(PluginCall call) {
-        call.resolve();
-    }
 }

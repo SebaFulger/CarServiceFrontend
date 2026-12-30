@@ -6,11 +6,7 @@ import UIKit
 class AppWindow: CAPPlugin, CAPBridgedPlugin {
     let identifier = "AppWindow"
     let jsName = "AppWindow"
-    let pluginMethods: [CAPPluginMethod] = [
-        .init(#selector(setTheme)),
-        .init(#selector(setSecret)),
-        .init(#selector(setOpen))
-    ]
+    let pluginMethods: [CAPPluginMethod] = [.init(#selector(setTheme)), .init(#selector(setSecret))]
 
     /// The bars, dialogs and the keyboard follow the theme that is chosen in the app, not only that of the phone.
     @objc func setTheme(_ call: CAPPluginCall) {
@@ -22,16 +18,13 @@ class AppWindow: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// Somebody has swiped from the edge. What that means is up to the page, as with the back button of Android.
+    func goBack(canGoBack: Bool) {
+        notifyListeners("back", data: ["canGoBack": canGoBack])
+    }
+
     /// Nothing to do: on iOS the cover is always there, and screenshots go on working.
     @objc func setSecret(_ call: CAPPluginCall) {
         call.resolve()
-    }
-
-    @objc func setOpen(_ call: CAPPluginCall) {
-        let open = call.getBool("open") ?? false
-        DispatchQueue.main.async {
-            (self.bridge?.viewController as? AppViewController)?.setOpen(open)
-            call.resolve()
-        }
     }
 }

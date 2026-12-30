@@ -359,7 +359,15 @@ class Day {
         },
       ],
       [1, 'signs out', () => this.signOut()],
-      [0.3, 'a month goes by', () => this.wait(29 * DAY_MS)],
+      [
+        0.3,
+        'a month goes by',
+        async () => {
+          // Nothing is on its way for so long.
+          await this.release();
+          await this.wait(29 * DAY_MS);
+        },
+      ],
     ];
     let ticket = this.roll() * steps.reduce((sum, [weight]) => sum + weight, 0);
     const [, name, act] = steps.find(([weight]) => (ticket -= weight) < 0) ?? steps[0];
