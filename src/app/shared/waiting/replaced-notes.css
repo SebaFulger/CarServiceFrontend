@@ -1,7 +1,9 @@
+/* The room around it belongs to the note, because mostly there is none. */
 app-notice {
   display: grid;
   gap: var(--space-3);
   justify-items: start;
+  margin-block: var(--space-2) var(--space-4);
 }
 
 dl {

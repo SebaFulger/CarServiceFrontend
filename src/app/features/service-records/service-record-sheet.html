@@ -28,7 +28,7 @@
     @if (waiting(); as entry) {
       <app-waiting-entry class="note" [entry]="entry" />
     }
-    <app-replaced-notes class="note" [recordId]="record.id" />
+    <app-replaced-notes [recordId]="record.id" />
     <dl class="facts numeric">
       <div>
         <dt>{{ t('work.status') }}</dt>
