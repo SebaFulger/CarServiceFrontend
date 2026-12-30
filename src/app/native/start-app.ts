@@ -27,6 +27,7 @@ import { PhoneOutbox } from './phone-outbox';
 import { PhonePageMemory } from './phone-page-memory';
 import { PhonePush } from './phone-push';
 import { PhoneSession } from './phone-session';
+import { PhoneSystem } from './phone-system';
 
 /** Older than this it is fetched again when the app comes to the front. */
 const FRESH_MS = 10 * 60_000;
@@ -54,6 +55,7 @@ export async function startApp(): Promise<void> {
   cameraPhotos.start();
   inject(PhonePush).start();
   void sharedFiles.clear();
+  void PhoneSystem.clearCaches();
   // Android enlarges the text of a web view by itself.
   if (Capacitor.getPlatform() === 'ios') {
     followTextSize();
@@ -66,6 +68,7 @@ export async function startApp(): Promise<void> {
     if (session.endReason() !== undefined) {
       void sharedFiles.clear();
       void cameraPhotos.delete();
+      void PhoneSystem.clearCaches();
       lock.leave();
     }
   });

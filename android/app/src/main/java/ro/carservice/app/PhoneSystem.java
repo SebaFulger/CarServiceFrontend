@@ -32,6 +32,15 @@ public class PhoneSystem extends Plugin {
         call.resolve();
     }
 
+    /** Pictures from the storage, in memory and on the disk. What the page itself keeps, such as the language, stays. */
+    @PluginMethod
+    public void clearCaches(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            getBridge().getWebView().clearCache(true);
+            call.resolve();
+        });
+    }
+
     /** False if somebody has switched our notifications off in the settings, all of them or this kind. */
     @PluginMethod
     public void areMessagesShown(PluginCall call) {

@@ -6,32 +6,31 @@ import { PhoneSystem } from './phone-system';
 const copied = new WeakSet<Event>();
 
 /**
- * Android keeps every photo of the camera in a file that is not encrypted. So the page gets a copy that only the memory
- * holds, before anything else hears of the photo, and the file goes at once: also if the photo is refused later, or if
- * somebody closes the camera, which leaves an empty one.
+ * Both systems keep the photos of the camera in files that are not encrypted, and iOS also a copy of whatever somebody
+ * has chosen. So the page gets a copy that only the memory holds, before anything else hears of the photo, and the file
+ * goes at once: also if the photo is refused later, or if somebody closes the camera, which leaves an empty one.
  */
 @Injectable({ providedIn: 'root' })
 export class CameraPhotos {
   private readonly app = inject(DestroyRef);
 
   start(): void {
-    if (Capacitor.getPlatform() !== 'android') {
-      return;
-    }
     void this.delete();
     const ended = new AbortController();
     this.app.onDestroy(() => {
       ended.abort();
     });
     const options = { capture: true, signal: ended.signal };
-    const isCamera = ({ target }: Event) =>
+    // On Android a file that is chosen stays where it was, and the page reads it there.
+    const copiesAll = Capacitor.getPlatform() === 'ios';
+    const isKept = ({ target }: Event) =>
       target instanceof HTMLInputElement &&
       target.type === 'file' &&
-      target.hasAttribute('capture');
+      (copiesAll || target.hasAttribute('capture'));
     document.addEventListener(
       'change',
       (event) => {
-        if (isCamera(event) && !copied.has(event)) {
+        if (isKept(event) && !copied.has(event)) {
           event.stopImmediatePropagation();
           void this.copy(event.target as HTMLInputElement);
         }
@@ -41,7 +40,7 @@ export class CameraPhotos {
     document.addEventListener(
       'cancel',
       (event) => {
-        if (isCamera(event)) {
+        if (isKept(event)) {
           void this.delete();
         }
       },
