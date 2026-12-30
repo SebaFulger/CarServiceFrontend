@@ -1,8 +1,8 @@
 import { BrowserClient, defaultStackParser, makeFetchTransport } from '@sentry/browser';
 import type { ErrorEvent, StackFrame } from '@sentry/browser';
 
-/** The address of a script as the build names it, up to the end of the name. */
-const OWN_SCRIPT = /^https?:\/\/[^/]+\/[\w-]+-[A-Z0-9]{8}\.js/;
+/** The address of a script as the build names it, up to the end of the name. On an iPhone the app has its own scheme. */
+const OWN_SCRIPT = /^(?:https?|capacitor):\/\/[^/]+\/[\w-]+-[A-Z0-9]{8}\.js/;
 
 let client: BrowserClient | undefined;
 

@@ -127,6 +127,27 @@ describe('ErrorReports', () => {
     expect(logged).toHaveBeenCalledExactlyOnceWith('ERROR', error);
   });
 
+  it('knows the scripts of the app on both kinds of phones', async () => {
+    watchConsole();
+    const handle = await openWith(ADDRESS);
+    const error = new Error();
+    error.stack = [
+      'save@capacitor://localhost/chunk-ABCD2345.js:3:14',
+      'capacitor://localhost/vehicles/4f6c1f9e:1:2',
+      'main@https://localhost/main-ZYXW9876.js:7:8',
+    ].join('\n');
+
+    handle(error);
+
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect([...sent[0].matchAll(/"filename":"([^"]+)"/g)].map(([, name]) => name)).toEqual([
+      'https://localhost/main-ZYXW9876.js',
+      'capacitor://localhost/chunk-ABCD2345.js',
+    ]);
+  });
+
   it('does not report what has no line of our own code', async () => {
     watchConsole();
     const handle = await openWith(ADDRESS);
