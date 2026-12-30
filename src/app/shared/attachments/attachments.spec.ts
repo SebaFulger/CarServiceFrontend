@@ -596,7 +596,9 @@ describe('Attachments', () => {
       await user.click(await screen.findByRole('link', { name: 'Factura 1042.pdf' }));
       loseConnection(await nextRequest('GET', FILES));
 
-      expect(await screen.findByText(/^Fișierul nu s-a deschis/)).toBeTruthy();
+      await waitFor(() => {
+        expect(document.querySelector('ion-toast')?.message).toMatch(/^Fișierul nu s-a deschis/);
+      });
       expect(close).toHaveBeenCalledOnce();
     });
 

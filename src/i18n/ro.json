@@ -1181,5 +1181,24 @@
     "renewed": "Datele sunt cele de acum. Stare: {{ state }}.",
     "maybeDone": "Nu știm dacă s-a salvat. Uită-te la starea de acum înainte să încerci din nou.",
     "look": "Vezi starea de acum"
+  },
+  "lock": {
+    "locked": "Aplicația este blocată",
+    "open": "Deblochează",
+    "reason": "Deblochează CarService",
+    "notRecognised": "Nu te-am recunoscut. Încearcă din nou sau intră cu parola.",
+    "usePassword": "Intră cu parola",
+    "offerTitle": "Blochezi aplicația cu amprenta sau fața?",
+    "offerText": "Cine ia în mână telefonul deblocat vede numele și telefoanele clienților. Poți schimba asta oricând din pagina „Cont”.",
+    "offerYes": "Blochează aplicația",
+    "offerNo": "Nu acum",
+    "label": "Cere amprenta, fața sau codul telefonului la deschidere",
+    "impossible": "Ca să poți bloca aplicația, pune întâi un cod de blocare pe telefon.",
+    "androidNote": "Cât timp e pornită, nu poți face capturi de ecran în aplicație."
+  },
+  "outdated": {
+    "title": "Aplicația trebuie actualizată",
+    "text": "Versiunea aceasta nu mai merge cu serverul. Instaleaz-o pe cea nouă.",
+    "store": "Deschide magazinul de aplicații"
   }
 }

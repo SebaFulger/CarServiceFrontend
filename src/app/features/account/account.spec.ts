@@ -1,7 +1,10 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { screen, waitFor } from '@testing-library/dom';
 import { bodyOf, currentUser, loseConnection, nextRequest, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
+import { APP_LOCK, AppLock } from '../../core/device/app-lock';
 
 const LOGOUT = '/api/v1/auth/logout';
 const ME = '/api/v1/users/me';
@@ -69,6 +72,70 @@ describe('Account', () => {
 
     expect(textOf(await screen.findByRole('alert'))).toContain('Ești încă în cont.');
     expect(address()).toBe('/account');
+  });
+
+  describe('on a phone with the app', () => {
+    const on = signal(false);
+    const possible = signal(true);
+
+    function useApp(hidesScreen: boolean, turn = (wanted: boolean) => Promise.resolve(wanted)) {
+      on.set(false);
+      possible.set(true);
+      const lock: AppLock = {
+        on,
+        possible,
+        hidesScreen,
+        turn: async (wanted) => {
+          on.set(await turn(wanted));
+          return on();
+        },
+      };
+      TestBed.overrideProvider(APP_LOCK, { useValue: lock });
+      return openApp('/account', { as: 'MECHANIC' });
+    }
+
+    function box(): Promise<HTMLInputElement> {
+      return screen.findByRole('checkbox', { name: /^Cere amprenta, fața sau codul telefonului/ });
+    }
+
+    it('locks the app with a finger, and says what that means for screenshots', async () => {
+      const user = await useApp(true);
+      expect((await box()).checked).toBe(false);
+      expect(screen.getByText(/nu poți face capturi de ecran/)).toBeTruthy();
+
+      await user.click(await box());
+
+      expect(on()).toBe(true);
+      expect((await box()).checked).toBe(true);
+    });
+
+    it('leaves the switch as it was when the finger was not recognised', async () => {
+      const user = await useApp(false, () => Promise.resolve(false));
+      expect(screen.queryByText(/capturi de ecran/)).toBeNull();
+
+      await user.click(await box());
+
+      await waitFor(async () => {
+        expect((await box()).checked).toBe(false);
+      });
+    });
+
+    it('says what is missing on a phone without a code', async () => {
+      await useApp(true);
+      await box();
+      possible.set(false);
+
+      expect(await screen.findByText(/pune întâi un cod de blocare pe telefon/)).toBeTruthy();
+      expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+  });
+
+  it('has nothing to lock in a browser', async () => {
+    await openApp('/account', { as: 'MECHANIC' });
+
+    await screen.findByRole('radio', { name: 'Întunecat' });
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByText(/blo[ck]/)).toBeNull();
   });
 });
 

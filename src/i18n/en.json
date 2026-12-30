@@ -1181,5 +1181,24 @@
     "renewed": "These are the details as of now. Status: {{ state }}.",
     "maybeDone": "We do not know whether it was saved. Look at the status as of now before you try again.",
     "look": "See the status as of now"
+  },
+  "lock": {
+    "locked": "The app is locked",
+    "open": "Unlock",
+    "reason": "Unlock CarService",
+    "notRecognised": "You were not recognised. Try again, or sign in with your password.",
+    "usePassword": "Sign in with your password",
+    "offerTitle": "Lock the app with your finger or face?",
+    "offerText": "Whoever picks up your unlocked phone can see the names and phone numbers of customers. You can change this at any time on the page “Account”.",
+    "offerYes": "Lock the app",
+    "offerNo": "Not now",
+    "label": "Ask for your finger, face or phone code when opening",
+    "impossible": "To lock the app, first set up a screen lock on your phone.",
+    "androidNote": "While this is on, you cannot take screenshots in the app."
+  },
+  "outdated": {
+    "title": "The app needs an update",
+    "text": "This version no longer works with the server. Install the new one.",
+    "store": "Open the app store"
   }
 }
