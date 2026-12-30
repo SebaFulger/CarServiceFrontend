@@ -18,6 +18,7 @@ export class PersonFolder {
   private readonly newest = new Map<string, number>();
   /** The names that were read and make no sense. */
   private readonly unfinished = new Set<string>();
+  private readonly gone = new AbortController();
 
   private constructor(
     private readonly path: string,
@@ -60,6 +61,12 @@ export class PersonFolder {
     };
   }
 
+  /** Whoever is still writing leaves nothing behind. */
+  async deleteAll(): Promise<void> {
+    this.gone.abort();
+    await remove(this.path);
+  }
+
   names(): string[] {
     return [...this.newest.keys()];
   }
@@ -80,12 +87,16 @@ export class PersonFolder {
       await content.arrayBuffer(),
     );
     const before = this.newest.get(name) ?? 0;
-    await Filesystem.writeFile({
-      path: `${this.path}/${name}.${before + 1}`,
-      directory,
-      data: await toBase64(new Blob([nonce, sealed])),
-      recursive: true,
-    });
+    const path = `${this.path}/${name}.${before + 1}`;
+    const data = await toBase64(new Blob([nonce, sealed]));
+    if (this.isGone()) {
+      return;
+    }
+    await Filesystem.writeFile({ path, directory, data, recursive: true });
+    if (this.isGone()) {
+      await Filesystem.deleteFile({ path, directory }).catch(() => undefined);
+      return;
+    }
     this.newest.set(name, before + 1);
     this.unfinished.delete(name);
     await this.deleteOlder(name, before);
@@ -108,6 +119,11 @@ export class PersonFolder {
     this.newest.delete(name);
     this.unfinished.delete(name);
     await this.deleteOlder(name, newest);
+  }
+
+  /** It may become true during any wait. */
+  private isGone(): boolean {
+    return this.gone.signal.aborted;
   }
 
   private async readVersion(name: string, number: number): Promise<ArrayBuffer | undefined> {

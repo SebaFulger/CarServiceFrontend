@@ -434,6 +434,18 @@ describe('PhoneOutbox', () => {
     });
   });
 
+  it('writes nothing any more into a folder that was deleted meanwhile', async () => {
+    const { Folders } = await import('./folders');
+    const outbox = await openedBy(VLAD);
+    whileSaving(async () => {
+      outbox.close();
+      await injectorOf.get(outbox)?.get(Folders).delete(VLAD.id);
+    });
+    await create(outbox);
+
+    expect([...phone.files.keys()].filter((path) => path.includes('/people/'))).toEqual([]);
+  });
+
   it('takes a hundred photos and not one more', async () => {
     server.reachable = false;
     const outbox = await openedBy(VLAD);

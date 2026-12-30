@@ -18,9 +18,11 @@ export class Folders {
 
   /** The key goes first: whatever happens after that, nobody can read the files any more. */
   async delete(userId: string): Promise<void> {
+    const open = this.open.get(userId);
     this.open.delete(userId);
     await this.vault.remove(`key.${userId}`);
-    await PersonFolder.delete(userId);
+    const folder = await open?.catch(() => undefined);
+    await (folder?.deleteAll() ?? PersonFolder.delete(userId));
   }
 
   private async unlock(userId: string): Promise<PersonFolder> {
