@@ -4,7 +4,9 @@ import { catchError, defer, NEVER, of, switchMap, tap, throwError, timeout } fro
 import { apiUrl } from '../core/api/api-url';
 import { isOutcomeUnknown, toProblem } from '../core/api/problem';
 import { Session } from '../core/session/session';
+import { FROM_OUTBOX } from './from-outbox';
 import { Question } from './offline-answers';
+import { isTooOld } from './outdated';
 import { PhoneClock } from './phone-clock';
 import { PhoneCopy } from './phone-copy';
 
@@ -28,7 +30,8 @@ export const copyInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(Session);
   const { sitting } = session;
   const path = request.url.slice(apiUrl('').length);
-  const forPages = !NOT_FOR_PAGES.some((start) => path.startsWith(start));
+  const forPages =
+    !request.context.get(FROM_OUTBOX) && !NOT_FOR_PAGES.some((start) => path.startsWith(start));
 
   const asked = next(request).pipe(
     tap({
@@ -87,8 +90,9 @@ export const copyInterceptor: HttpInterceptorFn = (request, next) => {
 
 const giveUp = () => throwError(() => new OutOfPatience());
 
+/** A server that refuses this version is out of reach for good, but the copy can still be read (ADR 0020). */
 function isUnreachable(error: unknown): boolean {
-  return error instanceof OutOfPatience || isOutcomeUnknown(toProblem(error));
+  return error instanceof OutOfPatience || isTooOld(error) || isOutcomeUnknown(toProblem(error));
 }
 
 /** Pages know a missing signal by this. */

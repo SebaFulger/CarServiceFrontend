@@ -1,4 +1,4 @@
-import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Directory, FileInfo, Filesystem } from '@capacitor/filesystem';
 import { fromBase64, toBase64 } from './base64';
 
 /** Outside of every backup: `Library/NoCloud` on iOS, the app's own files on Android (ADR 0017). */
@@ -45,6 +45,17 @@ export class PersonFolder {
   /** The ids of everybody who has left something on this phone. */
   static async people(): Promise<string[]> {
     return (await list(PEOPLE)).map(({ name }) => name);
+  }
+
+  /** How many files somebody has whose name begins like this, and when the last one was written. Needs no key. */
+  static async traces(userId: string, start: string) {
+    const files = await list(pathOf(userId));
+    return {
+      count: new Set(
+        files.filter(({ name }) => name.startsWith(start)).map(({ name }) => name.split('.')[0]),
+      ).size,
+      lastWritten: Math.max(0, ...files.map(({ mtime }) => mtime)),
+    };
   }
 
   names(): string[] {
@@ -129,7 +140,7 @@ export class PersonFolder {
 
 const pathOf = (userId: string) => `${PEOPLE}/${userId}`;
 
-async function list(path: string): Promise<readonly { readonly name: string }[]> {
+async function list(path: string): Promise<readonly FileInfo[]> {
   try {
     return (await Filesystem.readdir({ path, directory })).files;
   } catch {

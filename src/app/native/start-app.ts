@@ -8,17 +8,21 @@ import {
 } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { followTextSize } from '../core/layout/text-size';
+import { Overlays } from '../core/overlays/overlays';
 import { Session } from '../core/session/session';
 import { Theme } from '../core/theme/theme';
+import { OutboxTexts } from '../shared/waiting/outbox-texts';
 import { AppWindow } from './app-window';
 import { BackButton } from './back-button';
 import { Cover } from './cover';
 import { front } from './front';
 import { Links } from './links';
 import { NewWindows } from './new-windows';
+import { PhoneClock } from './phone-clock';
 import { PhoneCopy } from './phone-copy';
 import { SharedFiles } from './phone-files';
 import { PhoneLock } from './phone-lock';
+import { PhoneOutbox } from './phone-outbox';
 import { PhoneSession } from './phone-session';
 
 /** Older than this it is fetched again when the app comes to the front. */
@@ -31,6 +35,10 @@ export async function startApp(): Promise<void> {
   const lock = inject(PhoneLock);
   const sharedFiles = inject(SharedFiles);
   const copy = inject(PhoneCopy);
+  const outbox = inject(PhoneOutbox);
+  const clock = inject(PhoneClock);
+  const overlays = inject(Overlays);
+  const outboxTexts = inject(OutboxTexts);
   const theme = inject(Theme);
   const app = inject(ApplicationRef);
   const injector = inject(EnvironmentInjector);
@@ -47,10 +55,21 @@ export async function startApp(): Promise<void> {
   effect(() => {
     void AppWindow.setTheme({ theme: theme.choice() });
   });
+  let last: string | undefined;
   effect(() => {
-    if (session.endReason() !== undefined) {
+    last = session.user()?.id ?? last;
+    const reason = session.endReason();
+    if (reason !== undefined) {
       void sharedFiles.clear();
       lock.leave();
+    }
+    if (reason === 'account-deleted' && last !== undefined) {
+      void phoneSession.forgetEverythingOf(last);
+    }
+  });
+  effect(() => {
+    if (clock.isWrong()) {
+      void untracked(() => overlays.notify(outboxTexts.clockWrong()));
     }
   });
 
@@ -63,23 +82,31 @@ export async function startApp(): Promise<void> {
   effect(() => {
     const user = session.user();
     if (user !== undefined) {
+      void outbox.open(user);
       void copy.refresh(user);
     }
   });
   effect(() => {
     // The signal is back.
     if (copy.asOf() === undefined) {
-      untracked(refreshCopy);
+      untracked(() => {
+        refreshCopy();
+        outbox.wake();
+      });
     }
   });
 
   const sayGoodbye = () => void phoneSession.sayGoodbye();
   sayGoodbye();
-  window.addEventListener('online', sayGoodbye);
+  window.addEventListener('online', () => {
+    sayGoodbye();
+    outbox.wake();
+  });
   front.subscribe((here) => {
     if (here) {
       sayGoodbye();
       refreshCopy();
+      outbox.wake();
     }
   });
 

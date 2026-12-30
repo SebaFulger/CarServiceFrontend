@@ -13,7 +13,9 @@ import { Locked } from '../shared/cover/locked';
 import { Outdated as OutdatedPage } from '../shared/cover/outdated';
 import { Outdated } from './outdated';
 import { builtIn } from './page';
+import { PhoneCopy } from './phone-copy';
 import { PhoneLock } from './phone-lock';
+import { PhoneOutbox } from './phone-outbox';
 
 /**
  * What lies over every page and every dialog: the lock, or word that the app is too old. A modal dialog of the browser
@@ -25,7 +27,13 @@ import { PhoneLock } from './phone-lock';
   template: `
     <dialog #screen (cancel)="$event.preventDefault()" (close)="stayOpen()">
       @if (outdated.yes()) {
-        <app-outdated [store]="store !== undefined" (openStore)="openStore()" />
+        <app-outdated
+          [store]="store !== undefined"
+          [waiting]="outbox.entries().length"
+          [readable]="copy.asOf() !== undefined"
+          (openStore)="openStore()"
+          (read)="outdated.letRead()"
+        />
       } @else if (lock.state() === 'locked') {
         <app-locked
           [failed]="lock.failed()"
@@ -42,6 +50,8 @@ import { PhoneLock } from './phone-lock';
 export class Cover {
   protected readonly lock = inject(PhoneLock);
   protected readonly outdated = inject(Outdated);
+  protected readonly outbox = inject(PhoneOutbox);
+  protected readonly copy = inject(PhoneCopy);
   protected readonly store = storePage();
   private readonly overlays = inject(Overlays);
   private readonly screen = viewChild.required<ElementRef<HTMLDialogElement>>('screen');

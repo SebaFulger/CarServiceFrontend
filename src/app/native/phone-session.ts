@@ -9,6 +9,7 @@ import { components } from '../core/api/schema';
 import { Remembered, SessionKeeper } from '../core/session/session-keeper';
 import { Folders } from './folders';
 import { PhoneCopy } from './phone-copy';
+import { PhoneOutbox } from './phone-outbox';
 import { Vault } from './vault';
 
 type MobileSession = components['schemas']['MobileSession'];
@@ -29,6 +30,7 @@ export class PhoneSession extends SessionKeeper {
   private readonly vault = inject(Vault);
   private readonly folders = inject(Folders);
   private readonly copy = inject(PhoneCopy);
+  private readonly outbox = inject(PhoneOutbox);
   private readonly arrivals = new Subject<string>();
   private farewells: Promise<void> = Promise.resolve();
 
@@ -79,6 +81,7 @@ export class PhoneSession extends SessionKeeper {
       if (session !== null) {
         await this.leaveWith(session.token);
         await this.vault.remove(`lock.${session.userId}`);
+        this.outbox.close();
         await this.copy.forget();
         await this.folders.delete(session.userId);
       }
@@ -105,8 +108,15 @@ export class PhoneSession extends SessionKeeper {
    * signed out: then `logout` has deleted everything.
    */
   async forget(): Promise<void> {
+    this.outbox.close();
     await this.vault.remove('session').catch(() => undefined);
     await this.copy.forget().catch(() => undefined);
+  }
+
+  /** Whoever has deleted their account leaves nothing on the phone, not even what was never sent. */
+  async forgetEverythingOf(userId: string): Promise<void> {
+    await this.vault.remove(`lock.${userId}`);
+    await this.folders.delete(userId);
   }
 
   async remembered(): Promise<Remembered | undefined> {

@@ -67,6 +67,11 @@ export class OfflineAnswers {
     return this.copy.serviceRecords.find((record) => record.id === id);
   }
 
+  /** Colleagues are known by the jobs they have done. */
+  mechanicName(id: string): string | undefined {
+    return this.copy.serviceRecords.find(({ mechanic }) => mechanic.id === id)?.mechanic.fullName;
+  }
+
   vehicle(id: string): Vehicle | undefined {
     return this.vehiclesById.get(id)?.item;
   }
