@@ -55,14 +55,13 @@ function lettersOf(table: string): Map<number, string> {
 
 /** Every letter has two bytes, written as <0041> or as (..) with a backslash in front of some. */
 function* numbersIn(page: string): Generator<number> {
-  for (const [, hex, plain] of page.matchAll(/<([0-9A-Fa-f]+)>|\(((?:\\.|[^\\)])*)\)/gs)) {
-    const bytes =
-      hex === undefined
-        ? Buffer.from(
-            plain.replace(/\\(.)/gs, (_, sign: string) => ESCAPED[sign] ?? sign),
-            'latin1',
-          )
-        : Buffer.from(hex, 'hex');
+  for (const [string, hex, plain] of page.matchAll(/<([0-9A-Fa-f]+)>|\(((?:\\.|[^\\)])*)\)/gs)) {
+    const bytes = string.startsWith('(')
+      ? Buffer.from(
+          plain.replace(/\\(.)/gs, (_, sign: string) => ESCAPED[sign] ?? sign),
+          'latin1',
+        )
+      : Buffer.from(hex, 'hex');
     for (let at = 0; at + 1 < bytes.length; at += 2) {
       yield bytes.readUInt16BE(at);
     }
