@@ -406,6 +406,30 @@ describe('saving through the queue', () => {
     expect(server.records.get(job.id)).toMatchObject(right);
   });
 
+  it('drops no line of a colleague that a form could not show, because what waited was given up since', async () => {
+    const { id } = server.add();
+    const line = { kind: 'PART', description: 'Filtru', quantity: 1, unitPrice: 45 } as const;
+    const save = async (shown: ServiceRecord, work: Partial<Work>) =>
+      firstValueFrom(
+        records().update(
+          shown,
+          { ...workOf(shown), ...work, version: shown.version },
+          newRequestKey(),
+        ),
+      );
+    const first = await firstValueFrom(records().get(id));
+    server.changeByColleague(id, { lines: [{ ...line, description: 'Ulei' }] });
+    await save(first, { lines: [line] });
+    // It asks whose lines stay. A form shows those of the person, who gives them up on another page.
+    const shown = await firstValueFrom(records().get(id));
+    expect(shown.lines).toMatchObject([line]);
+    await outbox().giveUp(outbox().entries()[0].id);
+    await save(shown, { lines: [line, { ...line, description: 'Bujii' }] });
+
+    expect(outbox().entries()).toMatchObject([{ state: 'stopped', lines: { mine: [{}, {}] } }]);
+    expect(server.records.get(id)?.lines).toMatchObject([{ description: 'Ulei' }]);
+  });
+
   it('does not take the refusal of what waits for that of a form that a full phone could not keep', async () => {
     server.loses = () => true;
     const { id } = await create({ mileageKm: 1 });

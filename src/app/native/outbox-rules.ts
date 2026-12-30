@@ -11,7 +11,16 @@ import {
   State,
   WaitingJob,
 } from './waiting-work';
-import { Changes, join, Joined, sameLines, withChanges, Work, workOf } from './work-changes';
+import {
+  Changes,
+  changesBetween,
+  join,
+  Joined,
+  sameLines,
+  withChanges,
+  Work,
+  workOf,
+} from './work-changes';
 
 /** The server remembers a key for 30 days. The rest is for clocks and for slow lines. */
 const REMEMBERED_MS = 28 * 24 * 60 * 60_000;
@@ -74,14 +83,18 @@ export function save(queue: Queue, entry: Entry): Queue {
   if (find(queue, entry.id) !== undefined) {
     return queue;
   }
-  if (entry.kind === 'change' && entry.before !== undefined) {
-    queue = caughtUp(queue, entry.recordId, entry.before);
+  const placed = { ...entry, order: (queue.entries.at(-1)?.order ?? 0) + 1 };
+  if (placed.kind !== 'change') {
+    return { ...queue, entries: [...queue.entries, placed] };
   }
-  const order = (queue.entries.at(-1)?.order ?? 0) + 1;
-  const isBehind = entry.kind === 'change' && workFor(queue, entry.recordId) !== undefined;
-  // Whatever is ahead of it will have changed the job by then.
-  const next = isBehind ? { ...entry, order, before: undefined } : { ...entry, order };
-  return tidy({ ...queue, entries: [...queue.entries, next] });
+  const { recordId, before, basis } = placed;
+  const known = before === undefined ? queue : caughtUp(queue, recordId, before);
+  // Whatever is ahead of it will have changed the job by then. And if the form has shown the job with something that waited
+  // then and does not any more, it may have hidden what a colleague wrote. Loading the job again finds out.
+  const isAsKnown =
+    before !== undefined && Object.keys(changesBetween(workOf(before), basis)).length === 0;
+  const next = isAsKnown && workFor(known, recordId) === undefined ? before : undefined;
+  return tidy({ ...known, entries: [...known.entries, { ...placed, before: next }] });
 }
 
 export function retry(queue: Queue, id: string, now: number): Queue {
