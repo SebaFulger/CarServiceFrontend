@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- For photos of a job and for reading plates. Asked for when the camera is opened. -->
@@ -52,6 +53,14 @@
                 <data android:pathPrefix="/service-records/" />
             </intent-filter>
         </activity>
+
+        <!--
+          ML Kit would tell Google which phone reads how often. This service knows where such reports go. Without it they
+          are dropped, and reading works as before.
+        -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

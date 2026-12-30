@@ -7,6 +7,7 @@ class AppViewController: CAPBridgeViewController {
 
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppWindow())
+        bridge?.registerPluginInstance(TextReader())
         webView?.allowsBackForwardNavigationGestures = true
 
         // The app switcher shows a picture of every app, and the page has customers in it (ADR 0016).
