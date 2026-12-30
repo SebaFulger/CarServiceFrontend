@@ -1,11 +1,13 @@
 import { HttpClient, HttpXsrfTokenExtractor } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, Observable, of, switchMap, throwError } from 'rxjs';
+import { catchError, Observable, of, retry, switchMap, throwError, timer } from 'rxjs';
 import { apiUrl, queryParams } from '../api/api-url';
 import { LoginRequest, SessionResponse } from '../api/models';
-import { toProblem } from '../api/problem';
+import { isConnectionProblem, toProblem } from '../api/problem';
 import { DeviceStorage } from '../storage/device-storage';
-import type { SessionKeeper } from './session-keeper';
+import type { Remembered, SessionKeeper } from './session-keeper';
+
+const RETRY_DELAY_MS = 1000;
 
 /** The browser keeps the refresh token in a cookie that no script can read, and sends it by itself. */
 @Injectable({ providedIn: 'root' })
@@ -26,6 +28,10 @@ export class CookieSession implements SessionKeeper {
     return Promise.resolve(this.mark !== null);
   }
 
+  remembered(): Promise<Remembered | undefined> {
+    return Promise.resolve(undefined);
+  }
+
   adopted(sessionId: string): void {
     this.storage.write('session', sessionId);
     this.mark = this.storage.read('session');
@@ -44,6 +50,14 @@ export class CookieSession implements SessionKeeper {
   refresh(): Observable<SessionResponse> {
     return this.withCsrfCookie(() =>
       this.http.post<SessionResponse>(apiUrl('/auth/refresh'), undefined),
+    ).pipe(
+      // The answer may have been lost after the server rotated the token. The API accepts the same
+      // token again for 30 seconds, so one retry saves the session.
+      retry({
+        count: 1,
+        delay: (error: unknown) =>
+          isConnectionProblem(toProblem(error)) ? timer(RETRY_DELAY_MS) : throwError(() => error),
+      }),
     );
   }
 

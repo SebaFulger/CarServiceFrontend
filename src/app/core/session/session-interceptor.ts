@@ -32,21 +32,28 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
   const { sitting, accessToken: token } = session;
   const send = (token: string | undefined) =>
     during(sitting, () => next(withToken(request, token)));
-  return send(token).pipe(
-    catchError((error: unknown) => {
-      if (token === undefined || !isUnauthenticated(error)) {
+  const sendRenewed = () =>
+    from(session.renew(token)).pipe(
+      switchMap((renewed) => send(renewed)),
+      catchError((error: unknown) => {
+        if (isUnauthenticated(error)) {
+          session.end();
+        }
         return throwError(() => error);
-      }
-      return from(session.renew(token)).pipe(
-        switchMap((renewed) => send(renewed)),
-        catchError((retryError: unknown) => {
-          if (isUnauthenticated(retryError)) {
-            session.end();
-          }
-          return throwError(() => retryError);
-        }),
+      }),
+    );
+  // On a phone someone may be at work before the server has been reached.
+  const waitsForServer = token === undefined && session.status() === 'authenticated';
+  const answer = waitsForServer
+    ? sendRenewed()
+    : send(token).pipe(
+        catchError((error: unknown) =>
+          token === undefined || !isUnauthenticated(error)
+            ? throwError(() => error)
+            : sendRenewed(),
+        ),
       );
-    }),
+  return answer.pipe(
     catchError((error: unknown) => {
       // The role may have been changed by an owner since it was last read.
       if (toProblem(error).code === 'FORBIDDEN' && request.url !== apiUrl('/users/me')) {

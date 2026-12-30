@@ -1,8 +1,8 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom, fromEvent, retry, takeUntil, throwError, timer } from 'rxjs';
+import { firstValueFrom, fromEvent, takeUntil } from 'rxjs';
 import { CurrentUser, LoginRequest, SessionResponse } from '../api/models';
-import { isConnectionProblem, Problem, toProblem } from '../api/problem';
+import { Problem, toProblem } from '../api/problem';
 import { UsersApi } from '../api/users-api';
 import { AppRestart } from '../layout/app-restart';
 import { SessionKeeper } from './session-keeper';
@@ -13,7 +13,8 @@ type State =
   | {
       readonly status: 'authenticated';
       readonly sessionId: string;
-      readonly accessToken: string;
+      /** Left out as long as the server has not been reached. Then only what the phone keeps can be read. */
+      readonly accessToken?: string;
       readonly expiresAt: number;
       readonly user: CurrentUser;
     }
@@ -23,7 +24,6 @@ type State =
       readonly erasedAfter?: string;
     };
 
-const RETRY_DELAY_MS = 1000;
 /**
  * The API looks at the token again once a file has arrived in full, so it has to outlast the sending. Safari
  * reports a refusal on the way as a broken connection, and nobody could tell the two apart then.
@@ -115,11 +115,23 @@ export class Session {
 
   /** Picks up the session of an earlier visit, if there is one. */
   async restore(): Promise<void> {
-    if (!(await this.keeper.known())) {
+    this.change({ status: 'restoring' });
+    const known = await this.keeper.known();
+    const remembered = known ? await this.keeper.remembered() : undefined;
+    if (this.status() !== 'restoring') {
+      // Another tab has brought someone in the meantime.
+      return;
+    }
+    if (!known) {
       this.change({ status: 'anonymous' });
       return;
     }
-    this.change({ status: 'restoring' });
+    if (remembered !== undefined) {
+      this.change({ status: 'authenticated', ...remembered, expiresAt: 0 });
+      // Without a signal the next request tries again.
+      void this.renew(undefined).catch(() => undefined);
+      return;
+    }
     try {
       await this.renew(undefined);
     } catch (error) {
@@ -221,15 +233,6 @@ export class Session {
     try {
       const session = await firstValueFrom(
         this.keeper.refresh().pipe(
-          // The answer may have been lost after the server rotated the token. The API accepts the same
-          // token again for 30 seconds, so one retry saves the session.
-          retry({
-            count: 1,
-            delay: (error: unknown) =>
-              isConnectionProblem(toProblem(error))
-                ? timer(RETRY_DELAY_MS)
-                : throwError(() => error),
-          }),
           // A late answer would bring this person back, and a late refusal would sign out the next one.
           takeUntil(fromEvent(sitting, 'abort')),
         ),

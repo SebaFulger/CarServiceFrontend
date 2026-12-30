@@ -1,6 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, of, Subject } from 'rxjs';
+import { firstValueFrom, of, Subject, throwError } from 'rxjs';
 import {
   closedElsewhere,
   currentUser,
@@ -10,7 +11,9 @@ import {
   refuse,
   sessionOf,
 } from '../../../testing/api';
+import { VEHICLE } from '../../../testing/records';
 import { appConfig } from '../../app.config';
+import { VehiclesApi } from '../api/vehicles-api';
 import { AppRestart } from '../layout/app-restart';
 import { Session } from './session';
 import { SessionKeeper } from './session-keeper';
@@ -413,6 +416,7 @@ describe('Session', () => {
   describe('in the app, which keeps a session in its own way', () => {
     const keeper = {
       known: vi.fn(),
+      remembered: vi.fn(),
       login: vi.fn(),
       refresh: vi.fn(),
       logout: vi.fn(),
@@ -423,6 +427,7 @@ describe('Session', () => {
     beforeEach(() => {
       TestBed.overrideProvider(SessionKeeper, { useValue: keeper });
       keeper.known.mockResolvedValue(true);
+      keeper.remembered.mockResolvedValue(undefined);
       keeper.refresh.mockImplementation(() => of(sessionOf(currentUser())));
     });
 
@@ -448,6 +453,54 @@ describe('Session', () => {
 
       expect(session.status()).toBe('anonymous');
       expect(keeper.refresh).not.toHaveBeenCalled();
+    });
+
+    describe('and remembers who was here', () => {
+      const offline = () =>
+        throwError(() => new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') }));
+
+      beforeEach(() => {
+        keeper.remembered.mockResolvedValue({ sessionId: 'phone', user: currentUser('MECHANIC') });
+      });
+
+      it('goes on at once without a signal, and asks again with the next request', async () => {
+        keeper.refresh.mockImplementation(offline);
+        const session = TestBed.inject(Session);
+        await session.settled;
+        expect(session.status()).toBe('authenticated');
+        expect(session.user()?.role).toBe('MECHANIC');
+        expect(session.accessToken).toBeUndefined();
+
+        const lost = firstValueFrom(TestBed.inject(VehiclesApi).get('vehicle-logan'));
+        await expect(lost).rejects.toMatchObject({ status: 0 });
+        TestBed.inject(HttpTestingController).expectNone('/api/v1/vehicles/vehicle-logan');
+
+        keeper.refresh.mockImplementation(() => of(sessionOf(currentUser('OWNER'))));
+        const found = firstValueFrom(TestBed.inject(VehiclesApi).get('vehicle-logan'));
+        const request = await nextRequest('GET', '/api/v1/vehicles/vehicle-logan');
+        expect(request.request.headers.get('Authorization')).toBe('Bearer token-1');
+        request.flush(VEHICLE);
+        await found;
+        // An owner may have changed the role meanwhile.
+        expect(session.user()?.role).toBe('OWNER');
+      });
+
+      it('sends away whoever may not work here any more, as soon as the server says so', async () => {
+        const answer = new Subject<never>();
+        keeper.refresh.mockReturnValue(answer);
+        const session = TestBed.inject(Session);
+        await session.settled;
+        expect(session.status()).toBe('authenticated');
+
+        answer.error(
+          new HttpErrorResponse({ status: 401, error: { code: 'SESSION_ENDED', fieldErrors: [] } }),
+        );
+
+        await vi.waitFor(() => {
+          expect(session.endReason()).toBe('ended');
+        });
+        expect(keeper.forget).toHaveBeenCalledOnce();
+      });
     });
 
     it('forgets the session after signing out, and when the server has ended it', async () => {
