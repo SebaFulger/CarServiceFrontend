@@ -84,6 +84,7 @@ export type ServiceRecord = Schemas['ServiceRecord'];
 export type ServiceRecordItem = Schemas['ServiceRecordItem'];
 export type ServiceRecordStatus = Schemas['ServiceRecordStatus'];
 export type WorkLine = Schemas['WorkLine'];
+export type WorkLineInput = Schemas['WorkLineInput'];
 export type WorkLineKind = Schemas['WorkLineKind'];
 export type ServiceRecordPage = Schemas['ServiceRecordPage'];
 export type ServiceRecordQuery = Query<'listServiceRecords'>;

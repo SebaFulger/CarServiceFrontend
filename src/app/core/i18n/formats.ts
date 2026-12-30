@@ -1,4 +1,5 @@
 import { computed, inject, Injectable } from '@angular/core';
+import { ServerClock } from '../device/server-clock';
 import { Language } from './language';
 import { ShopSettings } from './shop-settings';
 
@@ -7,6 +8,7 @@ import { ShopSettings } from './shop-settings';
 export class Formats {
   private readonly language = inject(Language);
   private readonly settings = inject(ShopSettings);
+  private readonly clock = inject(ServerClock);
 
   private readonly currency = this.settings.currency;
   private readonly timeZone = this.settings.timeZone;
@@ -106,7 +108,7 @@ export class Formats {
       month: '2-digit',
       day: '2-digit',
       timeZone: this.timeZone(),
-    }).formatToParts(new Date());
+    }).formatToParts(new Date(this.clock.now()));
     const part = (type: string) => parts.find((candidate) => candidate.type === type)?.value ?? '';
     return `${part('year')}-${part('month')}-${part('day')}`;
   }
