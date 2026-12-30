@@ -11,7 +11,7 @@ import {
   State,
   WaitingJob,
 } from './waiting-work';
-import { Changes, join, sameLines, withChanges, Work, workOf } from './work-changes';
+import { Changes, join, Joined, sameLines, withChanges, Work, workOf } from './work-changes';
 
 /** The server remembers a key for 30 days. The rest is for clocks and for slow lines. */
 const REMEMBERED_MS = 28 * 24 * 60 * 60_000;
@@ -123,12 +123,18 @@ export function closeNotes(queue: Queue, recordId: string): Queue {
 
 // What the queue does
 
-/** The first that can go. The entries of one job go one after the other, and a photo after its job. */
+/**
+ * The first that can go. The entries of one job go one after the other, and a photo after its job. The jobs of one car
+ * keep their order as well: the server would refuse the older one for its kilometres once the newer one is there.
+ *
+ * @param isPassed The server has just failed at it, so it has to wait for the next round.
+ */
 export function nextToSend(queue: Queue, isPassed: (id: string) => boolean): Entry | undefined {
   return queue.entries.find(
     (entry) =>
       (entry.state === 'waits' || entry.state === 'sent') &&
       !isPassed(entry.id) &&
+      (entry.kind === 'photo' || !isBehindPassed(queue, entry, isPassed)) &&
       (entry.kind === 'new' ||
         ((entry.recordId === undefined || !isWaitingId(realId(queue, entry.recordId))) &&
           (entry.kind === 'photo' || workAheadOf(queue, entry) === undefined))),
@@ -171,15 +177,7 @@ export function putInto(queue: Queue, id: string, latest: ServiceRecord): Queue 
     shown: shownWork(latest, work, { mechanicName, now: Date.parse(shown.updatedAt) }),
     theirs: undefined,
   };
-  const { recordId } = entry;
-  const isKnown = (note: Omit<Replaced, 'recordId'>) =>
-    queue.notes.some(
-      ({ recordId: id, field, text }) =>
-        isSame(queue, id, recordId) && field === note.field && text === note.text,
-    );
-  const news = replaced.filter((note) => !isKnown(note)).map((note) => ({ ...note, recordId }));
-  const notes = news.length === 0 ? queue.notes : [...queue.notes, ...news];
-  return { ...put(queue, joined), notes };
+  return noted(put(queue, joined), entry.recordId, replaced);
 }
 
 // What the server says
@@ -232,6 +230,13 @@ export function resume(queue: Queue, isKept: (id: string) => boolean): Queue {
     return isLeftOver ? { ...entry, ...UNUSED, state: 'refused', problem } : entry;
   });
   return tidy({ ...queue, entries });
+}
+
+function isBehindPassed(queue: Queue, entry: Entry, isPassed: (id: string) => boolean): boolean {
+  return queue.entries.some(
+    ({ id, kind, order, vehicle }) =>
+      kind !== 'photo' && order < entry.order && vehicle.id === entry.vehicle.id && isPassed(id),
+  );
 }
 
 // What can be asked
@@ -292,18 +297,42 @@ function workAheadOf(queue: Queue, entry: ChangedWork): WaitingJob | undefined {
     .at(-1);
 }
 
-/** Nothing stands behind an entry that the server does not have. It goes into it, and both leave together. */
+/** Those that nobody has read yet. */
+function noted(queue: Queue, recordId: string, replaced: Joined['replaced']): Queue {
+  const news = replaced.filter(
+    (one) =>
+      !queue.notes.some(
+        (note) =>
+          isSame(queue, note.recordId, recordId) &&
+          note.field === one.field &&
+          note.text === one.text,
+      ),
+  );
+  return news.length === 0
+    ? queue
+    : { ...queue, notes: [...queue.notes, ...news.map((note) => ({ ...note, recordId }))] };
+}
+
+/**
+ * Nothing stands behind an entry that the server does not have. It goes into it, and both leave together. Only lines that
+ * its form had not shown stay on their own, until the server has the others and the person can be asked.
+ */
 function tidy(queue: Queue): Queue {
   for (const entry of queue.entries) {
-    const ahead = entry.kind === 'change' ? workAheadOf(queue, entry) : undefined;
+    if (entry.kind !== 'change') {
+      continue;
+    }
+    const ahead = workAheadOf(queue, entry);
     if (ahead === undefined || MAY_HAVE_ARRIVED.includes(ahead.state)) {
       continue;
     }
-    const both = merged(ahead, entry as ChangedWork);
-    const next = put(
-      without(queue, (other) => other === entry),
-      both,
-    );
+    const { replaced, linesDiffer } = join(entry.basis, entry.changes, ahead.shown);
+    if (linesDiffer) {
+      continue;
+    }
+    const both = merged(ahead, entry);
+    const rest = without(queue, (other) => other === entry);
+    const next = noted(put(rest, both), entry.recordId, replaced);
     const latest = both.kind === 'change' ? (both.theirs ?? both.before) : undefined;
     return tidy(latest === undefined ? next : putInto(next, both.id, latest));
   }

@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Folders } from './folders';
-import { EMPTY, Queue, resume } from './outbox-rules';
+import { EMPTY, find, Queue, resume } from './outbox-rules';
 import { PersonFolder } from './person-folder';
 import { Entry } from './waiting-work';
 
@@ -33,15 +33,24 @@ export class OutboxFiles {
    * @param rule Gets the queue as it is when its turn comes.
    * @param photo The file of an entry that the rule adds.
    */
-  change(rule: (queue: Queue) => Queue, photo?: { id: string; file: Blob }): Promise<Queue> {
+  change(
+    rule: (queue: Queue) => Queue | Promise<Queue>,
+    photo?: { id: string; file: Blob },
+  ): Promise<Queue> {
     const result = this.last.then(async () => {
-      if (photo !== undefined) {
+      const next = await rule(this.state());
+      if (photo !== undefined && find(next, photo.id) !== undefined) {
         await this.folder.write(PHOTO + photo.id, photo.file);
       }
-      return this.replaceWith(rule(this.state()));
+      return this.replaceWith(next);
     });
     this.last = result.catch(() => undefined);
     return result;
+  }
+
+  /** Everything that somebody has asked for by now is written. */
+  async settled(): Promise<void> {
+    await this.last;
   }
 
   photo(id: string): Promise<ArrayBuffer | undefined> {

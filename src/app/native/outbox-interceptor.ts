@@ -77,7 +77,16 @@ export const outboxInterceptor: HttpInterceptorFn = (request, next) => {
       case 'GET':
         return id === undefined
           ? go().pipe(map(changed<ServiceRecordPage>((page) => listed(page, real, outbox))))
-          : oneJob(id, { outbox, seen, go });
+          : defer(() => outbox.settled()).pipe(
+              // It may have arrived meanwhile.
+              switchMap(() =>
+                oneJob(outbox.realId(id), {
+                  outbox,
+                  seen,
+                  go: () => next(translated(request, outbox)),
+                }),
+              ),
+            );
     }
   }
   if (path === '/uploads/attachments' && real.method === 'POST') {

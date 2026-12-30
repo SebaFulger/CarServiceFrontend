@@ -17,7 +17,6 @@ import { Session } from '../app/core/session/session';
 import { sessionInterceptor } from '../app/core/session/session-interceptor';
 import { SessionKeeper } from '../app/core/session/session-keeper';
 import { SessionTabs } from '../app/core/session/session-tabs';
-import type { Folders } from '../app/native/folders';
 import { FakeWorkServer } from './fake-work-server';
 
 /** A phone shows the app once, so there is nobody to talk to. */
@@ -34,10 +33,7 @@ const ONLY_ONE: Pick<SessionTabs, 'messages' | 'tell' | 'exclusively'> = {
  *
  * @param folders Instead of the encrypted ones on the disk of the phone.
  */
-export async function openWorkApp(
-  server: FakeWorkServer,
-  folders?: Pick<Folders, 'of' | 'delete'>,
-) {
+export async function openWorkApp(server: FakeWorkServer, folders?: object) {
   const [
     { nativeInterceptors },
     { Folders: RealFolders },
@@ -110,8 +106,9 @@ export async function openWorkApp(
       const { reachable, loses, delays } = server;
       server.know(user);
       Object.assign(server, { reachable: true, loses: () => false, delays: () => undefined });
-      await session.signIn({ email: user.email, password: 'o parola lunga' });
+      const signingIn = session.signIn({ email: user.email, password: 'o parola lunga' });
       Object.assign(server, { reachable, loses, delays });
+      await signingIn;
       await follow();
     },
     /** A page has asked for something and heard nothing, so nobody tries in vain. */

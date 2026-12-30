@@ -282,7 +282,7 @@ describe('PhoneOutbox', () => {
       server.reachable = false;
       const outbox = await openedBy(VLAD);
       await create(outbox, { mileageKm: TOO_FEW });
-      await create(outbox);
+      await outbox.create(newRequestKey(), NEW, { ...CAR, id: 'vehicle-golf' });
       server.reachable = true;
       server.refuses = ({ body }) =>
         (body as Work | null)?.mileageKm === TOO_FEW
@@ -788,6 +788,55 @@ describe('PhoneOutbox', () => {
     await other.discardOthers();
     expect(other.others()).toBe(0);
     expect((await openedBy(VLAD)).entries()).toEqual([]);
+  });
+
+  it('sends the jobs of one car in their order, also when the server has failed at the first', async () => {
+    const app = await appOf(VLAD);
+    await app.goToCellar();
+    await create(app.outbox, { mileageKm: 100_100 });
+    await create(app.outbox, { mileageKm: 100_200 });
+    let failures = 1;
+    server.refuses = () => (failures-- > 0 ? { status: 500, code: 'INTERNAL_ERROR' } : undefined);
+    app.comeBack();
+    expect(await app.outbox.sendAll()).toBe(false);
+    expect(server.records.size).toBe(0);
+
+    expect(await app.outbox.sendAll()).toBe(true);
+    expect([...server.records.values()].map(({ mileageKm }) => mileageKm)).toEqual([
+      100_100, 100_200,
+    ]);
+  });
+
+  /** Somebody deletes a few videos, and nobody opens the app again for that. */
+  it('tries again by itself when the phone had no room to note that it is sending', async () => {
+    const app = await appOf(VLAD);
+    await app.goToCellar();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    await create(app.outbox);
+    phone.beforeWriting = () => Promise.reject(new Error('ENOSPC'));
+    const reported = vi.spyOn(console, 'error').mockReturnValue();
+    app.comeBack();
+    expect(await app.outbox.sendAll()).toBe(false);
+    expect(reported).toHaveBeenCalled();
+    expect(server.records.size).toBe(0);
+    phone.beforeWriting = () => Promise.resolve();
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    await eventually(() => {
+      expect(server.records.size).toBe(1);
+    });
+  });
+
+  it('renews the access before a photo, because a refusal on the way looks like a lost signal', async () => {
+    const app = await appOf(VLAD);
+    const renew = vi.spyOn(app.session, 'renew');
+    await photo(app.outbox);
+    expect(renew).not.toHaveBeenCalled();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 14 * 60_000);
+    await photo(app.outbox);
+
+    expect(renew).toHaveBeenCalledOnce();
+    expect(server.photos).toHaveLength(2);
   });
 
   it('waits longer each time, and tries at once when a signal is back', async () => {

@@ -6,12 +6,24 @@ import {
   HttpEventType,
   HttpResponse,
 } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { concatMap, filter, firstValueFrom, map, Observable, of, tap, throwError } from 'rxjs';
+import { inject, Injectable, Injector } from '@angular/core';
+import {
+  concatMap,
+  defer,
+  filter,
+  firstValueFrom,
+  map,
+  Observable,
+  of,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 import { apiUrl, queryParams } from '../core/api/api-url';
 import { Attachment, NewAttachment, ServiceRecord } from '../core/api/models';
 import { isConnectionProblem, toProblem } from '../core/api/problem';
 import { onlyOnce } from '../core/api/request-key';
+import { Session } from '../core/session/session';
 import { FROM_OUTBOX } from './from-outbox';
 import { PhoneClock } from './phone-clock';
 import { Entry, WaitingPhoto } from './waiting-work';
@@ -28,6 +40,8 @@ type Complete<Body> = HttpResponse<Body> & { readonly body: Body };
 export class OutboxRequests {
   private readonly http = inject(HttpClient);
   private readonly clock = inject(PhoneClock);
+  /** For the session, which needs the queue itself when it is made. */
+  private readonly injector = inject(Injector);
   private readonly context = new HttpContext().set(FROM_OUTBOX, true);
 
   /** @param recordId The job on the server that the entry is about. */
@@ -101,15 +115,19 @@ export class OutboxRequests {
       case 'photo':
         return photo === undefined
           ? throwError(() => refusal(400, 'FILE_NOT_ACCEPTED'))
-          : this.http.post<Attachment>(
-              apiUrl('/uploads/attachments'),
-              new Blob([photo], { type: entry.contentType }),
-              {
-                ...options,
-                params: queryParams(queryOf(entry, recordId)),
-                reportProgress: true,
-                timeout: UPLOAD_TIMEOUT_MS,
-              },
+          : defer(() => this.injector.get(Session).freshen()).pipe(
+              switchMap(() =>
+                this.http.post<Attachment>(
+                  apiUrl('/uploads/attachments'),
+                  new Blob([photo], { type: entry.contentType }),
+                  {
+                    ...options,
+                    params: queryParams(queryOf(entry, recordId)),
+                    reportProgress: true,
+                    timeout: UPLOAD_TIMEOUT_MS,
+                  },
+                ),
+              ),
             );
     }
   }

@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpEvent, HttpResponse } from '@angular/common/http';
-import { computed, inject, Injectable, signal, WritableSignal } from '@angular/core';
+import { computed, ErrorHandler, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import {
   Attachment,
@@ -26,9 +26,6 @@ const ANSWER_MS = 10_000;
 const MOST_PHOTOS = 100;
 /** A colleague would have to save this often while one change is under way. */
 const MOST_JOINS = 5;
-
-/** What is asked for too late lies in no folder, so nobody may believe that it was saved. */
-const NOBODY = refusal(401, 'SESSION_ENDED');
 
 type Progress = (event: HttpEvent<unknown>) => void;
 type Outcome = HttpResponse<Answer> | HttpErrorResponse | 'waits';
@@ -79,6 +76,7 @@ export class PhoneOutbox implements Outbox {
   private readonly requests = inject(OutboxRequests);
   private readonly clock = inject(PhoneClock);
   private readonly copy = inject(PhoneCopy);
+  private readonly errors = inject(ErrorHandler);
 
   private readonly stay = signal<Stay | undefined>(undefined);
   private readonly queue = computed(() => this.stay()?.files()?.queue() ?? rules.EMPTY);
@@ -151,83 +149,61 @@ export class PhoneOutbox implements Outbox {
     void this.run();
   }
 
-  // What the pages ask for. Whose it is, is decided before anything is waited for.
+  // What the pages ask for
 
-  async create(
+  create(
     key: string,
     creation: CreateServiceRecordRequest,
     car: VehicleSummary | Promise<VehicleSummary>,
   ): Promise<HttpResponse<unknown>> {
-    const stay = this.stay();
-    if (stay === undefined) {
-      return fail(NOBODY);
-    }
-    const vehicle = await car;
-    const now = this.clock.now();
-    const known = (await this.copy.current())?.vehicle(vehicle.id);
-    const recordId = waitingId(key);
-    const about = {
-      id: recordId,
-      vehicle,
-      customer: known?.customer,
-      createdAt: new Date(now).toISOString(),
-      version: 0,
-    };
-    const mechanicName = await this.nameOf(creation.mechanicId, stay);
-    const shown = shownWork(about, creation, { mechanicName, now });
-    const entry: NewWork = { ...this.common(key, vehicle), kind: 'new', recordId, creation, shown };
-    return this.submit(stay, entry, shown);
+    return this.save(key, async (stay) => {
+      const vehicle = await car;
+      const now = this.clock.now();
+      const recordId = waitingId(key);
+      const about = {
+        id: recordId,
+        vehicle,
+        customer: (await this.copy.current())?.vehicle(vehicle.id)?.customer,
+        createdAt: new Date(now).toISOString(),
+        version: 0,
+      };
+      const mechanicName = await this.nameOf(creation.mechanicId, stay);
+      const shown = shownWork(about, creation, { mechanicName, now });
+      return { ...this.common(key, vehicle), kind: 'new', recordId, creation, shown };
+    });
   }
 
   /**
    * Counts only what the person has changed about what their form had shown. Meanwhile the queue may have taken over what
    * a colleague wrote, and the form does not know that.
    */
-  async change(
+  change(
     key: string,
     recordId: string,
     work: Work,
     { before, shown: began, sent }: Loaded,
   ): Promise<HttpResponse<unknown>> {
-    const stay = this.stay();
-    if (stay === undefined) {
-      return fail(NOBODY);
-    }
-    const under = rules.workFor((await this.filesOf(stay)).queue(), recordId)?.shown ?? began;
-    const basis = sent ?? workOf(began);
-    const changes = changesBetween(basis, work);
-    const shown = shownWork(under, withChanges(workOf(under), changes), {
-      mechanicName: await this.nameOf(work.mechanicId, stay, under),
-      now: this.clock.now(),
+    return this.save(key, async (stay, queue) => {
+      const under = rules.workFor(queue, recordId)?.shown ?? began;
+      const basis = sent ?? workOf(began);
+      const changes = changesBetween(basis, work);
+      const shown = shownWork(under, withChanges(workOf(under), changes), {
+        mechanicName: await this.nameOf(work.mechanicId, stay, under),
+        now: this.clock.now(),
+      });
+      const about = this.common(key, under.vehicle);
+      return { ...about, kind: 'change', recordId, before, basis, changes, shown };
     });
-    const entry: ChangedWork = {
-      ...this.common(key, under.vehicle),
-      kind: 'change',
-      recordId,
-      before,
-      basis,
-      changes,
-      shown,
-    };
-    return this.submit(stay, entry, shown);
   }
 
-  async addPhoto(
+  addPhoto(
     key: string,
     { vehicleId, serviceRecordId, kind, fileName }: NewAttachment,
     file: Blob,
     car: VehicleSummary | Promise<VehicleSummary>,
     progress: Progress,
   ): Promise<HttpResponse<unknown>> {
-    const stay = this.stay();
-    if (stay === undefined) {
-      return fail(NOBODY);
-    }
-    const { entries } = (await this.filesOf(stay)).queue();
-    if (entries.filter((entry) => entry.kind === 'photo').length >= MOST_PHOTOS) {
-      return fail(refusal(507, 'OUTBOX_FULL'));
-    }
-    const entry: WaitingPhoto = {
+    const make = async (): Promise<WaitingPhoto> => ({
       ...this.common(key, { ...(await car), id: vehicleId }),
       kind: 'photo',
       recordId: serviceRecordId,
@@ -235,9 +211,13 @@ export class PhoneOutbox implements Outbox {
       fileName,
       contentType: file.type,
       sizeBytes: file.size,
-    };
-    const shown = toAttachment(entry, stay.user, URL.createObjectURL(file));
-    return this.submit(stay, entry, shown, { file, progress });
+    });
+    return this.save(key, make, { file, progress });
+  }
+
+  /** Whoever opens a page now sees what was saved a moment ago. */
+  async settled(): Promise<void> {
+    await this.stay()?.files()?.settled();
   }
 
   realId(id: string): string {
@@ -323,7 +303,8 @@ export class PhoneOutbox implements Outbox {
       return next;
     });
     this.dropPictures();
-    return isGone;
+    // The phone may not have been able to write it.
+    return isGone && rules.find(this.queue(), id) === undefined;
   }
 
   chooseLines(id: string, whose: 'mine' | 'theirs'): Promise<void> {
@@ -353,37 +334,58 @@ export class PhoneOutbox implements Outbox {
     this.left.set(await this.folders.lookAfterOthers(this.stay()?.user.id, now));
   }
 
+  /** If the phone has no room for it, everything stays as it is. */
   private async decide(rule: (queue: rules.Queue) => rules.Queue): Promise<void> {
     const stay = this.stay();
     const files = stay?.files();
     if (stay !== undefined && files !== undefined) {
-      await this.apply(stay, files, rule);
+      await this.apply(stay, files, rule).catch((error: unknown) => {
+        this.errors.handleError(error);
+      });
       this.wake();
     }
   }
 
   // Sending
 
-  /** Keeps it first and sends it then. */
-  private async submit(
-    stay: Stay,
-    entry: Entry,
-    shown: Answer,
+  /**
+   * Keeps it first and sends it then. Its place in the queue, and whose it is, are certain before anything is waited for.
+   *
+   * @param make Gets the queue as it is when its turn comes.
+   */
+  private async save(
+    id: string,
+    make: (stay: Stay, queue: rules.Queue) => Promise<Entry>,
     { file, progress = () => undefined }: { file?: Blob; progress?: Progress } = {},
   ): Promise<HttpResponse<unknown>> {
-    const { id, recordId } = entry;
+    const stay = this.stay();
+    if (stay === undefined) {
+      // It would lie in no folder, so nobody may believe that it was saved.
+      return fail(refusal(401, 'SESSION_ENDED'));
+    }
+    let waiting: Answer | undefined;
     let answer: (outcome: Outcome) => void = () => undefined;
     const outcome = new Promise<Outcome>((resolve) => (answer = resolve));
-    const save = (queue: rules.Queue) => {
+    const rule = async (queue: rules.Queue) => {
+      const entry = await make(stay, queue);
       if (rules.isHomeless(queue, entry)) {
         answer(refusal(404, 'SERVICE_RECORD_NOT_FOUND'));
         return queue;
       }
-      const form = formOf(stay, recordId, progress, answer);
+      if (file && queue.entries.filter(({ kind }) => kind === 'photo').length >= MOST_PHOTOS) {
+        answer(refusal(507, 'OUTBOX_FULL'));
+        return queue;
+      }
+      waiting =
+        entry.kind === 'photo'
+          ? toAttachment(entry, stay.user, file ? URL.createObjectURL(file) : '')
+          : entry.shown;
+      const form = formOf(stay, entry.recordId, progress, answer);
       stay.forms.update((forms) => new Map(forms).set(id, form));
       return rules.save(queue, entry);
     };
-    await this.apply(stay, await this.filesOf(stay), save, file && { id, file });
+    const files = stay.files() ?? (await this.filesOf(stay));
+    await this.apply(stay, files, rule, file && { id, file });
     if (this.isHere(stay)) {
       this.wake();
     }
@@ -393,7 +395,7 @@ export class PhoneOutbox implements Outbox {
     }
     const result = await outcome;
     if (result === 'waits') {
-      return new HttpResponse({ status: 200, body: shown });
+      return new HttpResponse({ status: 200, body: waiting });
     }
     return result instanceof HttpErrorResponse ? fail(result) : result;
   }
@@ -402,11 +404,11 @@ export class PhoneOutbox implements Outbox {
   private apply(
     stay: Stay,
     files: OutboxFiles,
-    rule: (queue: rules.Queue) => rules.Queue,
+    rule: (queue: rules.Queue) => rules.Queue | Promise<rules.Queue>,
     photo?: { id: string; file: Blob },
   ): Promise<rules.Queue> {
-    return files.change((queue) => {
-      const next = rule(queue);
+    return files.change(async (queue) => {
+      const next = await rule(queue);
       stay.forms.update((forms) => {
         const moved = [...forms].map(([id, form]): [string, Form] => {
           const other = rules.find(next, id) ?? rules.workFor(next, form.recordId ?? '');
@@ -436,6 +438,7 @@ export class PhoneOutbox implements Outbox {
 
   private async sendInOrder(stay: Stay): Promise<void> {
     const { asked } = this;
+    // Also if the phone has no room to note what is being sent.
     let pause: number | undefined = 0;
     try {
       const files = await this.filesOf(stay);
@@ -449,12 +452,13 @@ export class PhoneOutbox implements Outbox {
         this.pauses = 0;
         void this.copy.refresh(stay.user, stay.sitting);
       }
-    } finally {
-      if (this.isHere(stay)) {
-        this.sending.set(undefined);
-        if (pause !== undefined) {
-          this.pause(pause);
-        }
+    } catch (error) {
+      this.errors.handleError(error);
+    }
+    if (this.isHere(stay)) {
+      this.sending.set(undefined);
+      if (pause !== undefined) {
+        this.pause(pause);
       }
     }
   }

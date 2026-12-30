@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { DestroyRef, ErrorHandler, inject, Injectable, signal } from '@angular/core';
 import { apiUrl } from '../core/api/api-url';
 import { CurrentUser } from '../core/api/models';
 import { OfflineCopy } from '../core/device/offline-copy';
@@ -41,6 +41,7 @@ export class PhoneCopy implements OfflineCopy {
   private readonly folders = inject(Folders);
   private readonly clock = inject(PhoneClock);
   private readonly app = inject(DestroyRef);
+  private readonly errors = inject(ErrorHandler);
   private readonly shown = signal<number | undefined>(undefined);
   private userId?: string;
   private person?: Person;
@@ -80,11 +81,16 @@ export class PhoneCopy implements OfflineCopy {
     if (this.fetching?.sitting !== sitting) {
       const fetching = {
         sitting,
-        end: this.fetch(user, sitting).finally(() => {
-          if (this.fetching === fetching) {
-            this.fetching = undefined;
-          }
-        }),
+        end: this.fetch(user, sitting)
+          .catch((error: unknown) => {
+            // The phone may have no room for it.
+            this.errors.handleError(error);
+          })
+          .finally(() => {
+            if (this.fetching === fetching) {
+              this.fetching = undefined;
+            }
+          }),
       };
       this.fetching = fetching;
     }

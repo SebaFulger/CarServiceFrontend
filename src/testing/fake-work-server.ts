@@ -271,12 +271,14 @@ export class FakeWorkServer {
   }
 
   private store(
-    body: Omit<CreateServiceRecordRequest, 'vehicleId'> & { readonly version?: number },
+    body: Partial<Pick<CreateServiceRecordRequest, 'vehicleId'>> &
+      Omit<CreateServiceRecordRequest, 'vehicleId'> & { readonly version?: number },
     before?: ServiceRecord,
   ): ServiceRecord {
-    const { mechanicId, lines = [], ...work } = body;
+    const { mechanicId, vehicleId = VEHICLE.id, lines = [], ...work } = body;
     const record: ServiceRecord = {
       ...(before ?? { ...RECORD, id: `record-${++this.jobs}`, version: 0 }),
+      vehicle: before?.vehicle ?? { ...RECORD.vehicle, id: vehicleId },
       warrantyNote: undefined,
       ...work,
       mechanic: { id: mechanicId, fullName: NAMES[mechanicId] },

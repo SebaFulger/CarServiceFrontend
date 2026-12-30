@@ -1,16 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import {
-  catchError,
-  concatMap,
-  defer,
-  from,
-  NEVER,
-  Observable,
-  of,
-  switchMap,
-  throwError,
-} from 'rxjs';
+import { catchError, concatMap, defer, NEVER, Observable, of, switchMap, throwError } from 'rxjs';
 import { apiUrl } from '../api/api-url';
 import { toProblem } from '../api/problem';
 import { Session } from './session';
@@ -33,7 +23,8 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
   const send = (token: string | undefined) =>
     during(sitting, () => next(withToken(request, token)));
   const sendRenewed = () =>
-    from(session.renew(token)).pipe(
+    // Only once somebody waits for it. On a phone the copy may have answered already.
+    defer(() => session.renew(token)).pipe(
       switchMap((renewed) => send(renewed)),
       catchError((error: unknown) => {
         if (isUnauthenticated(error)) {
