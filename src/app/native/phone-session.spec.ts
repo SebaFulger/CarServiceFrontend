@@ -135,6 +135,21 @@ describe('the session on a phone', () => {
     expect(session.status()).toBe('authenticated');
   });
 
+  it('is renewed only once, however many requests need it at the same time', async () => {
+    const session = await signedIn();
+    const renewed = Promise.all([
+      session.renew('access-1'),
+      session.renew('access-1'),
+      session.renew('access-1'),
+    ]);
+    // `expectOne` in there fails if there are two.
+    (await nextRequest('POST', REFRESH)).flush(answer('refresh-2', 'access-2'));
+
+    expect(await renewed).toEqual(['access-2', 'access-2', 'access-2']);
+    expect(phone.kept('session')).toMatchObject({ token: 'refresh-2' });
+    await nextRequest('GET', '/api/v1/offline-copy');
+  });
+
   it('is forgotten when the server has ended it', async () => {
     installed('refresh-1');
     const session = await start();

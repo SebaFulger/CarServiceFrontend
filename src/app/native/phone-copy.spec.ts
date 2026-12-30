@@ -7,6 +7,7 @@ import { install, letIn, openPhoneApp } from '../../testing/open-phone-app';
 import { RECORD, TEMPLATE, VEHICLE } from '../../testing/records';
 import { DocumentsApi } from '../core/api/documents-api';
 import { toProblem } from '../core/api/problem';
+import { UsersApi } from '../core/api/users-api';
 import { VehiclesApi } from '../core/api/vehicles-api';
 import { OFFLINE_COPY } from '../core/device/offline-copy';
 import { Session } from '../core/session/session';
@@ -212,17 +213,85 @@ describe('the copy for places without a signal', () => {
     });
   });
 
-  it('leaves nothing of a person who has deleted their account, not even what was never sent', async () => {
-    await withCopy();
-    phone.keep('push.user-ioana', 'asked');
-    phone.files.set('LIBRARY_NO_CLOUD/people/user-ioana/entry-1.1', { data: '' });
-    TestBed.inject(Session).endWithAccount();
+  describe('when somebody deletes their account', () => {
+    const DELETION = '/api/v1/users/me/deletion';
+    const REFRESH = '/api/v1/auth/mobile/refresh';
+    const WAITING = 'LIBRARY_NO_CLOUD/people/user-ioana/entry-1.1';
 
-    await eventually(() => {
-      expect([...phone.files.keys()].filter((path) => path.includes('/people/'))).toEqual([]);
-      for (const name of ['session', 'key.user-ioana', 'lock.user-ioana', 'push.user-ioana']) {
-        expect(phone.kept(name), name).toBeUndefined();
-      }
+    /** With something that was never sent. */
+    async function askForDeletion() {
+      await withCopy();
+      phone.keep('push.user-ioana', 'off');
+      phone.files.set(WAITING, { data: '', mtime: Date.now() });
+      return repeat();
+    }
+
+    async function repeat() {
+      const asked = firstValueFrom(
+        TestBed.inject(UsersApi).deleteMe({ currentPassword: 'o parola lunga' }),
+      );
+      const outcome = asked.then(
+        () => 'done',
+        (error: unknown) => toProblem(error).code,
+      );
+      return { outcome, request: await nextRequest('POST', DELETION) };
+    }
+
+    const nothingIsLeft = () =>
+      eventually(() => {
+        expect([...phone.files.keys()].filter((path) => path.includes('/people/'))).toEqual([]);
+        for (const name of ['session', 'deleting']) {
+          expect(phone.kept(name), name).toBeUndefined();
+        }
+        for (const name of ['key', 'lock', 'push']) {
+          expect(phone.kept(`${name}.user-ioana`), name).toBeUndefined();
+        }
+      });
+
+    it('nothing of them stays, not even what was never sent', async () => {
+      const { outcome, request } = await askForDeletion();
+      request.flush(null);
+      expect(await outcome).toBe('done');
+      TestBed.inject(Session).endWithAccount();
+
+      await nothingIsLeft();
+    });
+
+    it('nothing stays either when the answer got lost and the next one says that the session is over', async () => {
+      const first = await askForDeletion();
+      loseConnection(first.request);
+      expect(await first.outcome).toBe('OFFLINE');
+      expect(phone.files.has(WAITING)).toBe(true);
+
+      const second = await repeat();
+      refuse(second.request, 401, 'UNAUTHENTICATED');
+      refuse(await nextRequest('POST', REFRESH), 401, 'SESSION_ENDED');
+      await nothingIsLeft();
+    });
+
+    it('nothing stays when the app was closed before the answer came', async () => {
+      const { request } = await askForDeletion();
+      expect(request.cancelled).toBe(false);
+      TestBed.resetTestingModule();
+      await openPhoneApp();
+      refuse(await nextRequest('POST', REFRESH), 401, 'SESSION_ENDED');
+
+      await nothingIsLeft();
+    });
+
+    it('everything stays when the server has refused', async () => {
+      const { outcome, request } = await askForDeletion();
+      refuse(request, 409, 'LAST_OWNER');
+      expect(await outcome).toBe('LAST_OWNER');
+      expect(phone.kept('deleting')).toBeUndefined();
+
+      // Later the session ends for another reason.
+      TestBed.inject(Session).end();
+      await eventually(() => {
+        expect(phone.kept('session')).toBeUndefined();
+        expect(filesOf('copy')).toEqual([]);
+      });
+      expect(phone.files.has(WAITING)).toBe(true);
     });
   });
 

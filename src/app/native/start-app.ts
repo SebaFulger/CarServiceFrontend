@@ -60,17 +60,11 @@ export async function startApp(): Promise<void> {
   effect(() => {
     void AppWindow.setTheme({ theme: theme.choice() });
   });
-  let last: string | undefined;
   effect(() => {
-    last = session.user()?.id ?? last;
-    const reason = session.endReason();
-    if (reason !== undefined) {
+    if (session.endReason() !== undefined) {
       void sharedFiles.clear();
       void cameraPhotos.delete();
       lock.leave();
-    }
-    if (reason === 'account-deleted' && last !== undefined) {
-      void phoneSession.forgetEverythingOf(last);
     }
   });
   effect(() => {

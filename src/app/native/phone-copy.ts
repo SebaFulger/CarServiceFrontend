@@ -47,6 +47,8 @@ export class PhoneCopy implements OfflineCopy {
   private answers?: Promise<OfflineAnswers | undefined>;
   private fetching?: Promise<void>;
   private silentUntil = 0;
+  /** Goes up with everybody who leaves, so that nothing goes on for them. */
+  private departures = 0;
 
   private readonly whole = signal(true);
 
@@ -117,6 +119,7 @@ export class PhoneCopy implements OfflineCopy {
   /** What was not sent stays in the folder. */
   async forget(): Promise<void> {
     const { userId } = this;
+    this.departures++;
     this.userId = undefined;
     this.person = undefined;
     this.answers = undefined;
@@ -129,13 +132,19 @@ export class PhoneCopy implements OfflineCopy {
   }
 
   private async fetch(user: CurrentUser): Promise<void> {
+    const { departures } = this;
+    const isOver = () => this.app.destroyed || departures !== this.departures;
     if (this.userId !== user.id) {
       await this.remember(user.id);
+      if (isOver()) {
+        return;
+      }
       this.userId = user.id;
     }
     const etag = (await this.answers) === undefined ? undefined : this.person?.etag;
-    const folder = await this.folders.of(user.id);
-    if (this.app.destroyed) {
+    // Asking for a folder that is deleted would make a new one, with a new key.
+    const folder = isOver() ? undefined : await this.folders.of(user.id);
+    if (folder === undefined || isOver()) {
       return;
     }
     try {
@@ -146,7 +155,7 @@ export class PhoneCopy implements OfflineCopy {
           timeout: FETCH_TIMEOUT_MS,
         }),
       );
-      if (body === null || this.isOver(user)) {
+      if (body === null || isOver()) {
         return;
       }
       this.answers = Promise.resolve(new OfflineAnswers(body));
@@ -155,7 +164,7 @@ export class PhoneCopy implements OfflineCopy {
       await this.note(folder, user, headers.get('ETag'));
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === NOT_MODIFIED) {
-        if (!this.isOver(user)) {
+        if (!isOver()) {
           await this.note(folder, user, etag ?? null);
         }
         return;
@@ -165,11 +174,6 @@ export class PhoneCopy implements OfflineCopy {
       }
       // The old copy stays. The next time the app comes to the front it asks again.
     }
-  }
-
-  /** The person may have left while the answer was on its way. */
-  private isOver(user: CurrentUser): boolean {
-    return this.userId !== user.id;
   }
 
   private async note(folder: PersonFolder, user: CurrentUser, etag: string | null): Promise<void> {

@@ -13,6 +13,8 @@ interface Entries {
   readonly session: KeptSession;
   /** Tokens of people who have left while the server could not be reached. They are only good for ending. */
   readonly leaving: readonly string[];
+  /** The id of whoever has asked to delete their account, until it is known what became of it. */
+  readonly deleting: string;
   /** Apple or Google have an address of this phone. */
   readonly receiving: 'yes';
 }

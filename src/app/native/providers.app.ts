@@ -11,6 +11,7 @@ import { FileOpener } from '../shared/attachments/file-opener';
 import { FileSaver } from '../shared/download/file-saver';
 import { LinkSharer } from '../shared/share-links/link-sharer';
 import { copyInterceptor } from './copy-interceptor';
+import { deletionInterceptor } from './deletion-interceptor';
 import { outboxInterceptor } from './outbox-interceptor';
 import { versionInterceptor } from './outdated';
 import { PhoneClock } from './phone-clock';
@@ -39,6 +40,7 @@ export const nativeProviders: (Provider | EnvironmentProviders)[] = [
 ];
 
 export const nativeInterceptors: HttpInterceptorFn[] = [
+  deletionInterceptor,
   outboxInterceptor,
   copyInterceptor,
   versionInterceptor,

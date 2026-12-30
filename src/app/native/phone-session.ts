@@ -49,6 +49,8 @@ export class PhoneSession extends SessionKeeper {
   login(body: LoginRequest): Observable<SessionResponse> {
     return this.http.post<MobileSession>(apiUrl('/auth/mobile/login'), body).pipe(
       concatMap(async (session) => {
+        // The account is there, whatever was asked before.
+        await this.dropDeletion();
         const kept = await this.keep(session);
         this.arrivals.next(session.user.id);
         return kept;
@@ -110,14 +112,42 @@ export class PhoneSession extends SessionKeeper {
    */
   async forget(): Promise<void> {
     this.outbox.close();
+    const deleted = await this.whoWasDeleted().catch(() => undefined);
     await this.vault.remove('session').catch(() => undefined);
     await this.copy.forget().catch(() => undefined);
+    if (deleted !== undefined) {
+      await this.forgetEverythingOf(deleted);
+    }
+  }
+
+  /** Call it before the server is asked to delete the account of whoever is signed in. */
+  async noteDeletion(): Promise<void> {
+    const session = await this.vault.read('session');
+    if (session !== null) {
+      await this.vault.write('deleting', session.userId);
+    }
+  }
+
+  /** The server has said that the account is still there. */
+  async dropDeletion(): Promise<void> {
+    await this.vault.remove('deleting');
+  }
+
+  /**
+   * The answer to a deletion can get lost, and then the server only says that the session is over. The person wanted
+   * nothing of theirs to stay, so nothing does, even if the session has ended for another reason.
+   */
+  private async whoWasDeleted(): Promise<string | undefined> {
+    const session = await this.vault.read('session');
+    const userId = await this.vault.read('deleting');
+    return userId !== null && userId === session?.userId ? userId : undefined;
   }
 
   /** Whoever has deleted their account leaves nothing on the phone, not even what was never sent. */
-  async forgetEverythingOf(userId: string): Promise<void> {
+  private async forgetEverythingOf(userId: string): Promise<void> {
     await this.vault.remove(`lock.${userId}`);
     await this.vault.remove(`push.${userId}`);
+    await this.vault.remove('deleting');
     await this.folders.delete(userId);
   }
 
