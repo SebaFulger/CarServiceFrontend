@@ -12,10 +12,12 @@ import {
   refuse,
   sessionOf,
 } from '../../../testing/api';
+import { FakeOutbox } from '../../../testing/fake-outbox';
 import { FakePageMemory } from '../../../testing/fake-page-memory';
 import { address, drawn, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { NO_VEHICLES, pageOf, RECORD, TEAM, TEMPLATE, VEHICLE } from '../../../testing/records';
 import { JobTemplate, Role, ServiceRecord, ServiceRecordItem } from '../../core/api/models';
+import { OUTBOX, SentWork } from '../../core/device/outbox';
 import { PAGE_MEMORY } from '../../core/device/page-memory';
 
 const RECORDS = '/api/v1/service-records';
@@ -459,9 +461,11 @@ describe('ServiceRecordForm', () => {
 
   describe('when a phone stops the app in the background', () => {
     let memory: FakePageMemory;
+    let outbox: FakeOutbox | null;
 
     beforeEach(() => {
       memory = new FakePageMemory();
+      outbox = null;
       TestBed.overrideProvider(PAGE_MEMORY, { useValue: memory });
     });
 
@@ -471,6 +475,7 @@ describe('ServiceRecordForm', () => {
       TestBed.resetTestingModule();
       document.body.replaceChildren();
       TestBed.overrideProvider(PAGE_MEMORY, { useValue: memory });
+      TestBed.overrideProvider(OUTBOX, { useValue: outbox });
       return openApp('/account', { as: 'MECHANIC' });
     }
 
@@ -582,6 +587,28 @@ describe('ServiceRecordForm', () => {
       memory.leaving.next();
 
       expect(memory.written.job).toBeUndefined();
+    });
+
+    it('writes down what the queue has kept of a save that was refused, and gives it back', async () => {
+      outbox = new FakeOutbox();
+      TestBed.overrideProvider(OUTBOX, { useValue: outbox });
+      const user = await openEdit('MECHANIC');
+      const sent = { description: 'Trimis' } as SentWork;
+      vi.spyOn(outbox.kept, 'get').mockReturnValue(sent);
+      await user.type(input('Ce s-a lucrat'), ' de aer');
+      memory.leaving.next();
+      expect(memory.written.job).toMatchObject({ sent });
+
+      const giveBack = vi.spyOn(outbox.kept, 'set');
+      const later = await startAgain();
+      await later.click(await screen.findByRole('link', { name: 'Continuă' }));
+      (await nextRequest('GET', RECORD_URL)).flush(RECORD);
+      await waitFor(() => {
+        expect(giveBack).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ id: RECORD.id }),
+          expect.objectContaining({ description: 'Trimis' }),
+        );
+      });
     });
 
     it('writes it down after all if it is refused while the app is away', async () => {

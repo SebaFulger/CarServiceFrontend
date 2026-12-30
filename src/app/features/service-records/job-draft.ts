@@ -2,6 +2,7 @@ import { DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
 import { ServiceRecord } from '../../core/api/models';
+import { OUTBOX } from '../../core/device/outbox';
 import { PAGE_MEMORY } from '../../core/device/page-memory';
 import { KeptJob } from '../../shared/kept-job/kept-job';
 import { LineEditor } from '../../shared/work-lines/line-editor';
@@ -19,6 +20,7 @@ interface Page {
  */
 export class JobDraft {
   private readonly memory = inject(PAGE_MEMORY);
+  private readonly outbox = inject(OUTBOX);
   private isKept = false;
   /** The queue has it, and sends it after a start as well. Offered again, it would become a second job. */
   private isSaving = false;
@@ -46,6 +48,9 @@ export class JobDraft {
     }
     this.memory?.forget('job');
     this.isKept = true;
+    if (job.record !== undefined && job.sent !== undefined) {
+      this.outbox?.kept.set(job.record, job.sent);
+    }
     return job;
   }
 
@@ -62,13 +67,20 @@ export class JobDraft {
 
   async whileSaving<Answer>(save: () => Promise<Answer>): Promise<Answer> {
     const wasKept = this.isKept;
-    this.drop();
     this.isSaving = true;
     const saving = save().finally(() => {
       this.isSaving = false;
     });
+    void this.outbox?.settled().then(() => {
+      // Now the queue has it, and nothing is ever missing from both.
+      if (this.isSaving) {
+        this.drop();
+      }
+    });
     try {
-      return await saving;
+      const answer = await saving;
+      this.drop();
+      return answer;
     } catch (error) {
       if (wasKept || this.isKept) {
         this.keep();
@@ -99,6 +111,7 @@ export class JobDraft {
       plate,
       // Nobody has to know the customer to go on.
       record: record && { ...record, customer: undefined },
+      sent: record && this.outbox?.kept.get(record),
       typed: Object.fromEntries(typed.map(([name, { value }]) => [name, value as unknown])),
       lines: this.lines.array.dirty ? this.lines.text() : undefined,
     };

@@ -36,8 +36,6 @@ export interface Loaded {
   readonly shown: ServiceRecord;
   /** The same as the server had it. Nothing if it waited here itself. */
   readonly before?: ServiceRecord;
-  /** What the form has sent since, if that was refused and stays here. */
-  readonly sent?: Work;
 }
 
 /** Somebody is signed in. Whatever is begun meanwhile is theirs, also if it ends when somebody else is here. */
@@ -56,12 +54,20 @@ interface Stay {
   isFull?: boolean;
 }
 
+interface Sending {
+  readonly file: Blob;
+  readonly progress: Progress;
+  /** It was refused, but its entry stays with what the form has sent. */
+  readonly staysBehind: () => void;
+}
+
 /** A form or a photo of a page. It waits for a while, and then leaves its entry to the queue. */
 interface Form {
   readonly recordId?: string;
   /** There is nothing in the entry that was there before this form. */
   readonly isAllOfIt: boolean;
   readonly progress: Progress;
+  readonly staysBehind: () => void;
   /** Whoever takes it has to settle it. */
   readonly take: () => void;
   readonly settle: (outcome: Outcome) => void;
@@ -102,6 +108,7 @@ export class PhoneOutbox implements Outbox {
   );
   readonly sent: Observable<{ from: string; to: string }> = this.arrivals;
   readonly others = this.left.asReadonly();
+  readonly kept = new WeakMap<ServiceRecord, Work>();
 
   /**
    * Call it as soon as it is known who is signed in.
@@ -186,11 +193,11 @@ export class PhoneOutbox implements Outbox {
     key: string,
     recordId: string,
     work: Work,
-    { before, shown: began, sent }: Loaded,
+    { before, shown: began }: Loaded,
   ): Promise<HttpResponse<unknown>> {
-    return this.save(key, async (stay, queue) => {
+    const make = async (stay: Stay, queue: rules.Queue): Promise<ChangedWork> => {
       const under = rules.workFor(queue, recordId)?.shown ?? began;
-      const basis = sent ?? workOf(began);
+      const basis = this.kept.get(began) ?? workOf(began);
       const changes = changesBetween(basis, work);
       const shown = shownWork(under, withChanges(workOf(under), changes), {
         mechanicName: await this.nameOf(work.mechanicId, stay, under),
@@ -198,7 +205,8 @@ export class PhoneOutbox implements Outbox {
       });
       const about = this.common(key, under.vehicle);
       return { ...about, kind: 'change', recordId, before, basis, changes, shown };
-    });
+    };
+    return this.save(key, make, { staysBehind: () => this.kept.set(began, work) });
   }
 
   addPhoto(
@@ -359,7 +367,7 @@ export class PhoneOutbox implements Outbox {
   private async save(
     id: string,
     make: (stay: Stay, queue: rules.Queue) => Promise<Entry>,
-    { file, progress = () => undefined }: { file?: Blob; progress?: Progress } = {},
+    { file, progress = () => undefined, staysBehind = () => undefined }: Partial<Sending> = {},
   ): Promise<HttpResponse<unknown>> {
     const stay = this.stay();
     if (stay === undefined) {
@@ -383,7 +391,7 @@ export class PhoneOutbox implements Outbox {
         entry.kind === 'photo'
           ? toAttachment(entry, stay.user, file ? URL.createObjectURL(file) : '')
           : entry.shown;
-      const form = formOf(stay, entry.recordId, progress, answer);
+      const form = formOf(stay, entry.recordId, { progress, staysBehind }, answer);
       stay.forms.update((forms) => new Map(forms).set(id, form));
       return rules.save(queue, entry);
     };
@@ -607,7 +615,12 @@ export class PhoneOutbox implements Outbox {
           form = stay.forms().get(id);
           form?.take();
           return rules.refused(queue, id, problem, form?.isAllOfIt ?? false);
-        }).finally(() => form?.settle(error));
+        }).finally(() => {
+          if (rules.find(files.queue(), id) !== undefined) {
+            form?.staysBehind();
+          }
+          form?.settle(error);
+        });
       }
     }
     return verdict;
@@ -702,7 +715,7 @@ export class PhoneOutbox implements Outbox {
 function formOf(
   stay: Stay,
   recordId: string | undefined,
-  progress: Progress,
+  { progress, staysBehind }: Pick<Sending, 'progress' | 'staysBehind'>,
   resolve: (outcome: Outcome) => void,
 ): Form {
   let timer: ReturnType<typeof setTimeout>;
@@ -724,6 +737,7 @@ function formOf(
   return {
     recordId,
     isAllOfIt: true,
+    staysBehind,
     take,
     settle,
     progress: (event) => {

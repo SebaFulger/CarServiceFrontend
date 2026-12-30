@@ -26,7 +26,7 @@ import { finder, searchKey } from './copy-search';
 import { FROM_OUTBOX } from './from-outbox';
 import { withoutLines, workFilter } from './offline-answers';
 import { PhoneCopy } from './phone-copy';
-import { Loaded, PhoneOutbox } from './phone-outbox';
+import { PhoneOutbox } from './phone-outbox';
 import { entryOf, isWaitingId } from './waiting-work';
 import { Work } from './work-changes';
 
@@ -35,17 +35,9 @@ const ID = /waiting-[0-9a-f-]{36}/;
 /** What pages have loaded a moment ago. */
 @Injectable({ providedIn: 'root' })
 export class Seen {
-  private readonly jobs = new WeakMap<ServiceRecord, Loaded>();
+  /** The job as the server had it, by the one that a page has got: that has what waits here in it. */
+  readonly before = new WeakMap<ServiceRecord, ServiceRecord>();
   readonly vehicles = new Map<string, VehicleSummary>();
-
-  /** @param shown What a form has got. The same job may have been loaded again since, with more that waits for it. */
-  job(shown: ServiceRecord): Loaded {
-    return this.jobs.get(shown) ?? { shown };
-  }
-
-  keepJob(loaded: Loaded): void {
-    this.jobs.set(loaded.shown, loaded);
-  }
 }
 
 /**
@@ -135,17 +127,8 @@ function saveChange(
     // Without the job as it was, nobody could put two changes together.
     return go();
   }
-  const loaded = seen.job(shown);
-  return defer(() => outbox.change(keyOf(request), id, work, loaded)).pipe(
-    catchError((error: unknown) => {
-      // A full phone has kept nothing of it, even if something else about the job waits.
-      const isKept = toProblem(error).code !== 'PHONE_FULL' && outbox.workFor(id) !== undefined;
-      if (isKept) {
-        // Refused, but it stays there as the form has sent it. From now on the form changes that.
-        seen.keepJob({ ...loaded, sent: work });
-      }
-      return throwError(() => error);
-    }),
+  return defer(() =>
+    outbox.change(keyOf(request), id, work, { shown, before: seen.before.get(shown) }),
   );
 }
 
@@ -168,14 +151,13 @@ function oneJob(
       return throwError(() => notFound());
     }
     const { shown } = waiting;
-    seen.keepJob({ shown });
     return of(new HttpResponse({ status: 200, body: shown }));
   }
   return go().pipe(
     map(
       changed<ServiceRecord>((record) => {
         const shown = outbox.withWaiting(record);
-        seen.keepJob({ before: record, shown });
+        seen.before.set(shown, record);
         return shown;
       }),
     ),

@@ -200,7 +200,7 @@ describe('the rules of the queue', () => {
       ]);
     });
 
-    it('the days without a signal do not count, and nor does a server that is being repaired', () => {
+    it('what was before the first failure does not count, and nor does a server that is being repaired', () => {
       expect(statesOf(failedAt(inState('sent'), 3))).toEqual(['first sent']);
       const repaired: Problem = { code: 'UNAVAILABLE', fieldErrors: [] };
       const queue = failedAt(inState('sent'), 0, repaired);

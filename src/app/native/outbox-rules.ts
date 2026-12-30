@@ -74,6 +74,9 @@ export function save(queue: Queue, entry: Entry): Queue {
   if (find(queue, entry.id) !== undefined) {
     return queue;
   }
+  if (entry.kind === 'change' && entry.before !== undefined) {
+    queue = caughtUp(queue, entry.recordId, entry.before);
+  }
   const order = (queue.entries.at(-1)?.order ?? 0) + 1;
   const isBehind = entry.kind === 'change' && workFor(queue, entry.recordId) !== undefined;
   // Whatever is ahead of it will have changed the job by then.
@@ -315,6 +318,20 @@ function workAheadOf(queue: Queue, entry: ChangedWork): WaitingJob | undefined {
   return allWorkFor(queue, entry.recordId)
     .filter(({ order }) => order < entry.order)
     .at(-1);
+}
+
+/** What waits already knows the version that the form of the next one has shown, or that would count as news later. */
+function caughtUp(queue: Queue, recordId: string, latest: ServiceRecord): Queue {
+  const ahead = allWorkFor(queue, recordId);
+  if (ahead.some(({ state }) => MAY_HAVE_ARRIVED.includes(state))) {
+    return queue;
+  }
+  return ahead.reduce((so, entry) => {
+    const known = entry.kind === 'change' ? (entry.theirs ?? entry.before) : undefined;
+    return known !== undefined && known.version < latest.version
+      ? putInto(so, entry.id, latest)
+      : so;
+  }, queue);
 }
 
 /** Those that nobody has read yet. */

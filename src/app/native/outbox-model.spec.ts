@@ -5,6 +5,7 @@ import { FakeWorkServer } from '../../testing/fake-work-server';
 import { VEHICLE } from '../../testing/records';
 import { openWorkApp, WorkApp } from '../../testing/work-app';
 import { CurrentUser, ServiceRecord } from '../core/api/models';
+import { toProblem } from '../core/api/problem';
 import { newRequestKey } from '../core/api/request-key';
 import { Waiting } from '../core/device/outbox';
 import { Work, workOf } from './work-changes';
@@ -55,6 +56,8 @@ interface Form {
   refused: string[];
   /** Of what it has sent last. The same once more has the same one. */
   key: string;
+  /** The phone had no room for it, and said so. */
+  wasFull: boolean;
   /** Its button turns, so nobody can press it again. */
   isBusy: boolean;
 }
@@ -255,8 +258,21 @@ class Day {
   private async openAgain(): Promise<void> {
     if (this.files.isDead) {
       this.story.push('the phone has stopped the app');
+      // What was being saved is with the queue, and no form offers it again.
+      const form = this.form?.isBusy === true ? undefined : this.form;
+      const me = this.me();
+      const sent = form?.record && this.app.outbox.kept.get(form.record);
       this.app.kill();
       await this.start();
+      if (form?.record !== undefined && this.me() === me) {
+        // As `JobDraft` does it, which writes down what the form has shown and sent.
+        this.story.push(`  goes on with the form of ${form.job}`);
+        const record = structuredClone(form.record);
+        if (sent !== undefined) {
+          this.app.outbox.kept.set(record, structuredClone(sent));
+        }
+        this.form = { ...form, record, key: newRequestKey() };
+      }
     }
   }
 
@@ -343,7 +359,14 @@ class Day {
           this.files.stopAfter = Math.floor(this.roll() * 6);
         },
       ],
-      [2, 'no room', () => void (this.disk.isFull = !this.disk.isFull)],
+      [4, 'no room', () => void (this.disk.isFull = !this.disk.isFull)],
+      [
+        3,
+        'leaves the form for another app, and the phone stops this one',
+        () => {
+          this.files.isDead ||= this.form !== undefined;
+        },
+      ],
       [
         1,
         'the session ends on the server',
@@ -405,7 +428,14 @@ class Day {
       status: 'DONE',
       lines: [],
     };
-    this.form = { work, job: `job${String(++this.jobs)}`, refused: [], key: '', isBusy: false };
+    this.form = {
+      work,
+      job: `job${String(++this.jobs)}`,
+      refused: [],
+      key: '',
+      wasFull: false,
+      isBusy: false,
+    };
     return this.save();
   }
 
@@ -435,7 +465,15 @@ class Day {
     await turn();
     if (record !== undefined && record.status !== 'INVOICED') {
       const [job] = wordsOf(record.description).map((text) => text.split('@')[1]);
-      this.form = { record, work: workOf(record), job, refused: [], key: '', isBusy: false };
+      this.form = {
+        record,
+        work: workOf(record),
+        job,
+        refused: [],
+        key: '',
+        wasFull: false,
+        isBusy: false,
+      };
     }
     return this.form !== undefined;
   }
@@ -446,7 +484,7 @@ class Day {
     if (form === undefined || form.isBusy || this.app.session.user() === undefined) {
       return;
     }
-    if (form.refused.length > 0 && this.chance(0.3)) {
+    if ((form.wasFull && !this.disk.isFull) || (form.refused.length > 0 && this.chance(0.3))) {
       this.story.push('  presses the button again');
       await this.send(form);
       return;
@@ -499,8 +537,9 @@ class Day {
           this.form = undefined;
         }
       },
-      () => {
+      (error: unknown) => {
         form.isBusy = false;
+        form.wasFull = toProblem(error).code === 'PHONE_FULL';
         form.refused = [...(isReplaced ? [] : form.refused), ...added];
       },
     );

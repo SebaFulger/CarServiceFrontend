@@ -39,6 +39,8 @@ export interface Replaced {
   readonly text: string;
 }
 
+export type SentWork = Omit<UpdateServiceRecordRequest, 'version'>;
+
 /** The queue of a phone. It takes what is saved and sends it by itself. Pages only show it and pass on decisions. */
 export interface Outbox {
   /** In the order they were made. Without what a form is still waiting for. */
@@ -49,6 +51,13 @@ export interface Outbox {
   readonly sent: Observable<{ readonly from: string; readonly to: string }>;
   /** How much other people have left on this phone. */
   readonly others: Signal<number>;
+  /**
+   * What a form has sent about a job that was refused, and waits here all the same, by the job as that form has shown it.
+   * Whatever the form sends next is a change of this.
+   */
+  readonly kept: WeakMap<ServiceRecord, SentWork>;
+  /** Resolves when everything that was saved until now is written on the phone. */
+  settled(): Promise<void>;
   retry(id: string): void;
   /**
    * For good, and with the photos that wait for it. Resolves to false if it has arrived in the meantime, or if nobody

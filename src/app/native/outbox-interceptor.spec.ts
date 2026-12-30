@@ -303,6 +303,65 @@ describe('saving through the queue', () => {
     });
   });
 
+  describe('when a form is refused, and its entry stays', () => {
+    const LINE = { kind: 'PART', description: 'Filtru', quantity: 1, unitPrice: 45 } as const;
+    const save = (shown: ServiceRecord, work: Partial<Work>) =>
+      firstValueFrom(
+        records().update(
+          shown,
+          { ...workOf(shown), ...work, version: shown.version },
+          newRequestKey(),
+        ),
+      );
+
+    /** A change waits, refused for its kilometres. */
+    async function refusedChange(): Promise<ServiceRecord> {
+      const { id } = server.add();
+      const shown = await firstValueFrom(records().get(id));
+      server.reachable = false;
+      await save(shown, { mileageKm: 1, lines: [] });
+      server.reachable = true;
+      await outbox().sendAll();
+      return firstValueFrom(records().get(id));
+    }
+
+    it.each([false, true])(
+      'a part that is taken out again is not on the bill (the phone has stopped the app in between: %s)',
+      async (isStopped) => {
+        let shown = await refusedChange();
+        await expect(save(shown, { mileageKm: 2, lines: [LINE] })).rejects.toMatchObject({
+          error: { code: 'MILEAGE_CONFLICT' },
+        });
+        if (isStopped) {
+          // What the page has written down and gives back.
+          const sent = outbox().kept.get(shown);
+          app.kill();
+          app = await openWorkApp(server);
+          await app.signIn(currentUser('MECHANIC'));
+          shown = structuredClone(shown);
+          if (sent !== undefined) {
+            outbox().kept.set(shown, sent);
+          }
+        }
+        await save(shown, { mileageKm: 143500, lines: [] });
+        await outbox().sendAll();
+
+        expect(server.records.get(shown.id)).toMatchObject({ mileageKm: 143500, lines: [] });
+      },
+    );
+
+    it('nobody hears that a text was replaced which they have seen and continued', async () => {
+      const { id } = await refusedChange();
+      server.changeByColleague(id, { description: 'Al colegei' });
+      const shown = await firstValueFrom(records().get(id));
+      await save(shown, { mileageKm: 143500, description: 'Al colegei și al meu' });
+      await outbox().sendAll();
+
+      expect(server.records.get(id)?.description).toBe('Al colegei și al meu');
+      expect(outbox().replaced()).toEqual([]);
+    });
+  });
+
   it('tells nobody about the photos that somebody else has lost', async () => {
     app.unsentNote.write(['/service-records/of-ioana']);
     app.session.end();
