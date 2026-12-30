@@ -1,4 +1,5 @@
 import { InjectionToken, Signal } from '@angular/core';
+import { Observable } from 'rxjs';
 
 /** What a page may leave: the pages with files that are not saved, and a form for a job that is half filled in. */
 type Part = 'files' | 'job';
@@ -12,6 +13,8 @@ export type LeftBehind = Readonly<Partial<Record<Part, unknown>>>;
 export interface PageMemory {
   /** From before this start. */
   readonly left: Signal<LeftBehind>;
+  /** The app goes to the background. A phone may stop it there without another word. */
+  readonly leaving: Observable<unknown>;
   /** The person knows, or goes on with it. */
   forget(part: Part): void;
   /** Without content there is nothing to remember any more. */

@@ -462,18 +462,8 @@ describe('ServiceRecordForm', () => {
       TestBed.overrideProvider(PAGE_MEMORY, { useValue: memory });
     });
 
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
-    function goToBackground(): void {
-      vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
-      document.dispatchEvent(new Event('visibilitychange'));
-    }
-
     /** It opens at its first page, and has nothing but what was written down. */
     async function startAgain(): Promise<UserEvent> {
-      vi.restoreAllMocks();
       memory.restart();
       TestBed.resetTestingModule();
       document.body.replaceChildren();
@@ -487,7 +477,7 @@ describe('ServiceRecordForm', () => {
       await user.type(input('Ce s-a lucrat'), 'Schimb ul');
       await press(user, 'Adaugă piesă');
       await user.type(inLine(1, 'Descriere'), 'Filtru');
-      goToBackground();
+      memory.leaving.next();
 
       const later = await startAgain();
       expect(await screen.findByText(/Lucrarea pentru CJ 12 STF a rămas nesalvată/)).toBeTruthy();
@@ -512,7 +502,7 @@ describe('ServiceRecordForm', () => {
     it('puts only what was typed into a job that a colleague has changed since', async () => {
       const user = await openEdit('MECHANIC');
       await user.type(input('Ce s-a lucrat'), ' de aer');
-      goToBackground();
+      memory.leaving.next();
 
       const later = await startAgain();
       await later.click(await screen.findByRole('link', { name: 'Continuă' }));
@@ -532,7 +522,7 @@ describe('ServiceRecordForm', () => {
     it('forgets it when the person does not want it any more', async () => {
       const user = await openFromVehicle();
       await user.type(input('Ce s-a lucrat'), 'Schimb');
-      goToBackground();
+      memory.leaving.next();
 
       const later = await startAgain();
       await later.click(await screen.findByRole('button', { name: 'Renunță la ea' }));
@@ -544,7 +534,7 @@ describe('ServiceRecordForm', () => {
 
     it('writes nothing down that nobody has typed', async () => {
       await openFromVehicle();
-      goToBackground();
+      memory.leaving.next();
       expect(memory.written.job).toBeUndefined();
     });
   });

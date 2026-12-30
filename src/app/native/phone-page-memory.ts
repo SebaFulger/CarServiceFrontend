@@ -1,5 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { filter } from 'rxjs';
 import { LeftBehind, PageMemory } from '../core/device/page-memory';
+import { front } from './front';
 import { Folders } from './folders';
 import { PersonFolder } from './person-folder';
 
@@ -16,6 +18,7 @@ export class PhonePageMemory implements PageMemory {
   private last: Promise<unknown> = Promise.resolve();
 
   readonly left = this.found.asReadonly();
+  readonly leaving = front.pipe(filter((here) => !here));
 
   /**
    * Call it as soon as it is known who is signed in. What is written after that is not from before this start.

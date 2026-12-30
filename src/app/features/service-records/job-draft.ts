@@ -1,4 +1,5 @@
 import { DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
 import { PAGE_MEMORY } from '../../core/device/page-memory';
 import { KeptJob } from '../../shared/kept-job/kept-job';
@@ -24,14 +25,12 @@ export class JobDraft {
     private readonly lines: LineEditor,
     private readonly page: () => Page,
   ) {
-    const keep = () => {
-      if (document.hidden && form.dirty) {
+    this.memory?.leaving.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (form.dirty) {
         this.keep();
       }
-    };
-    document.addEventListener('visibilitychange', keep);
+    });
     inject(DestroyRef).onDestroy(() => {
-      document.removeEventListener('visibilitychange', keep);
       this.drop();
     });
   }
