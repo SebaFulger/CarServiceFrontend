@@ -10,7 +10,13 @@ const PHONE = {
 };
 
 export default defineConfig([
-  globalIgnores(['dist/', 'coverage/', '.angular/', 'src/app/core/api/schema.d.ts']),
+  globalIgnores([
+    'dist/',
+    'coverage/',
+    '.angular/',
+    'android/**/build/',
+    'src/app/core/api/schema.d.ts',
+  ]),
   {
     files: ['src/**/*.ts'],
     extends: [
