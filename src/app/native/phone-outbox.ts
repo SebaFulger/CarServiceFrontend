@@ -123,7 +123,10 @@ export class PhoneOutbox implements Outbox {
         this.close();
       }
     });
-    await this.filesOf(stay);
+    await this.filesOf(stay).catch((error: unknown) => {
+      // Each round tries again.
+      this.errors.handleError(error);
+    });
     if (this.isHere(stay)) {
       this.wake();
       void this.lookAfterOthers();
