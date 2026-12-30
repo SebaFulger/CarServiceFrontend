@@ -1,8 +1,4 @@
-import {
-  BiometricAuth,
-  BiometryError,
-  BiometryErrorType,
-} from '@aparajita/capacitor-biometric-auth';
+import { BiometricAuth, BiometryErrorType } from '@aparajita/capacitor-biometric-auth';
 import { inject, Injectable, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { NavigationEnd, Router } from '@angular/router';
@@ -159,7 +155,9 @@ export class PhoneLock implements AppLock {
       });
       return true;
     } catch (error) {
-      this.refused.set(!(error instanceof BiometryError) || !CLOSED.includes(error.code));
+      // Not by its class: that differs when Capacitor is there twice.
+      const { code } = error as { readonly code?: BiometryErrorType };
+      this.refused.set(code === undefined || !CLOSED.includes(code));
       return false;
     } finally {
       this.question.set(false);
