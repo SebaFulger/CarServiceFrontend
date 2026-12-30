@@ -33,7 +33,7 @@
           </app-field>
           <app-field
             [label]="t('workForm.mileage')"
-            [hint]="knownMileage()"
+            [hint]="mileage.known()"
             [messages]="mileageMessages()"
           >
             <input
@@ -47,11 +47,11 @@
             />
           </app-field>
         </div>
-        <p class="conflict" role="status">{{ warning() }}</p>
-        @if (reasonOffered()) {
+        <p class="conflict" role="status">{{ mileage.warning() }}</p>
+        @if (mileage.reasonOffered()) {
           <app-field
             [label]="t('mileage.reason')"
-            [optional]="!reasonRequired()"
+            [optional]="!mileage.reasonRequired()"
             [hint]="t('mileage.reasonHint')"
             [messages]="reasonMessages"
           >
@@ -95,16 +95,16 @@
 
       <fieldset>
         <legend [class.visually-hidden]="!wide()">{{ t('workForm.what') }}</legend>
-        <app-template-picker (picked)="fillIn($event)" />
+        <app-template-picker (picked)="usualJob.fillIn($event)" />
         <div class="filled" role="status">
-          @if (filled(); as filled) {
+          @if (usualJob.filled(); as filled) {
             <p>
               {{ filled.text }}
-              <button class="link" type="button" (click)="takeOut(filled)">
+              <button class="link" type="button" (click)="usualJob.takeOut(filled)">
                 {{ t('workForm.takeOut') }}
               </button>
             </p>
-          } @else if (tooMany()) {
+          } @else if (usualJob.tooMany()) {
             <p>{{ t('workForm.noRoom') }}</p>
           }
         </div>

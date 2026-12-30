@@ -1,4 +1,4 @@
-import { computed, inject, Signal } from '@angular/core';
+import { computed, inject, Signal, signal } from '@angular/core';
 import { forkJoin, map, Observable } from 'rxjs';
 import { loader } from '../../core/api/loader';
 import { ServiceRecord } from '../../core/api/models';
@@ -6,6 +6,8 @@ import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
+import { Session } from '../../core/session/session';
+import { readKilometres } from '../../shared/forms/numbers';
 
 interface Question {
   readonly vehicleId: string;
@@ -22,12 +24,13 @@ interface History {
 }
 
 /**
- * Warns before saving that a mileage is lower than the last known one, which takes an owner and a reason
- * (ADR 0014). It speaks only of the newest work. An older day has neighbours to be compared with, and that is
- * left to the server, which decides in any case.
+ * Whether the mileage of a form fits its car, and what there is to do if not: an owner gives a reason (ADR 0014).
+ * Before saving it warns of one that is lower than the last known one, and speaks only of the newest work. An
+ * older day has neighbours to be compared with, and that is left to the server, which decides in any case.
  */
 export class MileageCheck {
   private readonly recordsApi = inject(ServiceRecordsApi);
+  private readonly session = inject(Session);
   private readonly vehiclesApi = inject(VehiclesApi);
   private readonly formats = inject(Formats);
   private readonly t = inject(Texts).t;
@@ -46,8 +49,36 @@ export class MileageCheck {
     ),
     (question) => this.ask(question),
   );
-  /** The last known mileage of the car. */
-  readonly known = computed(() => this.history.data()?.known);
+  /** The mileage once it is typed in full. The first digits of any number are too few kilometres. */
+  private readonly settled = signal('');
+  /** What the server has refused. Its word counts, and what is said before is only a warning. */
+  private readonly refused = signal('');
+  private readonly isRefused = computed(
+    () => this.refused() !== '' && this.refused() === this.attemptOf(this.settled()),
+  );
+  /** Why the mileage does not fit, as far as anyone knows. */
+  private readonly conflict = computed(() => {
+    const mileage = readKilometres(this.settled());
+    const known = 'value' in mileage ? this.conflictWith(mileage.value) : undefined;
+    return known ?? (this.isRefused() ? this.t('problem.mileageConflict') : undefined);
+  });
+
+  /** The last known mileage of the car, in words. */
+  readonly known = computed(() => {
+    const known = this.history.data()?.known;
+    return known === undefined
+      ? undefined
+      : this.t('mileage.last', { mileage: this.formats.kilometres(known) });
+  });
+  /** Says as well what a mechanic can do, until the field itself says it. */
+  readonly warning = computed(() => {
+    const conflict = this.conflict() ?? '';
+    return conflict === '' || this.session.isOwner() || this.isRefused()
+      ? conflict
+      : `${conflict} ${this.t('mileage.conflict')}`;
+  });
+  readonly reasonOffered = computed(() => this.session.isOwner() && this.conflict() !== undefined);
+  readonly reasonRequired = computed(() => this.session.isOwner() && this.isRefused());
 
   constructor(
     private readonly vehicleId: Signal<string | undefined>,
@@ -55,8 +86,25 @@ export class MileageCheck {
     private readonly record: Signal<ServiceRecord | undefined>,
   ) {}
 
+  /** Nobody is typing this mileage any more. */
+  settle(mileage: string): void {
+    this.settled.set(mileage);
+  }
+
+  /** The server has refused this mileage. */
+  refuse(mileage: string): void {
+    this.refused.set(this.attemptOf(mileage));
+  }
+
+  /** The car, the day and the mileage are what the server judges. */
+  private attemptOf(mileage: string): string {
+    const reading = readKilometres(mileage);
+    const value = 'value' in reading ? reading.value : '';
+    return [this.vehicleId(), this.day(), value].join(' ');
+  }
+
   /** Why this mileage does not fit, in words, or nothing as far as the page can tell. */
-  conflictWith(mileage: number): string | undefined {
+  private conflictWith(mileage: number): string | undefined {
     const record = this.record();
     const unchanged = record?.mileageKm === mileage && record.serviceDate === this.day();
     const { newest = false, known = 0 } = this.history.data() ?? {};
