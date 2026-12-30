@@ -16,7 +16,7 @@ const METHODS = {
   App: ['minimizeApp'],
   AppWindow: ['setTheme', 'setSecret'],
   BiometricAuthNative: ['checkBiometry', 'internalAuthenticate'],
-  Filesystem: ['stat', 'writeFile', 'rmdir'],
+  Filesystem: ['stat', 'readFile', 'readdir', 'writeFile', 'deleteFile', 'rmdir'],
   SecureStorage: [
     'internalGetItem',
     'internalSetItem',
@@ -28,6 +28,7 @@ const METHODS = {
   TextReader: ['read', 'camera'],
 } as const;
 
+const NO_FILE = 'OS-PLUG-FILE-0008';
 const PREFIX = 'capacitor-storage_';
 
 /**
@@ -146,12 +147,25 @@ export class FakePhone {
         return undefined;
       case 'stat':
         if (!this.files.has(path)) {
-          throw failure('OS-PLUG-FILE-0008');
+          throw failure(NO_FILE);
         }
         return {};
       case 'writeFile':
         this.files.set(path, options);
         return { uri: `file:///${path}` };
+      case 'readFile':
+        if (!this.files.has(path)) {
+          throw failure(NO_FILE);
+        }
+        return { data: this.files.get(path)?.['data'] };
+      case 'readdir': {
+        const inside = [...this.files.keys()].filter((file) => file.startsWith(`${path}/`));
+        const names = inside.map((file) => file.slice(path.length + 1).split('/')[0]);
+        return { files: [...new Set(names)].map((name) => ({ name })) };
+      }
+      case 'deleteFile':
+        this.files.delete(path);
+        return undefined;
       case 'rmdir':
         for (const file of this.files.keys()) {
           if (file.startsWith(`${path}/`)) {

@@ -103,20 +103,13 @@ describe('the session on a phone', () => {
   });
 
   it('keeps the old token when the answer is lost, and the next start uses it', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout'] });
-    try {
-      installed('refresh-1');
-      const session = await start();
-      loseConnection(await nextRequest('POST', REFRESH));
-      await vi.advanceTimersByTimeAsync(1000);
-      loseConnection(await nextRequest('POST', REFRESH));
-      await vi.waitFor(() => {
-        expect(session.restoreProblem()?.code).toBe('OFFLINE');
-      });
-      expect(phone.kept('session')).toMatchObject({ token: 'refresh-1' });
-    } finally {
-      vi.useRealTimers();
-    }
+    installed('refresh-1');
+    const before = await start();
+    loseConnection(await nextRequest('POST', REFRESH));
+    await vi.waitFor(() => {
+      expect(before.restoreProblem()?.code).toBe('OFFLINE');
+    });
+    expect(phone.kept('session')).toMatchObject({ token: 'refresh-1' });
 
     const session = await start();
     const request = await nextRequest('POST', REFRESH);
@@ -149,7 +142,7 @@ describe('the session on a phone', () => {
 
     expect(session.endReason()).toBe('ended');
     await vi.waitFor(() => {
-      expect(phone.vault.size).toBe(0);
+      expect(phone.kept('session')).toBeUndefined();
     });
   });
 

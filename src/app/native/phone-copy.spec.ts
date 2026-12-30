@@ -1,0 +1,218 @@
+import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { currentUser, loseConnection, nextRequest, refuse } from '../../testing/api';
+import { FakePhone } from '../../testing/fake-phone';
+import { install, letIn, openPhoneApp } from '../../testing/open-phone-app';
+import { RECORD, TEMPLATE, VEHICLE } from '../../testing/records';
+import { DocumentsApi } from '../core/api/documents-api';
+import { toProblem } from '../core/api/problem';
+import { VehiclesApi } from '../core/api/vehicles-api';
+import { OFFLINE_COPY } from '../core/device/offline-copy';
+import { Session } from '../core/session/session';
+import { SessionKeeper } from '../core/session/session-keeper';
+
+const COPY_ADDRESS = '/api/v1/offline-copy';
+const COPY = {
+  complete: true,
+  vehicles: [VEHICLE],
+  serviceRecords: [RECORD],
+  jobTemplates: [TEMPLATE],
+};
+const HOUR = 60 * 60_000;
+const NOW = Date.parse('2026-12-30T12:00:00Z');
+
+const phone = new FakePhone('ios');
+
+describe('the copy for places without a signal', () => {
+  beforeEach(() => {
+    phone.reset();
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+  });
+
+  const filesOf = (name: string) =>
+    [...phone.files.keys()].filter((path) => path.includes(`/${name}.`));
+
+  async function start(): Promise<void> {
+    install(phone, 'refresh-1');
+    phone.keep('lock.user-ioana', 'off');
+    await openPhoneApp();
+    await letIn();
+  }
+
+  async function withCopy(copy: object = COPY, etag = '"one"'): Promise<void> {
+    await start();
+    (await nextRequest('GET', COPY_ADDRESS)).flush(copy, { headers: { ETag: etag } });
+    await vi.waitFor(() => {
+      expect(filesOf('person')).toHaveLength(1);
+    });
+  }
+
+  /** What a page asks for. The first page of the app asks too, so this one has a filter of its own. */
+  function listVehicles(q = 'cj12') {
+    return firstValueFrom(TestBed.inject(VehiclesApi).list({ q }));
+  }
+
+  async function noSignal(path = '/api/v1/vehicles'): Promise<void> {
+    loseConnection(
+      await vi.waitFor(async () => {
+        const request = await nextRequest('GET', path);
+        return request;
+      }),
+    );
+  }
+
+  const asOf = () => TestBed.inject(OFFLINE_COPY)?.asOf();
+
+  it('is fetched after signing in, and nobody can read it in the files of the phone', async () => {
+    await withCopy();
+
+    const kept = [...phone.files.entries()].filter(([path]) => path.includes('people/user-ioana'));
+    expect(kept).toHaveLength(2);
+    for (const [, { data }] of kept) {
+      expect(atob(data as string)).not.toContain('Logan');
+      expect(atob(data as string)).not.toContain('ioana');
+    }
+    // Library/NoCloud on iOS, which is in no backup.
+    expect(kept.every(([path]) => path.startsWith('LIBRARY_NO_CLOUD/'))).toBe(true);
+  });
+
+  it('answers when the server cannot be reached, and says how old it is', async () => {
+    await withCopy();
+    (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
+    expect(asOf()).toBeUndefined();
+
+    const vehicles = listVehicles();
+    await noSignal();
+    expect(await vehicles).toMatchObject({ items: [VEHICLE], totalItems: 1 });
+    expect(asOf()).toBe(NOW);
+
+    const later = listVehicles();
+    (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
+    expect(await later).toMatchObject({ totalItems: 0 });
+    expect(asOf()).toBeUndefined();
+  });
+
+  it('cannot say everything, and then the page hears that there is no signal', async () => {
+    await withCopy();
+    const report = firstValueFrom(TestBed.inject(DocumentsApi).vehicleReport('vehicle-logan'));
+    const problem = report.then(
+      () => undefined,
+      (error: unknown) => toProblem(error).code,
+    );
+    await noSignal('/api/v1/vehicles/vehicle-logan/report.pdf');
+
+    expect(await problem).toBe('OFFLINE');
+    expect(asOf()).toBe(NOW);
+  });
+
+  it('is not used when the server has an answer, whatever that is', async () => {
+    await withCopy();
+    (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
+    const vehicles = listVehicles().catch((error: unknown) => toProblem(error).code);
+    refuse(await nextRequest('GET', '/api/v1/vehicles'), 403, 'FORBIDDEN');
+
+    expect(await vehicles).toBe('FORBIDDEN');
+    expect(asOf()).toBeUndefined();
+  });
+
+  it('is asked for with what is there, and stays when nothing is new', async () => {
+    await withCopy();
+    TestBed.resetTestingModule();
+    await start();
+    const request = await nextRequest('GET', COPY_ADDRESS);
+    expect(request.request.headers.get('If-None-Match')).toBe('"one"');
+    vi.spyOn(Date, 'now').mockReturnValue(NOW + HOUR);
+    request.flush(null, { status: 304, statusText: 'Not Modified' });
+    (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
+    await vi.waitFor(async () => {
+      const vehicles = listVehicles();
+      await noSignal();
+      expect(await vehicles).toMatchObject({ totalItems: 1 });
+      expect(asOf()).toBe(NOW + HOUR);
+    });
+  });
+
+  it('is replaced as a whole, so that whoever was erased is in no file any more', async () => {
+    await withCopy();
+    TestBed.resetTestingModule();
+    await withCopy({ ...COPY, vehicles: [], serviceRecords: [] }, '"two"');
+
+    await vi.waitFor(() => {
+      expect(filesOf('copy')).toEqual(['LIBRARY_NO_CLOUD/people/user-ioana/copy.2']);
+    });
+    (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
+    const vehicles = listVehicles();
+    await noSignal();
+    expect(await vehicles).toMatchObject({ totalItems: 0 });
+  });
+
+  it('stays when the server has no time for a new one', async () => {
+    await withCopy();
+    TestBed.resetTestingModule();
+    await start();
+    refuse(await nextRequest('GET', COPY_ADDRESS), 429, 'RATE_LIMITED');
+    (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
+    const vehicles = listVehicles();
+    await noSignal();
+
+    expect(await vehicles).toMatchObject({ totalItems: 1 });
+  });
+
+  describe('at a start without a signal', () => {
+    async function remembered(now: number) {
+      await withCopy();
+      TestBed.resetTestingModule();
+      vi.spyOn(Date, 'now').mockReturnValue(now);
+      await openPhoneApp();
+      return TestBed.inject(SessionKeeper).remembered();
+    }
+
+    it('knows who was signed in', async () => {
+      expect(await remembered(NOW + 71 * HOUR)).toMatchObject({ user: currentUser() });
+    });
+
+    it.each([
+      ['after three days', NOW + 73 * HOUR],
+      ['when the clock was moved back by a year', NOW - 365 * 24 * HOUR],
+    ])('knows nobody %s, and the copy is gone', async (_when, now) => {
+      expect(await remembered(now)).toBeUndefined();
+      await vi.waitFor(() => {
+        expect([...filesOf('copy'), ...filesOf('person')]).toEqual([]);
+      });
+    });
+
+    it('goes by the clock of the server', async () => {
+      await start();
+      (await nextRequest('GET', COPY_ADDRESS)).flush(COPY, {
+        headers: { ETag: '"one"', Date: 'Tue, 29 Dec 2026 12:00:00 GMT' },
+      });
+      await vi.waitFor(() => {
+        expect(filesOf('person')).toHaveLength(1);
+      });
+      TestBed.resetTestingModule();
+      await openPhoneApp();
+      await TestBed.inject(SessionKeeper).remembered();
+      const { PhoneClock } = await import('./phone-clock');
+
+      expect(TestBed.inject(PhoneClock).now()).toBe(NOW - 24 * HOUR);
+    });
+  });
+
+  it('is deleted with its key when the person signs out', async () => {
+    await withCopy();
+    await TestBed.inject(Session).signOut();
+
+    expect(phone.vault.has('capacitor-storage_key.user-ioana')).toBe(false);
+    expect([...phone.files.keys()]).toEqual(['LIBRARY_NO_CLOUD/installed']);
+  });
+
+  it('is deleted when the server has ended the session, but not the key of what waits', async () => {
+    await withCopy();
+    TestBed.inject(Session).end();
+
+    await vi.waitFor(() => {
+      expect([...filesOf('copy'), ...filesOf('person')]).toEqual([]);
+    });
+    expect(phone.vault.has('capacitor-storage_key.user-ioana')).toBe(true);
+  });
+});

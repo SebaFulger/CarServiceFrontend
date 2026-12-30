@@ -1,4 +1,5 @@
 import { Location } from '@angular/common';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationInitStatus, ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -6,6 +7,9 @@ import { getConfig } from '@testing-library/dom';
 import { userEvent, UserEvent } from '@testing-library/user-event';
 import { App } from '../app/app';
 import { appConfig } from '../app/app.config';
+import { fileErrorInterceptor } from '../app/core/api/file-error-interceptor';
+import { timeoutInterceptor } from '../app/core/api/timeout-interceptor';
+import { sessionInterceptor } from '../app/core/session/session-interceptor';
 import { currentUser, nextRequest, sessionOf } from './api';
 import { FakePhone } from './fake-phone';
 import { usePhone } from './media';
@@ -26,11 +30,24 @@ export function install(phone: FakePhone, token?: string): void {
 
 /** Starts the app for phones as its icon does, with only the network and the native half faked. */
 export async function openPhoneApp(): Promise<UserEvent> {
-  const { nativeProviders } = await import('../app/native/providers.app');
+  const { nativeInterceptors, nativeProviders } = await import('../app/native/providers.app');
   localStorage.setItem('carservice.language', 'ro');
   usePhone();
   TestBed.configureTestingModule({
-    providers: [...appConfig.providers, ...nativeProviders, provideHttpClientTesting()],
+    providers: [
+      ...appConfig.providers,
+      // In the same order as in `app.config.ts`, which the build for the apps gives those of the phone.
+      provideHttpClient(
+        withInterceptors([
+          timeoutInterceptor,
+          ...nativeInterceptors,
+          sessionInterceptor,
+          fileErrorInterceptor,
+        ]),
+      ),
+      ...nativeProviders,
+      provideHttpClientTesting(),
+    ],
   });
   await TestBed.inject(ApplicationInitStatus).donePromise;
   document.body.append(document.createElement('app-root'));

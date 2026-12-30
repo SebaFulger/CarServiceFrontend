@@ -6,7 +6,9 @@ import { apiUrl } from '../core/api/api-url';
 import { LoginRequest, SessionResponse } from '../core/api/models';
 import { passesByItself, toProblem } from '../core/api/problem';
 import { components } from '../core/api/schema';
-import { SessionKeeper } from '../core/session/session-keeper';
+import { Remembered, SessionKeeper } from '../core/session/session-keeper';
+import { Folders } from './folders';
+import { PhoneCopy } from './phone-copy';
 import { Vault } from './vault';
 
 type MobileSession = components['schemas']['MobileSession'];
@@ -25,6 +27,8 @@ const ENDED = new HttpErrorResponse({
 export class PhoneSession extends SessionKeeper {
   private readonly http = inject(HttpClient);
   private readonly vault = inject(Vault);
+  private readonly folders = inject(Folders);
+  private readonly copy = inject(PhoneCopy);
   private readonly arrivals = new Subject<string>();
   private farewells: Promise<void> = Promise.resolve();
 
@@ -50,6 +54,10 @@ export class PhoneSession extends SessionKeeper {
     );
   }
 
+  /**
+   * Tries once. If the answer gets lost, the old token goes on working until the new one is used (ADR 0016), so the next
+   * request asks again.
+   */
   refresh(): Observable<SessionResponse> {
     return defer(() => this.token()).pipe(
       switchMap((refreshToken) =>
@@ -71,6 +79,8 @@ export class PhoneSession extends SessionKeeper {
       if (session !== null) {
         await this.leaveWith(session.token);
         await this.vault.remove(`lock.${session.userId}`);
+        await this.copy.forget();
+        await this.folders.delete(session.userId);
       }
       void this.sayGoodbye();
     });
@@ -90,9 +100,23 @@ export class PhoneSession extends SessionKeeper {
     return;
   }
 
-  /** After `logout` there is nothing left to forget. */
+  /**
+   * The copy goes at once, whoever has ended the session. What was not sent stays for the same person, unless they have
+   * signed out: then `logout` has deleted everything.
+   */
   async forget(): Promise<void> {
     await this.vault.remove('session').catch(() => undefined);
+    await this.copy.forget().catch(() => undefined);
+  }
+
+  async remembered(): Promise<Remembered | undefined> {
+    try {
+      const session = await this.vault.read('session');
+      const user = session === null ? undefined : await this.copy.remember(session.userId);
+      return user && { sessionId: SESSION_ID, user };
+    } catch {
+      return undefined;
+    }
   }
 
   /** Ends the sessions that could not be ended when their owners left. */

@@ -148,6 +148,7 @@ describe('the lock of the app', () => {
 
   it('goes with the person who signs out', async () => {
     await openOnce();
+    await arriveAt('/vehicles');
     await TestBed.inject(Session).signOut();
     (await nextRequest('POST', '/api/v1/auth/mobile/logout')).flush(null);
 

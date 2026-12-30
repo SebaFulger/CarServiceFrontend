@@ -15,8 +15,12 @@ interface Entries {
   readonly leaving: readonly string[];
 }
 
-type Entry = keyof Entries | `lock.${string}`;
-type Value<Name extends Entry> = Name extends keyof Entries ? Entries[Name] : 'on' | 'off';
+type Entry = keyof Entries | `lock.${string}` | `key.${string}`;
+type Value<Name extends Entry> = Name extends keyof Entries
+  ? Entries[Name]
+  : Name extends `lock.${string}`
+    ? 'on' | 'off'
+    : string;
 
 const MARKER = { path: 'installed', directory: Directory.LibraryNoCloud };
 const NOT_FOUND = 'OS-PLUG-FILE-0008';
