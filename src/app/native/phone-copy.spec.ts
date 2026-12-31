@@ -139,6 +139,69 @@ describe('the copy for places without a signal', () => {
     }
   });
 
+  describe('begins with the day on which the server made it', () => {
+    /** Half a minute before Thursday begins in Romania, and as long after that. */
+    const ASKED = Date.parse('2026-12-30T21:59:30Z');
+    const READ = ASKED + 60_000;
+    const MADE = { ETag: '"one"', Date: new Date(ASKED).toUTCString() };
+
+    async function daysOf(): Promise<boolean[]> {
+      const { PhoneCopy } = await import('./phone-copy');
+      const has = async (day: string) => {
+        const query = new Map(Object.entries({ from: day, to: day }));
+        const answer = await TestBed.inject(PhoneCopy).answer({ path: '/appointments', query });
+        return answer !== undefined;
+      };
+      return [await has('2026-12-30'), await has('2027-01-02'), await has('2027-01-03')];
+    }
+
+    it('also when it was under way at midnight', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(ASKED);
+      await start();
+      const request = await nextRequest('GET', COPY_ADDRESS);
+      vi.spyOn(Date, 'now').mockReturnValue(READ);
+      request.flush({ ...COPY, appointments: [] }, { headers: MADE });
+      await eventually(() => {
+        expect(filesOf('person')).toHaveLength(1);
+      });
+
+      expect(await daysOf()).toEqual([true, true, false]);
+    });
+
+    it('also when the server has answered something else before the phone could write it', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(ASKED - HOUR);
+      await withCopy({ ...COPY, appointments: [] }, '"zero"');
+      TestBed.resetTestingModule();
+      vi.spyOn(Date, 'now').mockReturnValue(ASKED);
+      let goOn: (() => void) | undefined;
+      phone.beforeWriting = async (path) => {
+        if (path.includes('/person.') && goOn === undefined) {
+          // The phone notes what time it is, and takes long.
+          await new Promise<void>((resolve) => (goOn = resolve));
+        }
+      };
+      await start();
+      const request = await nextRequest('GET', COPY_ADDRESS);
+      await eventually(() => {
+        expect(goOn).toBeDefined();
+      });
+      request.flush({ ...COPY, appointments: [] }, { headers: MADE });
+      vi.spyOn(Date, 'now').mockReturnValue(READ);
+      const vehicles = listVehicles();
+      (await nextRequest('GET', '/api/v1/vehicles')).flush(
+        { items: [], totalItems: 0 },
+        { headers: { Date: new Date(READ).toUTCString() } },
+      );
+      await vehicles;
+      goOn?.();
+      await eventually(() => {
+        expect(filesOf('copy').join()).toMatch(/copy\.2$/);
+      });
+
+      expect(await daysOf()).toEqual([true, true, false]);
+    });
+  });
+
   it.each([true, false])('says whether everything is in it: %s', async (complete) => {
     await withCopy({ ...COPY, complete });
     expect(TestBed.inject(OFFLINE_COPY)?.complete()).toBe(complete);

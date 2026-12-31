@@ -220,9 +220,11 @@ export class PhoneCopy implements OfflineCopy {
       if (!body || isOver()) {
         return;
       }
+      // The clock goes on while the phone is busy, and midnight may pass.
+      const made = Date.parse(answer.headers.get('Date') ?? '');
+      const day = dayIn(user.shop.timeZone, Number.isNaN(made) ? this.clock.now() : made);
       await this.step(async () => {
         if (!isOver()) {
-          const day = dayIn(user.shop.timeZone, this.clock.now());
           this.whole.set(body.complete);
           await this.keep(folder, new OfflineAnswers({ ...body, day }, user));
         }
