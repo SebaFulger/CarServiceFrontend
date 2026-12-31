@@ -992,8 +992,8 @@
     "field": {
       "doneKm": "mileage at that time",
       "doneOn": "day it was done",
-      "intervalKm": "comes back after (km)",
-      "intervalMonths": "comes back after (months)",
+      "intervalKm": "kilometres until it comes back",
+      "intervalMonths": "months until it comes back",
       "template": "usual job",
       "templates": "usual jobs done",
       "active": "account",

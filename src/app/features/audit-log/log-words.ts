@@ -134,7 +134,13 @@ const FIELDS: Partial<Record<string, TextKey>> = {
 } satisfies Record<AuditField, TextKey>;
 
 /** Their values are ids, which say nothing to anyone. A colleague is an id too, but has a name here. */
-const IDS: readonly AuditField[] = ['customerId', 'serviceRecordId', 'vehicleId'];
+const IDS: readonly AuditField[] = [
+  'customerId',
+  'jobTemplateId',
+  'jobTemplateIds',
+  'serviceRecordId',
+  'vehicleId',
+];
 
 const FILE_TYPES = {
   'image/jpeg': 'log.fileType.photo',
@@ -156,7 +162,9 @@ function isEdited({ field, before, after }: AuditChange): boolean {
 @Injectable({ providedIn: 'root' })
 export class LogWords {
   private readonly formats = inject(Formats);
-  private readonly t = inject(Texts).t;
+  private readonly texts = inject(Texts);
+  private readonly t = this.texts.t;
+  private readonly count = this.texts.count;
 
   /** Goes on after `who`, as in "Vlad Stănescu a modificat o lucrare". */
   deed({ action, actor, subject, subjectId, user, changes }: AuditEntry): string {
@@ -251,8 +259,12 @@ export class LogWords {
         return this.t(value === 'EN' ? 'language.en' : 'language.ro');
       case 'mechanicId':
         return nameOf(value);
+      case 'doneKm':
+      case 'intervalKm':
       case 'mileageKm':
         return this.formats.kilometres(Number(value));
+      case 'intervalMonths':
+        return this.count('count.months', Number(value));
       case 'role':
         return this.t((ROLE_TEXTS as Partial<Record<string, TextKey>>)[value]);
       case 'sizeBytes':
@@ -261,6 +273,7 @@ export class LogWords {
         return this.t((STATUS_TEXTS as Partial<Record<string, TextKey>>)[value]);
       case 'expiresAt':
         return this.formats.dayOf(value);
+      case 'doneOn':
       case 'inspectionExpiresOn':
       case 'insuranceExpiresOn':
       case 'roadTaxExpiresOn':

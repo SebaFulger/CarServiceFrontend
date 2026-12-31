@@ -69,6 +69,19 @@ describe('AuditLog', () => {
       },
     ],
     [
+      'Vlad Stănescu a modificat o mașină la câți kilometri se reface: necompletat → 15.000 km la câte luni se reface: 12 luni → 24 de luni ziua în care s-a făcut: necompletat → 20 dec. 2026 kilometrajul de atunci: necompletat → 141.000 km s-au schimbat: lucrarea obișnuită',
+      {
+        subject: 'VEHICLE',
+        changes: [
+          { field: 'jobTemplateId', after: '49ffe8bd-4025-2f55-0120-5bdae813853d' },
+          { field: 'intervalKm', after: '15000' },
+          { field: 'intervalMonths', before: '12', after: '24' },
+          { field: 'doneOn', after: '2026-12-20' },
+          { field: 'doneKm', after: '141000' },
+        ],
+      },
+    ],
+    [
       'Clientul și-a modificat datele SMS despre mașină: da → nu',
       {
         actor: 'CUSTOMER',
