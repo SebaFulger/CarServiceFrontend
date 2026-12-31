@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
-import { bodyOf, nextRequest, queryOf, refuse } from '../../../testing/api';
+import { bodyOf, keyOf, loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { APPOINTMENT, calendarOf } from '../../../testing/records';
 import { OFFLINE_COPY } from '../../core/device/offline-copy';
@@ -35,6 +35,18 @@ describe('the form for days off', () => {
 
   const save = (user: UserEvent) =>
     user.click(screen.getByRole('button', { name: 'Salvează zilele libere' }));
+
+  it('notes them once, also if the first answer is lost', async () => {
+    const user = await open();
+    await user.selectOptions(input('Cine'), 'Vlad Stănescu');
+    await save(user);
+    const first = await nextRequest('POST', TIME_OFF);
+    loseConnection(first);
+
+    await screen.findByRole('alert');
+    await save(user);
+    expect(keyOf(await nextRequest('POST', TIME_OFF))).toBe(keyOf(first));
+  });
 
   it('notes some days for a colleague and goes back to the calendar', async () => {
     const user = await open();

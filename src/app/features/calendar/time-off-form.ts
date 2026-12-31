@@ -10,12 +10,13 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { distinctUntilChanged, firstValueFrom, merge } from 'rxjs';
+import { distinctUntilChanged, merge } from 'rxjs';
 import { AppointmentsApi } from '../../core/api/appointments-api';
 import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
-import { MechanicSummary } from '../../core/api/models';
+import { CreateTimeOffRequest, MechanicSummary } from '../../core/api/models';
 import { toProblem } from '../../core/api/problem';
+import { Repeatable } from '../../core/api/request-key';
 import { OFFLINE_COPY } from '../../core/device/offline-copy';
 import { addDays, daysBetween, readDay } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
@@ -132,6 +133,8 @@ export class TimeOffForm implements OnInit {
     name: this.t('calendar.title'),
   }));
 
+  private readonly creation = new Repeatable<CreateTimeOffRequest>();
+
   constructor() {
     inject(UnsavedChanges).watch(this.form);
     const { who, fromDay, toDay } = this.form.controls;
@@ -166,13 +169,14 @@ export class TimeOffForm implements OnInit {
   protected readonly save: Work = async (stillOpen) => {
     const { who, fromDay, toDay, notes } = this.form.getRawValue();
     try {
-      await firstValueFrom(
-        this.appointmentsApi.createTimeOff({
+      await this.creation.send(
+        {
           mechanicId: who === SHOP ? undefined : who,
           fromDay,
           toDay,
           notes: notes.trim() || undefined,
-        }),
+        },
+        (body, key) => this.appointmentsApi.createTimeOff(body, key),
       );
     } catch (error) {
       if (toProblem(error).code === 'MECHANIC_BUSY') {
