@@ -61,6 +61,7 @@ import {
 } from '../../shared/forms/numbers';
 import { Segmented } from '../../shared/segmented/segmented';
 import { LineEditor } from '../../shared/work-lines/line-editor';
+import { VehiclePicker } from '../../shared/vehicle-picker/vehicle-picker';
 import { WorkLines } from '../../shared/work-lines/work-lines';
 import { MileageCheck } from './mileage-check';
 import { TemplatePicker } from './template-picker';
@@ -68,7 +69,6 @@ import { WaitingWork } from '../../shared/waiting/waiting-work';
 import { goingOn, JobDraft } from './job-draft';
 import { KeptJobText } from '../../shared/kept-job/kept-job-text';
 import { UsualJob } from './usual-job';
-import { VehiclePicker } from './vehicle-picker';
 import { WorkDone } from './work-done';
 import { Ticks, WorkTypes } from './work-types';
 

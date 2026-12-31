@@ -3,10 +3,10 @@ import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { listLoader } from '../../core/api/loader';
 import { Vehicle, VehicleSummary } from '../../core/api/models';
 import { VehiclesApi } from '../../core/api/vehicles-api';
-import { Combobox } from '../../shared/combobox/combobox';
-import { FieldControl } from '../../shared/forms/field-control';
-import { Plate } from '../../shared/plate/plate';
-import { ShortCopy } from '../../shared/signal-line/short-copy';
+import { Combobox } from '../combobox/combobox';
+import { FieldControl } from '../forms/field-control';
+import { Plate } from '../plate/plate';
+import { ShortCopy } from '../signal-line/short-copy';
 
 /**
  * Finds a car by plate, customer or phone. Before anything is typed it offers the newest cars, because
@@ -16,7 +16,7 @@ import { ShortCopy } from '../../shared/signal-line/short-copy';
   selector: 'app-vehicle-picker',
   imports: [FieldControl, Plate],
   templateUrl: './vehicle-picker.html',
-  styleUrls: ['../../shared/combobox/combobox.css', './vehicle-picker.css'],
+  styleUrls: ['../combobox/combobox.css', './vehicle-picker.css'],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: VehiclePicker, multi: true }],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
