@@ -7,7 +7,7 @@ test('signs in from the front page and works in the own shop', async ({ page, sh
   await page.getByRole('banner').getByRole('link', { name: 'Intră în cont' }).click();
   await fillSignIn(page, shop.owner.email, shop.owner.password);
   await page.getByRole('button', { name: 'Intră în cont' }).click();
-  await expect(page.getByRole('heading', { name: 'Nicio mașină încă' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'De aici începi' })).toBeVisible();
 
   await page.goto('/shop');
   await expect(page.getByRole('definition').filter({ hasText: shop.name })).toBeVisible();
@@ -76,7 +76,7 @@ for (const tab of ['open', 'closed']) {
     const login = await signingIn.promise;
     await ana.getByRole('button', { name: 'Ieși din cont' }).click();
     await login.continue();
-    await expect(vlad.getByRole('heading', { name: 'Mașini' })).toBeVisible();
+    await expect(vlad).toHaveURL('/today');
     if (tab === 'closed') {
       await vlad.close();
     }

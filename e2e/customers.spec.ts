@@ -1,4 +1,4 @@
-import { choose, fillSignIn, signIn } from './support/steps';
+import { choose, fillSignIn, openFromMenu, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
 test('adds a car together with its new customer, also after a mistake', async ({
@@ -27,7 +27,7 @@ test('adds a car together with its new customer, also after a mistake', async ({
   await expect(page.getByRole('link', { name: '0744 123 456' })).toBeVisible();
   await expect(page.getByRole('main')).toContainText('CJ 02 LUA');
 
-  await page.getByRole('link', { name: 'Clienți', exact: true }).click();
+  await openFromMenu(page, 'Clienți');
   await expect(page.getByRole('status').getByText('1 client')).toBeAttached();
 });
 
@@ -74,19 +74,19 @@ for (const { what, option, named } of [
 test('archives a customer and brings them back', async ({ page, shop, records }) => {
   await records.add('customers', { name: 'Ana Pop' });
   await signIn(page, shop.owner);
-  await page.getByRole('link', { name: 'Clienți' }).click();
+  await openFromMenu(page, 'Clienți');
   await page.getByRole('link', { name: 'Ana Pop' }).click();
   await choose(page, 'Arhivează clientul');
   await expect(page.getByText('În arhivă din')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Clienți', exact: true }).click();
+  await openFromMenu(page, 'Clienți');
   await expect(page.getByRole('heading', { name: 'Niciun client încă' })).toBeVisible();
   await page.getByRole('radio', { name: 'Arhivați' }).check();
   await page.getByRole('link', { name: 'Ana Pop' }).click();
   await page.getByRole('button', { name: 'Readu din arhivă' }).click();
   await expect(page.getByText('În arhivă din')).toBeHidden();
 
-  await page.getByRole('link', { name: 'Clienți', exact: true }).click();
+  await openFromMenu(page, 'Clienți');
   await page.getByRole('radio', { name: 'Activi' }).check();
   await expect(page.getByRole('link', { name: 'Ana Pop' })).toBeVisible();
 });
@@ -180,7 +180,7 @@ test('leaves no customer behind in the browser', async ({
 
   await signIn(page, shop.owner);
   for (const { list, one, all } of lists) {
-    await page.getByRole('link', { name: list, exact: true }).click();
+    await openFromMenu(page, list);
     await expect(page.getByRole('heading', { name: list, exact: true })).toBeVisible();
     for (const typed of ['zefira', '0744 123 456']) {
       await search.fill('');
@@ -202,7 +202,7 @@ test('leaves no customer behind in the browser', async ({
   await fillSignIn(page, otherShop.owner.email, otherShop.owner.password);
   await page.getByRole('button', { name: 'Intră în cont' }).click();
   for (const { list } of lists) {
-    await page.getByRole('link', { name: list, exact: true }).click();
+    await openFromMenu(page, list);
     await expect(page.getByRole('heading', { name: list, exact: true })).toBeVisible();
     await expect(search).toHaveValue('');
   }

@@ -1,6 +1,6 @@
 import { Page, Request } from '@playwright/test';
 import { Admin } from './support/admin';
-import { fillSignIn, reopen, signIn } from './support/steps';
+import { fillSignIn, openFromMenu, reopen, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
 const CAR = { licensePlate: 'CJ 01 LUA', brand: 'Dacia', model: 'Logan' };
@@ -102,7 +102,7 @@ test('an admin and an owner in one browser know nothing of each other', async ({
   office.on('request', (request) => asked.office.push(request));
   owner.on('request', (request) => asked.owner.push(request));
   await enterAsAdmin(office, admin);
-  await owner.getByRole('link', { name: 'Clienți', exact: true }).click();
+  await openFromMenu(owner, 'Clienți');
   await expect(owner.getByRole('heading', { name: 'Niciun client încă' })).toBeVisible();
 
   const toAdmin = asked.office.filter((request) => request.url().includes('/api/v1/admin/'));

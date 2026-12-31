@@ -117,7 +117,7 @@ for (const { locale, ...words } of LANGUAGES) {
       await page.getByRole('textbox', { name: words.email }).fill(email);
       await page.getByLabel(words.password, { exact: true }).fill(password);
       await page.getByRole('button', { name: words.signIn }).click();
-      await expect(page).toHaveURL('/vehicles');
+      await expect(page).toHaveURL('/today');
       const main = page.getByRole('main');
       const field = main.getByRole('textbox').first();
       for (const [address, content] of [
@@ -164,7 +164,7 @@ for (const { locale, ...words } of LANGUAGES) {
       await page.getByRole('textbox', { name: words.email }).fill(shop.owner.email);
       await page.getByLabel(words.password, { exact: true }).fill(shop.owner.password);
       await page.getByRole('button', { name: words.signIn }).click();
-      await expect(page).toHaveURL('/vehicles');
+      await expect(page).toHaveURL('/today');
       const main = page.getByRole('main');
       const field = main.getByRole('textbox').first();
       for (const [address, content] of [

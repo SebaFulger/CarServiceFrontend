@@ -30,7 +30,7 @@ for (const { locale, ...words } of [
       await page.getByRole('textbox', { name: 'Email' }).fill(email);
       await page.getByLabel(words.password, { exact: true }).fill(password);
       await page.getByRole('button', { name: words.signIn }).click();
-      await expect(page).toHaveURL('/vehicles');
+      await expect(page).toHaveURL('/today');
       await page.goto('/shop/close');
       await page.getByLabel(words.current).fill(password);
       await expectAccessible(page);

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { fillSignIn, signIn, openTeam } from './support/steps';
+import { fillSignIn, signIn, openFromMenu } from './support/steps';
 import { expect, test } from './support/test';
 
 test('registers a shop with any link in the mailbox, also one that a stranger asked for', async ({
@@ -34,7 +34,7 @@ test('registers a shop with any link in the mailbox, also one that a stranger as
   await expect(page.getByRole('status')).toContainText('Contul este creat.');
   await fillSignIn(page, email, password);
   await page.getByRole('button', { name: 'Intră în cont' }).click();
-  await expect(page.getByRole('heading', { name: 'Nicio mașină încă' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'De aici începi' })).toBeVisible();
 
   await page.goto(first);
   await page.getByRole('button', { name: 'Continuă' }).click();
@@ -58,7 +58,7 @@ test('ends every session with a new password', async ({ page, otherDevice, shop,
   await expect(page.getByRole('status')).toContainText('Parola este schimbată.');
   await fillSignIn(page, email, password);
   await page.getByRole('button', { name: 'Intră în cont' }).click();
-  await expect(page.getByRole('heading', { name: 'Mașini' })).toBeVisible();
+  await expect(page).toHaveURL('/today');
 
   await otherDevice.getByRole('link', { name: 'Lucrări', exact: true }).click();
   await expect(otherDevice.getByRole('heading', { name: 'Intră în cont' })).toBeVisible();
@@ -73,7 +73,7 @@ test('invites a mechanic, who joins from another device', async ({
   const email = `${randomUUID()}@example.test`;
   const password = randomUUID();
   await signIn(page, shop.owner);
-  await openTeam(page);
+  await openFromMenu(page, 'Echipă');
   await page.getByRole('link', { name: 'Invită un coleg' }).click();
   await page.getByRole('textbox', { name: 'Email' }).fill(email);
   await page.getByRole('radio', { name: 'Mecanic' }).check();
@@ -90,7 +90,7 @@ test('invites a mechanic, who joins from another device', async ({
   await expect(otherDevice.getByRole('status')).toContainText('Contul este creat.');
   await fillSignIn(otherDevice, email, password);
   await otherDevice.getByRole('button', { name: 'Intră în cont' }).click();
-  await expect(otherDevice.getByRole('heading', { name: 'Mașini' })).toBeVisible();
+  await expect(otherDevice).toHaveURL('/today');
   await expect(otherDevice.getByRole('link', { name: 'Echipă' })).toBeHidden();
 
   await page.reload();

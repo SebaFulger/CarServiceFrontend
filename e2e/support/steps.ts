@@ -11,7 +11,7 @@ export async function signIn(page: Page, { email, password }: Person): Promise<v
   await page.goto('/sign-in');
   await fillSignIn(page, email, password);
   await page.getByRole('button', { name: 'Intră în cont' }).click();
-  await expect(page.getByRole('heading', { name: 'Mașini' })).toBeVisible();
+  await expect(page).toHaveURL('/today');
 }
 
 /** What can be done with a record stands next to its heading on a desktop, and in a menu on a phone. */
@@ -25,12 +25,12 @@ export async function choose(page: Page, action: string): Promise<void> {
   await button.click();
 }
 
-/** The menu of a phone has no room for the team, so there it is on the page of the account. */
-export async function openTeam(page: Page, team = 'Echipă', account = 'Cont'): Promise<void> {
-  const link = page.getByRole('link', { name: team });
+/** The menu of a phone has no room for some pages, so there they are on the page of the account. */
+export async function openFromMenu(page: Page, name: string, account = 'Cont'): Promise<void> {
+  const link = page.getByRole('link', { name, exact: true });
   const more = page.getByRole('link', { name: account, exact: true });
-  await expect(link.or(more)).toBeVisible();
-  if (await more.isVisible()) {
+  await expect(link.or(more).first()).toBeVisible();
+  if (!(await link.isVisible())) {
     await more.click();
   }
   await link.click();

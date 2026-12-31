@@ -5,7 +5,7 @@ import { Mailbox } from './support/mailbox';
 import { isPdf, textOfPdf } from './support/pdf';
 import { takePhoto } from './support/photos';
 import { MAILBOX } from './support/stack';
-import { contentOf, open, openTeam } from './support/steps';
+import { contentOf, open, openFromMenu } from './support/steps';
 import { expect, test } from './support/test';
 
 // Two days side by side, and every page is looked at in both themes.
@@ -113,7 +113,7 @@ async function liveADay(day: Day): Promise<void> {
     await box(page, 'Email', 'Email').fill(email);
     await page.getByLabel(say('Parolă', 'Password'), { exact: true }).fill(password);
     await button(page, 'Intră în cont', 'Sign in').click();
-    await expect(page).toHaveURL('/vehicles');
+    await expect(page).toHaveURL('/today');
   };
 
   // Morning: the shop registers.
@@ -134,11 +134,11 @@ async function liveADay(day: Day): Promise<void> {
   await expectAccessible(owner);
   await button(owner, 'Creează contul', 'Create account').click();
   await enter(owner, secrets.ownerEmail, password);
-  await expect(heading(owner, 'Nicio mașină încă', 'No vehicles yet')).toBeVisible();
+  await expect(heading(owner, 'De aici începi', 'Start here')).toBeVisible();
   await expectAccessible(owner);
 
   // A mechanic joins, on another device.
-  await openTeam(owner, say('Echipă', 'Team'), say('Cont', 'Account'));
+  await openFromMenu(owner, say('Echipă', 'Team'), say('Cont', 'Account'));
   await link(owner, 'Invită un coleg', 'Invite a colleague').click();
   await box(owner, 'Email', 'Email').fill(secrets.mechanicEmail);
   await owner.getByRole('radio', { name: say('Mecanic', 'Mechanic') }).check();
@@ -178,7 +178,7 @@ async function liveADay(day: Day): Promise<void> {
   await expect(owner.getByRole('main')).toContainText(secrets.template);
 
   // A car comes in, with a customer whom nobody knows yet.
-  await link(mechanic, 'Mașină nouă', 'New vehicle').click();
+  await link(mechanic, 'Adaugă prima mașină', 'Add the first vehicle').click();
   await box(mechanic, 'Număr de înmatriculare', 'Number plate').fill(secrets.plate);
   await box(mechanic, 'Marcă', 'Make').fill('Dacia');
   await box(mechanic, 'Model', 'Model').fill('Logan');

@@ -37,7 +37,7 @@ for (const { locale, ...words } of [
       await page.getByRole('textbox', { name: 'Email' }).fill(shop.owner.email);
       await page.getByLabel(words.password, { exact: true }).fill(shop.owner.password);
       await page.getByRole('button', { name: words.signIn }).click();
-      await expect(page).toHaveURL('/vehicles');
+      await expect(page).toHaveURL('/today');
       const main = page.getByRole('main');
       const plate = main.getByText('CJ 01 LUA').first();
       for (const [address, content] of [

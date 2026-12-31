@@ -59,7 +59,7 @@ for (const { locale, ...words } of LANGUAGES) {
       await page.getByRole('textbox', { name: 'Email' }).fill(email);
       await page.getByLabel(words.password, { exact: true }).fill(password);
       await page.getByRole('button', { name: words.signIn }).click();
-      await expect(page).toHaveURL('/vehicles');
+      await expect(page).toHaveURL('/today');
     }
 
     test('photos, a link for the customer and the page behind it have no barriers', async ({
