@@ -648,7 +648,8 @@ describe('ServiceRecordForm', () => {
       async function typeAndStop(url = RECORD_URL): Promise<UserEvent> {
         const id = url.split('/').at(-1) ?? '';
         const user = await openApp(`/service-records/${id}/edit`, { as: 'MECHANIC' });
-        (await nextRequest('GET', url)).flush({ ...RECORD, id });
+        const jobTemplates = [{ id: TEMPLATE.id, name: TEMPLATE.name }];
+        (await nextRequest('GET', url)).flush({ ...RECORD, id, jobTemplates });
         await waitFor(() => {
           expect(input('Ce s-a lucrat').value).toBe(RECORD.description);
         });
@@ -677,6 +678,7 @@ describe('ServiceRecordForm', () => {
           description: 'Schimb ulei și filtre de aer',
           mileageKm: RECORD.mileageKm,
           serviceDate: RECORD.serviceDate,
+          jobTemplateIds: [TEMPLATE.id],
           lines: [{}, {}, { kind: 'PART', description: 'Garnitură', quantity: 1, unitPrice: 10 }],
         });
       });

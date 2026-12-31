@@ -109,6 +109,13 @@ export class WorkTypes {
     this.control.markAsDirty();
   }
 
+  /** Those of a job that is made anew, except for what the person has cleared since. */
+  tickAll({ jobTemplates = [] }: Partial<ServiceRecord>): void {
+    for (const { id } of jobTemplates.filter(({ id }) => !(id in this.control.value))) {
+      this.tick(id);
+    }
+  }
+
   /** Nobody has done it, and that is not asked again. */
   leaveOut(id: string): void {
     this.notDone.update((ids) => [...ids, id]);

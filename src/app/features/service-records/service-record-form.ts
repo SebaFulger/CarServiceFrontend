@@ -310,6 +310,9 @@ export class ServiceRecordForm {
         }
         if (kept !== undefined) {
           this.draft.putBack(kept);
+          if (record === undefined && kept.record !== undefined) {
+            this.types.tickAll(kept.record);
+          }
           this.mileage.settle(this.form.controls.mileageKm.value);
         }
       });
