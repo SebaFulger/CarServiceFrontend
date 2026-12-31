@@ -195,7 +195,7 @@
   "problem": {
     "offline": "Nu ajungem la server. Verifică internetul și încearcă din nou.",
     "timeout": "Răspunsul întârzie prea mult. Verifică semnalul și încearcă din nou.",
-    "needsSignal": "Pentru asta ai nevoie de semnal. Fără el merg mașinile, lucrările și căutarea.",
+    "needsSignal": "Pentru asta ai nevoie de semnal. Fără el merg mașinile, lucrările, căutarea și programările de azi și din următoarele trei zile.",
     "unavailable": "Serverul nu răspunde acum. Încearcă din nou în câteva minute.",
     "unexpected": "Ceva nu a mers. Încearcă din nou.",
     "unexpectedWithId": "Ceva nu a mers. Încearcă din nou. Cod eroare: {{ requestId }}",
@@ -514,7 +514,9 @@
     "emptyDay": "Nicio programare în ziua aceasta.",
     "unknownVehicle": "Mașină necunoscută",
     "fallenAway": "Anulate sau neprezentate",
-    "incomplete": "Sunt prea multe programări ca să încapă toate aici. Unele lipsesc."
+    "incomplete": "Sunt prea multe programări ca să încapă toate aici. Unele lipsesc.",
+    "needsSignal": "Ai nevoie de semnal pentru zilele acestea.",
+    "withoutHours": "Programul și zilele libere se văd doar cu semnal."
   },
   "appointment": {
     "title": "Programare",
@@ -537,10 +539,12 @@
     "cancelConfirm": "Anulează programarea",
     "keep": "Păstreaz-o",
     "busy": "{{ name }} are deja altceva la ora asta. Mută programarea sau alege alt mecanic.",
-    "stale": "Altcineva a schimbat programarea între timp. Acum o vezi așa cum este."
+    "stale": "Altcineva a schimbat programarea între timp. Acum o vezi așa cum este.",
+    "needsSignal": "Ca să schimbi programarea ai nevoie de semnal. Lucrarea o poți începe și fără."
   },
   "appointmentForm": {
     "createTitle": "Programare nouă",
+    "needsSignal": "Ca să programezi ai nevoie de semnal: doar serverul știe dacă ora e liberă.",
     "editTitle": "Modifică programarea",
     "when": "Mașina și ora",
     "what": "Cine și ce",
@@ -572,6 +576,7 @@
   },
   "timeOff": {
     "title": "Zile libere",
+    "needsSignal": "Ca să pui zile libere ai nevoie de semnal.",
     "who": "Cine",
     "choose": "Alege",
     "whoMissing": "Alege un coleg sau tot service-ul.",

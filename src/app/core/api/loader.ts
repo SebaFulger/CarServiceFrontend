@@ -10,6 +10,8 @@ export interface Loader<Data> {
   readonly data: Signal<Data | undefined>;
   readonly problem: Signal<Problem | undefined>;
   readonly loading: Signal<boolean>;
+  /** What is shown is what a phone has kept, which does not know everything. */
+  readonly withoutSignal: Signal<boolean>;
   reload(): void;
 }
 
@@ -45,9 +47,10 @@ export function loader<Request, Data>(
   toObservable(next)
     .pipe(
       switchMap(({ request }): Observable<State<Data>> => {
-        state.update(({ data }) => ({
+        state.update(({ data, withoutSignal }) => ({
           loading: true,
           data: data !== undefined && (quiet || keep(data)) ? data : undefined,
+          withoutSignal,
         }));
         quiet = false;
         return request === undefined
@@ -75,7 +78,9 @@ export function loader<Request, Data>(
       }
     };
     effect(() => {
-      if (copy?.asOf() === undefined && untracked(state).withoutSignal) {
+      const isBack = copy?.asOf() === undefined;
+      const { withoutSignal, loading } = untracked(state);
+      if (isBack && withoutSignal && !loading) {
         refresh();
       }
     });
@@ -94,6 +99,7 @@ export function loader<Request, Data>(
     data: computed(() => state().data),
     problem: computed(() => state().problem),
     loading: computed(() => state().loading),
+    withoutSignal: computed(() => state().withoutSignal === true),
     reload: () => {
       attempt.update((count) => count + 1);
     },

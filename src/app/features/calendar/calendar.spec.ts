@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
@@ -6,6 +7,7 @@ import { usePhone } from '../../../testing/media';
 import { address, drawn, openApp, textOf } from '../../../testing/open-app';
 import { APPOINTMENT, calendarOf, SETTINGS } from '../../../testing/records';
 import { ApiShopSettings, Appointment, Calendar, Role, TimeOff } from '../../core/api/models';
+import { OFFLINE_COPY } from '../../core/device/offline-copy';
 
 const CALENDAR = '/api/v1/appointments';
 const HOURS = '/api/v1/shop/settings';
@@ -424,6 +426,61 @@ describe('the calendar', () => {
 
       await reopen('/calendar?day=2027-01-17', 'MECHANIC');
       expect(screen.queryByText('Loc liber')).toBeNull();
+    });
+  });
+
+  describe('on a phone without a signal', () => {
+    const asOf = signal<number | undefined>(undefined);
+    const ONLY_WITH_SIGNAL = 'Programul și zilele libere se văd doar cu semnal.';
+
+    beforeEach(() => {
+      asOf.set(Date.parse('2027-01-12T07:00:00Z'));
+      TestBed.overrideProvider(OFFLINE_COPY, { useValue: { asOf, complete: signal(true) } });
+    });
+
+    it('promises no free hour, although it has known the hours of the shop', async () => {
+      usePhone();
+      asOf.set(undefined);
+      await open(calendarOf([at('12:00', '13:00', { mechanic: IOANA })]));
+      expect(screen.getAllByText('Loc liber')).toHaveLength(2);
+
+      // The signal goes, and what the phone has kept answers.
+      asOf.set(Date.parse('2027-01-12T07:00:00Z'));
+      fireEvent(document, new Event('visibilitychange'));
+      (await nextRequest('GET', CALENDAR)).flush(
+        calendarOf([at('12:00', '13:00', { mechanic: IOANA })]),
+      );
+      expect(await screen.findByText(ONLY_WITH_SIGNAL)).toBeTruthy();
+      expect(screen.queryByText('Loc liber')).toBeNull();
+      expect(list()).toHaveLength(1);
+
+      // Neither does it while the server is asked again.
+      asOf.set(undefined);
+      const again = await nextRequest('GET', CALENDAR);
+      await drawn();
+      expect(screen.queryByText('Loc liber')).toBeNull();
+      again.flush(calendarOf([]));
+      expect(await screen.findByText('Loc liber')).toBeTruthy();
+      expect(screen.queryByText(ONLY_WITH_SIGNAL)).toBeNull();
+    });
+
+    it('shows the day without waiting for the hours of the shop, and offers no time to click', async () => {
+      await openApp('/calendar', { as: 'MECHANIC' });
+      (await nextRequest('GET', CALENDAR)).flush(calendarOf([at('10:00', '11:00')]));
+      await nextRequest('GET', HOURS);
+
+      await waitFor(() => {
+        expect(list()).toHaveLength(1);
+      });
+      expect(screen.queryByText('10:30', { selector: 'a' })).toBeNull();
+    });
+
+    it('says that other days need a signal', async () => {
+      await openApp('/calendar?day=2027-01-16', { as: 'MECHANIC' });
+      loseConnection(await nextRequest('GET', CALENDAR));
+
+      expect(await screen.findByText('Ai nevoie de semnal pentru zilele acestea.')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Încearcă din nou' })).toBeTruthy();
     });
   });
 

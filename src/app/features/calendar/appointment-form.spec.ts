@@ -1,9 +1,12 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, keyOf, loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { address, drawn, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { APPOINTMENT, calendarOf, pageOf, SETTINGS, VEHICLE } from '../../../testing/records';
 import { Appointment, Role } from '../../core/api/models';
+import { OFFLINE_COPY } from '../../core/device/offline-copy';
 
 const APPOINTMENTS = '/api/v1/appointments';
 const ONE = `${APPOINTMENTS}/appointment-1`;
@@ -54,6 +57,58 @@ describe('the form of an appointment', () => {
 
   const save = (user: UserEvent) =>
     user.click(screen.getByRole('button', { name: 'Salvează programarea' }));
+
+  describe('on a phone', () => {
+    const asOf = signal<number | undefined>(undefined);
+    const NEEDS_SIGNAL =
+      'Ca să programezi ai nevoie de semnal: doar serverul știe dacă ora e liberă.';
+    const saveButton = () => screen.queryByRole('button', { name: 'Salvează programarea' });
+
+    beforeEach(() => {
+      asOf.set(undefined);
+      TestBed.overrideProvider(OFFLINE_COPY, { useValue: { asOf, complete: signal(true) } });
+    });
+
+    it.each(['/appointments/new', '/appointments/appointment-1/edit'])(
+      'says on %s that there is no signal before anybody types, and shows the form once there is one',
+      async (page) => {
+        asOf.set(Date.parse('2027-01-11T07:00:00Z'));
+        const user = await openApp(page, { as: 'MECHANIC' });
+        if (page.endsWith('/edit')) {
+          (await nextRequest('GET', ONE)).flush(APPOINTMENT);
+        }
+        loseConnection(await nextRequest('GET', '/api/v1/shop/settings'));
+        expect(textOf(await screen.findByRole('alert'))).toContain(NEEDS_SIGNAL);
+        expect(saveButton()).toBeNull();
+
+        await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+        (await nextRequest('GET', '/api/v1/shop/settings')).flush(SETTINGS);
+        asOf.set(undefined);
+        await waitFor(() => {
+          expect(saveButton()).toBeTruthy();
+        });
+      },
+    );
+
+    it('keeps what is typed when the signal goes, and says nothing about free hours any more', async () => {
+      const user = await open('/appointments/new?day=2027-01-12&startTime=10:00');
+      expect(main()).toContain('Ioana Șerban nu are nimic în ziua aceasta.');
+      await user.selectOptions(input('Mecanic'), 'user-vlad');
+      await user.type(input(/Ce are de făcut/), 'Frâne');
+
+      asOf.set(Date.parse('2027-01-11T07:00:00Z'));
+      put('Ziua', '2027-01-13');
+      (await nextRequest('GET', APPOINTMENTS)).flush(calendarOf([], { mechanics: [] }));
+
+      expect(textOf(await screen.findByRole('alert'))).toBe(NEEDS_SIGNAL);
+      expect(input(/Ce are de făcut/).value).toBe('Frâne');
+      await waitFor(() => {
+        expect(main()).not.toContain('nu are nimic');
+      });
+      // The phone does not know the whole team.
+      expect(input('Mecanic').value).toBe('user-vlad');
+    });
+  });
 
   it('books a car that is found by its plate, and shows the appointment', async () => {
     const user = await open('/appointments/new?day=2027-01-12&startTime=10:00');

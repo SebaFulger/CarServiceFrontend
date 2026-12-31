@@ -2,9 +2,18 @@
   [heading]="id() === undefined ? t('appointmentForm.createTitle') : t('appointmentForm.editTitle')"
   [back]="back()"
 >
-  @if (subject().problem(); as problem) {
+  @if (signalMissing() && !isBegun()) {
+    <app-message role="alert" [text]="t('appointmentForm.needsSignal')">
+      <button class="button button-quiet" type="button" (click)="settings.reload()">
+        {{ t('action.retry') }}
+      </button>
+    </app-message>
+  } @else if (subject().problem(); as problem) {
     <app-problem-message [problem]="problem" (retry)="subject().reload()" />
   } @else if (ready()) {
+    @if (signalMissing()) {
+      <app-notice>{{ t('appointmentForm.needsSignal') }}</app-notice>
+    }
     <form class="form" [formGroup]="form" [appSaveForm]="save">
       <fieldset>
         <legend [class.visually-hidden]="!wide()">{{ t('appointmentForm.when') }}</legend>
@@ -84,11 +93,11 @@
               </button>
             </p>
           } @else if (typedDay(); as day) {
-            @if (calendar.data(); as calendar) {
+            @if (!calendar.withoutSignal() && calendar.data(); as known) {
               <app-mechanic-day
                 [mechanic]="mechanic"
                 [day]="day"
-                [calendar]="calendar"
+                [calendar]="known"
                 [except]="appointment.data()"
               />
             }

@@ -30,6 +30,7 @@ import { toProblem } from '../../core/api/problem';
 import { Repeatable } from '../../core/api/request-key';
 import { ShopApi } from '../../core/api/shop-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
+import { OFFLINE_COPY } from '../../core/device/offline-copy';
 import { addMonths, LAST_MINUTE, minutesOf, readDay, readTime, timeAt } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
@@ -53,7 +54,9 @@ import {
   toLine,
   toOptionalLine,
 } from '../../shared/forms/validators';
+import { Message } from '../../shared/message/message';
 import { ProblemMessage } from '../../shared/message/problem-message';
+import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { VehiclePicker } from '../../shared/vehicle-picker/vehicle-picker';
 import { closureOn, covers, openingOn } from './day-plan';
@@ -77,6 +80,8 @@ const MONTHS_AHEAD = 24;
     FormActions,
     FormSkeleton,
     MechanicDay,
+    Message,
+    Notice,
     Page,
     ProblemMessage,
     ReactiveFormsModule,
@@ -176,13 +181,21 @@ export class AppointmentForm {
         .pipe(map((calendar) => ({ ...calendar, day }))),
     ({ day }) => day === this.askedDay(),
   );
-  private readonly settings = loader(
+  protected readonly settings = loader(
     () => 'settings',
     () => this.shopApi.settings(),
   );
-  /** The team as it came with the last day, and in any case whoever is chosen at first. */
+  private readonly copy = inject(OFFLINE_COPY);
+  /** Only the server knows whether an hour is free, so nothing can be booked. */
+  protected readonly signalMissing = computed(() => this.copy?.asOf() !== undefined);
+  /** What somebody has typed already stays on the screen. */
+  protected readonly isBegun = computed(() => {
+    this.typed();
+    return this.form.dirty;
+  });
+  /** The team as it came with the last day, and in any case whoever is chosen at first. A phone does not know all of it. */
   protected readonly mechanics = linkedSignal<MechanicSummary[] | undefined, MechanicSummary[]>({
-    source: () => this.calendar.data()?.mechanics,
+    source: () => (this.calendar.withoutSignal() ? undefined : this.calendar.data()?.mechanics),
     computation: (team, before) => {
       const people = team ?? before?.value ?? [];
       const { user } = this.session;

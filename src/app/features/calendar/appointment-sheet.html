@@ -48,6 +48,9 @@
   @if (problem(); as text) {
     <app-notice>{{ text }}</app-notice>
   }
+  @if (signalMissing() && session.canEdit() && appointment.data() !== undefined) {
+    <app-notice kind="info">{{ t('appointment.needsSignal') }}</app-notice>
+  }
   @if (appointment.problem(); as problem) {
     <app-problem-message [problem]="problem" (retry)="appointment.reload()" />
   } @else if (appointment.data(); as appointment) {

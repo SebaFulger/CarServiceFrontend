@@ -51,7 +51,7 @@ describe('a phone without a signal', () => {
 
     expect(
       await screen.findByText(
-        'Pentru asta ai nevoie de semnal. Fără el merg mașinile, lucrările și căutarea.',
+        'Pentru asta ai nevoie de semnal. Fără el merg mașinile, lucrările, căutarea și programările de azi și din următoarele trei zile.',
       ),
     ).toBeTruthy();
   });

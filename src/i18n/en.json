@@ -195,7 +195,7 @@
   "problem": {
     "offline": "We cannot reach the server. Check your internet connection and try again.",
     "timeout": "The answer is taking too long. Check your signal and try again.",
-    "needsSignal": "This needs a signal. Without one you can use vehicles, work orders and the search.",
+    "needsSignal": "This needs a signal. Without one you can use vehicles, work orders, the search, and the appointments of today and the next three days.",
     "unavailable": "The server is not responding right now. Try again in a few minutes.",
     "unexpected": "Something went wrong. Try again.",
     "unexpectedWithId": "Something went wrong. Try again. Error code: {{ requestId }}",
@@ -514,7 +514,9 @@
     "emptyDay": "No appointments on this day.",
     "unknownVehicle": "Unknown vehicle",
     "fallenAway": "Cancelled or did not come",
-    "incomplete": "There are too many appointments to fit here. Some are missing."
+    "incomplete": "There are too many appointments to fit here. Some are missing.",
+    "needsSignal": "You need a signal for these days.",
+    "withoutHours": "Opening hours and days off only show with a signal."
   },
   "appointment": {
     "title": "Appointment",
@@ -537,10 +539,12 @@
     "cancelConfirm": "Cancel the appointment",
     "keep": "Keep it",
     "busy": "{{ name }} already has something else at that time. Move the appointment or choose another mechanic.",
-    "stale": "Someone else has changed the appointment in the meantime. This is how it is now."
+    "stale": "Someone else has changed the appointment in the meantime. This is how it is now.",
+    "needsSignal": "To change the appointment you need a signal. You can start the work without one."
   },
   "appointmentForm": {
     "createTitle": "New appointment",
+    "needsSignal": "To book you need a signal: only the server knows whether the time is free.",
     "editTitle": "Change the appointment",
     "when": "Vehicle and time",
     "what": "Who and what",
@@ -572,6 +576,7 @@
   },
   "timeOff": {
     "title": "Days off",
+    "needsSignal": "To add days off you need a signal.",
     "who": "Who",
     "choose": "Choose",
     "whoMissing": "Choose a colleague or the whole shop.",

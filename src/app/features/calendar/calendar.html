@@ -51,10 +51,17 @@
     <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
   }
   @if (calendar.problem(); as problem) {
-    <app-problem-message [problem]="problem" (retry)="calendar.reload()" />
+    <app-problem-message
+      [problem]="problem"
+      [explained]="explained()"
+      (retry)="calendar.reload()"
+    />
   } @else if (ready(); as calendar) {
     @if (!calendar.complete) {
       <app-notice kind="info">{{ t('calendar.incomplete') }}</app-notice>
+    }
+    @if (fromPhone()) {
+      <p class="none">{{ t('calendar.withoutHours') }}</p>
     }
     @switch (shownView()) {
       @case ('day') {

@@ -1,8 +1,11 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { APPOINTMENT, calendarOf } from '../../../testing/records';
+import { OFFLINE_COPY } from '../../core/device/offline-copy';
 
 const CALENDAR = '/api/v1/appointments';
 const TIME_OFF = '/api/v1/time-off';
@@ -132,6 +135,26 @@ describe('the form for days off', () => {
     await waitFor(() => {
       expect(mistakeIn(input('Prima zi'))).toBeUndefined();
     });
+  });
+
+  it('says on a phone without a signal that it needs one, but keeps what is typed', async () => {
+    const asOf = signal<number | undefined>(Date.parse('2027-01-11T07:00:00Z'));
+    TestBed.overrideProvider(OFFLINE_COPY, { useValue: { asOf, complete: signal(true) } });
+    await openApp('/time-off/new', { as: 'OWNER' });
+    (await nextRequest('GET', CALENDAR)).flush(calendarOf([]));
+    expect(textOf(await screen.findByRole('alert'))).toContain(
+      'Ca să pui zile libere ai nevoie de semnal.',
+    );
+    expect(screen.queryByRole('button', { name: 'Salvează zilele libere' })).toBeNull();
+
+    asOf.set(undefined);
+    (await nextRequest('GET', CALENDAR)).flush(calendarOf([]));
+    fireEvent.input(await screen.findByLabelText(/Motiv/), { target: { value: 'Concediu' } });
+    asOf.set(Date.parse('2027-01-11T07:00:00Z'));
+    expect(textOf(await screen.findByRole('alert'))).toBe(
+      'Ca să pui zile libere ai nevoie de semnal.',
+    );
+    expect(input(/Motiv/).value).toBe('Concediu');
   });
 
   it('is for owners', async () => {

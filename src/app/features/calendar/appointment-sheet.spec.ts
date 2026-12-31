@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, nextRequest, refuse } from '../../../testing/api';
@@ -5,6 +7,7 @@ import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
 import { APPOINTMENT } from '../../../testing/records';
 import { Appointment, AppointmentStatus, Role } from '../../core/api/models';
+import { OFFLINE_COPY } from '../../core/device/offline-copy';
 
 const ONE = '/api/v1/appointments/appointment-1';
 const PAGE = '/appointments/appointment-1';
@@ -192,6 +195,42 @@ describe('the page of an appointment', () => {
     await user.click(within(menu).getByRole('button', { name: 'Mută' }));
     await waitFor(() => {
       expect(address()).toBe(`${PAGE}/edit`);
+    });
+  });
+
+  describe('on a phone without a signal', () => {
+    const asOf = signal<number | undefined>(undefined);
+    const NEEDS_SIGNAL =
+      'Ca să schimbi programarea ai nevoie de semnal. Lucrarea o poți începe și fără.';
+
+    beforeEach(() => {
+      usePhone();
+      asOf.set(Date.parse('2027-01-12T07:00:00Z'));
+      TestBed.overrideProvider(OFFLINE_COPY, { useValue: { asOf, complete: signal(true) } });
+    });
+
+    it('lets people start the job and nothing else, until there is one again', async () => {
+      await open();
+      expect(screen.getByRole('link', { name: 'Începe lucrarea' })).toBeTruthy();
+      expect(screen.getByText(NEEDS_SIGNAL)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Mai multe acțiuni' })).toBeNull();
+
+      asOf.set(undefined);
+      (await nextRequest('GET', ONE)).flush(APPOINTMENT);
+      expect(await screen.findByRole('button', { name: 'Mai multe acțiuni' })).toBeTruthy();
+      expect(screen.queryByText(NEEDS_SIGNAL)).toBeNull();
+    });
+
+    it('does not offer to confirm', async () => {
+      await open({ status: 'REQUESTED' });
+
+      expect(screen.queryByRole('button', { name: 'Confirmă' })).toBeNull();
+    });
+
+    it('has nothing to say about changes to those who only read', async () => {
+      await open({}, 'READ_ONLY');
+
+      expect(screen.queryByText(NEEDS_SIGNAL)).toBeNull();
     });
   });
 

@@ -17,6 +17,7 @@ import { Attempt } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import { Appointment, AppointmentStatus } from '../../core/api/models';
 import { toProblem } from '../../core/api/problem';
+import { OFFLINE_COPY } from '../../core/device/offline-copy';
 import { Formats } from '../../core/i18n/formats';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { TextKey } from '../../core/i18n/text-key';
@@ -87,6 +88,10 @@ export class AppointmentSheet {
     );
   });
 
+  private readonly copy = inject(OFFLINE_COPY);
+  /** Then the work can be begun, but nothing about the appointment can be changed. */
+  protected readonly signalMissing = computed(() => this.copy?.asOf() !== undefined);
+
   /** What was only asked for has to be promised, and what was cancelled can be promised again. */
   protected readonly isOpen = computed(() => {
     const status = this.appointment.data()?.status;
@@ -97,13 +102,14 @@ export class AppointmentSheet {
     const appointment = this.appointment.data();
     return (
       appointment !== undefined &&
-      (this.session.canEdit() || appointment.serviceRecordId !== undefined)
+      (appointment.serviceRecordId !== undefined ||
+        (this.session.canEdit() && !(this.isOpen() && this.signalMissing())))
     );
   });
   /** Everything that would change something. */
   protected readonly deeds = computed((): Deed[] => {
     const status = this.appointment.data()?.status;
-    if (status === undefined || !this.session.canEdit()) {
+    if (status === undefined || !this.session.canEdit() || this.signalMissing()) {
       return [];
     }
     return (['move', 'IN_SHOP', 'DONE', 'NO_SHOW', 'CANCELLED'] as const).filter(

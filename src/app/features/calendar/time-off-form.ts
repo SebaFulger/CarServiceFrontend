@@ -16,6 +16,7 @@ import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import { MechanicSummary } from '../../core/api/models';
 import { toProblem } from '../../core/api/problem';
+import { OFFLINE_COPY } from '../../core/device/offline-copy';
 import { addDays, daysBetween, readDay } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
@@ -28,6 +29,8 @@ import { FieldControl } from '../../shared/forms/field-control';
 import { FormActions } from '../../shared/forms/form-actions';
 import { SaveForm } from '../../shared/forms/save-form';
 import { maxTextLength, required } from '../../shared/forms/validators';
+import { Message } from '../../shared/message/message';
+import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { AppointmentSubject } from './appointment-subject';
 
@@ -45,6 +48,8 @@ const LONGEST = 60;
     Field,
     FieldControl,
     FormActions,
+    Message,
+    Notice,
     Page,
     ReactiveFormsModule,
     RouterLink,
@@ -83,6 +88,14 @@ export class TimeOffForm implements OnInit {
     notes: ['', maxTextLength(500)],
   });
   private readonly typed = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  private readonly copy = inject(OFFLINE_COPY);
+  /** Whoever is off must have no appointments, and only the server knows them all. */
+  protected readonly signalMissing = computed(() => this.copy?.asOf() !== undefined);
+  /** What somebody has typed already stays on the screen. */
+  protected readonly isBegun = computed(() => {
+    this.typed();
+    return this.form.dirty;
+  });
   protected readonly isShop = computed(() => this.typed().who === SHOP);
   /** The days, once both ends make sense. */
   private readonly days = computed(
@@ -98,7 +111,8 @@ export class TimeOffForm implements OnInit {
   );
   protected readonly calendar = loader(this.days, (days) => this.appointmentsApi.calendar(days));
   protected readonly mechanics = linkedSignal<MechanicSummary[] | undefined, MechanicSummary[]>({
-    source: () => this.calendar.data()?.mechanics,
+    // A phone does not know the whole team.
+    source: () => (this.calendar.withoutSignal() ? undefined : this.calendar.data()?.mechanics),
     computation: (team, before) => team ?? before?.value ?? [],
   });
   protected readonly mechanic = computed(() =>

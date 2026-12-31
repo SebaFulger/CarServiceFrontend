@@ -11,9 +11,10 @@ import { Attempt } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import { TimeOff } from '../../core/api/models';
 import { ShopApi } from '../../core/api/shop-api';
+import { OFFLINE_COPY } from '../../core/device/offline-copy';
 import { addDays, addMonths, minutesOf, readDay, weekOf, weeksOfMonth } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
-import { ProblemTexts } from '../../core/i18n/problem-texts';
+import { Explained, ProblemTexts } from '../../core/i18n/problem-texts';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { ListAddress } from '../../core/layout/list-address';
@@ -88,6 +89,7 @@ export class CalendarPage {
   private readonly appointmentsApi = inject(AppointmentsApi);
   private readonly shopApi = inject(ShopApi);
   private readonly overlays = inject(Overlays);
+  private readonly copy = inject(OFFLINE_COPY);
 
   /** Counts how often someone has come back to this page. Another day may have begun meanwhile. */
   private readonly returns = signal(0);
@@ -149,13 +151,22 @@ export class CalendarPage {
     () => this.shopApi.settings(),
     () => true,
   );
+  /** What a phone keeps says neither when the shop is open nor who is off, so no hour may look free. */
+  protected readonly fromPhone = this.calendar.withoutSignal;
   /** Without the hours of the shop there is still a calendar. */
   protected readonly ready = computed(() =>
-    this.settings.data() === undefined && this.settings.problem() === undefined
+    this.settings.data() === undefined && this.settings.problem() === undefined && !this.fromPhone()
       ? undefined
       : this.calendar.data(),
   );
-  protected readonly openingHours = computed(() => this.settings.data()?.openingHours);
+  protected readonly openingHours = computed(() =>
+    this.fromPhone() ? undefined : this.settings.data()?.openingHours,
+  );
+  /** A phone keeps today and the next three days. */
+  protected readonly explained = computed((): Explained => {
+    const text = this.t('calendar.needsSignal');
+    return this.copy?.asOf() === undefined ? {} : { OFFLINE: text, TIMEOUT: text };
+  });
 
   protected readonly shares = computed((): Share[] => {
     const calendar = this.calendar.data();
@@ -250,7 +261,7 @@ export class CalendarPage {
   });
 
   protected readonly bookable = computed(
-    () => this.session.canEdit() && this.shownDay() >= this.today(),
+    () => this.session.canEdit() && this.shownDay() >= this.today() && !this.fromPhone(),
   );
   /** What the form begins with. Nobody books for a day that has passed. */
   protected readonly booking = computed(() => {
