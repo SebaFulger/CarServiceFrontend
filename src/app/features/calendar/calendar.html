@@ -95,19 +95,19 @@
               {{ text }}
             </button>
           }
-          <label>
-            <span>{{ t('calendar.whose') }}</span>
-            <span class="select">
-              <select #box class="control" (change)="chooseMechanic(box.value)">
-                @for (person of people(); track person.id) {
-                  <option [value]="person.id" [selected]="person.id === shown()">
-                    {{ person.name }}
-                  </option>
-                }
-              </select>
-            </span>
-          </label>
           @if (share(); as share) {
+            <label>
+              <span>{{ t('calendar.whose') }}</span>
+              <span class="select">
+                <select #box class="control" (change)="chooseMechanic(box.value)">
+                  @for (person of people(); track person.id) {
+                    <option [value]="person.id" [selected]="person.id === shown()">
+                      {{ person.name }}
+                    </option>
+                  }
+                </select>
+              </span>
+            </label>
             <app-day-rows
               [day]="shownDay()"
               [share]="share"
@@ -118,6 +118,8 @@
             @if (share.appointments.length === 0) {
               <p class="none">{{ t('calendar.emptyDay') }}</p>
             }
+          } @else {
+            <p class="none">{{ t('calendar.emptyDay') }}</p>
           }
         }
         @if (fallenAway(); as entries) {

@@ -475,6 +475,15 @@ describe('the calendar', () => {
       expect(screen.queryByText('10:30', { selector: 'a' })).toBeNull();
     });
 
+    it('says that a day is empty also to a reader whose phone knows no mechanic', async () => {
+      usePhone();
+      await openApp('/calendar', { as: 'READ_ONLY' });
+      (await nextRequest('GET', CALENDAR)).flush(calendarOf([], { mechanics: [] }));
+
+      expect(await screen.findByText('Nicio programare în ziua aceasta.')).toBeTruthy();
+      expect(screen.queryByLabelText('Mecanic')).toBeNull();
+    });
+
     it('says that other days need a signal', async () => {
       await openApp('/calendar?day=2027-01-16', { as: 'MECHANIC' });
       loseConnection(await nextRequest('GET', CALENDAR));
