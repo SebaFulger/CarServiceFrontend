@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { JobTemplateSummary, ServiceRecord } from '../core/api/models';
+import { Appointment, JobTemplateSummary, ServiceRecord } from '../core/api/models';
 import { Problem, toProblem } from '../core/api/problem';
 import { sameLines, Work, workOf } from '../core/api/work';
 import { Replaced } from '../core/device/outbox';
+import { isFinished, startedWith } from './planned-work';
 import {
   ChangedWork,
   Entry,
@@ -311,6 +312,22 @@ export function workFor(queue: Queue, recordId: string): WaitingJob | undefined 
 export function appointmentOf(queue: Queue, recordId: string): string | undefined {
   const entry = allWorkFor(queue, recordId).find(({ kind }) => kind === 'new');
   return entry?.kind === 'new' ? entry.creation.appointmentId : undefined;
+}
+
+/** What waits for an appointment, one after the other as the server will get it. */
+export function withWork(queue: Queue, appointment: Appointment): Appointment {
+  return queue.entries.reduce((so, entry) => {
+    switch (entry.kind) {
+      case 'new':
+        return entry.creation.appointmentId === so.id ? startedWith(so, entry.shown) : so;
+      case 'change':
+        return isSame(queue, so.serviceRecordId, entry.recordId) && isFinished(entry.changes.status)
+          ? { ...so, status: 'DONE' }
+          : so;
+      case 'photo':
+        return so;
+    }
+  }, appointment);
 }
 
 // Inside

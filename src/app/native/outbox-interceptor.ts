@@ -9,8 +9,10 @@ import { inject, Injectable } from '@angular/core';
 import { catchError, defer, map, Observable, of, switchMap, throwError } from 'rxjs';
 import { apiUrl } from '../core/api/api-url';
 import {
+  Appointment,
   Attachment,
   AttachmentPage,
+  Calendar,
   CreateServiceRecordRequest,
   NewAttachment,
   ServiceRecord,
@@ -82,6 +84,19 @@ export const outboxInterceptor: HttpInterceptorFn = (request, next) => {
               ),
             );
     }
+  }
+  if (kind === 'appointments' && real.method === 'GET') {
+    return defer(() => outbox.settled()).pipe(
+      switchMap(go),
+      map(
+        id === undefined
+          ? changed<Calendar>((calendar) => ({
+              ...calendar,
+              appointments: calendar.appointments.map((entry) => outbox.withWork(entry)),
+            }))
+          : changed<Appointment>((appointment) => outbox.withWork(appointment)),
+      ),
+    );
   }
   if (path === '/uploads/attachments' && real.method === 'POST') {
     return addPhoto(real, { outbox, seen, copy });

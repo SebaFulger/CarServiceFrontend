@@ -7,6 +7,7 @@ import {
 } from '@angular/common/http';
 import { defer, firstValueFrom, Observable, of, throwError } from 'rxjs';
 import {
+  Appointment,
   Attachment,
   CreateServiceRecordRequest,
   CurrentUser,
@@ -25,6 +26,7 @@ const NAMES: Readonly<Record<string, string>> = {
 const KEPT_MS = 30 * 24 * 60 * 60_000;
 /** Less than any car here has. */
 const LEAST_KM = 1000;
+const FINISHED: readonly string[] = ['DONE', 'INVOICED'];
 
 interface FakeSession {
   readonly user: CurrentUser;
@@ -39,6 +41,9 @@ interface FakeSession {
 export class FakeWorkServer {
   readonly records = new Map<string, ServiceRecord>();
   readonly photos: Attachment[] = [];
+  readonly appointments = new Map<string, Appointment>();
+  /** The appointments that new jobs have named, by the ids of the jobs. */
+  readonly begunFrom = new Map<string, string>();
   /** What has arrived, in this order. */
   readonly log: string[] = [];
   private readonly keys = new Map<string, { readonly id: string; readonly at: number }>();
@@ -52,6 +57,8 @@ export class FakeWorkServer {
   reachable = true;
   /** What time it is there. */
   now = () => Date.now();
+  /** Copies for places without a signal do not get through, as when a large answer is on its way for too long. */
+  sendsCopies = true;
   /** Decides for each answer whether it gets lost on its way back. */
   loses: () => boolean = () => false;
   /** Decides whether it refuses, with what. Without a code it was not the API that did. */
@@ -60,7 +67,8 @@ export class FakeWorkServer {
   ) => { status: number; code?: string; retryAfterSeconds?: number } | undefined = () => undefined;
 
   /** Keeps a request until this is over, on its way there or back. */
-  delays: (way: 'there' | 'back') => Promise<void> | undefined = () => undefined;
+  delays: (way: 'there' | 'back', request: HttpRequest<unknown>) => Promise<void> | undefined =
+    () => undefined;
 
   /** Hears of every job that is made or changed, and of every photo, with who has sent it. */
   changed: (before: ServiceRecord | undefined, after: ServiceRecord, who: string) => void = () =>
@@ -70,7 +78,7 @@ export class FakeWorkServer {
   private isOwner = true;
 
   readonly answer = (request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> => {
-    const there = this.delays('there');
+    const there = this.delays('there', request);
     if (there !== undefined) {
       return defer(() => there.then(() => firstValueFrom(this.answerNow(request))));
     }
@@ -85,7 +93,7 @@ export class FakeWorkServer {
     const answer = path.startsWith('/auth/')
       ? this.signIn(request, path)
       : this.serve(request, path);
-    const back = this.delays('back');
+    const back = this.delays('back', request);
     return back === undefined ? answer : defer(() => back.then(() => firstValueFrom(answer)));
   }
 
@@ -150,8 +158,9 @@ export class FakeWorkServer {
               vehicles: [VEHICLE],
               serviceRecords: this.jobsForPhones(),
               jobTemplates: [],
+              appointments: [...this.appointments.values()],
             };
-      return this.loses()
+      return this.loses() || (path === '/offline-copy' && !this.sendsCopies)
         ? this.lost()
         : of(new HttpResponse({ status: 200, headers: this.date(), body }));
     }
@@ -193,6 +202,16 @@ export class FakeWorkServer {
     return this.sent.filter((request) => request.method === method).map(({ key }) => key);
   }
 
+  /** Somebody deletes a job. Its appointment stays, and another job can come of it. */
+  delete(id: string): void {
+    this.records.delete(id);
+    for (const appointment of this.appointments.values()) {
+      if (appointment.serviceRecordId === id) {
+        this.appointments.set(appointment.id, { ...appointment, serviceRecordId: undefined });
+      }
+    }
+  }
+
   add(record: Partial<ServiceRecord> = {}): ServiceRecord {
     const added = { ...RECORD, ...record };
     this.records.set(added.id, added);
@@ -206,6 +225,9 @@ export class FakeWorkServer {
     if (path === '/uploads/attachments') {
       const existing = this.photos.find((photo) => photo.id === made);
       return this.keep(key, existing ?? this.photo(request), 201);
+    }
+    if (kind === 'appointments' && request.method === 'GET') {
+      return this.calendar(id);
     }
     if (kind !== 'service-records') {
       return refused(404, 'NOT_FOUND');
@@ -246,6 +268,42 @@ export class FakeWorkServer {
       : this.keep(key, this.store(body, record), 200);
   }
 
+  /** One appointment, or all of them, whatever is asked for. */
+  private calendar(id: string | undefined) {
+    const appointment = this.appointments.get(id ?? '');
+    if (id !== undefined && appointment === undefined) {
+      return refused(404, 'APPOINTMENT_NOT_FOUND');
+    }
+    const appointments = [...this.appointments.values()];
+    return new HttpResponse({
+      status: 200,
+      body: appointment ?? { complete: true, appointments, timeOff: [], mechanics: [] },
+    });
+  }
+
+  /** A job is saved whatever has become of its appointment. */
+  private begin(appointmentId: string, { id, vehicle, status }: ServiceRecord): void {
+    this.begunFrom.set(id, appointmentId);
+    const appointment = this.appointments.get(appointmentId);
+    if (appointment !== undefined && [undefined, vehicle.id].includes(appointment.vehicle?.id)) {
+      const isConfirmed = appointment.status === 'CONFIRMED';
+      this.appointments.set(appointmentId, {
+        ...appointment,
+        vehicle,
+        serviceRecordId: id,
+        status: FINISHED.includes(status) ? 'DONE' : isConfirmed ? 'IN_SHOP' : appointment.status,
+      });
+    }
+  }
+
+  private finish(recordId: string): void {
+    for (const appointment of this.appointments.values()) {
+      if (appointment.serviceRecordId === recordId) {
+        this.appointments.set(appointment.id, { ...appointment, status: 'DONE' });
+      }
+    }
+  }
+
   /** What a phone may keep for places without a signal. */
   jobsForPhones: () => ServiceRecord[] = () => [];
 
@@ -283,7 +341,8 @@ export class FakeWorkServer {
       Omit<CreateServiceRecordRequest, 'vehicleId'> & { readonly version?: number },
     before?: ServiceRecord,
   ): ServiceRecord {
-    const { mechanicId, vehicleId = VEHICLE.id, lines = [], jobTemplateIds, ...work } = body;
+    const { mechanicId, vehicleId = VEHICLE.id, lines = [], jobTemplateIds, ...rest } = body;
+    const { appointmentId, ...work } = rest;
     const record: ServiceRecord = {
       ...(before ?? { ...RECORD, id: `record-${++this.jobs}`, version: 0 }),
       vehicle: before?.vehicle ?? { ...RECORD.vehicle, id: vehicleId },
@@ -297,6 +356,16 @@ export class FakeWorkServer {
       version: (before?.version ?? 0) + 1,
     };
     this.records.set(record.id, record);
+    if (appointmentId !== undefined) {
+      this.begin(appointmentId, record);
+    }
+    if (
+      before !== undefined &&
+      !FINISHED.includes(before.status) &&
+      FINISHED.includes(record.status)
+    ) {
+      this.finish(record.id);
+    }
     const { vehicle, mileageKm } = record;
     this.odometers?.set(vehicle.id, Math.max(mileageKm, this.odometers.get(vehicle.id) ?? 0));
     this.changed(before, record, this.sender);

@@ -1,14 +1,16 @@
 import { HttpResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { eventually } from '../../testing/eventually';
 import { currentUser } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { FakeWorkServer } from '../../testing/fake-work-server';
-import { RECORD, VEHICLE } from '../../testing/records';
+import { APPOINTMENT, RECORD, VEHICLE } from '../../testing/records';
 import { openWorkApp, WorkApp } from '../../testing/work-app';
 import { CurrentUser, ServiceRecord } from '../core/api/models';
 import { newRequestKey } from '../core/api/request-key';
 import { Work, workOf } from '../core/api/work';
 import type { PhoneOutbox } from './phone-outbox';
+import { entryOf } from './waiting-work';
 
 const phone = new FakePhone('android');
 const VLAD: CurrentUser = {
@@ -328,6 +330,105 @@ describe('PhoneOutbox', () => {
     expect(sent).toMatchObject([
       { appointmentId: 'appointment-1', description: 'Discuri și plăcuțe' },
     ]);
+  });
+
+  describe('a job that was begun from an appointment', () => {
+    const PLANNED = { ...NEW, status: 'IN_PROGRESS', appointmentId: APPOINTMENT.id } as const;
+
+    async function begin(app: WorkApp, work: Partial<Work> = {}): Promise<ServiceRecord> {
+      return bodyOf(await app.outbox.create(newRequestKey(), { ...PLANNED, ...work }, CAR));
+    }
+
+    it('shows the appointment as it will be, and as before once it is given up', async () => {
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      const job = await begin(app);
+
+      expect(app.outbox.withWork(APPOINTMENT)).toEqual({
+        ...APPOINTMENT,
+        status: 'IN_SHOP',
+        serviceRecordId: job.id,
+      });
+      expect(app.outbox.withWork({ ...APPOINTMENT, id: 'appointment-2' }).status).toBe('CONFIRMED');
+      expect(app.outbox.appointmentOf(job.id)).toBe('appointment-1');
+      await app.outbox.giveUp(entryOf(job.id));
+      expect(app.outbox.withWork(APPOINTMENT)).toEqual(APPOINTMENT);
+      expect(app.outbox.appointmentOf(job.id)).toBeUndefined();
+    });
+
+    it.each([
+      ['CONFIRMED', 'IN_PROGRESS', 'IN_SHOP'],
+      ['CONFIRMED', 'DONE', 'DONE'],
+      ['REQUESTED', 'IN_PROGRESS', 'REQUESTED'],
+      ['CANCELLED', 'IN_PROGRESS', 'CANCELLED'],
+      ['IN_SHOP', 'DONE', 'DONE'],
+    ] as const)('turns one that is %s with a job that is %s into %s', async (is, job, becomes) => {
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      await begin(app, { status: job });
+
+      expect(app.outbox.withWork({ ...APPOINTMENT, status: is }).status).toBe(becomes);
+    });
+
+    it('gives an unknown car to the appointment, and leaves one for another car alone', async () => {
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      await begin(app);
+      const unknown = { ...APPOINTMENT, vehicle: undefined, customer: undefined };
+      const other = { ...APPOINTMENT, vehicle: { ...CAR, id: 'vehicle-golf' } };
+
+      expect(app.outbox.withWork(unknown)).toMatchObject({
+        vehicle: CAR,
+        customer: VEHICLE.customer,
+        status: 'IN_SHOP',
+      });
+      expect(app.outbox.withWork(other)).toEqual(other);
+    });
+
+    it('is done with the job, also when that one is on the server already', async () => {
+      const record = server.add({ status: 'IN_PROGRESS' });
+      const begun = { ...APPOINTMENT, status: 'IN_SHOP', serviceRecordId: record.id } as const;
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      await change(app.outbox, record, { description: 'Ulei' });
+      expect(app.outbox.withWork(begun).status).toBe('IN_SHOP');
+      await change(app.outbox, app.outbox.withWaiting(record), { status: 'DONE' });
+
+      expect(app.outbox.withWork(begun).status).toBe('DONE');
+    });
+
+    it.each([
+      ['no newer copy comes', false],
+      ['one comes that was made before', true],
+    ])('is not offered again when the signal goes and %s', async (_what, isOnItsWay) => {
+      server.appointments.set(APPOINTMENT.id, APPOINTMENT);
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      await begin(app);
+      app.copy.heard();
+      server.reachable = true;
+      let arrive: (() => void) | undefined;
+      server.delays = (way, { url }) =>
+        way === 'back' && url.endsWith('/offline-copy') && arrive === undefined
+          ? new Promise((resolve) => (arrive = resolve))
+          : undefined;
+      const copying = isOnItsWay ? app.copy.refresh(VLAD, app.session.sitting) : Promise.resolve();
+      await eventually(() => {
+        expect(arrive !== undefined).toBe(isOnItsWay);
+      });
+      server.sendsCopies = false;
+      await app.outbox.sendAll();
+      server.delays = () => undefined;
+      arrive?.();
+      await copying;
+      await app.goToCellar();
+
+      expect(await firstValueFrom(app.appointments.get(APPOINTMENT.id))).toMatchObject({
+        status: 'IN_SHOP',
+        serviceRecordId: 'record-1',
+      });
+      expect(await firstValueFrom(app.records.get('record-1'))).toMatchObject({ id: 'record-1' });
+    });
   });
 
   it('tells nobody that they have replaced a colleague when it was their own text', async () => {

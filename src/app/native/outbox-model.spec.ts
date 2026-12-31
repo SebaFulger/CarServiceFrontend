@@ -2,7 +2,7 @@ import { filter, firstValueFrom } from 'rxjs';
 import { currentUser } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { FakeWorkServer } from '../../testing/fake-work-server';
-import { VEHICLE } from '../../testing/records';
+import { APPOINTMENT, VEHICLE } from '../../testing/records';
 import { openWorkApp, WorkApp } from '../../testing/work-app';
 import { CurrentUser, ServiceRecord } from '../core/api/models';
 import { toProblem } from '../core/api/problem';
@@ -55,6 +55,8 @@ interface Form {
   readonly record?: ServiceRecord;
   readonly job: string;
   work: Work;
+  /** From which it was begun. */
+  readonly appointmentId?: string;
   /** The fields that somebody has typed into, whatever stands there by now. */
   readonly typed: Set<keyof Work>;
   /** What it has added in vain, or not sent yet. */
@@ -173,6 +175,8 @@ class Day {
   private readonly madeAgain = new Set<string>();
   /** Somebody has said that these stay, also those of a colleague that were off the bill by then. */
   private readonly keptLines = new Set<string>();
+  /** The appointments from which jobs were begun, by the numbers of the jobs. */
+  private readonly begunFrom = new Map<string, string>();
   private readonly held: (() => void)[] = [];
   private readonly wrong: string[] = [];
   /** Whatever has stopped at some time. The next jobs of the car went on meanwhile. */
@@ -196,6 +200,10 @@ class Day {
     vi.setSystemTime(Date.parse('2026-12-30T08:00:00Z'));
     phone.reset();
     this.watchServer();
+    // Everybody has one for each of the two cars, and the calendar says which car is not known yet.
+    for (const id of PEOPLE.flatMap((person) => CARS.map((car) => planOf(person.id, car)))) {
+      this.server.appointments.set(id, { ...APPOINTMENT, id, vehicle: undefined });
+    }
     await this.start();
     for (let step = 0; step < STEPS; step++) {
       await this.doSomething();
@@ -310,6 +318,7 @@ class Day {
           ...(typed.has('mileageKm') && { mileageKm: work.mileageKm }),
         },
         lines: typed.has('lines') ? [] : undefined,
+        appointmentId: this.app.outbox.appointmentOf(record.id),
       },
     });
   }
@@ -324,7 +333,8 @@ class Day {
       this.story.push('  as a new job');
       this.madeAgain.add(draft.form.job);
       this.draft = undefined;
-      this.form = { ...draft.form, record: undefined };
+      const { appointmentId } = draft.kept;
+      this.form = { ...draft.form, record: undefined, appointmentId };
       return;
     }
     if (!(await this.openForm(draft.form.record.id))) {
@@ -497,7 +507,25 @@ class Day {
     await (this.form === undefined ? this.writeNewJob() : this.save());
   }
 
-  private writeNewJob(): Promise<void> {
+  /** Only one that nobody has begun yet offers that. */
+  private async findPlan(job: string): Promise<string | undefined> {
+    const id = planOf(this.me(), carOf(job));
+    let isFree = false as boolean;
+    firstValueFrom(this.app.appointments.get(id)).then(
+      ({ serviceRecordId }) => (isFree = serviceRecordId === undefined),
+      () => undefined,
+    );
+    await turn();
+    return isFree ? id : undefined;
+  }
+
+  private async writeNewJob(): Promise<void> {
+    const job = `job${String(++this.jobs)}`;
+    const appointmentId = this.chance(0.7) ? await this.findPlan(job) : undefined;
+    if (appointmentId !== undefined) {
+      this.story.push(`  ${job} from ${appointmentId}`);
+      this.begunFrom.set(job, appointmentId);
+    }
     const work: Work = {
       mechanicId: this.me(),
       serviceDate: '2026-12-30',
@@ -508,14 +536,15 @@ class Day {
     };
     this.form = {
       work,
-      job: `job${String(++this.jobs)}`,
+      job,
+      appointmentId,
       typed: new Set(),
       refused: [],
       key: '',
       wasFull: false,
       isBusy: false,
     };
-    return this.save();
+    await this.save();
   }
 
   /** One of their own, so that nobody else has written into its description. */
@@ -620,12 +649,12 @@ class Day {
 
   private async send(form: Form, added: string[] = [], isReplaced = false): Promise<void> {
     const { records } = this.app;
-    const { record, work, key } = form;
+    const { record, work, key, appointmentId } = form;
     const again = this.insistOn(form.work);
     form.isBusy = true;
     const saving = firstValueFrom(
       record === undefined
-        ? records.create({ ...work, vehicleId: carOf(form.job) }, key)
+        ? records.create({ ...work, vehicleId: carOf(form.job), appointmentId }, key)
         : records.update(record, { ...work, version: record.version }, key),
     );
     const isOver = () => !form.isBusy;
@@ -882,7 +911,7 @@ class Day {
           this.setFate(text, 'given up');
         }
       }
-      records.delete(id);
+      this.server.delete(id);
     }
   }
 
@@ -916,6 +945,23 @@ class Day {
       if (!isRight) {
         this.wrong.push(`${text}, which was ${fate}, is on the server ${String(count)} times`);
       }
+    }
+    this.checkPlans();
+  }
+
+  /** Each job still belongs to its appointment, and nobody was led to begin one twice. */
+  private checkPlans(): void {
+    const begun = new Set<string>();
+    for (const { id, description } of this.server.records.values()) {
+      const job = wordsOf(description)[0].split('@')[1];
+      const plan = this.server.begunFrom.get(id);
+      if (plan !== this.begunFrom.get(job)) {
+        this.wrong.push(`${job} of ${String(this.begunFrom.get(job))} came as ${String(plan)}`);
+      }
+      if (plan !== undefined && begun.has(plan) && !this.madeAgain.has(job)) {
+        this.wrong.push(`${plan} was begun again as ${job}`);
+      }
+      begun.add(plan ?? '');
     }
   }
 
@@ -998,7 +1044,10 @@ class Day {
 }
 
 /** Two cars, because the jobs of one keep their order. */
-const carOf = (text: string) => (/job\d*[02468]\b/.test(text) ? VEHICLE.id : 'vehicle-golf');
+const CARS = [VEHICLE.id, 'vehicle-golf'] as const;
+const carOf = (text: string) => CARS[/job\d*[02468]\b/.test(text) ? 0 : 1];
+
+const planOf = (userId: string, car: string) => `plan-${userId}-${car}`;
 
 const wordsOf = (text: string) => text.split(' ').filter((word) => word !== '');
 

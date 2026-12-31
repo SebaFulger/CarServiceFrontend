@@ -8,6 +8,7 @@ import {
 import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { EMPTY, NEVER, Observable } from 'rxjs';
+import { AppointmentsApi } from '../app/core/api/appointments-api';
 import { DocumentsApi } from '../app/core/api/documents-api';
 import { FilesApi } from '../app/core/api/files-api';
 import { CurrentUser } from '../app/core/api/models';
@@ -107,7 +108,7 @@ export async function openWorkApp(server: FakeWorkServer, folders?: object) {
       folders === undefined ? RealFolders : { provide: RealFolders, useValue: folders },
       ...[OutboxFolders, OutboxRequests, Seen, PhonePageMemory, UnsentNote],
       { provide: PAGE_MEMORY, useExisting: PhonePageMemory },
-      ...[ServiceRecordsApi, FilesApi, DocumentsApi, UsersApi],
+      ...[AppointmentsApi, ServiceRecordsApi, FilesApi, DocumentsApi, UsersApi],
     ],
     TestBed.inject(EnvironmentInjector),
   );
@@ -135,6 +136,7 @@ export async function openWorkApp(server: FakeWorkServer, folders?: object) {
     unsentNote: injector.get(UnsentNote),
     clock: injector.get(PhoneClock),
     records: injector.get(ServiceRecordsApi),
+    appointments: injector.get(AppointmentsApi),
     files: injector.get(FilesApi),
     documents: injector.get(DocumentsApi),
     follow,

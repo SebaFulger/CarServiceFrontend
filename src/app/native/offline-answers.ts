@@ -14,6 +14,7 @@ import {
 import { components } from '../core/api/schema';
 import { addDays } from '../core/i18n/days';
 import { finder, phoneKey, searchKey } from './copy-search';
+import { startedWith } from './planned-work';
 
 export type Copy = components['schemas']['OfflineCopy'];
 
@@ -97,6 +98,19 @@ export class OfflineAnswers {
 
   vehicle(id: string): Vehicle | undefined {
     return this.vehiclesById.get(id)?.item;
+  }
+
+  /** The same with a job that the server has just made from an appointment. */
+  withStarted(job: ServiceRecord, appointmentId: string): OfflineAnswers {
+    const { serviceRecords, appointments } = this.copy;
+    const copy = {
+      ...this.copy,
+      serviceRecords: [job, ...serviceRecords.filter(({ id }) => id !== job.id)],
+      appointments: appointments?.map((appointment) =>
+        appointment.id === appointmentId ? startedWith(appointment, job) : appointment,
+      ),
+    };
+    return new OfflineAnswers(copy, this.me);
   }
 
   /**

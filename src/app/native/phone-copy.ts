@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, ErrorHandler, inject, Injectable, signal } from '@angular/core';
 import { apiUrl } from '../core/api/api-url';
-import { CurrentUser } from '../core/api/models';
+import { CurrentUser, ServiceRecord } from '../core/api/models';
 import { OfflineCopy } from '../core/device/offline-copy';
 import { dayIn } from '../core/i18n/formats';
 import { Folders } from './folders';
@@ -55,6 +55,8 @@ export class PhoneCopy implements OfflineCopy {
   private silentUntil = 0;
   /** Goes up with everybody who leaves, so that nothing goes on for them. */
   private departures = 0;
+  /** Goes up when this phone knows something that a copy on its way here may not have. */
+  private news = 0;
   /** One after the other, so that nothing is written again after it was deleted. */
   private lastStep: Promise<unknown> = Promise.resolve();
 
@@ -144,6 +146,28 @@ export class PhoneCopy implements OfflineCopy {
     }
   }
 
+  /**
+   * The server has made a job from an appointment. Until the next copy this one has to say so, or somebody who loses the
+   * signal again would begin the same work a second time. A copy that is on its way may be from before, so it does not
+   * count, and whoever calls this has to ask for another one.
+   */
+  async learnStarted(job: ServiceRecord, appointmentId: string): Promise<void> {
+    const { departures, userId } = this;
+    this.news++;
+    this.fetching = undefined;
+    const isOver = () => departures !== this.departures;
+    const folder = userId === undefined ? undefined : await this.folders.of(userId);
+    await this.step(async () => {
+      const answers = isOver() ? undefined : await this.answers;
+      if (folder !== undefined && answers !== undefined && !isOver()) {
+        await this.keep(folder, answers.withStarted(job, appointmentId));
+      }
+    }).catch((error: unknown) => {
+      // The phone may have no room for it.
+      this.errors.handleError(error);
+    });
+  }
+
   /** What was not sent stays in the folder. */
   async forget(): Promise<void> {
     const { userId } = this;
@@ -166,8 +190,9 @@ export class PhoneCopy implements OfflineCopy {
   }
 
   private async fetch(user: CurrentUser, sitting: AbortSignal): Promise<void> {
-    const { departures } = this;
-    const isOver = () => this.app.destroyed || sitting.aborted || departures !== this.departures;
+    const { departures, news } = this;
+    const isOver = () =>
+      this.app.destroyed || sitting.aborted || departures !== this.departures || news !== this.news;
     if (this.userId !== user.id) {
       await this.remember(user.id);
       if (isOver()) {

@@ -4,7 +4,7 @@ import { filter, firstValueFrom } from 'rxjs';
 import { currentUser } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { FakeWorkServer } from '../../testing/fake-work-server';
-import { RECORD, VEHICLE } from '../../testing/records';
+import { APPOINTMENT, RECORD, VEHICLE } from '../../testing/records';
 import { openWorkApp, WorkApp } from '../../testing/work-app';
 import { ServiceRecord, ServiceRecordStatus } from '../core/api/models';
 import { toProblem } from '../core/api/problem';
@@ -113,6 +113,28 @@ describe('saving through the queue', () => {
     expect(await descriptions({ status: 'DONE' })).toEqual(['Ulei']);
     expect(await descriptions({ q: 'discuri' })).toEqual(['Discuri față', 'Ulei']);
     expect(await descriptions({ page: 1 })).toEqual(['Ulei']);
+  });
+
+  it('puts what waits into the calendar, and the page of the job opens from there', async () => {
+    server.appointments.set('appointment-1', APPOINTMENT);
+    server.appointments.set('appointment-2', { ...APPOINTMENT, id: 'appointment-2' });
+    server.reachable = false;
+    const { id } = await create({ status: 'IN_PROGRESS', appointmentId: 'appointment-1' });
+    server.reachable = true;
+    // The calendar is asked for before anything has been sent.
+    server.refuses = ({ method }) =>
+      method === 'GET' ? undefined : { status: 503, code: 'SERVICE_UNAVAILABLE' };
+
+    const { appointments } = await firstValueFrom(
+      app.appointments.calendar({ from: '2027-01-12', to: '2027-01-12' }),
+    );
+    expect(appointments).toMatchObject([
+      { id: 'appointment-1', status: 'IN_SHOP', serviceRecordId: id },
+      { id: 'appointment-2', status: 'CONFIRMED' },
+    ]);
+    expect(appointments[1]).not.toHaveProperty('serviceRecordId');
+    expect(await firstValueFrom(app.appointments.get('appointment-1'))).toEqual(appointments[0]);
+    expect(await firstValueFrom(records().get(id))).toMatchObject({ status: 'IN_PROGRESS' });
   });
 
   describe('when the form of a job that waits is open', () => {

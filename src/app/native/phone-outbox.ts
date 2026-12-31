@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpEvent, HttpResponse } from '@angular/common/http
 import { computed, ErrorHandler, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import {
+  Appointment,
   Attachment,
   CreateServiceRecordRequest,
   CurrentUser,
@@ -53,6 +54,8 @@ interface Stay {
   step?: Promise<unknown>;
   /** The phone had no room to note it, so nothing was sent. */
   isFull?: boolean;
+  /** Work was begun from an appointment, and the copy has only heard that from this phone. */
+  isCopyBehind?: boolean;
 }
 
 interface Sending {
@@ -285,6 +288,11 @@ export class PhoneOutbox implements Outbox {
     });
   }
 
+  /** An appointment of the server as it will be once the jobs that wait have arrived. */
+  withWork(appointment: Appointment): Appointment {
+    return rules.withWork(this.queue(), appointment);
+  }
+
   appointmentOf(recordId: string): string | undefined {
     return rules.appointmentOf(this.queue(), recordId);
   }
@@ -496,8 +504,12 @@ export class PhoneOutbox implements Outbox {
         // Nothing more happens for now, and one that stands behind another has not had its turn.
         letFormsGo(stay, (id) => rules.find(files.queue(), id) !== undefined);
       }
-      if (hadWork && files.queue().entries.length === 0 && this.isHere(stay)) {
+      const isEmpty = files.queue().entries.length === 0;
+      if (hadWork && isEmpty && this.isHere(stay)) {
         this.pauses = 0;
+      }
+      if (((hadWork && isEmpty) || stay.isCopyBehind) && this.isHere(stay)) {
+        stay.isCopyBehind = false;
         void this.copy.refresh(stay.user, stay.sitting);
       }
       stay.isFull = false;
@@ -604,6 +616,11 @@ export class PhoneOutbox implements Outbox {
     }
     const form = stay.forms().get(id);
     form?.take();
+    if (entry.kind === 'new' && entry.creation.appointmentId !== undefined) {
+      // Before its entry goes, so that at any moment one of the two knows that this work was begun.
+      await this.copy.learnStarted(answer.body as ServiceRecord, entry.creation.appointmentId);
+      stay.isCopyBehind = true;
+    }
     try {
       await this.apply(stay, files, (queue) => rules.done(queue, id, answer.body.id));
     } catch (error) {
