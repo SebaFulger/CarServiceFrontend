@@ -18,10 +18,12 @@ import {
   notificationsOffOutline,
 } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
+import { AppointmentsApi } from '../../core/api/appointments-api';
 import { Attempt } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import { MaintenanceApi } from '../../core/api/maintenance-api';
-import { JobTemplateSummary, Maintenance, Vehicle } from '../../core/api/models';
+import { Appointment, JobTemplateSummary, Maintenance, Vehicle } from '../../core/api/models';
+import { addDays } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { TextKey } from '../../core/i18n/text-key';
@@ -29,11 +31,15 @@ import { Texts } from '../../core/i18n/texts';
 import { Viewport } from '../../core/layout/viewport';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
+import { hasFallenAway } from '../../shared/appointments/appointment';
+import { AppointmentState } from '../../shared/appointments/appointment-state';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Notice } from '../../shared/notice/notice';
 import { formatPlate } from '../../shared/plate/format-plate';
 
 const DAY_MS = 24 * 60 * 60_000;
+/** The calendar has no more than a year at once. */
+const MOST_DAYS = 365;
 
 /** One line of what is ahead of a car. */
 interface Upcoming {
@@ -45,14 +51,15 @@ interface Upcoming {
   readonly isLate: boolean;
   /** Nobody can say when, if it is missing. */
   readonly day?: string;
-  /** Left out for the papers, which are changed with the car. */
+  /** Left out for the papers, which are changed with the car, and for appointments. */
   readonly job?: JobTemplateSummary;
+  readonly appointment?: Appointment;
 }
 
-/** What a car needs next, its papers among it, the earliest first. */
+/** What is ahead of a car: when it comes, what it needs next, and its papers, the earliest first. */
 @Component({
   selector: 'app-upcoming-work',
-  imports: [IonIcon, Notice, ProblemMessage, RouterLink],
+  imports: [AppointmentState, IonIcon, Notice, ProblemMessage, RouterLink],
   templateUrl: './upcoming-work.html',
   styleUrl: './upcoming-work.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +74,7 @@ export class UpcomingWork {
   protected readonly t = this.texts.t;
   private readonly formats = inject(Formats);
   private readonly maintenanceApi = inject(MaintenanceApi);
+  private readonly appointmentsApi = inject(AppointmentsApi);
   private readonly overlays = inject(Overlays);
   private readonly router = inject(Router);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
@@ -75,13 +83,26 @@ export class UpcomingWork {
     computed(() => this.vehicle().id),
     (id) => this.maintenanceApi.list(id),
   );
+  private readonly visits = loader(
+    computed(() => this.vehicle().id),
+    (vehicleId) => {
+      const from = this.formats.today();
+      return this.appointmentsApi.calendar({ vehicleId, from, to: addDays(from, MOST_DAYS) });
+    },
+  );
+  /** Both fail together without a signal, so it is said once. */
+  protected readonly problem = computed(() => this.plan.problem() ?? this.visits.problem());
+  protected readonly loading = computed(() => this.plan.loading() || this.visits.loading());
   protected readonly stopping = new Attempt();
   protected readonly items = computed(() =>
-    [...this.papers(), ...(this.plan.data()?.items ?? []).map((item) => this.describe(item))].sort(
-      (one, other) =>
-        one.day === undefined || other.day === undefined
-          ? Number(one.day === undefined) - Number(other.day === undefined)
-          : one.day.localeCompare(other.day),
+    [
+      ...this.appointments(),
+      ...this.papers(),
+      ...(this.plan.data()?.items ?? []).map((item) => this.describe(item)),
+    ].sort((one, other) =>
+      one.day === undefined || other.day === undefined
+        ? Number(one.day === undefined) - Number(other.day === undefined)
+        : one.day.localeCompare(other.day),
     ),
   );
 
@@ -130,6 +151,28 @@ export class UpcomingWork {
         await this.overlays.notify(this.t('upcoming.stopped', { name }));
       });
     }
+  }
+
+  protected reload(): void {
+    this.plan.reload();
+    this.visits.reload();
+  }
+
+  private appointments(): Upcoming[] {
+    return (this.visits.data()?.appointments ?? [])
+      .filter((entry) => !hasFallenAway(entry) && entry.status !== 'DONE')
+      .map((appointment) => ({
+        id: appointment.id,
+        name: this.t('appointment.title'),
+        text: this.t('upcoming.at', {
+          day: this.formats.longDay(appointment.day),
+          time: appointment.startTime,
+        }),
+        note: appointment.mechanic?.fullName ?? this.t('calendar.nobody'),
+        isLate: false,
+        day: appointment.day,
+        appointment,
+      }));
   }
 
   /** They still are good on their last day. */

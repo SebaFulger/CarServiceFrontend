@@ -66,6 +66,16 @@ dd {
   font-weight: var(--weight-label);
 }
 
+.visit app-appointment-state {
+  margin-inline-start: var(--space-2);
+}
+
+.visit .link {
+  display: inline;
+  /* The space around it belongs to the target, and does not move the lines apart. */
+  padding-block: calc((var(--size-touch) - 1em) / 2);
+}
+
 .none {
   padding-block: var(--space-4);
   color: var(--color-text-muted);

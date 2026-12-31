@@ -406,7 +406,8 @@
     "more": "More for {{ name }}",
     "stopTitle": "Stop reminding of “{{ name }}” for {{ plate }}?",
     "stopText": "The history stays. We remind again after the next job of this kind.",
-    "stopped": "No more reminders of “{{ name }}”."
+    "stopped": "No more reminders of “{{ name }}”.",
+    "at": "{{ day }}, {{ time }}"
   },
   "maintenance": {
     "addTitle": "Add what comes up",

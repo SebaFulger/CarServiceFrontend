@@ -1,14 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
-import { loseConnection, nextRequest, refuse } from '../../../testing/api';
+import { loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
-import { NO_RECORDS, OIL_DUE, VEHICLE } from '../../../testing/records';
-import { Maintenance, Role, Vehicle } from '../../core/api/models';
+import { APPOINTMENT, calendarOf, NO_RECORDS, OIL_DUE, VEHICLE } from '../../../testing/records';
+import { Appointment, Maintenance, Role, Vehicle } from '../../core/api/models';
 
 const VEHICLE_URL = '/api/v1/vehicles/vehicle-logan';
 const PLAN = `${VEHICLE_URL}/maintenance`;
 const OIL_PLAN = `${PLAN}/template-oil`;
+const CALENDAR = '/api/v1/appointments';
 
 const NO_PAPERS: Partial<Vehicle> = {
   inspectionExpiresOn: undefined,
@@ -44,10 +45,15 @@ describe('what is coming up for a car', () => {
 
   async function openWith(
     items: readonly Maintenance[],
-    { as = 'MECHANIC', vehicle = NO_PAPERS }: { as?: Role; vehicle?: Partial<Vehicle> } = {},
+    {
+      as = 'MECHANIC',
+      vehicle = NO_PAPERS,
+      visits = [],
+    }: { as?: Role; vehicle?: Partial<Vehicle>; visits?: readonly Appointment[] } = {},
   ): Promise<UserEvent> {
     const user = await open(as, vehicle);
     (await nextRequest('GET', PLAN)).flush({ items });
+    (await nextRequest('GET', CALENDAR)).flush(calendarOf(visits));
     if (items.length > 0) {
       await screen.findByText(items[0].jobTemplate.name);
     }
@@ -80,6 +86,45 @@ describe('what is coming up for a car', () => {
       'Schimb ulei: la 152.380 km sau pe 18 dec. 2027Cam pe 3 aug. 2027, după cum a mers până acum.',
       'Distribuție: la 140.000 km',
     ]);
+  });
+
+  it('puts the appointments among them, with their time, mechanic and state, and leads there', async () => {
+    const visit = (day: string, rest: Partial<Appointment> = {}) => ({
+      ...{ ...APPOINTMENT, id: `visit-${day}`, day },
+      ...rest,
+    });
+    const paper = { ...NO_PAPERS, inspectionExpiresOn: '2027-01-12' };
+    await openWith([due('Frână', { nextDueOn: '2027-01-20', dueOn: '2027-01-20' })], {
+      vehicle: paper,
+      visits: [
+        visit('2026-12-22', { status: 'DONE' }),
+        visit('2026-12-23', { status: 'CANCELLED' }),
+        visit('2026-12-24', { status: 'NO_SHOW' }),
+        visit('2027-01-12'),
+        visit('2027-02-02', { status: 'REQUESTED', mechanic: undefined }),
+      ],
+    });
+
+    expect(await screen.findByText('Vlad Stănescu')).toBeTruthy();
+    expect(lines()).toEqual([
+      'Programare: marți, 12 ianuarie 2027, ora 10:00 ConfirmatăVlad Stănescu',
+      'ITP: până pe 12 ian. 2027',
+      'Frână: pe 20 ian. 2027',
+      'Programare: marți, 2 februarie 2027, ora 10:00 CerutăFără mecanic',
+    ]);
+    expect(
+      screen.getAllByRole('link', { name: /ora 10:00$/ }).map((link) => link.getAttribute('href')),
+    ).toEqual(['/appointments/visit-2027-01-12', '/appointments/visit-2027-02-02']);
+  });
+
+  it('asks for the appointments of this car for a year', async () => {
+    await open('READ_ONLY');
+
+    expect(queryOf(await nextRequest('GET', CALENDAR))).toEqual({
+      vehicleId: 'vehicle-logan',
+      from: '2026-12-22',
+      to: '2027-12-22',
+    });
   });
 
   it.each<[string, Partial<Maintenance>, string]>([
@@ -136,10 +181,13 @@ describe('what is coming up for a car', () => {
   it('shows the papers also when the rest could not be loaded, and tries again', async () => {
     const user = await open('MECHANIC');
     loseConnection(await nextRequest('GET', PLAN));
+    loseConnection(await nextRequest('GET', CALENDAR));
+    expect(await screen.findAllByRole('alert')).toHaveLength(1);
 
     await user.click(await screen.findByRole('button', { name: 'Încearcă din nou' }));
     expect(lines()).toHaveLength(3);
     (await nextRequest('GET', PLAN)).flush({ items: [OIL_DUE] });
+    (await nextRequest('GET', CALENDAR)).flush(calendarOf([]));
     await waitFor(() => {
       expect(lines()).toHaveLength(4);
     });

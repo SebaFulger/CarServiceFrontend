@@ -15,12 +15,20 @@
   <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
 }
 @if (items().length > 0) {
-  <dl class="numeric" [attr.aria-busy]="plan.loading()">
+  <dl class="numeric" [attr.aria-busy]="loading()">
     @for (item of items(); track item.id) {
       <div>
         <dt>{{ item.name }}</dt>
         <dd>
-          <span [class.late]="item.isLate && item.job === undefined">{{ item.text }}</span>
+          @if (item.appointment; as appointment) {
+            <span class="visit">
+              <a class="link" [routerLink]="['/appointments', appointment.id]">{{ item.text }}</a>
+              &ngsp;
+              <app-appointment-state [status]="appointment.status" />
+            </span>
+          } @else {
+            <span [class.late]="item.isLate && item.job === undefined">{{ item.text }}</span>
+          }
           @if (item.note; as note) {
             <span class="note" [class.late]="item.isLate">{{ note }}</span>
           }
@@ -78,9 +86,9 @@
     }
   </dl>
 }
-@if (plan.problem(); as problem) {
-  <app-problem-message [problem]="problem" (retry)="plan.reload()" />
-} @else if (plan.data() === undefined) {
+@if (problem(); as problem) {
+  <app-problem-message [problem]="problem" (retry)="reload()" />
+} @else if (loading()) {
   <div class="waiting" aria-hidden="true">
     <span class="skeleton"></span>
     <span class="skeleton"></span>

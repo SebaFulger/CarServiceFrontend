@@ -406,7 +406,8 @@
     "more": "Mai multe pentru {{ name }}",
     "stopTitle": "Nu mai amintim de „{{ name }}” la {{ plate }}?",
     "stopText": "Istoricul rămâne. Amintim din nou după următoarea lucrare de acest fel.",
-    "stopped": "Nu mai amintim de „{{ name }}”."
+    "stopped": "Nu mai amintim de „{{ name }}”.",
+    "at": "{{ day }}, ora {{ time }}"
   },
   "maintenance": {
     "addTitle": "Adaugă ce urmează",
