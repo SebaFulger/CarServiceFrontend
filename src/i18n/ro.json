@@ -133,6 +133,16 @@
       "one": "{{ count }} programare",
       "few": "{{ count }} programări",
       "other": "{{ count }} de programări"
+    },
+    "finishedJobs": {
+      "one": "{{ count }} lucrare terminată",
+      "few": "{{ count }} lucrări terminate",
+      "other": "{{ count }} de lucrări terminate"
+    },
+    "jobsWithoutType": {
+      "one": "{{ count }} lucrare nu are tip.",
+      "few": "{{ count }} lucrări nu au tip.",
+      "other": "{{ count }} de lucrări nu au tip."
     }
   },
   "interval": {
@@ -1563,5 +1573,31 @@
     "label": "Anunță-mă când primesc o lucrare",
     "refused": "Telefonul nu lasă aplicația să arate notificări. Le poți permite din setările lui.",
     "settings": "Deschide setările telefonului"
+  },
+  "today": {
+    "title": "Azi"
+  },
+  "due": {
+    "title": "De sunat"
+  },
+  "reports": {
+    "title": "Rapoarte",
+    "period": "Perioada",
+    "month": "Luna aceasta",
+    "lastMonth": "Luna trecută",
+    "year": "Ultimele 12 luni",
+    "days": "Alte zile",
+    "incomplete": "Alege prima și ultima zi.",
+    "tooLong": "Un raport cuprinde cel mult un an. Alege zile mai apropiate.",
+    "sum": "{{ jobs }}, {{ total }}",
+    "about": "Lucrări terminate, după ziua lucrării. Nu arată ce s-a încasat.",
+    "byMonth": "Pe luni",
+    "monthName": "Luna",
+    "jobs": "Lucrări",
+    "total": "Total",
+    "byType": "Cele mai dese lucrări",
+    "type": "Lucrare",
+    "byCustomer": "Clienții cu cel mai mare total",
+    "customer": "Client"
   }
 }

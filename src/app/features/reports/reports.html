@@ -1,0 +1,127 @@
+<app-page [heading]="t('reports.title')" [back]="back()">
+  <div class="choice">
+    <app-segmented
+      [legend]="t('reports.period')"
+      [legendHidden]="true"
+      [options]="periods()"
+      [value]="shownPeriod()"
+      (chosen)="choose($event)"
+    />
+    @if (shownPeriod() === 'days') {
+      <div class="filters">
+        <app-period-fields [period]="typedDays()" (chosen)="chooseDays($event)" />
+      </div>
+    }
+  </div>
+  <p class="visually-hidden" role="status">
+    {{ report.loading() && !refusal() ? t('action.loading') : (sentence() ?? '') }}
+  </p>
+
+  @if (refusal(); as text) {
+    <app-message [text]="t(text)" />
+  } @else if (report.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="report.reload()" />
+  } @else if (report.data(); as found) {
+    <div class="report numeric" [class.old]="report.loading()">
+      <header>
+        <h2>{{ formats.period(found.from, found.to) }}</h2>
+        <p class="sum">{{ sentence() }}</p>
+        <p class="about">{{ t('reports.about') }}</p>
+      </header>
+      @if (found.jobs > 0) {
+        @if (found.months.length > 1) {
+          <section class="months">
+            <table>
+              <caption>
+                {{
+                  t('reports.byMonth')
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('reports.monthName') }}</th>
+                  <th scope="col">{{ t('reports.jobs') }}</th>
+                  <th scope="col">{{ t('reports.total') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of found.months; track row.month) {
+                  <tr [class.nothing]="row.jobs === 0">
+                    <th scope="row">{{ formats.month(row.month + '-01') }}</th>
+                    <td>{{ formats.whole(row.jobs) }}</td>
+                    <td>{{ formats.money(row.total) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+        <section>
+          <table>
+            <caption>
+              {{
+                t('reports.byType')
+              }}
+            </caption>
+            @if (found.types.length > 0) {
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('reports.type') }}</th>
+                  <th scope="col">{{ t('reports.jobs') }}</th>
+                </tr>
+              </thead>
+            }
+            <tbody>
+              @for (row of found.types; track row.jobTemplate.id) {
+                <tr>
+                  <th scope="row">{{ row.jobTemplate.name }}</th>
+                  <td>{{ formats.whole(row.jobs) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (found.jobsWithoutType > 0) {
+            <p class="about">{{ count('count.jobsWithoutType', found.jobsWithoutType) }}</p>
+          }
+        </section>
+        @if (found.customers.length > 0) {
+          <section>
+            <table>
+              <caption>
+                {{
+                  t('reports.byCustomer')
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('reports.customer') }}</th>
+                  <th scope="col">{{ t('reports.jobs') }}</th>
+                  <th scope="col">{{ t('reports.total') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of found.customers; track row.customer.id) {
+                  <tr>
+                    <th scope="row">
+                      <a class="link" [routerLink]="['/customers', row.customer.id]">
+                        {{ row.customer.name }}
+                      </a>
+                    </th>
+                    <td>{{ formats.whole(row.jobs) }}</td>
+                    <td>{{ formats.money(row.total) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+      }
+    </div>
+  } @else {
+    <div class="waiting" aria-hidden="true">
+      @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+        <span class="skeleton"></span>
+      }
+    </div>
+  }
+</app-page>

@@ -19,6 +19,7 @@ import {
   UserPage,
   Vehicle,
   VehiclePage,
+  WorkReport,
 } from '../app/core/api/models';
 
 export const CUSTOMER: Customer = {
@@ -176,6 +177,23 @@ export function calendarOf(
     ...rest,
   };
 }
+
+/** Its numbers do not fit together, so whoever adds something up shows something else. */
+export const WORK_REPORT: WorkReport = {
+  from: '2026-02-01',
+  to: '2027-01-12',
+  jobs: 34,
+  total: 28450.3,
+  months: [
+    { month: '2026-12', jobs: 5, total: 12345678.9 },
+    { month: '2027-01', jobs: 0, total: 0 },
+  ],
+  types: [{ jobTemplate: { id: 'template-oil', name: 'Schimb ulei' }, jobs: 12 }],
+  jobsWithoutType: 3,
+  customers: [
+    { customer: { id: 'customer-stefan', name: 'Ștefan Țurcanu' }, jobs: 2, total: 640.05 },
+  ],
+};
 
 /** Nobody has saved any yet. */
 export const SETTINGS: ApiShopSettings = {

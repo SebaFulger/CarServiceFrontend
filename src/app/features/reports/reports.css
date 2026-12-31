@@ -1,0 +1,152 @@
+.choice {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.choice .filters {
+  margin: 0;
+}
+
+.report {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.report > * {
+  min-width: 0;
+}
+
+/* The report on the page is still the one before. */
+.old {
+  opacity: 0.6;
+}
+
+h2 {
+  font-size: var(--font-size-section);
+}
+
+/* The language writes months small, and here one may stand first. */
+h2::first-letter,
+tbody th::first-letter {
+  text-transform: uppercase;
+}
+
+.sum {
+  margin-block: var(--space-2);
+  font-size: var(--font-size-lead);
+  font-weight: var(--weight-heading);
+  overflow-wrap: anywhere;
+}
+
+.about {
+  max-width: var(--width-text);
+  color: var(--color-text-muted);
+}
+
+section .about {
+  margin-top: var(--space-3);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-section);
+  font-size: var(--font-size-section);
+  font-weight: var(--weight-heading);
+  text-align: start;
+}
+
+th,
+td {
+  padding: var(--space-2) 0 var(--space-2) var(--space-4);
+  border-bottom: var(--rule);
+  text-align: end;
+  /* An amount stays in one piece, however long the name beside it is. */
+  white-space: nowrap;
+}
+
+thead th {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--weight-label);
+}
+
+:is(thead, tbody) th:first-child {
+  width: 100%;
+  padding-inline-start: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+  white-space: normal;
+}
+
+tbody th {
+  font-weight: var(--weight-medium);
+}
+
+.nothing > * {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+}
+
+.link {
+  /* The space around it belongs to the target, and does not move the lines apart. */
+  padding-block: calc((var(--size-touch) - 1em) / 2);
+}
+
+section {
+  container-type: inline-size;
+}
+
+/* Enlarged text on a phone leaves no room for three columns, so the numbers go below the name. */
+@container (max-width: 17rem) {
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-block: var(--space-2);
+    border-bottom: var(--rule);
+  }
+
+  tbody :is(th, td) {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.waiting {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-4);
+}
+
+@media (min-width: 60rem) {
+  /* The months on the left, and beside them what was done and for whom. */
+  .report {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-10);
+    max-width: 68rem;
+  }
+
+  .report > header {
+    grid-column: 1 / -1;
+  }
+
+  .months {
+    grid-row: span 2;
+  }
+}

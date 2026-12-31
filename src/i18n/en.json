@@ -133,6 +133,16 @@
       "one": "{{ count }} appointment",
       "few": "{{ count }} appointments",
       "other": "{{ count }} appointments"
+    },
+    "finishedJobs": {
+      "one": "{{ count }} finished job",
+      "few": "{{ count }} finished jobs",
+      "other": "{{ count }} finished jobs"
+    },
+    "jobsWithoutType": {
+      "one": "{{ count }} job has no type.",
+      "few": "{{ count }} jobs have no type.",
+      "other": "{{ count }} jobs have no type."
     }
   },
   "interval": {
@@ -1563,5 +1573,31 @@
     "label": "Tell me when I am given a work order",
     "refused": "Your phone does not let the app show notifications. You can allow them in its settings.",
     "settings": "Open the settings of the phone"
+  },
+  "today": {
+    "title": "Today"
+  },
+  "due": {
+    "title": "To call"
+  },
+  "reports": {
+    "title": "Reports",
+    "period": "Period",
+    "month": "This month",
+    "lastMonth": "Last month",
+    "year": "Last 12 months",
+    "days": "Other days",
+    "incomplete": "Choose the first and the last day.",
+    "tooLong": "A report covers one year at most. Choose days closer together.",
+    "sum": "{{ jobs }}, {{ total }}",
+    "about": "Finished jobs, by the day of the work. It does not show what was paid.",
+    "byMonth": "By month",
+    "monthName": "Month",
+    "jobs": "Jobs",
+    "total": "Total",
+    "byType": "Most common jobs",
+    "type": "Job",
+    "byCustomer": "Customers with the highest total",
+    "customer": "Customer"
   }
 }
