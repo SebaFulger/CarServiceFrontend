@@ -2,6 +2,7 @@ import { App } from '@capacitor/app';
 import { inject, Injectable } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
+import { FIRST_PAGE } from '../core/layout/first-page';
 import { EmailLink } from '../core/session/email-link';
 import { builtIn } from './page';
 
@@ -13,7 +14,8 @@ const WITH_TOKEN = [
   '/reset-password',
 ];
 const ID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
-const THING = new RegExp(`^/(?:vehicles|service-records)/${ID}$`);
+/** Also what a notification leads to. */
+const SHOWN = new RegExp(`^(?:${FIRST_PAGE}|/(?:vehicles|service-records|appointments)/${ID})$`);
 
 /**
  * Links of our own site that open the app (ADR 0019). Any other app can hand over an address, so only these pages are
@@ -48,9 +50,9 @@ export class Links {
     }
   }
 
-  /** Opens the page of a vehicle or a job, and nothing else that somebody may send. */
+  /** Opens the first page, or that of a vehicle, a job or an appointment, and nothing else that somebody may send. */
   async show(path: string): Promise<void> {
-    if (THING.test(path)) {
+    if (SHOWN.test(path)) {
       await this.arrive();
       await this.router.navigateByUrl(path);
     }

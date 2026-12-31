@@ -6,6 +6,11 @@ export interface AppNotifications {
   readonly on: Signal<boolean>;
   /** The system shows nothing of this app, whatever we do. Only the person can change that, in its settings. */
   readonly refused: Signal<boolean>;
+  /**
+   * Counts up when one arrives while the app is open, and when one leads to the page that is open already: what is shown
+   * may be out of date.
+   */
+  readonly news: Signal<number>;
   /** Resolves to what is true afterwards. Works without a signal: the server hears of it later. */
   turn(on: boolean): Promise<boolean>;
   openSettings(): void;

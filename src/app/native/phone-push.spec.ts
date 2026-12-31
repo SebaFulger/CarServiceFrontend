@@ -1,17 +1,26 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { screen } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { eventually } from '../../testing/eventually';
-import { bodyOf, currentUser, loseConnection, nextRequest, sessionOf } from '../../testing/api';
+import {
+  bodyOf,
+  currentUser,
+  loseConnection,
+  nextRequest,
+  refuse,
+  sessionOf,
+} from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { arriveAt, install, letIn, openPhoneApp } from '../../testing/open-phone-app';
-import { pageOf } from '../../testing/records';
+import { APPOINTMENT as PLANNED, pageOf } from '../../testing/records';
 import { Role } from '../core/api/models';
 import { APP_NOTIFICATIONS } from '../core/device/app-notifications';
 import { Session } from '../core/session/session';
 
 const DEVICE = '/api/v1/users/me/push-device';
 const JOB = '/service-records/0193a000-0000-7000-8000-00000000000a';
+const APPOINTMENT = '/appointments/0193a000-0000-7000-8000-00000000000b';
 
 const phone = new FakePhone('ios');
 
@@ -24,10 +33,10 @@ describe('notifications', () => {
     document.head.querySelector('meta[name="push"]')?.remove();
   });
 
-  async function start(role: Role = 'MECHANIC', on = 'ios'): Promise<UserEvent> {
+  async function start(role: Role = 'MECHANIC', on = 'ios', lock = 'off'): Promise<UserEvent> {
     document.head.insertAdjacentHTML('beforeend', `<meta name="push" content="${on}" />`);
     install(phone, 'refresh-1');
-    phone.keep('lock.user-ioana', 'off');
+    phone.keep('lock.user-ioana', lock);
     const user = await openPhoneApp();
     const { accessToken, expiresInSeconds, user: person } = sessionOf(currentUser(role));
     (await nextRequest('POST', '/api/v1/auth/mobile/refresh')).flush({
@@ -101,10 +110,10 @@ describe('notifications', () => {
     });
   });
 
-  async function startWithYes(): Promise<UserEvent> {
+  async function startWithYes(lock = 'off'): Promise<UserEvent> {
     phone.notifications = 'granted';
     phone.keep('push.user-ioana', 'on');
-    return start();
+    return start('MECHANIC', 'ios', lock);
   }
 
   it('are registered once at a start, although the phone knows the person before the server does', async () => {
@@ -247,8 +256,61 @@ describe('notifications', () => {
     expect(phone.called('checkPermissions')).toEqual([]);
   });
 
+  /** An appointment that somebody else has moved meanwhile. */
+  async function openAppointment(notes: string): Promise<void> {
+    (await nextRequest('GET', `/api/v1${APPOINTMENT}`)).flush({ ...PLANNED, notes });
+    await screen.findByText(notes);
+  }
+  const tap = (path: string) => {
+    phone.tell('pushNotificationActionPerformed', { notification: { data: { path } } });
+  };
+
+  it('bring the page up to date that they lead to, if it is open already', async () => {
+    await start();
+    tap(APPOINTMENT);
+    await openAppointment('Zgomot la frânare');
+    tap(APPOINTMENT);
+
+    await openAppointment('Vine mai târziu');
+    expect(TestBed.inject(Location).path()).toBe(APPOINTMENT);
+  });
+
+  it('bring any open page up to date when they arrive, and lead nobody away', async () => {
+    await start();
+    tap(APPOINTMENT);
+    await openAppointment('Zgomot la frânare');
+    phone.tell('pushNotificationReceived', { data: { path: '/today' } });
+
+    await openAppointment('Vine mai târziu');
+    expect(TestBed.inject(Location).path()).toBe(APPOINTMENT);
+  });
+
+  it('open their page behind the lock when they start the app', async () => {
+    phone.finger = 'userCancel';
+    await startWithYes('on');
+    tap(APPOINTMENT);
+
+    await arriveAt(APPOINTMENT);
+    expect(await screen.findByRole('button', { name: 'Deblochează' })).toBeTruthy();
+    expect(document.querySelector('app-cover dialog')).toHaveProperty('open', true);
+  });
+
+  it('ask whoever has no session any more to sign in, and lead there afterwards', async () => {
+    install(phone, 'refresh-1');
+    document.head.insertAdjacentHTML('beforeend', `<meta name="push" content="ios" />`);
+    await openPhoneApp();
+    tap(APPOINTMENT);
+    refuse(await nextRequest('POST', '/api/v1/auth/mobile/refresh'), 401, 'SESSION_ENDED');
+
+    await arriveAt(`/sign-in?returnUrl=${encodeURIComponent(APPOINTMENT)}`);
+  });
+
   it.each([
     [JOB, JOB],
+    [APPOINTMENT, APPOINTMENT],
+    ['/today', '/today'],
+    [`${APPOINTMENT}/edit`, '/today'],
+    ['/appointments/new', '/today'],
     ['/admin', '/today'],
     ['https://evil.test/service-records/x', '/today'],
     [undefined, '/today'],

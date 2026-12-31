@@ -31,9 +31,9 @@ export function canNotify(): boolean {
 }
 
 /**
- * Tells a person about a new job, and nothing else (ADR 0019). Apple and Google hear of this phone only after a yes to
- * our own question, whatever the system allows by itself. The address belongs to the session on the server and ends with
- * it.
+ * Tells a person that there is something for them, and not what (ADR 0019). Apple and Google hear of this phone only after
+ * a yes to our own question, whatever the system allows by itself. The address belongs to the session on the server and
+ * ends with it.
  */
 @Injectable({ providedIn: 'root' })
 export class PhonePush implements AppNotifications {
@@ -49,6 +49,7 @@ export class PhonePush implements AppNotifications {
   private readonly wish = signal<'on' | 'off' | 'ending' | null>(null);
   private readonly allowed = signal(false);
   private readonly blocked = signal(false);
+  private readonly heard = signal(0);
   /** The system may change it at any start. */
   private address?: string;
   private isKnown = true;
@@ -58,6 +59,7 @@ export class PhonePush implements AppNotifications {
 
   readonly on = computed(() => this.wish() === 'on' && this.allowed());
   readonly refused = this.blocked.asReadonly();
+  readonly news = this.heard.asReadonly();
 
   /** Call it once, where effects can be made. */
   start(): void {
@@ -70,8 +72,16 @@ export class PhonePush implements AppNotifications {
       void this.next(() => this.tell());
     });
     void PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
-      const { path } = notification.data as { readonly path?: string };
-      void this.links.show(path ?? '');
+      const { path = '' } = notification.data as { readonly path?: string };
+      if (pathOf(this.router.url) === path) {
+        // The router stays where it is, and the page with it.
+        this.heard.update((count) => count + 1);
+      } else {
+        void this.links.show(path);
+      }
+    });
+    void PushNotifications.addListener('pushNotificationReceived', () => {
+      this.heard.update((count) => count + 1);
     });
     // The person comes twice at a start: as the phone remembers them, and then from the server.
     const userId = computed(() => this.session.user()?.id);

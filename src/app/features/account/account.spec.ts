@@ -87,6 +87,7 @@ describe('Account', () => {
       refused.set(false);
       openSettings.mockClear();
       const notifications: AppNotifications = {
+        news: signal(0),
         on,
         refused,
         openSettings,

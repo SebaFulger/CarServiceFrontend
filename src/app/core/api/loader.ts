@@ -1,6 +1,7 @@
 import { computed, effect, inject, Signal, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, map, Observable, of, switchMap } from 'rxjs';
+import { APP_NOTIFICATIONS } from '../device/app-notifications';
 import { OFFLINE_COPY } from '../device/offline-copy';
 import { OUTBOX } from '../device/outbox';
 import { UnsavedChanges } from '../layout/unsaved-changes';
@@ -26,8 +27,8 @@ interface State<Data> {
 /**
  * Loads data whenever the request changes, and cancels the request before it: an answer to an older
  * search never replaces a newer one. No request is sent while it is undefined. What a phone has shown without a
- * signal is asked for again as soon as there is one, and all of it once something that waited has been sent, unless
- * that would undo what someone is typing.
+ * signal is asked for again as soon as there is one, and all of it once something that waited has been sent or a
+ * notification has arrived, unless that would undo what someone is typing.
  *
  * @param keep Whether the last answer stays while the next one is on its way.
  */
@@ -69,6 +70,7 @@ export function loader<Request, Data>(
     });
 
   const outbox = inject(OUTBOX);
+  const notifications = inject(APP_NOTIFICATIONS);
   if (copy !== null || outbox !== null) {
     const unsavedChanges = inject(UnsavedChanges);
     const refresh = () => {
@@ -90,6 +92,14 @@ export function loader<Request, Data>(
       waiting = outbox?.entries().length ?? 0;
       // Something has reached the server, and only there it gets its total and its place in a list.
       if (waiting < before) {
+        refresh();
+      }
+    });
+    let heard = untracked(() => notifications?.news() ?? 0);
+    effect(() => {
+      const before = heard;
+      heard = notifications?.news() ?? 0;
+      if (heard > before) {
         refresh();
       }
     });
