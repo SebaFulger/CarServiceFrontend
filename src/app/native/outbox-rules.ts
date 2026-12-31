@@ -308,6 +308,29 @@ export function workFor(queue: Queue, recordId: string): WaitingJob | undefined 
   return allWorkFor(queue, recordId).at(-1);
 }
 
+export interface JobInQueue {
+  readonly shown: ServiceRecord;
+  readonly before?: ServiceRecord;
+}
+
+/** Every job once, however many entries it has, in the order in which they were begun. */
+export function jobsIn(queue: Queue): JobInQueue[] {
+  const jobs = queue.entries.filter(
+    (entry): entry is WaitingJob =>
+      entry.kind !== 'photo' && allWorkFor(queue, entry.recordId)[0] === entry,
+  );
+  return jobs.map((first) => {
+    const { shown } = workFor(queue, first.recordId) ?? first;
+    return first.kind === 'new' ? { shown } : { shown, before: { ...shown, ...asBefore(first) } };
+  });
+}
+
+/** What decides to which list a job belongs, before anything was changed on this phone. */
+function asBefore({ basis, shown }: ChangedWork): Partial<ServiceRecord> {
+  const { status, serviceDate, mechanicId } = basis;
+  return { status, serviceDate, mechanic: { ...shown.mechanic, id: mechanicId } };
+}
+
 /** The appointment from which a job was begun that waits here. */
 export function appointmentOf(queue: Queue, recordId: string): string | undefined {
   const entry = allWorkFor(queue, recordId).find(({ kind }) => kind === 'new');

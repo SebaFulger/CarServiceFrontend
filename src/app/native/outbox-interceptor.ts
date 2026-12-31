@@ -28,6 +28,7 @@ import { SHOWN } from '../core/device/outbox';
 import { finder, searchKey } from './copy-search';
 import { FROM_OUTBOX } from './from-outbox';
 import { withoutLines, workFilter } from './offline-answers';
+import { JobInQueue } from './outbox-rules';
 import { PhoneCopy } from './phone-copy';
 import { PhoneOutbox } from './phone-outbox';
 import { entryOf, isWaitingId } from './waiting-work';
@@ -72,7 +73,10 @@ export const outboxInterceptor: HttpInterceptorFn = (request, next) => {
         return isWaitingId(id ?? '') ? giveUp(id ?? '', outbox) : go();
       case 'GET':
         return id === undefined
-          ? go().pipe(map(changed<ServiceRecordPage>((page) => listed(page, real, outbox))))
+          ? defer(() => outbox.settled()).pipe(
+              switchMap(go),
+              map(changed<ServiceRecordPage>((page) => listed(page, real, outbox))),
+            )
           : defer(() => outbox.settled()).pipe(
               // It may have arrived meanwhile.
               switchMap(() =>
@@ -179,7 +183,10 @@ function oneJob(
   );
 }
 
-/** Changed jobs in their places, and new ones on top of the first page. */
+/**
+ * Changed jobs in their places, and new ones on top of the first page. What was changed here decides to which list a job
+ * belongs: one that is finished is not among the open ones any more, although the server has yet to hear of it.
+ */
 function listed(
   page: ServiceRecordPage,
   { params }: HttpRequest<unknown>,
@@ -189,28 +196,34 @@ function listed(
   const typed = query.get('q') ?? '';
   const finds = finder(typed);
   const fits = workFilter(query);
-  const fresh = outbox
-    .newWork()
-    .filter(
-      (record) =>
-        fits(record) &&
-        (typed.trim() === '' ||
-          finds(
-            searchKey(record.description),
-            searchKey(
-              `${record.vehicle.licensePlate} ${record.vehicle.brand} ${record.vehicle.model}`,
-            ),
-            searchKey(record.customer?.name ?? ''),
-          )),
-    )
+  const matches = ({ description, vehicle, customer }: ServiceRecord) =>
+    typed.trim() === '' ||
+    finds(
+      searchKey(description),
+      searchKey(`${vehicle.licensePlate} ${vehicle.brand} ${vehicle.model}`),
+      searchKey(customer?.name ?? ''),
+    );
+  const jobs = outbox.waitingJobs();
+  const waiting = jobs.filter(({ shown }) => matches(shown));
+  const wasListed = ({ before }: JobInQueue) => before !== undefined && fits(before);
+  const fresh = waiting
+    .filter((job) => fits(job.shown) && !wasListed(job))
+    .map(({ shown }) => shown)
     .reverse();
-  const items = page.items.map((item) =>
-    withoutLines(outbox.withWaiting({ ...item, jobTemplates: [], lines: [] })),
-  );
+  const gone = waiting.filter((job) => wasListed(job) && !fits(job.shown)).length;
+  const idsOf = (records: ServiceRecord[]) => new Set(records.map(({ id }) => outbox.realId(id)));
+  const onTop = idsOf(fresh);
+  const changedHere = idsOf(jobs.map(({ shown }) => shown));
+  const items = page.items
+    // The server may have heard of it already, and only its answer is missing.
+    .filter(({ id }) => !onTop.has(id))
+    .map((item) => outbox.withWaiting({ ...item, jobTemplates: [], lines: [] }))
+    .filter((record) => !changedHere.has(record.id) || fits(record))
+    .map(withoutLines);
   return {
     ...page,
     items: page.page === 0 ? [...fresh.map(withoutLines), ...items] : items,
-    totalItems: page.totalItems + fresh.length,
+    totalItems: Math.max(items.length, page.totalItems - gone) + fresh.length,
   };
 }
 

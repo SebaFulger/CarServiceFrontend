@@ -240,7 +240,10 @@ export class PhoneOutbox implements Outbox {
 
   /** Whoever opens a page now sees what was saved a moment ago. */
   async settled(): Promise<void> {
-    await this.stay()?.files()?.settled();
+    const stay = this.stay();
+    // At a start the first page may be quicker than the files. Whatever cannot be read is reported by each round.
+    const files = stay && (await this.filesOf(stay).catch(() => undefined));
+    await files?.settled();
   }
 
   realId(id: string): string {
@@ -297,10 +300,9 @@ export class PhoneOutbox implements Outbox {
     return rules.appointmentOf(this.queue(), recordId);
   }
 
-  newWork(): ServiceRecord[] {
-    return this.queue()
-      .entries.filter((entry) => entry.kind === 'new')
-      .map(({ shown }) => shown);
+  /** Each job that waits, as it will be, and as the server has it. That is missing for a new one. */
+  waitingJobs(): rules.JobInQueue[] {
+    return rules.jobsIn(this.queue());
   }
 
   async photosFor(vehicleId: string, recordId: string | undefined): Promise<Attachment[]> {

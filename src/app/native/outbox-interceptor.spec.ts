@@ -115,6 +115,78 @@ describe('saving through the queue', () => {
     expect(await descriptions({ page: 1 })).toEqual(['Ulei']);
   });
 
+  describe('without a signal, in the lists of a phone', () => {
+    const FOR_VLAD = { status: 'IN_PROGRESS', mechanicId: 'user-vlad' } as const;
+    const textsOf = async (query: object) =>
+      (await list(query)).items.map(({ description }) => description);
+
+    async function goToCellarWith(...jobs: Partial<ServiceRecord>[]): Promise<ServiceRecord[]> {
+      const kept = jobs.map((job, index) => server.add({ id: `job-${index}`, ...job }));
+      server.jobsForPhones = () => kept;
+      await app.follow();
+      await app.goToCellar();
+      return kept;
+    }
+
+    async function change(record: ServiceRecord, work: Partial<Work>): Promise<void> {
+      const shown = await firstValueFrom(records().get(record.id));
+      await firstValueFrom(
+        records().update(shown, { ...workOf(shown), ...work, version: 1 }, newRequestKey()),
+      );
+    }
+
+    it('a job is where its new state belongs, before the server has heard of it', async () => {
+      const [first, , done] = await goToCellarWith(
+        { status: 'IN_PROGRESS', serviceDate: '2026-12-01', description: 'Ambreiaj' },
+        { status: 'IN_PROGRESS', serviceDate: '2026-12-02', description: 'Frâne' },
+        { status: 'DONE', serviceDate: '2026-12-03', description: 'Ulei' },
+      );
+      await change(first, { status: 'DONE' });
+      await change(done, { status: 'IN_PROGRESS' });
+
+      expect(await textsOf(FOR_VLAD)).toEqual(['Ulei', 'Frâne']);
+      expect(await list(FOR_VLAD)).toMatchObject({ totalItems: 2 });
+      expect(await textsOf({ ...FOR_VLAD, status: 'DONE' })).toEqual(['Ambreiaj']);
+      expect(await list({ ...FOR_VLAD, status: 'DONE' })).toMatchObject({ totalItems: 1 });
+    });
+
+    it('a job that a colleague gets is not among the own ones any more', async () => {
+      const [job] = await goToCellarWith({ status: 'IN_PROGRESS' });
+      await change(job, { mechanicId: 'user-dan' });
+
+      expect(await list(FOR_VLAD)).toMatchObject({ items: [], totalItems: 0 });
+      expect(await list({ ...FOR_VLAD, mechanicId: 'user-dan' })).toMatchObject({ totalItems: 1 });
+    });
+
+    it('a job that was begun here and is finished here is not open', async () => {
+      await goToCellarWith();
+      const { id } = await create({ status: 'IN_PROGRESS' });
+      expect(await list(FOR_VLAD)).toMatchObject({ items: [{ id }], totalItems: 1 });
+      await change({ ...RECORD, id }, { status: 'DONE' });
+
+      expect(await list(FOR_VLAD)).toMatchObject({ items: [], totalItems: 0 });
+    });
+
+    it('nothing is missing that waits since before the app was opened, however quickly the page asks', async () => {
+      server.appointments.set('appointment-1', APPOINTMENT);
+      await goToCellarWith();
+      const { id } = await create({ status: 'IN_PROGRESS', appointmentId: 'appointment-1' });
+      app.kill();
+
+      app = await openWorkApp(server);
+      await app.session.restore();
+      void app.follow();
+      expect(app.outbox.entries()).toEqual([]);
+
+      const [jobs, appointment] = await Promise.all([
+        list(FOR_VLAD),
+        firstValueFrom(app.appointments.get('appointment-1')),
+      ]);
+      expect(jobs).toMatchObject({ items: [{ id }] });
+      expect(appointment).toMatchObject({ status: 'IN_SHOP', serviceRecordId: id });
+    });
+  });
+
   it('puts what waits into the calendar, and the page of the job opens from there', async () => {
     server.appointments.set('appointment-1', APPOINTMENT);
     server.appointments.set('appointment-2', { ...APPOINTMENT, id: 'appointment-2' });
@@ -557,9 +629,9 @@ describe('saving through the queue', () => {
     server.delays = () => new Promise((resolve) => (arrive = resolve));
     const making = create();
     await vi.waitFor(() => {
-      expect(outbox().newWork()).toHaveLength(1);
+      expect(outbox().waitingJobs()).toHaveLength(1);
     });
-    const [job] = outbox().newWork();
+    const [{ shown: job }] = outbox().waitingJobs();
     void addPhoto(job.id);
     const photo = await vi.waitFor(async () => {
       const [first] = await outbox().photosFor(VEHICLE.id, job.id);
