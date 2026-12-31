@@ -375,6 +375,16 @@ describe('saving through the queue', () => {
       expect(server.records.get(now.id)?.lines).toMatchObject([...now.lines, LINE]);
     });
 
+    it('nobody hears that somebody else has changed the job when nobody has', async () => {
+      const draft = await refusedAndStopped();
+      await outbox().giveUp(outbox().entries()[0].id);
+      const now = await firstValueFrom(records().get(draft.record?.id ?? ''));
+      await save(goingOn(now, draft), { mileageKm: 143500 });
+      await outbox().sendAll();
+      expect(server.records.get(now.id)?.mileageKm).toBe(143500);
+      expect(outbox().replaced()).toEqual([]);
+    });
+
     it.each([
       ['at once', false],
       ['after a stop', true],
