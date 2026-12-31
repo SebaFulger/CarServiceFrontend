@@ -225,15 +225,10 @@ export class CalendarPage {
       ? hours
       : join(USUAL_HOURS, hoursOf(undefined, appointments));
   });
-  /** When there could be room for somebody. */
+  /** When there could be room for somebody. Nobody is promised an hour that may be a Sunday. */
   protected readonly openTimes = computed((): Span | undefined => {
-    if (this.isClosed()) {
-      return undefined;
-    }
     const opening = this.opening();
-    return opening === undefined
-      ? USUAL_HOURS
-      : { from: minutesOf(opening.opens), to: minutesOf(opening.closes) };
+    return opening && { from: minutesOf(opening.opens), to: minutesOf(opening.closes) };
   });
   protected readonly fallenAway = computed(() => {
     const share = this.share();

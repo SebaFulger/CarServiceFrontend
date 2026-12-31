@@ -402,6 +402,19 @@ describe('the calendar', () => {
       });
     });
 
+    it('promises no room as long as nobody knows when the shop is open', async () => {
+      await openApp('/calendar', { as: 'MECHANIC' });
+      (await nextRequest('GET', CALENDAR)).flush(
+        calendarOf([at('12:00', '13:00', { mechanic: IOANA })]),
+      );
+      loseConnection(await nextRequest('GET', HOURS));
+
+      await waitFor(() => {
+        expect(list()).toHaveLength(1);
+      });
+      expect(screen.queryByText('Loc liber')).toBeNull();
+    });
+
     it('has no room on a day off, nor on a day when the shop is closed', async () => {
       await open(calendarOf([], { timeOff: [VLAD_OFF] }), {
         page: '/calendar?mechanicId=user-vlad',
