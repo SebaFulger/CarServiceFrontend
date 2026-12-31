@@ -9,6 +9,7 @@ import { JobTemplatesApi } from '../../core/api/job-templates-api';
 import { listLoader } from '../../core/api/loader';
 import { CreateJobTemplateRequest, JobTemplate, JobTemplateQuery } from '../../core/api/models';
 import { toProblem } from '../../core/api/problem';
+import { Intervals } from '../../core/i18n/intervals';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
 import { PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
@@ -38,6 +39,7 @@ export class JobTemplateList {
   private readonly texts = inject(Texts);
   protected readonly t = this.texts.t;
   protected readonly count = this.texts.count;
+  protected readonly intervals = inject(Intervals);
   private readonly templatesApi = inject(JobTemplatesApi);
   private readonly overlays = inject(Overlays);
   private readonly wide = inject(Viewport).wide;

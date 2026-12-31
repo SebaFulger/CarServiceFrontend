@@ -20,10 +20,17 @@ describe('JobTemplateList', () => {
     await openApp('/job-templates', { as: 'OWNER' });
     const list = await nextRequest('GET', TEMPLATES);
     expect(queryOf(list)).toEqual({ page: '0', size: '20' });
-    list.flush(pageOf([TEMPLATE, { ...TEMPLATE, id: 'template-2', name: 'Spălat', lines: [] }]));
+    list.flush(
+      pageOf([
+        TEMPLATE,
+        { ...TEMPLATE, id: 'template-2', name: 'Spălat', lines: [], maintenance: {} },
+      ]),
+    );
 
     const [first, second] = await screen.findAllByRole('link', { name: /Schimb ulei|Spălat/ });
-    expect(textOf(first)).toBe('Schimb uleiManoperă ulei, Ulei motor (litri), Filtru ulei');
+    expect(textOf(first)).toBe(
+      'Schimb uleiSe reface la 10.000 km sau 12 luniManoperă ulei, Ulei motor (litri), Filtru ulei',
+    );
     expect(first.getAttribute('href')).toBe('/job-templates/template-oil');
     expect(textOf(second)).toBe('SpălatFără rânduri');
     expect(screen.queryByRole('button', { name: 'Adaugă lucrările obișnuite' })).toBeNull();
@@ -35,7 +42,7 @@ describe('JobTemplateList', () => {
     await user.click(await screen.findByRole('button', { name: 'Adaugă lucrările obișnuite' }));
 
     const added: CreateJobTemplateRequest[] = [];
-    for (let count = 0; count < 8; count++) {
+    for (let count = 0; count < 9; count++) {
       const create = await nextRequest('POST', TEMPLATES);
       added.push(bodyOf(create) as CreateJobTemplateRequest);
       create.flush(TEMPLATE);
@@ -44,6 +51,7 @@ describe('JobTemplateList', () => {
 
     expect(added[0]).toEqual({
       name: ro.usual.oil,
+      maintenance: { intervalKm: 10000, intervalMonths: 12 },
       lines: [
         { kind: 'LABOR', description: ro.usual.oilLabour, quantity: 1 },
         { kind: 'PART', description: ro.usual.oilPart, quantity: 5 },
@@ -52,8 +60,18 @@ describe('JobTemplateList', () => {
         { kind: 'PART', description: ro.usual.cabinFilter, quantity: 1 },
       ],
     });
-    expect(new Set(added.map(({ name }) => name)).size).toBe(8);
-    await findToast('Am adăugat 8 lucrări obișnuite.');
+    // Those that depend on wear never come back by themselves.
+    expect(
+      added.flatMap(({ name, maintenance }) => (maintenance ? [[name, maintenance]] : [])),
+    ).toEqual([
+      ['Schimb ulei și filtre', { intervalKm: 10000, intervalMonths: 12 }],
+      ['Distribuție cu pompă de apă', { intervalKm: 60000, intervalMonths: 60 }],
+      ['Schimb anvelope de sezon', { intervalMonths: 6 }],
+      ['Încărcare aer condiționat', { intervalMonths: 24 }],
+      ['Schimb lichid de frână', { intervalMonths: 24 }],
+    ]);
+    expect(new Set(added.map(({ name }) => name)).size).toBe(9);
+    await findToast('Am adăugat 9 lucrări obișnuite.');
     expect(await screen.findByRole('link', { name: /Schimb ulei/ })).toBeTruthy();
   });
 
@@ -67,7 +85,7 @@ describe('JobTemplateList', () => {
     loseConnection(lost);
     (await nextRequest('GET', TEMPLATES)).flush(pageOf([TEMPLATE]));
 
-    expect(textOf(await screen.findByRole('alert'))).toContain('Am adăugat 1 din 8.');
+    expect(textOf(await screen.findByRole('alert'))).toContain('Am adăugat 1 din 9.');
     await user.click(screen.getByRole('button', { name: 'Adaugă și restul' }));
     const again = await nextRequest('POST', TEMPLATES);
     expect(bodyOf(again)).toMatchObject({ name });
@@ -121,6 +139,7 @@ describe('JobTemplateForm', () => {
     const create = await nextRequest('POST', TEMPLATES);
     expect(bodyOf(create)).toEqual({
       name: 'Schimb baterie',
+      maintenance: {},
       lines: [
         { kind: 'LABOR', description: 'Montaj', quantity: 0.5 },
         { kind: 'PART', description: 'Baterie', quantity: 1, unitPrice: 420 },
@@ -149,11 +168,57 @@ describe('JobTemplateForm', () => {
     expect(bodyOf(await nextRequest('PUT', TEMPLATE_URL))).toEqual({
       name: 'Schimb ulei',
       description: 'Schimb ulei și filtre',
+      maintenance: { intervalKm: 10000, intervalMonths: 12 },
       lines: [
         { kind: 'LABOR', description: 'Manoperă ulei', quantity: 1 },
         { kind: 'PART', description: 'Ulei motor (litri)', quantity: 4.3 },
       ],
       version: 4,
+    });
+  });
+
+  it('says after how much it comes back, and that an empty field means never', async () => {
+    const user = await openEdit();
+    const distance = input(/Kilometri/);
+    const time = input(/Luni/);
+    expect([distance.value, time.value]).toEqual(['10.000', '12']);
+    await user.clear(distance);
+    await user.type(distance, '15000');
+    await user.clear(time);
+    await user.tab();
+    expect(distance.value).toBe('15.000');
+    await user.click(screen.getByRole('button', { name: 'Salvează lucrarea obișnuită' }));
+
+    expect(bodyOf(await nextRequest('PUT', TEMPLATE_URL))).toMatchObject({
+      maintenance: { intervalKm: 15000 },
+    });
+  });
+
+  it.each([
+    [/Kilometri/, ['500', '500.000'], ['499', '500.001', '10000 km'], 'intervalKm'],
+    [/Luni/, ['1', '240'], ['0', '241', '1,5'], 'intervalMonths'],
+  ])('knows the limits of the contract for %s', async (label, allowed, refused, field) => {
+    const user = await openEdit();
+    const typeAndLeave = async (value: string) => {
+      await user.clear(input(label));
+      await user.type(input(label), value);
+      await user.tab();
+      await drawn();
+    };
+    for (const value of refused) {
+      await typeAndLeave(value);
+      expect(mistakeIn(input(label)), value).toBeTruthy();
+    }
+    for (const value of allowed) {
+      await typeAndLeave(value);
+      expect(mistakeIn(input(label)), value).toBeUndefined();
+    }
+    await user.click(screen.getByRole('button', { name: 'Salvează lucrarea obișnuită' }));
+    refuse(await nextRequest('PUT', TEMPLATE_URL), 400, 'VALIDATION_FAILED', {
+      fields: { [`maintenance.${field}`]: 'OUT_OF_RANGE' },
+    });
+    await waitFor(() => {
+      expect(mistakeIn(input(label))).toBeTruthy();
     });
   });
 
@@ -173,7 +238,9 @@ describe('JobTemplateForm', () => {
     const user = await openEdit();
     await user.click(screen.getByRole('button', { name: 'Șterge lucrarea obișnuită' }));
     const question = await screen.findByRole('alertdialog', { name: 'Ștergi „Schimb ulei”?' });
-    expect(textOf(question)).toContain('Lucrările salvate cu ea rămân cum sunt.');
+    expect(textOf(question)).toContain(
+      'Lucrările salvate cu ea rămân cum sunt, dar mașinile nu mai apar la rând pentru ea.',
+    );
     await user.click(within(question).getByRole('button', { name: 'Șterge lucrarea obișnuită' }));
     (await nextRequest('DELETE', TEMPLATE_URL)).flush(null);
 

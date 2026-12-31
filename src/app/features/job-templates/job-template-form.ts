@@ -24,6 +24,12 @@ import { Field, FieldMessages } from '../../shared/forms/field';
 import { FieldControl } from '../../shared/forms/field-control';
 import { FormActions } from '../../shared/forms/form-actions';
 import { FormSkeleton } from '../../shared/forms/form-skeleton';
+import {
+  intervalControls,
+  IntervalFields,
+  readInterval,
+  writeInterval,
+} from '../../shared/forms/interval-fields';
 import { readAmount, valueOf } from '../../shared/forms/numbers';
 import { SaveForm } from '../../shared/forms/save-form';
 import {
@@ -48,6 +54,7 @@ import { WorkLines } from '../../shared/work-lines/work-lines';
     FieldControl,
     FormActions,
     FormSkeleton,
+    IntervalFields,
     ItemActions,
     Notice,
     Page,
@@ -74,10 +81,12 @@ export class JobTemplateForm {
 
   protected readonly nameMessages: FieldMessages = { TAKEN: 'problem.templateNameTaken' };
   protected readonly lines = new LineEditor({ priceOptional: true });
-  protected readonly form = inject(NonNullableFormBuilder).group({
+  private readonly builder = inject(NonNullableFormBuilder);
+  protected readonly form = this.builder.group({
     name: ['', [required, maxLength(120)]],
     description: ['', maxTextLength(4000)],
     warrantyNote: ['', maxLength(200)],
+    maintenance: this.builder.group(intervalControls()),
     lines: this.lines.array,
   });
 
@@ -95,8 +104,13 @@ export class JobTemplateForm {
       // Nothing else may fill the form again, such as another language for the numbers.
       untracked(() => {
         if (template !== undefined) {
-          const { name, description, warrantyNote, lines } = template;
-          this.form.reset({ name, description, warrantyNote });
+          const { name, description, warrantyNote, lines, maintenance } = template;
+          this.form.reset({
+            name,
+            description,
+            warrantyNote,
+            maintenance: writeInterval(maintenance, this.formats),
+          });
           this.lines.reset(lines);
         }
       });
@@ -109,6 +123,7 @@ export class JobTemplateForm {
       name: toLine(typed.name),
       description: typed.description.trim() || undefined,
       warrantyNote: toOptionalLine(typed.warrantyNote),
+      maintenance: readInterval(typed.maintenance),
       lines: this.lines.read((price) =>
         price.trim() === '' ? undefined : valueOf(readAmount(price, this.formats.groupMark())),
       ),

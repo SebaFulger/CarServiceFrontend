@@ -183,7 +183,8 @@ const template: Record<keyof CreateJobTemplateRequest, Typed | Given> = {
   description: text(/Ce s-a lucrat/, 4000, true),
   warrantyNote: text(/Garanție/, 200, true),
   lines: { sent: [] },
-  maintenance: { sent: undefined },
+  // Its two limits are checked in `job-templates.spec.ts`.
+  maintenance: { sent: {} },
 };
 
 /** Every request body of the contract that the web app sends. */

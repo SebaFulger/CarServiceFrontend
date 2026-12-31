@@ -131,7 +131,12 @@
   },
   "interval": {
     "one": "la {{ limit }}",
-    "both": "la {{ distance }} sau {{ time }}"
+    "both": "la {{ distance }} sau {{ time }}",
+    "distance": "Kilometri",
+    "time": "Luni",
+    "distanceRange": "Scrie între 500 și 500.000.",
+    "timeRange": "Scrie între 1 și 240.",
+    "missing": "Scrie la câți kilometri sau la câte luni se reface."
   },
   "pager": {
     "range": "{{ from }}–{{ to }} din {{ total }}",
@@ -624,13 +629,14 @@
     "add": "Lucrare obișnuită nouă",
     "about": "Cu ele, o lucrare nouă se completează din două atingeri. Prețurile le poți lăsa pentru atunci.",
     "emptyTitle": "Nicio lucrare obișnuită încă",
-    "emptyText": "Pregătește o dată ce faci des, iar formularul unei lucrări se completează singur. Poți porni de la {{ jobs }}: ulei, frâne, distribuție și altele. Le schimbi oricând.",
+    "emptyText": "Pregătește o dată ce faci des, iar formularul unei lucrări se completează singur. Poți porni de la {{ jobs }}: ulei, frâne, distribuție și altele. La cele care revin am pus la cât se refac, dar contează ce scrie în cartea mașinii. Le schimbi oricând.",
     "addUsual": "Adaugă lucrările obișnuite",
     "adding": "Se adaugă…",
     "addRest": "Adaugă și restul",
     "partly": "Am adăugat {{ added }} din {{ all }}.",
     "added": "Am adăugat {{ jobs }}.",
-    "noLines": "Fără rânduri"
+    "noLines": "Fără rânduri",
+    "comesBack": "Se reface {{ interval }}"
   },
   "templateForm": {
     "createTitle": "Lucrare obișnuită nouă",
@@ -646,8 +652,11 @@
     "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Salvează din nou. Dacă vezi că ai deja una cu acest nume, s-a salvat de prima dată.",
     "delete": "Șterge lucrarea obișnuită",
     "deleteTitle": "Ștergi „{{ name }}”?",
-    "deleteText": "Dispare doar din lista de lucrări obișnuite. Lucrările salvate cu ea rămân cum sunt.",
-    "deleted": "„{{ name }}” a fost ștearsă."
+    "deleteText": "Dispare doar din lista de lucrări obișnuite. Lucrările salvate cu ea rămân cum sunt, dar mașinile nu mai apar la rând pentru ea.",
+    "deleted": "„{{ name }}” a fost ștearsă.",
+    "interval": "Se reface la",
+    "intervalHint": "Contează ce vine întâi. Uită-te în cartea mașinii: ce scrie acolo are întâietate. Lasă gol dacă depinde de uzură.",
+    "intervalLater": "O schimbare aici contează pentru fiecare mașină abia de la următoarea lucrare de acest fel."
   },
   "usual": {
     "oil": "Schimb ulei și filtre",
@@ -676,7 +685,10 @@
     "airConLabour": "Verificare și încărcare aer condiționat",
     "refrigerant": "Agent frigorific (grame)",
     "check": "Verificare înainte de ITP",
-    "checkLabour": "Verificare frâne, direcție, suspensie, lumini și noxe"
+    "checkLabour": "Verificare frâne, direcție, suspensie, lumini și noxe",
+    "brakeFluid": "Schimb lichid de frână",
+    "brakeFluidLabour": "Manoperă schimb lichid de frână",
+    "brakeFluidPart": "Lichid de frână (litri)"
   },
   "search": {
     "title": "Caută",

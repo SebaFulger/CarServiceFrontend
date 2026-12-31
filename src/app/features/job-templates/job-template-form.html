@@ -65,6 +65,15 @@
         </app-field>
       </fieldset>
 
+      <fieldset class="interval">
+        <legend>{{ t('templateForm.interval') }}</legend>
+        <p class="note">{{ t('templateForm.intervalHint') }}</p>
+        <app-interval-fields [controls]="form.controls.maintenance.controls" />
+        @if (id() !== undefined) {
+          <p class="note">{{ t('templateForm.intervalLater') }}</p>
+        }
+      </fieldset>
+
       <fieldset class="lines">
         <legend>{{ t('lines.title') }}</legend>
         <p class="note">{{ t('templateForm.priceHint') }}</p>
