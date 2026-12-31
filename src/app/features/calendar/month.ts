@@ -21,7 +21,7 @@ import { closureOn, hasFallenAway, openingOn } from './day-plan';
         <tr>
           @for (day of weeks()[0]; track day.day) {
             <th scope="col">
-              <span aria-hidden="true">{{ formats.weekday(day.day, 'short') }}</span>
+              <span aria-hidden="true">{{ shortNameOf(day.day) }}</span>
               <span class="visually-hidden">{{ formats.weekday(day.day, 'long') }}</span>
             </th>
           }
@@ -73,6 +73,11 @@ export class Month {
   private readonly texts = inject(Texts);
   protected readonly t = this.texts.t;
   protected readonly count = this.texts.count;
+
+  /** Without its point, which seven columns have no room for with enlarged text. */
+  protected shortNameOf(day: string): string {
+    return this.formats.weekday(day, 'short').replace('.', '');
+  }
 
   protected readonly weeks = computed(() => {
     const calendar = this.calendar();
