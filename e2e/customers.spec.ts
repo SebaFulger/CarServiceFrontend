@@ -8,6 +8,7 @@ test('adds a car together with its new customer, also after a mistake', async ({
 }) => {
   await records.add('vehicles', { licensePlate: 'CJ 01 LUA', brand: 'Skoda', model: 'Fabia' });
   await signIn(page, shop.owner);
+  await openFromMenu(page, 'Mașini');
   await page.getByRole('link', { name: 'Mașină nouă' }).click();
   const plate = page.getByRole('textbox', { name: 'Număr de înmatriculare' });
   await plate.fill('CJ 01 LUA');
@@ -196,7 +197,7 @@ test('leaves no customer behind in the browser', async ({
   await page.goBack();
   await expect(search).toHaveValue('0744 123 456');
 
-  await page.getByRole('link', { name: 'Cont' }).click();
+  await page.getByRole('link', { name: /^Cont/ }).click();
   await page.getByRole('button', { name: 'Ieși din cont' }).click();
   await expect(page.getByRole('heading', { name: 'Intră în cont' })).toBeVisible();
   await fillSignIn(page, otherShop.owner.email, otherShop.owner.password);

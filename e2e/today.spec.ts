@@ -73,7 +73,7 @@ test('shows an owner who comes, whom to call and what the month has brought, to 
   await expect(main.getByRole('row', { name: /Ana Pop 2 0,30\slei/ })).toBeVisible();
   await expect(main.getByText('2 lucrări nu au tip.')).toBeVisible();
 
-  await page.getByText('Ultimele 12 luni', { exact: true }).click();
+  await page.getByRole('radio', { name: 'Ultimele 12 luni' }).check();
   await expect(main.getByRole('table', { name: 'Pe luni' }).getByRole('row')).toHaveCount(13);
   await main.getByRole('link', { name: 'Ana Pop' }).click();
   await page.getByRole('link', { name: 'Înapoi la Rapoarte' }).click();

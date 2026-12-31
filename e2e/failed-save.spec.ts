@@ -4,7 +4,7 @@ import { expect, test } from './support/test';
 
 test('leaves the focus where the person was typing when a save fails', async ({ page, shop }) => {
   await signIn(page, shop.owner);
-  await page.getByRole('link', { name: 'Mașină nouă' }).click();
+  await page.getByRole('link', { name: 'Adaugă prima mașină' }).click();
   await page.getByRole('textbox', { name: 'Număr de înmatriculare' }).fill('CJ 12 ABC');
   await page.getByRole('textbox', { name: 'Marcă' }).fill('Dacia');
   const model = page.getByRole('textbox', { name: 'Model' });
