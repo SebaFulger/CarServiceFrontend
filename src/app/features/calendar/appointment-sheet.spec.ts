@@ -177,7 +177,7 @@ describe('the page of an appointment', () => {
   it('has the rest in a menu on a phone', async () => {
     usePhone();
     const user = await open({}, 'OWNER');
-    await user.click(screen.getByRole('button', { name: 'Mai mult' }));
+    await user.click(screen.getByRole('button', { name: 'Mai multe acțiuni' }));
     const menu = await screen.findByRole('dialog');
     expect(within(menu).getAllByRole('button').map(textOf)).toEqual([
       'Mută',
