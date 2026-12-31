@@ -173,7 +173,8 @@ const work: Record<keyof Omit<UpdateServiceRecordRequest, 'version'>, Typed | Gi
   warrantyNote: text(/Garanție/, 200, true),
   // What is in a line is checked in `work-lines.spec.ts`.
   lines: { sent: [] },
-  jobTemplateIds: { sent: undefined },
+  // Which of them can be ticked is checked in `service-record-form.spec.ts`.
+  jobTemplateIds: { sent: [] },
   mileageOverrideReason: { sent: undefined },
 };
 

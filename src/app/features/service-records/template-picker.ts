@@ -4,6 +4,7 @@ import {
   computed,
   ElementRef,
   inject,
+  input,
   output,
   signal,
   viewChild,
@@ -12,9 +13,8 @@ import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronDownOutline, chevronUpOutline } from 'ionicons/icons';
-import { JobTemplatesApi } from '../../core/api/job-templates-api';
-import { loader } from '../../core/api/loader';
-import { JobTemplate } from '../../core/api/models';
+import { Loader } from '../../core/api/loader';
+import { JobTemplate, JobTemplatePage } from '../../core/api/models';
 import { Texts } from '../../core/i18n/texts';
 import { Session } from '../../core/session/session';
 
@@ -26,10 +26,10 @@ import { Session } from '../../core/session/session';
   selector: 'app-template-picker',
   imports: [IonIcon, RouterLink],
   template: `
-    @if (templates.problem()) {
+    @if (templates().problem()) {
       <p class="note" role="status">
         {{ t('templatePicker.failed') }}
-        <button class="link" type="button" (click)="templates.reload()">
+        <button class="link" type="button" (click)="templates().reload()">
           {{ t('action.retry') }}
         </button>
       </p>
@@ -55,7 +55,7 @@ import { Session } from '../../core/session/session';
           </li>
         }
       </ul>
-    } @else if (templates.data() && session.isOwner()) {
+    } @else if (templates().data() && session.isOwner()) {
       <p class="note">
         {{ t('templatePicker.empty') }}
         <!-- In a new tab, because leaving this page would lose what was typed. -->
@@ -69,17 +69,13 @@ import { Session } from '../../core/session/session';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TemplatePicker {
+  readonly templates = input.required<Loader<JobTemplatePage>>();
   readonly picked = output<JobTemplate>();
 
   protected readonly session = inject(Session);
   protected readonly t = inject(Texts).t;
-  private readonly templatesApi = inject(JobTemplatesApi);
 
-  protected readonly templates = loader(
-    () => 'all',
-    () => this.templatesApi.all(),
-  );
-  protected readonly offered = computed(() => this.templates.data()?.items ?? []);
+  protected readonly offered = computed(() => this.templates().data()?.items ?? []);
   protected readonly open = signal(false);
   private readonly toggle = viewChild<ElementRef<HTMLButtonElement>>('toggle');
 

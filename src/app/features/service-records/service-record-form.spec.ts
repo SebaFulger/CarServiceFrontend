@@ -120,6 +120,7 @@ describe('ServiceRecordForm', () => {
       description: 'Schimb ulei și filtre\nBucșe verificate',
       status: 'IN_PROGRESS',
       warrantyNote: '12 luni',
+      jobTemplateIds: [],
       lines: [{ kind: 'LABOR', description: 'Manoperă', quantity: 1.5, unitPrice: 1980.5 }],
     });
     create.flush(RECORD);
@@ -329,6 +330,7 @@ describe('ServiceRecordForm', () => {
       mileageKm: 142380,
       description: 'Schimb ulei și filtre',
       status: 'DONE',
+      jobTemplateIds: ['template-oil'],
       lines: [
         { kind: 'LABOR', description: 'Manoperă', quantity: 1.5, unitPrice: 150 },
         { kind: 'PART', description: 'Ulei 5W30', quantity: 5, unitPrice: 83 },

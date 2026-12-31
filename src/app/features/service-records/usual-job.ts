@@ -3,6 +3,7 @@ import { FormControl } from '@angular/forms';
 import { JobTemplate } from '../../core/api/models';
 import { Texts } from '../../core/i18n/texts';
 import { LineEditor, LineForm, MAX_LINES } from '../../shared/work-lines/line-editor';
+import { WorkTypes } from './work-types';
 
 /** The part of the form that a usual job writes in, besides the lines. */
 interface WorkForm {
@@ -24,6 +25,8 @@ interface Filled {
   readonly lines: readonly LineForm[];
   readonly before: Wording;
   readonly after: Wording;
+  /** The type that it has ticked. */
+  readonly type?: string;
 }
 
 /** Puts a usual job into the form of some work, and takes it out again. */
@@ -37,10 +40,11 @@ export class UsualJob {
   constructor(
     private readonly form: WorkForm,
     private readonly lines: LineEditor,
+    private readonly types: WorkTypes,
   ) {}
 
   /** Adds a usual job to what is there already. Nothing that someone has typed is replaced. */
-  fillIn({ name, description, warrantyNote, lines }: JobTemplate): void {
+  fillIn({ id, name, description, warrantyNote, lines }: JobTemplate): void {
     const room = this.lines.count() + lines.length <= MAX_LINES;
     this.tooMany.set(!room);
     this.filled.set(undefined);
@@ -55,6 +59,8 @@ export class UsualJob {
     const added = this.lines.append(lines);
     const waiting = added.filter((line) => line.controls.unitPrice.value === '').length;
     this.change(after);
+    const isTicked = this.types.isTicked(id);
+    this.types.tick(id);
     const { t, count } = this.texts;
     this.filled.set({
       text: [
@@ -66,13 +72,17 @@ export class UsualJob {
       lines: added,
       before,
       after,
+      type: isTicked ? undefined : id,
     });
   }
 
   /** What has been changed since stays as it is. */
-  takeOut({ lines, before, after }: Filled): void {
+  takeOut({ lines, before, after, type }: Filled): void {
     const { description, warrantyNote } = this.wording();
     this.lines.drop(lines);
+    if (type !== undefined) {
+      this.types.tick(type, false);
+    }
     this.change({
       description: description === after.description ? before.description : description,
       warrantyNote: warrantyNote === after.warrantyNote ? before.warrantyNote : warrantyNote,
