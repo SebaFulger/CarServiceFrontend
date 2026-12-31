@@ -59,12 +59,14 @@ export class BackButton {
 
 /**
  * The keyboard is closed by now, or "back" would have closed that and not come here. If the page asks whether to leave, the
- * focus would return to the field with the answer and open the keyboard again, and the next "back" would only close that.
+ * focus would return to the field with the answer and open the keyboard again, and the next "back" would only close that. So
+ * it returns to the heading, where it also goes on a new page.
  */
 function letGoOfField(): void {
   const { activeElement } = document;
   if (activeElement instanceof HTMLElement && activeElement.matches('input, textarea')) {
     activeElement.blur();
+    document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }
 }
 

@@ -54,8 +54,7 @@ describe('the back button of Android', () => {
     await user.click(await screen.findByRole('link', { name: /Schimbă numele/ }));
     await arriveAt('/account/name');
     (await nextRequest('GET', '/api/v1/users/me')).flush(currentUser());
-    const field = await screen.findByLabelText('Numele tău');
-    await user.type(field, 'x');
+    await user.type(await screen.findByLabelText('Numele tău'), 'x');
     press();
     await screen.findByText('Pleci fără să salvezi?');
     press();
@@ -64,7 +63,7 @@ describe('the back button of Android', () => {
     });
     await arriveAt('/account/name');
 
-    expect(document.activeElement).not.toBe(field);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Schimbă numele' }));
     press();
     await screen.findByText('Pleci fără să salvezi?');
   });
