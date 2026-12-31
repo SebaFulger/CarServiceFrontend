@@ -19,6 +19,10 @@ app-notice {
   }
 
   @container (max-width: 17rem) {
+    .start .button {
+      padding-inline: var(--space-2);
+    }
+
     .button-quiet {
       flex-grow: 0;
     }

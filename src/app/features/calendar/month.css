@@ -74,6 +74,10 @@ strong {
     border-inline: 0;
   }
 
+  th {
+    font-size: var(--font-size-tab);
+  }
+
   .long {
     position: absolute;
     width: 1px;
