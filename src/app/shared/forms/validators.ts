@@ -28,6 +28,10 @@ export function lineRule(rule: (line: string) => FieldErrors | null): ValidatorF
 export const required: ValidatorFn = ({ value }: AbstractControl<string>) =>
   value.trim() === '' ? ({ REQUIRED: true } satisfies FieldErrors) : null;
 
+/** For something that has been done. Which day it is depends on the shop, so it is asked for each time. */
+export const notInFuture = (today: () => string) =>
+  lineRule((day) => (day > today() ? { IN_FUTURE: true } : null));
+
 export function maxLength(limit: number): ValidatorFn {
   return lineRule((line) => (line.length > limit ? { TOO_LONG: { limit } } : null));
 }

@@ -63,11 +63,6 @@ dd > .link {
   border-top: var(--rule);
 }
 
-.expired {
-  color: var(--color-danger);
-  font-weight: var(--weight-label);
-}
-
 dl > .notes {
   display: block;
 }
@@ -148,13 +143,15 @@ app-pager {
     gap: var(--space-10);
   }
 
-  /* They stand below the history, beside the car like it. */
+  /* They stand below each other, beside the car. */
+  app-upcoming-work,
+  .history,
   .more {
     grid-column: 2;
   }
 
   .car {
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     position: sticky;
     top: var(--space-7);
   }

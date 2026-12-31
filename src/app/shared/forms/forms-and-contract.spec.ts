@@ -29,6 +29,7 @@ import {
   RegisterRequest,
   ResetPasswordRequest,
   Role,
+  SetMaintenanceRequest,
   UpdateCurrentUserRequest,
   UpdateCustomerRequest,
   UpdateJobTemplateRequest,
@@ -173,6 +174,8 @@ const work: Record<keyof Omit<UpdateServiceRecordRequest, 'version'>, Typed | Gi
   warrantyNote: text(/Garanție/, 200, true),
   // What is in a line is checked in `work-lines.spec.ts`.
   lines: { sent: [] },
+  // Which of them can be ticked is checked in `service-record-form.spec.ts`.
+  jobTemplateIds: { sent: [] },
   mileageOverrideReason: { sent: undefined },
 };
 
@@ -181,6 +184,8 @@ const template: Record<keyof CreateJobTemplateRequest, Typed | Given> = {
   description: text(/Ce s-a lucrat/, 4000, true),
   warrantyNote: text(/Garanție/, 200, true),
   lines: { sent: [] },
+  // Its two limits are checked in `job-templates.spec.ts`.
+  maintenance: { sent: {} },
 };
 
 /** Every request body of the contract that the web app sends. */
@@ -385,6 +390,46 @@ const FORMS = {
       version: { sent: 3 },
     },
   } satisfies Form<ChangeVehicleCustomerRequest>,
+  SetMaintenanceRequest: {
+    page: '/vehicles/vehicle-logan/maintenance/new',
+    as: 'MECHANIC',
+    data: ['/api/v1/vehicles/vehicle-logan', VEHICLE],
+    open: async () => {
+      (await nextRequest('GET', '/api/v1/vehicles/vehicle-logan/maintenance')).flush({ items: [] });
+      (await nextRequest('GET', '/api/v1/job-templates')).flush(pageOf([TEMPLATE]));
+      fireEvent.change(await screen.findByLabelText('Lucrarea'), {
+        target: { value: 'template-oil' },
+      });
+    },
+    button: 'Salvează',
+    send: ['PUT', '/api/v1/vehicles/vehicle-logan/maintenance/template-oil'],
+    body: {
+      doneOn: {
+        label: 'Făcută ultima dată pe',
+        allowed: '1950-01-01',
+        refused: ['1949-12-31', '2026-12-23', ''],
+      },
+      doneKm: {
+        label: /Kilometraj/,
+        allowed: '9.999.999',
+        sent: 9_999_999,
+        refused: ['10.000.000', '-1', '142380,5'],
+      },
+      intervalKm: {
+        label: /Kilometri/,
+        allowed: '500.000',
+        sent: 500_000,
+        refused: ['499', '500.001', 'mult'],
+      },
+      intervalMonths: {
+        label: /Luni/,
+        allowed: '240',
+        sent: 240,
+        refused: ['0', '241', '1,5'],
+      },
+      version: { sent: undefined },
+    },
+  } satisfies Form<SetMaintenanceRequest>,
   CreateServiceRecordRequest: {
     page: '/vehicles/vehicle-logan/service-records/new',
     as: 'MECHANIC',
@@ -396,7 +441,7 @@ const FORMS = {
   UpdateServiceRecordRequest: {
     page: '/service-records/record-oil/edit',
     as: 'MECHANIC',
-    data: ['/api/v1/service-records/record-oil', { ...RECORD, lines: [] }],
+    data: ['/api/v1/service-records/record-oil', { ...RECORD, jobTemplates: [], lines: [] }],
     button: 'Salvează lucrarea',
     send: ['PUT', '/api/v1/service-records/record-oil'],
     body: { ...work, mechanicId: { sent: 'user-vlad' }, version: { sent: 1 } },
@@ -411,7 +456,7 @@ const FORMS = {
   UpdateJobTemplateRequest: {
     page: '/job-templates/template-oil',
     as: 'OWNER',
-    data: ['/api/v1/job-templates/template-oil', { ...TEMPLATE, lines: [] }],
+    data: ['/api/v1/job-templates/template-oil', { ...TEMPLATE, maintenance: {}, lines: [] }],
     button: 'Salvează lucrarea obișnuită',
     send: ['PUT', '/api/v1/job-templates/template-oil'],
     body: { ...template, version: { sent: 4 } },

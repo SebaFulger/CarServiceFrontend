@@ -1,0 +1,201 @@
+import { screen, waitFor, within } from '@testing-library/dom';
+import { UserEvent } from '@testing-library/user-event';
+import { loseConnection, nextRequest, refuse } from '../../../testing/api';
+import { usePhone } from '../../../testing/media';
+import { address, openApp, textOf } from '../../../testing/open-app';
+import { NO_RECORDS, OIL_DUE, VEHICLE } from '../../../testing/records';
+import { Maintenance, Role, Vehicle } from '../../core/api/models';
+
+const VEHICLE_URL = '/api/v1/vehicles/vehicle-logan';
+const PLAN = `${VEHICLE_URL}/maintenance`;
+const OIL_PLAN = `${PLAN}/template-oil`;
+
+const NO_PAPERS: Partial<Vehicle> = {
+  inspectionExpiresOn: undefined,
+  insuranceExpiresOn: undefined,
+  roadTaxExpiresOn: undefined,
+};
+
+function due(name: string, rest: Partial<Maintenance>): Maintenance {
+  return {
+    ...{ ownInterval: false, lastDoneOn: '2026-01-10', estimated: false, version: 1 },
+    jobTemplate: { id: `template-${name}`, name },
+    ...rest,
+  };
+}
+
+describe('what is coming up for a car', () => {
+  beforeEach(() => {
+    // Half past midnight in Romania, and still the day before in UTC. The insurance ends today.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T22:30:00Z') });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function open(as: Role, vehicle: Partial<Vehicle> = {}): Promise<UserEvent> {
+    const user = await openApp('/vehicles/vehicle-logan', { as });
+    (await nextRequest('GET', VEHICLE_URL)).flush({ ...VEHICLE, ...vehicle });
+    (await nextRequest('GET', '/api/v1/service-records')).flush(NO_RECORDS);
+    await screen.findByRole('heading', { name: 'Urmează' });
+    return user;
+  }
+
+  async function openWith(
+    items: readonly Maintenance[],
+    { as = 'MECHANIC', vehicle = NO_PAPERS }: { as?: Role; vehicle?: Partial<Vehicle> } = {},
+  ): Promise<UserEvent> {
+    const user = await open(as, vehicle);
+    (await nextRequest('GET', PLAN)).flush({ items });
+    if (items.length > 0) {
+      await screen.findByText(items[0].jobTemplate.name);
+    }
+    return user;
+  }
+
+  /** Each line without what can be done about it. */
+  function lines(): string[] {
+    const section = screen.getByRole('heading', { name: 'Urmează' }).closest('app-upcoming-work');
+    return within(section as HTMLElement)
+      .getAllByRole('term')
+      .map((term) => `${textOf(term)}: ${textOf(term.nextElementSibling ?? term)}`);
+  }
+
+  it('puts the papers among the work, the earliest first, and what nobody can date last', async () => {
+    await openWith(
+      [
+        OIL_DUE,
+        due('Distribuție', { nextDueKm: 140000 }),
+        due('Frână', { nextDueOn: '2027-01-10', dueOn: '2027-01-10' }),
+      ],
+      { vehicle: {} },
+    );
+
+    expect(lines()).toEqual([
+      'ITP: a expirat pe 21 dec. 2026',
+      'RCA: până pe 22 dec. 2026',
+      'Frână: pe 10 ian. 2027',
+      'Rovinietă: până pe 30 iun. 2027',
+      'Schimb ulei: la 152.380 km sau pe 18 dec. 2027Cam pe 3 aug. 2027, după cum a mers până acum.',
+      'Distribuție: la 140.000 km',
+    ]);
+  });
+
+  it.each<[string, Partial<Maintenance>, string]>([
+    [
+      'today',
+      { nextDueOn: '2026-12-22', dueOn: '2026-12-22' },
+      'pe 22 dec. 2026Este de făcut acum.',
+    ],
+    [
+      'a day ago',
+      { nextDueOn: '2026-12-21', dueOn: '2026-12-21' },
+      'pe 21 dec. 2026A trecut de 1 zi.',
+    ],
+    [
+      '12 days ago',
+      { nextDueOn: '2026-12-10', dueOn: '2026-12-10' },
+      'pe 10 dec. 2026A trecut de 12 zile.',
+    ],
+    // The night in which the clocks change is an hour shorter or longer.
+    [
+      'months ago',
+      { nextDueOn: '2026-03-01', dueOn: '2026-03-01' },
+      'pe 1 mar. 2026A trecut de 296 de zile.',
+    ],
+    [
+      'before today, as far as anybody can tell',
+      { nextDueKm: 150000, dueOn: '2026-12-01', estimated: true },
+      'la 150.000 kmProbabil a trecut, după cum a mers până acum.',
+    ],
+    ['nobody knows when', {}, 'Nu știm când: lipsesc kilometrii de atunci.'],
+  ])('says it in words when it was due %s', async (_when, rest, text) => {
+    await openWith([due('Ulei', rest)]);
+
+    expect(lines()).toEqual([`Ulei: ${text}`]);
+  });
+
+  it('says what will be here when there is nothing yet', async () => {
+    await openWith([]);
+
+    expect(await screen.findByText(/^Nimic încă\./)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Adaugă ce urmează' }).getAttribute('href')).toBe(
+      '/vehicles/vehicle-logan/maintenance/new',
+    );
+  });
+
+  it('lets others only read', async () => {
+    await openWith([OIL_DUE], { as: 'READ_ONLY' });
+
+    expect(screen.queryByRole('link', { name: 'Adaugă ce urmează' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Alt interval/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Nu mai aminti/ })).toBeNull();
+  });
+
+  it('shows the papers also when the rest could not be loaded, and tries again', async () => {
+    const user = await open('MECHANIC');
+    loseConnection(await nextRequest('GET', PLAN));
+
+    await user.click(await screen.findByRole('button', { name: 'Încearcă din nou' }));
+    expect(lines()).toHaveLength(3);
+    (await nextRequest('GET', PLAN)).flush({ items: [OIL_DUE] });
+    await waitFor(() => {
+      expect(lines()).toHaveLength(4);
+    });
+  });
+
+  it('stops reminding after a question, and says that it begins again by itself', async () => {
+    const user = await openWith([OIL_DUE]);
+    expect(
+      screen.getByRole('link', { name: 'Alt interval: Schimb ulei' }).getAttribute('href'),
+    ).toBe('/vehicles/vehicle-logan/maintenance/template-oil/interval');
+    expect(
+      screen.getByRole('link', { name: 'Făcut în altă parte: Schimb ulei' }).getAttribute('href'),
+    ).toBe('/vehicles/vehicle-logan/maintenance/template-oil/done');
+
+    await user.click(screen.getByRole('button', { name: 'Nu mai aminti: Schimb ulei' }));
+    const question = await screen.findByRole('alertdialog', {
+      name: 'Nu mai amintim de „Schimb ulei” la CJ 12 STF?',
+    });
+    expect(textOf(question)).toContain('Amintim din nou după următoarea lucrare de acest fel.');
+    await user.click(within(question).getByRole('button', { name: 'Nu mai aminti' }));
+    (await nextRequest('DELETE', OIL_PLAN)).flush(null);
+    (await nextRequest('GET', PLAN)).flush({ items: [] });
+
+    expect(await screen.findByText(/^Nimic încă\./)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Urmează' }));
+    await waitFor(() => {
+      expect(document.querySelector('ion-toast')?.message).toBe('Nu mai amintim de „Schimb ulei”.');
+    });
+  });
+
+  it('says why it could not stop, and keeps the line', async () => {
+    const user = await openWith([OIL_DUE]);
+    await user.click(screen.getByRole('button', { name: 'Nu mai aminti: Schimb ulei' }));
+    const question = await screen.findByRole('alertdialog');
+    await user.click(within(question).getByRole('button', { name: 'Nu mai aminti' }));
+    refuse(await nextRequest('DELETE', OIL_PLAN), 403, 'FORBIDDEN');
+
+    expect(textOf(await screen.findByRole('alert'))).toContain('Rolul tău nu îți permite');
+    expect(lines()).toHaveLength(1);
+  });
+
+  it('has the same in a menu on a phone', async () => {
+    usePhone();
+    const user = await openWith([OIL_DUE]);
+    await user.click(screen.getByRole('button', { name: 'Mai multe pentru Schimb ulei' }));
+    const menu = await screen.findByRole('dialog', { name: 'Schimb ulei' });
+    expect(within(menu).getAllByRole('button').map(textOf)).toEqual([
+      'Alt interval',
+      'Făcut în altă parte',
+      'Nu mai aminti',
+      'Renunță',
+    ]);
+
+    await user.click(within(menu).getByRole('button', { name: 'Făcut în altă parte' }));
+    await waitFor(() => {
+      expect(address()).toBe('/vehicles/vehicle-logan/maintenance/template-oil/done');
+    });
+  });
+});

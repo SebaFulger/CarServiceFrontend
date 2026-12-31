@@ -30,6 +30,7 @@ const TEXTS: Partial<Record<ProblemCode, TextKey>> = {
   VEHICLE_NOT_FOUND: 'problem.vehicleNotFound',
   SERVICE_RECORD_NOT_FOUND: 'problem.serviceRecordNotFound',
   JOB_TEMPLATE_NOT_FOUND: 'problem.jobTemplateNotFound',
+  MAINTENANCE_NOT_FOUND: 'problem.maintenanceNotFound',
   ATTACHMENT_NOT_FOUND: 'problem.attachmentNotFound',
   SHARE_LINK_NOT_FOUND: 'problem.shareLinkNotFound',
   USER_NOT_FOUND: 'problem.userNotFound',

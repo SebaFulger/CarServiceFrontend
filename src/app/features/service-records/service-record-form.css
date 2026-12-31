@@ -75,7 +75,8 @@ app-form-actions .link {
 }
 
 @media (min-width: 60rem) {
-  .lines {
+  .lines,
+  app-work-done {
     grid-column: 1 / -1;
   }
 }

@@ -27,7 +27,12 @@
           <li>
             <a [routerLink]="['/job-templates', template.id]">
               <strong>{{ template.name }}</strong>
-              <span>{{ linesOf(template) }}</span>
+              <span class="what">
+                @if (intervals.describe(template.maintenance); as interval) {
+                  <span class="numeric">{{ t('templates.comesBack', { interval }) }}</span>
+                }
+                <span>{{ linesOf(template) }}</span>
+              </span>
             </a>
           </li>
         }

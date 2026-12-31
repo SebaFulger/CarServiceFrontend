@@ -18,7 +18,7 @@ import * as rules from './outbox-rules';
 import { PhoneClock } from './phone-clock';
 import { PhoneCopy } from './phone-copy';
 import { ChangedWork, Entry, NewWork, shownWork, waitingId, WaitingPhoto } from './waiting-work';
-import { changesBetween, withChanges } from './work-changes';
+import { changesBetween, onto, withChanges } from './work-changes';
 
 /** Until the next attempt. After that every ten minutes, and at once when a signal comes back. */
 const PAUSES_S = [5, 30, 120, 600];
@@ -204,9 +204,11 @@ export class PhoneOutbox implements Outbox {
       const under = rules.workFor(queue, recordId)?.shown ?? began;
       const basis = this.kept.get(began) ?? workOf(began);
       const changes = changesBetween(basis, work);
-      const shown = shownWork(under, withChanges(workOf(under), changes), {
+      const now = workOf(under);
+      const shown = shownWork(under, withChanges(now, onto(now, basis, changes)), {
         mechanicName: await this.nameOf(work.mechanicId, stay, under),
         now: this.clock.now(),
+        types: rules.typesIn(under),
       });
       const about = this.common(key, under.vehicle);
       return { ...about, kind: 'change', recordId, before, basis, changes, shown };
@@ -272,13 +274,14 @@ export class PhoneOutbox implements Outbox {
       return record;
     }
     const work = changed.reduce<Work>(
-      (so, { changes }) => withChanges(so, changes),
+      (so, { basis, changes }) => withChanges(so, onto(so, basis, changes)),
       workOf(record),
     );
     const { mechanic } = work.mechanicId === record.mechanic.id ? record : last;
     return shownWork(record, work, {
       mechanicName: mechanic.fullName,
       now: Date.parse(last.updatedAt),
+      types: rules.typesIn(record, last),
     });
   }
 

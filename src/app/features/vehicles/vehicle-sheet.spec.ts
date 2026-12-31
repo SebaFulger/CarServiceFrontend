@@ -25,7 +25,7 @@ describe('VehicleSheet', () => {
       .map((term) => `${textOf(term)}: ${textOf(term.nextElementSibling ?? term)}`);
   }
 
-  it('shows the car, its papers, a number to call and the work done', async () => {
+  it('shows the car, a number to call, its papers and the work done', async () => {
     // Half past midnight in Romania, and still the day before in UTC. The insurance ends today.
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T22:30:00Z') });
     onTestFinished(() => {
@@ -36,9 +36,6 @@ describe('VehicleSheet', () => {
     expect(facts()).toEqual([
       'Client: Ștefan Țurcanu',
       'Telefon: 0744 118 203',
-      'ITP: a expirat pe 21 dec. 2026',
-      'RCA: până pe 22 dec. 2026',
-      'Rovinietă: până pe 30 iun. 2027',
       'Kilometraj: 142.380 km',
       'An: 2017',
       'Combustibil: Motorină',
@@ -46,6 +43,9 @@ describe('VehicleSheet', () => {
       'Culoare: gri',
       'VIN: UU1KSD0A658123456',
       'Note: Prezon lipsă, roata dreapta spate.',
+      'ITP: a expirat pe 21 dec. 2026',
+      'RCA: până pe 22 dec. 2026',
+      'Rovinietă: până pe 30 iun. 2027',
     ]);
     expect(screen.getByRole('link', { name: 'Ștefan Țurcanu' }).getAttribute('href')).toBe(
       '/customers/customer-stefan',

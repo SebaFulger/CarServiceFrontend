@@ -34,6 +34,7 @@ import { Plate } from '../../shared/plate/plate';
 import { WaitingWork } from '../../shared/waiting/waiting-work';
 import { ShareLinks } from '../../shared/share-links/share-links';
 import { FUEL_TEXTS } from '../../core/i18n/fuel-texts';
+import { UpcomingWork } from './upcoming-work';
 
 @Component({
   selector: 'app-vehicle-sheet',
@@ -51,6 +52,7 @@ import { FUEL_TEXTS } from '../../core/i18n/fuel-texts';
     ResultCount,
     RouterLink,
     ShareLinks,
+    UpcomingWork,
   ],
   templateUrl: './vehicle-sheet.html',
   styleUrl: './vehicle-sheet.css',
@@ -126,22 +128,6 @@ export class VehicleSheet {
       ['vehicle.vin', vin],
     ];
     const known = facts.flatMap(([text, value]) => (value === undefined ? [] : [{ text, value }]));
-    return known.length === 0 ? undefined : known;
-  }
-
-  /** Until when the papers are good. They still are on their last day. */
-  protected papersOf(
-    vehicle: Vehicle,
-  ): { text: TextKey; until: string; expired: boolean }[] | undefined {
-    const today = this.formats.today();
-    const papers: [TextKey, string | undefined][] = [
-      ['vehicle.inspection', vehicle.inspectionExpiresOn],
-      ['vehicle.insurance', vehicle.insuranceExpiresOn],
-      ['vehicle.roadTax', vehicle.roadTaxExpiresOn],
-    ];
-    const known = papers.flatMap(([text, until]) =>
-      until === undefined ? [] : [{ text, until, expired: until < today }],
-    );
     return known.length === 0 ? undefined : known;
   }
 

@@ -1,0 +1,83 @@
+<app-page [heading]="heading()" [back]="back()">
+  @if (problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="data.reload()" />
+  } @else if (vehicle(); as vehicle) {
+    <div class="subject">
+      <p>
+        <app-plate [number]="vehicle.licensePlate" />
+        <strong>{{ subject() }}</strong>
+      </p>
+      @if (last(); as last) {
+        <p class="numeric">{{ last }}</p>
+      }
+    </div>
+    @if (change() === 'add' && choices().length === 0) {
+      <app-message
+        [heading]="t('maintenance.nothingTitle')"
+        [text]="t('maintenance.nothingText')"
+      />
+    } @else {
+      <form class="form" [formGroup]="form" [appSaveForm]="save">
+        @if (change() !== 'interval') {
+          <fieldset>
+            @if (change() === 'add') {
+              <app-field [label]="t('maintenance.job')" [messages]="jobMessages">
+                <span class="select">
+                  <select class="control" formControlName="jobTemplateId" appControl>
+                    <option value="" disabled>{{ t('maintenance.choose') }}</option>
+                    @for (template of choices(); track template.id) {
+                      <option [value]="template.id">{{ template.name }}</option>
+                    }
+                  </select>
+                </span>
+              </app-field>
+            }
+            <div class="pair">
+              <app-field [label]="t('maintenance.doneOn')" [messages]="dayMessages">
+                <input
+                  class="control numeric"
+                  type="date"
+                  formControlName="doneOn"
+                  appControl
+                  appDay
+                />
+              </app-field>
+              <app-field
+                [label]="t('maintenance.doneKm')"
+                [optional]="!needsMileage()"
+                [messages]="mileageMessages"
+              >
+                <input
+                  class="control numeric amount"
+                  type="text"
+                  inputmode="numeric"
+                  formControlName="doneKm"
+                  appControl
+                  autocomplete="off"
+                  (blur)="mileageTyped()"
+                />
+              </app-field>
+            </div>
+            <p class="note">{{ t('maintenance.doneHint') }}</p>
+          </fieldset>
+        }
+        @if (asksInterval()) {
+          <fieldset>
+            @if (change() === 'add') {
+              <legend>{{ t('templateForm.interval') }}</legend>
+            }
+            <app-interval-fields [controls]="form.controls" />
+            <p class="note">{{ t('maintenance.intervalHint') }} {{ ofTemplate() }}</p>
+          </fieldset>
+        }
+        <app-form-actions
+          [label]="t('maintenance.save')"
+          [cancel]="back().address"
+          (reload)="data.reload()"
+        />
+      </form>
+    }
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

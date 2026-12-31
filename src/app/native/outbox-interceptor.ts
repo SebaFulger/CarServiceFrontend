@@ -189,7 +189,9 @@ function listed(
           )),
     )
     .reverse();
-  const items = page.items.map((item) => withoutLines(outbox.withWaiting({ ...item, lines: [] })));
+  const items = page.items.map((item) =>
+    withoutLines(outbox.withWaiting({ ...item, jobTemplates: [], lines: [] })),
+  );
   return {
     ...page,
     items: page.page === 0 ? [...fresh.map(withoutLines), ...items] : items,

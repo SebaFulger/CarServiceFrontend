@@ -122,7 +122,21 @@
       "one": "{{ count }} work order or photo",
       "few": "{{ count }} work orders or photos",
       "other": "{{ count }} work orders or photos"
+    },
+    "months": {
+      "one": "{{ count }} month",
+      "few": "{{ count }} months",
+      "other": "{{ count }} months"
     }
+  },
+  "interval": {
+    "one": "every {{ limit }}",
+    "both": "every {{ distance }} or {{ time }}",
+    "distance": "Kilometres",
+    "time": "Months",
+    "distanceRange": "Enter 500 to 500,000.",
+    "timeRange": "Enter 1 to 240.",
+    "missing": "Enter after how many kilometres or months it comes back."
   },
   "pager": {
     "range": "{{ from }}–{{ to }} of {{ total }}",
@@ -215,7 +229,8 @@
     "shopNotFound": "This shop no longer exists. It may have been deleted for good in the meantime.",
     "outboxFull": "100 photos are already waiting on the phone. Send them first, when you have a signal.",
     "phoneFull": "This could not be saved, because the phone has no room left. Delete something on it and try again.",
-    "maybeSent": "We tried to send this several times and do not know whether it arrived. First look on the page of the vehicle. If it is there already, delete it here. If not, send it again."
+    "maybeSent": "We tried to send this several times and do not know whether it arrived. First look on the page of the vehicle. If it is there already, delete it here. If not, send it again.",
+    "maintenanceNotFound": "This is no longer on the list of the vehicle. Add it again if it is still needed."
   },
   "landing": {
     "title": "Vehicle history for repair shops",
@@ -361,6 +376,48 @@
     "deleteTextWithHistory": "Its history, photos and documents are deleted too. This cannot be undone.",
     "deleteTextWithWork": "Its history of {{ work }} is deleted too, and so are all photos and documents. This cannot be undone.",
     "deleted": "Vehicle {{ plate }} was deleted."
+  },
+  "upcoming": {
+    "title": "Coming up",
+    "add": "Add",
+    "addNamed": "Add what comes up",
+    "both": "at {{ mileage }} or on {{ day }}",
+    "byMileage": "at {{ mileage }}",
+    "byDay": "on {{ day }}",
+    "estimated": "Around {{ day }}, going by how it was driven so far.",
+    "now": "Due now.",
+    "late": "Overdue by {{ days }}.",
+    "lateEstimated": "Probably overdue, going by how it was driven so far.",
+    "unknown": "Nobody can say when: the mileage at that time is missing.",
+    "empty": "Nothing yet. After a job that comes back, it shows here when it is due again.",
+    "otherInterval": "Other interval",
+    "doneElsewhere": "Done elsewhere",
+    "stop": "Stop reminding",
+    "named": "{{ action }}: {{ name }}",
+    "more": "More for {{ name }}",
+    "stopTitle": "Stop reminding of “{{ name }}” for {{ plate }}?",
+    "stopText": "The history stays. We remind again after the next job of this kind.",
+    "stopped": "No more reminders of “{{ name }}”."
+  },
+  "maintenance": {
+    "addTitle": "Add what comes up",
+    "intervalTitle": "Other interval",
+    "doneTitle": "Done elsewhere",
+    "job": "Job",
+    "choose": "Choose the job",
+    "jobMissing": "Choose the job from the list.",
+    "doneOn": "Last done on",
+    "doneKm": "Mileage",
+    "mileageMissing": "Enter the mileage. This comes back by kilometres only.",
+    "doneHint": "The last time counts, whether it was done here or in another shop.",
+    "intervalHint": "For this vehicle only. Whichever is reached first counts.",
+    "ofTemplate": "Left empty, it comes back {{ interval }}, like the usual job.",
+    "last": "Last done on {{ day }}, at {{ mileage }}.",
+    "lastOn": "Last done on {{ day }}.",
+    "save": "Save",
+    "saved": "“{{ name }}” was saved for {{ plate }}.",
+    "nothingTitle": "Nothing to add",
+    "nothingText": "What comes back is on the list of this vehicle already. An owner can give other usual jobs an interval too."
   },
   "vehicleForm": {
     "createTitle": "New vehicle",
@@ -593,7 +650,16 @@
     "filled": "Added “{{ name }}”, {{ lines }}.",
     "pricesMissing": "The price is missing on {{ lines }}.",
     "takeOut": "Take it out again",
-    "noRoom": "There is no room for it: a work order has 50 lines at most."
+    "noRoom": "There is no room for it: a work order has 50 lines at most.",
+    "types": "What was done",
+    "typesHint": "What you tick is counted anew from this work order.",
+    "typesFull": "You can tick at most 10.",
+    "dueAt": "“{{ name }}” was due at {{ mileage }}. Was it done?",
+    "dueOn": "“{{ name }}” was due on {{ day }}. Was it done?",
+    "wasDone": "Yes",
+    "notDone": "No",
+    "noneComesBack": "Say in the usual jobs how often they come back, and tick here what was done.",
+    "toTemplates": "Open them in a new tab"
   },
   "templatePicker": {
     "open": "Add a usual job",
@@ -606,13 +672,14 @@
     "add": "New usual job",
     "about": "With these, a new work order is filled in with two taps. Prices can wait until then.",
     "emptyTitle": "No usual jobs yet",
-    "emptyText": "Prepare once what you do often, and the form of a work order fills itself in. You can start from {{ jobs }}: oil, brakes, timing belt and more. Change them whenever you like.",
+    "emptyText": "Prepare once what you do often, and the form of a work order fills itself in. You can start from {{ jobs }}: oil, brakes, timing belt and more. Those that come back have an interval, but what the book of the car says counts more. Change them whenever you like.",
     "addUsual": "Add the usual jobs",
     "adding": "Adding…",
     "addRest": "Add the rest",
     "partly": "We added {{ added }} of {{ all }}.",
     "added": "We added {{ jobs }}.",
-    "noLines": "No lines"
+    "noLines": "No lines",
+    "comesBack": "Comes back {{ interval }}"
   },
   "templateForm": {
     "createTitle": "New usual job",
@@ -628,8 +695,11 @@
     "maybeSaved": "The connection dropped before we got an answer. Save again. If it says that you already have one with this name, the first attempt worked.",
     "delete": "Delete usual job",
     "deleteTitle": "Delete “{{ name }}”?",
-    "deleteText": "It only disappears from the list of usual jobs. Work orders saved with it stay as they are.",
-    "deleted": "“{{ name }}” was deleted."
+    "deleteText": "It only disappears from the list of usual jobs. Work orders saved with it stay as they are, but no vehicle is due for it any more.",
+    "deleted": "“{{ name }}” was deleted.",
+    "interval": "Comes back",
+    "intervalHint": "Whichever is reached first counts. Look in the book of the car: what it says comes first. Leave it empty if it depends on wear.",
+    "intervalLater": "A change here counts for each vehicle only from its next job of this kind."
   },
   "usual": {
     "oil": "Oil and filter change",
@@ -658,7 +728,10 @@
     "airConLabour": "Check and recharge air conditioning",
     "refrigerant": "Refrigerant (grams)",
     "check": "Check before the inspection (ITP)",
-    "checkLabour": "Check brakes, steering, suspension, lights and emissions"
+    "checkLabour": "Check brakes, steering, suspension, lights and emissions",
+    "brakeFluid": "Brake fluid change",
+    "brakeFluidLabour": "Labour, brake fluid change",
+    "brakeFluidPart": "Brake fluid (litres)"
   },
   "search": {
     "title": "Search",
@@ -834,6 +907,7 @@
     "anyone": "Anyone",
     "anything": "Anything",
     "about": "Names, phone numbers and texts are not in the log. You only see that they changed.",
+    "customer": "The customer",
     "platform": "CarService administrator",
     "value": "{{ field }}: {{ value }}",
     "changed": "changed: {{ fields }}",
@@ -907,12 +981,21 @@
       "deletedFile": "deleted a file",
       "madeLink": "made a link for a customer",
       "stoppedLink": "stopped a link for a customer",
+      "madeAppointment": "made an appointment",
+      "updatedAppointment": "changed an appointment",
+      "deletedAppointment": "deleted an appointment",
       "exportedCustomer": "downloaded a customer’s data",
       "exportedCustomers": "downloaded the list of customers",
       "exportedVehicles": "downloaded the list of vehicles",
       "exportedWork": "downloaded the list of work orders"
     },
     "field": {
+      "doneKm": "mileage at that time",
+      "doneOn": "day it was done",
+      "intervalKm": "kilometres until it comes back",
+      "intervalMonths": "months until it comes back",
+      "template": "usual job",
+      "templates": "usual jobs done",
       "active": "account",
       "address": "address",
       "brand": "make",
@@ -1244,8 +1327,8 @@
     "sending": "Sending…",
     "allSent": "Everything is on the server.",
     "notAllSent": "Not everything has gone. The rest keeps waiting here.",
-    "needsYou": "Need you",
-    "goes": "Go by themselves",
+    "needsYou": "Waiting for you",
+    "goes": "Sent automatically",
     "new": "New work order",
     "change": "Change",
     "photo": "Photo or document",
@@ -1273,12 +1356,12 @@
     "keepTheirs": "Keep those on the server",
     "onlyHere": "only here",
     "noLines": "No lines",
-    "stillHere": "Not sent from this phone yet: {{ count }}. It goes once the person who wrote it has signed in.",
+    "stillHere": "Not sent from this phone yet: {{ count }}. Sending goes on once the person who wrote this has signed in.",
     "replaced": "The work order has changed in the meantime. Your text has stayed, and this one was replaced:",
     "replacedSeen": "Got it",
     "replacedEmpty": "empty",
     "line": "To send: {{ count }}.",
-    "lineStopped": "Need you: {{ count }}.",
+    "lineStopped": "Waiting for you: {{ count }}.",
     "see": "See",
     "emptyTitle": "Nothing to send",
     "emptyText": "Everything you wrote is on the server.",
@@ -1287,8 +1370,8 @@
     "discardOthers": "Delete what is left",
     "discardOthersTitle": "Delete what somebody else has not sent?",
     "discardOthersText": "This will be lost: {{ count }}. That person can still send it by signing in on this phone.",
-    "signOutTitle": "Not sent yet: {{ count }}",
-    "signOutLeave": "Delete them and sign out",
+    "signOutTitle": "Still to send: {{ count }}",
+    "signOutLeave": "Delete and sign out",
     "signOutFailed": "Not everything has gone. Try again when you have a signal, or sign out without the rest.",
     "clockWrong": "The clock of the phone is wrong. For dates we use the time of the server."
   },

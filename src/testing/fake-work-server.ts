@@ -283,13 +283,15 @@ export class FakeWorkServer {
       Omit<CreateServiceRecordRequest, 'vehicleId'> & { readonly version?: number },
     before?: ServiceRecord,
   ): ServiceRecord {
-    const { mechanicId, vehicleId = VEHICLE.id, lines = [], ...work } = body;
+    const { mechanicId, vehicleId = VEHICLE.id, lines = [], jobTemplateIds, ...work } = body;
     const record: ServiceRecord = {
       ...(before ?? { ...RECORD, id: `record-${++this.jobs}`, version: 0 }),
       vehicle: before?.vehicle ?? { ...RECORD.vehicle, id: vehicleId },
       warrantyNote: undefined,
       ...work,
       mechanic: { id: mechanicId, fullName: NAMES[mechanicId] },
+      // Left out, they stay as they are.
+      jobTemplates: jobTemplateIds?.map((id) => ({ id, name: id })) ?? before?.jobTemplates ?? [],
       lines: lines.map((line) => ({ ...line, lineTotal: line.quantity * line.unitPrice })),
       // The body says which one it has changed.
       version: (before?.version ?? 0) + 1,
@@ -321,6 +323,7 @@ export class FakeWorkServer {
 
   private toBody(record: ServiceRecord): UpdateServiceRecordRequest {
     const { mechanic, serviceDate, mileageKm, description, status, warrantyNote, version } = record;
+    const jobTemplateIds = record.jobTemplates.map(({ id }) => id);
     const lines = record.lines.map(({ kind, description, quantity, unitPrice }) => ({
       kind,
       description,
@@ -334,6 +337,7 @@ export class FakeWorkServer {
       description,
       status,
       warrantyNote,
+      jobTemplateIds,
       lines,
       version,
     };

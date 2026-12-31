@@ -27,6 +27,7 @@ describe('the changes of a job', () => {
         description: 'Schimb ulei',
         lines: [OIL],
       },
+      changes,
       replaced: [],
       linesDiffer: false,
     });
@@ -75,6 +76,32 @@ describe('the changes of a job', () => {
 
     expect(join(WORK, changes, latest).linesDiffer).toBe(true);
     expect(join(WORK, { mileageKm: 1 }, latest).linesDiffer).toBe(false);
+  });
+
+  it('put each tick for a type of work into those that are there by now', () => {
+    const type = (id: string) => ({ id, name: id });
+    const was = { ...WORK, jobTemplateIds: ['oil', 'pads', 'tyres'] };
+    // Cleared the pads and ticked the belt, while a colleague cleared the tyres and ticked the battery.
+    const changes = changesBetween(was, { ...was, jobTemplateIds: ['oil', 'tyres', 'belt'] });
+    const latest: ServiceRecord = {
+      ...RECORD,
+      jobTemplates: ['oil', 'pads', 'battery'].map(type),
+      version: 2,
+    };
+
+    const { work, replaced } = join(was, changes, latest);
+    expect(work.jobTemplateIds).toEqual(['oil', 'battery', 'belt']);
+    expect(replaced).toEqual([]);
+  });
+
+  it('leave the types alone if nobody has touched them, or if the form does not know them', () => {
+    const was = { ...WORK, jobTemplateIds: ['oil', 'pads'] };
+
+    expect(changesBetween(was, { ...was, jobTemplateIds: ['pads', 'oil'] })).toEqual({});
+    expect(changesBetween(was, { ...was, jobTemplateIds: undefined })).toEqual({});
+    // A phone may still have a job from before there were types.
+    const old = { ...RECORD, jobTemplates: undefined } as unknown as ServiceRecord;
+    expect(workOf(old).jobTemplateIds).toBeUndefined();
   });
 
   it('take the reason for the kilometres along', () => {

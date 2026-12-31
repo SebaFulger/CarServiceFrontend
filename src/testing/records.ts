@@ -4,6 +4,7 @@ import {
   Customer,
   InvitationPreview,
   JobTemplate,
+  Maintenance,
   SearchResults,
   ServiceRecord,
   ServiceRecordItem,
@@ -63,6 +64,7 @@ export const RECORD: ServiceRecord = {
   description: 'Schimb ulei și filtre',
   status: 'DONE',
   warrantyNote: '12 luni la piese',
+  jobTemplates: [{ id: 'template-oil', name: 'Schimb ulei' }],
   lines: [
     { kind: 'LABOR', description: 'Manoperă', quantity: 1.5, unitPrice: 150, lineTotal: 225 },
     { kind: 'PART', description: 'Ulei 5W30', quantity: 5, unitPrice: 83, lineTotal: 415 },
@@ -92,6 +94,7 @@ export const TEMPLATE: JobTemplate = {
   name: 'Schimb ulei',
   description: 'Schimb ulei și filtre',
   warrantyNote: '6 luni',
+  maintenance: { intervalKm: 10000, intervalMonths: 12 },
   lines: [
     { kind: 'LABOR', description: 'Manoperă ulei', quantity: 1 },
     { kind: 'PART', description: 'Ulei motor (litri)', quantity: 4.3 },
@@ -120,6 +123,22 @@ export const FOUND: SearchResults = {
       description: 'Schimb ulei și filtre',
     },
   ],
+};
+
+/** The oil of the car above is due by its kilometres a while before its day. */
+export const OIL_DUE: Maintenance = {
+  jobTemplate: { id: 'template-oil', name: 'Schimb ulei' },
+  intervalKm: 10000,
+  intervalMonths: 12,
+  ownInterval: false,
+  lastDoneOn: '2026-12-18',
+  lastDoneKm: 142380,
+  lastServiceRecordId: 'record-oil',
+  nextDueOn: '2027-12-18',
+  nextDueKm: 152380,
+  dueOn: '2027-08-03',
+  estimated: true,
+  version: 2,
 };
 
 /** One page as the API returns it. The total may be larger than what is on the page. */

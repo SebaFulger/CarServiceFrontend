@@ -69,6 +69,8 @@ import { goingOn, JobDraft } from './job-draft';
 import { KeptJobText } from '../../shared/kept-job/kept-job-text';
 import { UsualJob } from './usual-job';
 import { VehiclePicker } from './vehicle-picker';
+import { WorkDone } from './work-done';
+import { Ticks, WorkTypes } from './work-types';
 
 /** Older than any work a shop still keeps. An earlier date is a slip while typing the year. */
 const FIRST_DAY = '1950-01-01';
@@ -97,6 +99,7 @@ const FIRST_DAY = '1950-01-01';
     Segmented,
     TemplatePicker,
     VehiclePicker,
+    WorkDone,
     WorkLines,
   ],
   templateUrl: './service-record-form.html',
@@ -146,6 +149,7 @@ export class ServiceRecordForm {
     status: this.builder.control<ServiceRecordStatus>('DONE'),
     description: ['', [required, maxTextLength(4000)]],
     warrantyNote: ['', maxLength(200)],
+    jobTemplateIds: this.builder.control<Ticks>({}),
     lines: this.lines.array,
   });
   protected readonly status = toSignal(this.form.controls.status.valueChanges, {
@@ -248,7 +252,17 @@ export class ServiceRecordForm {
     this.typedDay,
     this.record.data,
   );
-  protected readonly usualJob = new UsualJob(this.form, this.lines);
+  private readonly typedMileage = toSignal(this.form.controls.mileageKm.valueChanges, {
+    initialValue: '',
+  });
+  protected readonly types = new WorkTypes(this.form.controls.jobTemplateIds, {
+    record: this.record.data,
+    vehicleId: computed(() => this.car()?.id),
+    day: this.typedDay,
+    mileage: this.typedMileage,
+    isDone: computed(() => this.status() === 'DONE' || this.status() === 'INVOICED'),
+  });
+  protected readonly usualJob = new UsualJob(this.form, this.lines, this.types);
   /** What the form was filled in from, and not what the server may have by now. */
   private shown?: ServiceRecord;
   private readonly draft = new JobDraft(this.form, this.lines, () => {
@@ -312,6 +326,7 @@ export class ServiceRecordForm {
       description: typed.description.trim(),
       status: typed.status,
       warrantyNote: toOptionalLine(typed.warrantyNote),
+      jobTemplateIds: this.types.read(),
       lines: this.lines.read((price) => valueOf(readAmount(price, this.formats.groupMark()))),
       // Whoever may not give a reason is refused with one.
       mileageOverrideReason: this.mileage.reasonOffered()

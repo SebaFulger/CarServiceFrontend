@@ -44,7 +44,8 @@ interface Text {
   readonly by: string;
   /** The number of the job, which stands in the text itself. */
   readonly job: string;
-  readonly kind: 'description' | 'line' | 'photo';
+  /** A tick for a type of work has a text too, in place of its id. */
+  readonly kind: 'description' | 'line' | 'type' | 'photo';
   fate: Fate;
 }
 
@@ -337,7 +338,15 @@ class Day {
     const { form, kept } = draft;
     const record = goingOn(now, kept);
     const lines = kept.lines === undefined ? workOf(record).lines : form.work.lines;
-    this.form = { ...form, record, work: { ...workOf(record), ...kept.typed, lines } };
+    // The form writes down what was ticked, and not what is ticked now.
+    const { jobTemplateIds: shown = [] } = workOf(form.record);
+    const ticked = typesOf(form.work).filter((type) => !shown.includes(type));
+    const jobTemplateIds = [...new Set([...typesOf(workOf(record)), ...ticked])];
+    this.form = {
+      ...form,
+      record,
+      work: { ...workOf(record), ...kept.typed, lines, jobTemplateIds },
+    };
   }
 
   private async signIn(user: CurrentUser): Promise<void> {
@@ -560,7 +569,7 @@ class Day {
       await this.send(form);
       return;
     }
-    let { description, lines = [] } = form.work;
+    let { description, lines = [], jobTemplateIds = [] } = form.work;
     const before = lines;
     const isReplaced = form.refused.length > 0 && this.chance(0.5);
     if (isReplaced) {
@@ -569,6 +578,7 @@ class Day {
         .filter((text) => !form.refused.includes(text))
         .join(' ');
       lines = lines.filter(({ description }) => !form.refused.includes(description));
+      jobTemplateIds = jobTemplateIds.filter((type) => !form.refused.includes(type));
     }
     const added = [this.newText('description', form.job)];
     description = `${description} ${added[0]}`.trim();
@@ -576,10 +586,16 @@ class Day {
       added.push(this.newText('line', form.job));
       lines = [...lines, { kind: 'PART', description: added[1], quantity: 1, unitPrice: 45 }];
     }
+    if (this.chance(0.3)) {
+      const type = this.newText('type', form.job);
+      added.push(type);
+      jobTemplateIds = [...jobTemplateIds, type];
+    }
     form.work = {
       ...form.work,
       description,
       lines,
+      jobTemplateIds,
       mileageKm: isRight ? 143_000 + this.texts.size : 1 + (this.texts.size % 900),
     };
     form.typed.add('description').add('mileageKm');
@@ -759,7 +775,8 @@ class Day {
     const job = words[0].split('@')[1];
     for (const [name, about] of this.texts) {
       const isPart =
-        about.job === job && (kind === 'new' || (kind === 'change' && about.kind === 'line'));
+        about.job === job &&
+        (kind === 'new' || (kind === 'change' && ['line', 'type'].includes(about.kind)));
       if ((words.includes(name) || isPart) && about.by === this.me() && !this.isThere(name)) {
         this.setFate(name, 'given up');
       }
@@ -832,7 +849,7 @@ class Day {
     const record = this.pick([...records.values()]);
     const { id, lines, mileageKm, description } = record;
     const what = this.roll();
-    if (what < 0.4) {
+    if (what < 0.25) {
       const job = wordsOf(description)[0].split('@')[1];
       const text = `line-${String(this.texts.size + 1)}@${job}`;
       this.texts.set(text, { by: 'browser', job, kind: 'line', fate: 'saved' });
@@ -840,6 +857,14 @@ class Day {
       const line = { kind: 'PART', description: text, quantity: 1, unitPrice: 45 } as const;
       this.server.changeByColleague(id, {
         lines: [...(workOf(record).lines ?? []), line],
+      });
+    } else if (what < 0.4) {
+      const job = wordsOf(description)[0].split('@')[1];
+      const text = `type-${String(this.texts.size + 1)}@${job}`;
+      this.texts.set(text, { by: 'browser', job, kind: 'type', fate: 'saved' });
+      this.story.push(`  ticks ${text}`);
+      this.server.changeByColleague(id, {
+        jobTemplateIds: [...typesOf(workOf(record)), text],
       });
     } else if (what < 0.8) {
       this.server.changeByColleague(id, {
@@ -946,8 +971,13 @@ class Day {
   }
 
   /** What was given up on another page still stood in this form, so whoever saves that wants it after all. */
-  private insistOn({ description, lines = [] }: Work): string[] {
-    const texts = [...wordsOf(description), ...lines.map((line) => line.description)];
+  private insistOn(work: Work): string[] {
+    const { description, lines = [] } = work;
+    const texts = [
+      ...wordsOf(description),
+      ...lines.map((line) => line.description),
+      ...typesOf(work),
+    ];
     return texts.filter((text) => {
       const about = this.texts.get(text);
       const isWantedAgain = about?.by === this.me() && about.fate === 'given up';
@@ -972,8 +1002,14 @@ const carOf = (text: string) => (/job\d*[02468]\b/.test(text) ? VEHICLE.id : 've
 
 const wordsOf = (text: string) => text.split(' ').filter((word) => word !== '');
 
-function textsOf({ description, lines }: ServiceRecord): string[] {
-  return [...wordsOf(description), ...lines.map((line) => line.description)];
+const typesOf = ({ jobTemplateIds = [] }: Work) => jobTemplateIds;
+
+function textsOf({ description, lines, jobTemplates }: ServiceRecord): string[] {
+  return [
+    ...wordsOf(description),
+    ...lines.map((line) => line.description),
+    ...jobTemplates.map(({ id }) => id),
+  ];
 }
 
 /**

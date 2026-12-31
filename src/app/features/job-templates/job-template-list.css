@@ -42,9 +42,15 @@ app-notice .link {
   font-weight: var(--weight-strong);
 }
 
-.rows a span {
+.what {
+  display: grid;
+  gap: var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--font-size-meta);
+}
+
+.what .numeric {
+  color: var(--color-text);
 }
 
 app-pager {

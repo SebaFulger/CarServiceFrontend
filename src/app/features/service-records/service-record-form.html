@@ -98,7 +98,7 @@
 
       <fieldset>
         <legend [class.visually-hidden]="!wide()">{{ t('workForm.what') }}</legend>
-        <app-template-picker (picked)="usualJob.fillIn($event)" />
+        <app-template-picker [templates]="types.templates" (picked)="usualJob.fillIn($event)" />
         <div class="filled" role="status">
           @if (usualJob.filled(); as filled) {
             <p>
@@ -146,6 +146,8 @@
           </p>
         </div>
       </fieldset>
+
+      <app-work-done [types]="types" />
 
       <app-form-actions
         [label]="t('workForm.save')"

@@ -38,6 +38,15 @@ const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
   'DELETED ATTACHMENT': 'log.did.deletedFile',
   'CREATED SHARE_LINK': 'log.did.madeLink',
   'DELETED SHARE_LINK': 'log.did.stoppedLink',
+  'CREATED APPOINTMENT': 'log.did.madeAppointment',
+  'UPDATED APPOINTMENT': 'log.did.updatedAppointment',
+  'DELETED APPOINTMENT': 'log.did.deletedAppointment',
+};
+
+/** Whoever is not a colleague. */
+const OTHERS: Partial<Record<AuditEntry['actor'], TextKey>> = {
+  CUSTOMER: 'log.customer',
+  PLATFORM_ADMIN: 'log.platform',
 };
 
 const EXPORTS = {
@@ -78,6 +87,8 @@ const FIELDS: Partial<Record<string, TextKey>> = {
   currency: 'log.field.currency',
   customerId: 'log.field.customer',
   description: 'log.field.description',
+  doneKm: 'log.field.doneKm',
+  doneOn: 'log.field.doneOn',
   email: 'log.field.email',
   emailConsent: 'log.field.emailConsent',
   engine: 'log.field.engine',
@@ -87,6 +98,10 @@ const FIELDS: Partial<Record<string, TextKey>> = {
   fullName: 'log.field.name',
   inspectionExpiresOn: 'log.field.inspection',
   insuranceExpiresOn: 'log.field.insurance',
+  intervalKm: 'log.field.intervalKm',
+  intervalMonths: 'log.field.intervalMonths',
+  jobTemplateId: 'log.field.template',
+  jobTemplateIds: 'log.field.templates',
   kind: 'log.field.kind',
   labourRate: 'log.field.labourRate',
   language: 'log.field.language',
@@ -119,7 +134,13 @@ const FIELDS: Partial<Record<string, TextKey>> = {
 } satisfies Record<AuditField, TextKey>;
 
 /** Their values are ids, which say nothing to anyone. A colleague is an id too, but has a name here. */
-const IDS: readonly AuditField[] = ['customerId', 'serviceRecordId', 'vehicleId'];
+const IDS: readonly AuditField[] = [
+  'customerId',
+  'jobTemplateId',
+  'jobTemplateIds',
+  'serviceRecordId',
+  'vehicleId',
+];
 
 const FILE_TYPES = {
   'image/jpeg': 'log.fileType.photo',
@@ -141,17 +162,22 @@ function isEdited({ field, before, after }: AuditChange): boolean {
 @Injectable({ providedIn: 'root' })
 export class LogWords {
   private readonly formats = inject(Formats);
-  private readonly t = inject(Texts).t;
+  private readonly texts = inject(Texts);
+  private readonly t = this.texts.t;
+  private readonly count = this.texts.count;
 
   /** Goes on after `who`, as in "Vlad Stănescu a modificat o lucrare". */
-  deed({ action, subject, subjectId, user, changes }: AuditEntry): string {
+  deed({ action, actor, subject, subjectId, user, changes }: AuditEntry): string {
     if (action === 'EXPORTED' && subject === 'SHOP') {
       return this.t(
         (EXPORTS as Partial<Record<string, TextKey>>)[changes[0]?.after ?? ''] ??
           'log.did.exported',
       );
     }
-    const own = subject === 'USER' && action === 'UPDATED' && subjectId === user?.id;
+    const own =
+      action === 'UPDATED' &&
+      ((subject === 'USER' && subjectId === user?.id) ||
+        (subject === 'CUSTOMER' && actor === 'CUSTOMER'));
     return this.t(
       own
         ? 'log.did.updatedSelf'
@@ -163,7 +189,7 @@ export class LogWords {
     if (actor === 'USER') {
       return user?.fullName ?? this.t('work.someone');
     }
-    return this.t(actor === 'PLATFORM_ADMIN' ? 'log.platform' : 'app.name');
+    return this.t(OTHERS[actor] ?? 'app.name');
   }
 
   /**
@@ -233,8 +259,12 @@ export class LogWords {
         return this.t(value === 'EN' ? 'language.en' : 'language.ro');
       case 'mechanicId':
         return nameOf(value);
+      case 'doneKm':
+      case 'intervalKm':
       case 'mileageKm':
         return this.formats.kilometres(Number(value));
+      case 'intervalMonths':
+        return this.count('count.months', Number(value));
       case 'role':
         return this.t((ROLE_TEXTS as Partial<Record<string, TextKey>>)[value]);
       case 'sizeBytes':
@@ -243,6 +273,7 @@ export class LogWords {
         return this.t((STATUS_TEXTS as Partial<Record<string, TextKey>>)[value]);
       case 'expiresAt':
         return this.formats.dayOf(value);
+      case 'doneOn':
       case 'inspectionExpiresOn':
       case 'insuranceExpiresOn':
       case 'roadTaxExpiresOn':
