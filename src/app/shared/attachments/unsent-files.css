@@ -17,6 +17,7 @@ p {
 .link {
   display: inline-flex;
   align-items: center;
+  min-width: var(--size-touch);
   min-height: var(--size-touch);
   padding: 0;
   border: 0;
