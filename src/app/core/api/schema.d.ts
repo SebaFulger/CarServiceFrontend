@@ -926,6 +926,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vehicles/{id}/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What a vehicle needs again, and when
+         * @description Roles: any. The first due first, those without a day last. One for each type of work, so there is no paging. The papers
+         *     of the vehicle are on the vehicle itself.
+         */
+        get: operations["listMaintenance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/maintenance/{jobTemplateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                jobTemplateId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a vehicle its own interval, or note work that was done elsewhere
+         * @description Roles: OWNER, MECHANIC. 404 `VEHICLE_NOT_FOUND` or `JOB_TEMPLATE_NOT_FOUND`.
+         *
+         *     With an interval, the vehicle keeps it as its own. Without one it follows the template, and `intervalKm` is `REQUIRED` if
+         *     the template has none. `doneOn` and `doneKm` say when this was last done in another shop. `doneOn` is `REQUIRED` if this
+         *     shop has never done it. The later of the two counts, so a job done here after that wins.
+         *
+         *     Send the `version` of the maintenance that is there. If there is one and `version` is left out or old, 409
+         *     `STALE_VERSION`.
+         */
+        put: operations["setMaintenance"];
+        post?: never;
+        /**
+         * Stop reminding of this work for a vehicle
+         * @description Roles: OWNER, MECHANIC. It begins again with the next job of this type.
+         */
+        delete: operations["deleteMaintenance"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/service-records": {
         parameters: {
             query?: never;
@@ -954,6 +1011,9 @@ export interface paths {
          *     the nearest later day that has work, and has to lie between the two. If the later one has less, the odometer was
          *     replaced in between, and it may belong to either. So after a new odometer nobody needs a reason again. An owner can save it anyway with `mileageOverrideReason`, which goes into the audit log. Anyone
          *     else who sends a reason gets 403.
+         *
+         *     `jobTemplateIds` says which types of work this was. When the job is finished, the vehicle is reminded of them anew. Ids
+         *     that do not exist in the shop are left out, so that a job from a phone is not lost over a deleted template.
          */
         post: operations["createServiceRecord"];
         delete?: never;
@@ -1508,63 +1568,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/vehicles/{id}/maintenance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-            };
-            cookie?: never;
-        };
-        /**
-         * What a vehicle needs again, and when
-         * @description Roles: any. The first due first, those without a day last. One for each type of work, so there is no paging. The papers
-         *     of the vehicle are on the vehicle itself.
-         */
-        get: operations["listMaintenance"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/vehicles/{id}/maintenance/{jobTemplateId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-                jobTemplateId: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Give a vehicle its own interval, or note work that was done elsewhere
-         * @description Roles: OWNER, MECHANIC. 404 `VEHICLE_NOT_FOUND` or `JOB_TEMPLATE_NOT_FOUND`.
-         *
-         *     With an interval, the vehicle keeps it as its own. Without one it follows the template, and `intervalKm` is `REQUIRED` if
-         *     the template has none. `doneOn` and `doneKm` say when this was last done in another shop. `doneOn` is `REQUIRED` if this
-         *     shop has never done it. The later of the two counts, so a job done here after that wins.
-         *
-         *     Send the `version` of the maintenance that is there. If there is one and `version` is left out or old, 409
-         *     `STALE_VERSION`.
-         */
-        put: operations["setMaintenance"];
-        post?: never;
-        /**
-         * Stop reminding of this work for a vehicle
-         * @description Roles: OWNER, MECHANIC. It begins again with the next job of this type.
-         */
-        delete: operations["deleteMaintenance"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1580,7 +1583,7 @@ export interface components {
             requestId: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "SHOP_CLOSED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "ATTACHMENT_NOT_FOUND" | "SHARE_LINK_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "SHOP_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "STORAGE_FULL" | "FILE_NOT_ACCEPTED" | "EXPORT_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CLIENT_TOO_OLD" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR" | "UPLOADS_UNAVAILABLE" | "MAINTENANCE_NOT_FOUND";
+        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "SHOP_CLOSED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "MAINTENANCE_NOT_FOUND" | "ATTACHMENT_NOT_FOUND" | "SHARE_LINK_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "SHOP_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "STORAGE_FULL" | "FILE_NOT_ACCEPTED" | "EXPORT_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CLIENT_TOO_OLD" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR" | "UPLOADS_UNAVAILABLE";
         FieldError: {
             /** @description JSON property, query parameter or path parameter, spelled as the client sent it. */
             field: string;
@@ -2141,6 +2144,8 @@ export interface components {
             status: components["schemas"]["ServiceRecordStatus"];
             warrantyNote?: string;
             lines: components["schemas"]["WorkLine"][];
+            /** @description Which types of work this was. Deleted templates are not in it. */
+            jobTemplates: components["schemas"]["JobTemplateSummary"][];
             /** @description Sum of the lines in the shop's currency. */
             total: number;
             /** Format: date-time */
@@ -2149,8 +2154,6 @@ export interface components {
             updatedAt: string;
             /** Format: int32 */
             version: number;
-            /** @description Which types of work this was. Deleted templates are not in it. */
-            jobTemplates: components["schemas"]["JobTemplateSummary"][];
         };
         /** @description A service record in a list, without its lines. */
         ServiceRecordItem: {
@@ -2224,8 +2227,8 @@ export interface components {
              *     the total would be over 9999999999.99, the error is `OUT_OF_RANGE` on `lines`.
              */
             lines?: components["schemas"]["WorkLineInput"][];
-            mileageOverrideReason?: components["schemas"]["MileageOverrideReason"];
             jobTemplateIds?: string[];
+            mileageOverrideReason?: components["schemas"]["MileageOverrideReason"];
         };
         /** @description Same field rules as `CreateServiceRecordRequest`. */
         UpdateServiceRecordRequest: {
@@ -2246,11 +2249,11 @@ export interface components {
              *     the total would be over 9999999999.99, the error is `OUT_OF_RANGE` on `lines`.
              */
             lines?: components["schemas"]["WorkLineInput"][];
+            /** @description Stay as they are if they are left out. */
+            jobTemplateIds?: string[];
             mileageOverrideReason?: components["schemas"]["MileageOverrideReason"];
             /** Format: int32 */
             version: number;
-            /** @description Stay as they are if they are left out. */
-            jobTemplateIds?: string[];
         };
         JobTemplate: {
             /** Format: uuid */
@@ -2259,11 +2262,11 @@ export interface components {
             description?: string;
             warrantyNote?: string;
             lines: components["schemas"]["JobTemplateLine"][];
+            maintenance: components["schemas"]["MaintenanceInterval"];
             /** Format: date-time */
             updatedAt: string;
             /** Format: int32 */
             version: number;
-            maintenance: components["schemas"]["MaintenanceInterval"];
         };
         JobTemplateLine: {
             kind: components["schemas"]["WorkLineKind"];
@@ -2297,10 +2300,80 @@ export interface components {
             description?: string;
             warrantyNote?: string;
             lines?: components["schemas"]["JobTemplateLine"][];
-            /** Format: int32 */
-            version: number;
             /** @description Stays as it is if it is left out. Applies to a vehicle from the next job of this type on. */
             maintenance?: components["schemas"]["MaintenanceInterval"];
+            /** Format: int32 */
+            version: number;
+        };
+        JobTemplateSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        /** @description Whichever is reached first. Empty for work that does not come back by itself. */
+        MaintenanceInterval: {
+            /** Format: int32 */
+            intervalKm?: number;
+            /** Format: int32 */
+            intervalMonths?: number;
+        };
+        Maintenance: {
+            jobTemplate: components["schemas"]["JobTemplateSummary"];
+            /** Format: int32 */
+            intervalKm?: number;
+            /** Format: int32 */
+            intervalMonths?: number;
+            /** @description False if it follows the template, from the next job on. */
+            ownInterval: boolean;
+            /** Format: date */
+            lastDoneOn: string;
+            /** Format: int32 */
+            lastDoneKm?: number;
+            /**
+             * Format: uuid
+             * @description Left out if it was done elsewhere.
+             */
+            lastServiceRecordId?: string;
+            /**
+             * Format: date
+             * @description By months.
+             */
+            nextDueOn?: string;
+            /**
+             * Format: int32
+             * @description By kilometres.
+             */
+            nextDueKm?: number;
+            /**
+             * Format: date
+             * @description The day that counts, which is the earlier one. Left out if there are only kilometres and nobody can say when.
+             */
+            dueOn?: string;
+            /** @description Whether `dueOn` is worked out from how the vehicle was driven so far. */
+            estimated: boolean;
+            /** Format: int32 */
+            version: number;
+        };
+        MaintenancePlan: {
+            items: components["schemas"]["Maintenance"][];
+        };
+        SetMaintenanceRequest: {
+            /** Format: int32 */
+            intervalKm?: number;
+            /** Format: int32 */
+            intervalMonths?: number;
+            /**
+             * Format: date
+             * @description From 1950-01-01 to today in the shop's time zone.
+             */
+            doneOn?: string;
+            /** Format: int32 */
+            doneKm?: number;
+            /**
+             * Format: int32
+             * @description Left out for the first time.
+             */
+            version?: number;
         };
         /** @enum {string} */
         AttachmentKind: "BEFORE" | "AFTER" | "OTHER";
@@ -2465,7 +2538,7 @@ export interface components {
          *     After going back to an earlier release a client may see one that is not here: show it as another detail.
          * @enum {string}
          */
-        AuditField: "active" | "address" | "brand" | "city" | "colour" | "contentType" | "currency" | "customerId" | "description" | "email" | "emailConsent" | "engine" | "expiresAt" | "fileName" | "fuel" | "fullName" | "inspectionExpiresOn" | "insuranceExpiresOn" | "kind" | "labourRate" | "language" | "licensePlate" | "lines" | "logo" | "marketingConsent" | "mechanicId" | "mileageKm" | "model" | "name" | "notes" | "phone" | "preferredChannel" | "reportFooter" | "roadTaxExpiresOn" | "role" | "serviceDate" | "serviceRecordId" | "sizeBytes" | "smsConsent" | "status" | "taxId" | "total" | "vehicleId" | "vin" | "warrantyNote" | "website" | "year" | "doneKm" | "doneOn" | "intervalKm" | "intervalMonths" | "jobTemplateId" | "jobTemplateIds";
+        AuditField: "active" | "address" | "brand" | "city" | "colour" | "contentType" | "currency" | "customerId" | "description" | "doneKm" | "doneOn" | "email" | "emailConsent" | "engine" | "expiresAt" | "fileName" | "fuel" | "fullName" | "inspectionExpiresOn" | "insuranceExpiresOn" | "intervalKm" | "intervalMonths" | "jobTemplateId" | "jobTemplateIds" | "kind" | "labourRate" | "language" | "licensePlate" | "lines" | "logo" | "marketingConsent" | "mechanicId" | "mileageKm" | "model" | "name" | "notes" | "phone" | "preferredChannel" | "reportFooter" | "roadTaxExpiresOn" | "role" | "serviceDate" | "serviceRecordId" | "sizeBytes" | "smsConsent" | "status" | "taxId" | "total" | "vehicleId" | "vin" | "warrantyNote" | "website" | "year";
         /** @description Names and free text are never in the log, so for those there is only the name of the field. */
         AuditChange: {
             field: components["schemas"]["AuditField"];
@@ -2551,76 +2624,6 @@ export interface components {
             vehicles: components["schemas"]["Vehicle"][];
             serviceRecords: components["schemas"]["ServiceRecord"][];
             jobTemplates: components["schemas"]["JobTemplate"][];
-        };
-        JobTemplateSummary: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-        };
-        /** @description Whichever is reached first. Empty for work that does not come back by itself. */
-        MaintenanceInterval: {
-            /** Format: int32 */
-            intervalKm?: number;
-            /** Format: int32 */
-            intervalMonths?: number;
-        };
-        Maintenance: {
-            jobTemplate: components["schemas"]["JobTemplateSummary"];
-            /** Format: int32 */
-            intervalKm?: number;
-            /** Format: int32 */
-            intervalMonths?: number;
-            /** @description False if it follows the template, from the next job on. */
-            ownInterval: boolean;
-            /** Format: date */
-            lastDoneOn: string;
-            /** Format: int32 */
-            lastDoneKm?: number;
-            /**
-             * Format: uuid
-             * @description Left out if it was done elsewhere.
-             */
-            lastServiceRecordId?: string;
-            /**
-             * Format: date
-             * @description By months.
-             */
-            nextDueOn?: string;
-            /**
-             * Format: int32
-             * @description By kilometres.
-             */
-            nextDueKm?: number;
-            /**
-             * Format: date
-             * @description The day that counts, which is the earlier one. Left out if there are only kilometres and nobody can say when.
-             */
-            dueOn?: string;
-            /** @description Whether `dueOn` is worked out from how the vehicle was driven so far. */
-            estimated: boolean;
-            /** Format: int32 */
-            version: number;
-        };
-        MaintenancePlan: {
-            items: components["schemas"]["Maintenance"][];
-        };
-        SetMaintenanceRequest: {
-            /** Format: int32 */
-            intervalKm?: number;
-            /** Format: int32 */
-            intervalMonths?: number;
-            /**
-             * Format: date
-             * @description From 1950-01-01 to today in the shop's time zone.
-             */
-            doneOn?: string;
-            /** Format: int32 */
-            doneKm?: number;
-            /**
-             * Format: int32
-             * @description Left out for the first time.
-             */
-            version?: number;
         };
     };
     responses: {
@@ -3991,6 +3994,83 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Maintenance of the vehicle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlan"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                jobTemplateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMaintenanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Maintenance saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Maintenance"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                jobTemplateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stopped */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
     listServiceRecords: {
         parameters: {
             query?: {
@@ -4863,83 +4943,6 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            default: components["responses"]["Error"];
-        };
-    };
-    listMaintenance: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Maintenance of the vehicle */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MaintenancePlan"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            default: components["responses"]["Error"];
-        };
-    };
-    setMaintenance: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-                jobTemplateId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetMaintenanceRequest"];
-            };
-        };
-        responses: {
-            /** @description Maintenance saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Maintenance"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            default: components["responses"]["Error"];
-        };
-    };
-    deleteMaintenance: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-                jobTemplateId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Stopped */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };
