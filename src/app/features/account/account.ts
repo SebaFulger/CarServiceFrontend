@@ -16,6 +16,7 @@ import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { Theme, THEME_CHOICES } from '../../core/theme/theme';
 import { Uploads } from '../../shared/attachments/uploads';
+import { NotedCalls } from '../../shared/due/noted-calls';
 import { LanguageSwitch } from '../../shared/language-switch/language-switch';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
@@ -38,6 +39,7 @@ export class Account {
   private readonly texts = inject(Texts);
   protected readonly t = this.texts.t;
   private readonly uploads = inject(Uploads);
+  private readonly calls = inject(NotedCalls);
   private readonly overlays = inject(Overlays);
   protected readonly outbox = inject(OUTBOX);
   protected readonly wide = inject(Viewport).wide;
@@ -83,7 +85,10 @@ export class Account {
     if (!leave) {
       return;
     }
-    await this.signingOut.run(() => this.session.signOut());
+    await this.signingOut.run(async () => {
+      await this.calls.sendNow();
+      await this.session.signOut();
+    });
   }
 
   /** Signing out deletes what the phone keeps. Returns whether nothing is lost by that, or the person agrees. */

@@ -1,10 +1,22 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
-import { nextRequest, queryOf, refuse } from '../../../testing/api';
+import {
+  closedElsewhere,
+  loseConnection,
+  nextRequest,
+  queryOf,
+  refuse,
+  sessionOf,
+  currentUser,
+} from '../../../testing/api';
+import { FetchCall, fakeFetch } from '../../../testing/fake-fetch';
+import { holdTimers } from '../../../testing/hold-timers';
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
 import { DUE, pageOf, VEHICLE } from '../../../testing/records';
-import { DueItem, DueVehicle, Role } from '../../core/api/models';
+import { ContactChannel, DueItem, DueVehicle, MessageStatus, Role } from '../../core/api/models';
 
 const REMINDERS = '/api/v1/reminders';
 
@@ -23,7 +35,7 @@ describe('whom to call', () => {
   ): Promise<UserEvent> {
     const user = await openApp('/due', { as });
     const request = await nextRequest('GET', REMINDERS);
-    expect(queryOf(request)).toEqual({ page: '0', size: '20' });
+    expect(queryOf(request)).toEqual({ told: 'false', page: '0', size: '20' });
     request.flush(pageOf(entries, { totalItems }));
     return user;
   }
@@ -61,6 +73,7 @@ describe('whom to call', () => {
 
       await screen.findByText('CJ 12 STF');
       expect(screen.queryByRole('link', { name: /^Programează/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Am vorbit/ })).toBeNull();
     });
 
     it('says so when there is no number to call', async () => {
@@ -116,7 +129,11 @@ describe('whom to call', () => {
 
     expect(await screen.findByText('41 de mașini')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Pagina următoare' }));
-    expect(queryOf(await nextRequest('GET', REMINDERS))).toEqual({ page: '1', size: '20' });
+    expect(queryOf(await nextRequest('GET', REMINDERS))).toEqual({
+      told: 'false',
+      page: '1',
+      size: '20',
+    });
     expect(address()).toBe('/due?page=2');
   });
 
@@ -124,6 +141,50 @@ describe('whom to call', () => {
     await open([]);
 
     expect(await screen.findByRole('heading', { name: 'Nimeni de sunat' })).toBeTruthy();
+    expect(screen.getByText('Clienții care au vrut mesaje au fost anunțați.')).toBeTruthy();
+  });
+
+  it('shows everything that is due on request, also what the customers know', async () => {
+    const user = await open([DUE]);
+    await user.click(await screen.findByRole('radio', { name: 'Toate' }));
+
+    const all = await nextRequest('GET', REMINDERS);
+    expect(queryOf(all)).toEqual({ page: '0', size: '20' });
+    expect(address()).toBe('/due?show=all');
+    const [paper, oil] = DUE.due;
+    const told = (channel: ContactChannel, status: MessageStatus) => ({
+      ...{ channel, status, at: '2027-01-11T23:30:00Z' },
+    });
+    const car = (id: string, due: readonly DueItem[]): DueVehicle => ({
+      ...DUE,
+      vehicle: { ...DUE.vehicle, id },
+      due: [...due],
+    });
+    all.flush(
+      pageOf([
+        car('knows', [
+          { ...paper, told: told('SMS', 'SENT') },
+          { ...oil, told: told('PHONE', 'SENT') },
+        ]),
+        car('will-know', [{ ...paper, told: told('EMAIL', 'WAITING') }]),
+        car('may-know', [{ ...paper, told: told('EMAIL', 'UNKNOWN') }]),
+      ]),
+    );
+
+    await screen.findByText('Clientul știe, SMS pe 12 ian. 2027.');
+    expect(screen.getByText('Clientul știe, telefon pe 12 ian. 2027.')).toBeTruthy();
+    expect(screen.getByText('Clientul află pe 12 ian. 2027, prin email.')).toBeTruthy();
+    expect(screen.getByText('Nu știm dacă a ajuns. Sună clientul.')).toBeTruthy();
+    // Nobody has to call about what the customer knows.
+    expect(screen.getAllByRole('button', { name: /^Am vorbit cu clientul/ })).toHaveLength(1);
+  });
+
+  it('does not say that everyone was told when nothing is due', async () => {
+    await openApp('/due?show=all', { as: 'MECHANIC' });
+    (await nextRequest('GET', REMINDERS)).flush(pageOf([]));
+
+    expect(await screen.findByRole('heading', { name: 'Nicio mașină' })).toBeTruthy();
+    expect(screen.queryByText(/au fost anunțați/)).toBeNull();
   });
 
   it('can be tried again', async () => {
@@ -155,6 +216,168 @@ describe('whom to call', () => {
 
     await waitFor(() => {
       expect(address()).toBe('/due');
+    });
+  });
+
+  describe('after a call', () => {
+    const TOLD = '/api/v1/vehicles/vehicle-logan/told';
+    const TALKED = 'Am vorbit cu clientul, CJ 12 STF';
+    const UNDO = 'Anulează, CJ 12 STF';
+    let timers: ReturnType<typeof holdTimers>;
+
+    beforeEach(() => {
+      timers = holdTimers(5000);
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'visibilityState');
+    });
+
+    async function openAndNote(): Promise<UserEvent> {
+      const user = await open([DUE]);
+      await user.click(await screen.findByRole('button', { name: TALKED }));
+      await screen.findByRole('button', { name: UNDO });
+      return user;
+    }
+
+    function expectNothingSent(): void {
+      TestBed.inject(HttpTestingController).expectNone(TOLD);
+    }
+
+    /** As when another tab or app comes to the front, or this one is closed. */
+    function hide(): void {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+
+    it('notes it once the time to take it back is over, and then the car goes', async () => {
+      await openAndNote();
+      expect(screen.getByText('Notat că ai vorbit.')).toBeTruthy();
+      expectNothingSent();
+
+      timers.pass();
+      const call = await nextRequest('POST', TOLD);
+      expect(call.request.body).toBeNull();
+      call.flush(null);
+      (await nextRequest('GET', REMINDERS)).flush(pageOf([]));
+
+      expect(await screen.findByRole('heading', { name: 'Nimeni de sunat' })).toBeTruthy();
+      // The keyboard goes on from the top of the page, and not from nowhere.
+      await waitFor(() => {
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'De sunat' }));
+      });
+    });
+
+    it('sends nothing if it is taken back', async () => {
+      const user = await openAndNote();
+      await user.click(screen.getByRole('button', { name: UNDO }));
+
+      const button = await screen.findByRole('button', { name: TALKED });
+      expect(document.activeElement).toBe(button);
+      timers.pass();
+      expectNothingSent();
+    });
+
+    it('is not taken back by the second tap of a double tap', async () => {
+      const user = await open([DUE]);
+      await user.dblClick(await screen.findByRole('button', { name: TALKED }));
+
+      timers.pass();
+      await nextRequest('POST', TOLD);
+    });
+
+    it('notes it also from another page, and can be taken back after returning', async () => {
+      const user = await openAndNote();
+      await user.click(screen.getByText('CJ 12 STF'));
+      (await nextRequest('GET', '/api/v1/vehicles/vehicle-logan')).flush(VEHICLE);
+      await user.click(await screen.findByRole('link', { name: 'Înapoi la De sunat' }));
+      (await nextRequest('GET', REMINDERS)).flush(pageOf([DUE]));
+      expect(await screen.findByRole('button', { name: UNDO })).toBeTruthy();
+
+      await user.click(screen.getByText('CJ 12 STF'));
+      await screen.findByRole('heading', { name: 'Fișa mașinii' });
+      timers.pass();
+      (await nextRequest('POST', TOLD)).flush(null);
+    });
+
+    it('says so on another page when it could not be noted', async () => {
+      const user = await openAndNote();
+      await user.click(screen.getByText('CJ 12 STF'));
+      await screen.findByRole('heading', { name: 'Fișa mașinii' });
+      timers.pass();
+      loseConnection(await nextRequest('POST', TOLD));
+
+      await waitFor(() => {
+        expect(document.querySelector('ion-toast')?.message).toBe(
+          'Nu s-a notat că ai vorbit despre CJ 12 STF. Nu ajungem la server. Verifică internetul și încearcă din nou.',
+        );
+      });
+    });
+
+    it('keeps the car and says why when it could not be noted, and tries again', async () => {
+      const user = await openAndNote();
+      timers.pass();
+      refuse(await nextRequest('POST', TOLD), 500, 'INTERNAL_ERROR');
+
+      expect(textOf(await screen.findByRole('alert'))).toMatch(
+        /^Nu s-a notat că ai vorbit despre CJ 12 STF\. Ceva nu a mers\./,
+      );
+      await user.click(screen.getByRole('button', { name: TALKED }));
+      await waitFor(() => {
+        expect(screen.queryByRole('alert')).toBeNull();
+      });
+      timers.pass();
+      await nextRequest('POST', TOLD);
+    });
+
+    it('sends it at once when the page is about to go, in a way that outlasts it', async () => {
+      const network = fakeFetch();
+      await openAndNote();
+      hide();
+
+      const call: FetchCall = await network.next('POST', TOLD);
+      expect(call.init.keepalive).toBe(true);
+      expect(call.headers.get('Authorization')).toBe('Bearer token-1');
+      call.answer(204);
+      (await nextRequest('GET', REMINDERS)).flush(pageOf([]));
+      timers.pass();
+      window.dispatchEvent(new Event('pagehide'));
+      expect(network.all).toHaveLength(1);
+      expectNothingSent();
+    });
+
+    it('goes the usual way if the page is still here and the session was too old', async () => {
+      const network = fakeFetch();
+      await openAndNote();
+      hide();
+      (await network.next('POST', TOLD)).answer(401);
+
+      refuse(await nextRequest('POST', TOLD), 401, 'UNAUTHENTICATED');
+      (await nextRequest('POST', '/api/v1/auth/refresh')).flush(
+        sessionOf(currentUser('MECHANIC'), 'token-2'),
+      );
+      const again = await nextRequest('POST', TOLD);
+      expect(again.request.headers.get('Authorization')).toBe('Bearer token-2');
+    });
+
+    it('sends nothing for whoever comes after the person who has noted it', async () => {
+      await openAndNote();
+      new BroadcastChannel('carservice.session').postMessage(closedElsewhere('signed-out'));
+      await screen.findByRole('heading', { name: 'Intră în cont' });
+
+      timers.pass();
+      expectNothingSent();
+    });
+
+    it('is sent before somebody signs out', async () => {
+      const user = await openAndNote();
+      await user.click(screen.getByRole('link', { name: /Ioana Șerban/ }));
+      await user.click(await screen.findByRole('button', { name: 'Ieși din cont' }));
+
+      const call = await nextRequest('POST', TOLD);
+      TestBed.inject(HttpTestingController).expectNone('/api/v1/auth/logout');
+      call.flush(null);
+      await nextRequest('POST', '/api/v1/auth/logout');
     });
   });
 });

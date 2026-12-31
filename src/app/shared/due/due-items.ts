@@ -3,6 +3,7 @@ import { DueItem, NoticeKind } from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
+import { MessageWords } from '../messages/message-words';
 
 /** The papers. Work is called what its usual job is called. */
 const PAPERS: Partial<Record<NoticeKind, TextKey>> = {
@@ -20,6 +21,9 @@ const PAPERS: Partial<Record<NoticeKind, TextKey>> = {
         <li>
           <strong>{{ item.name }}</strong>
           {{ ' ' }}<span [class.late]="item.isLate">{{ item.text }}</span>
+          @if (item.told; as told) {
+            <span class="told">{{ told }}</span>
+          }
         </li>
       }
     </ul>
@@ -33,15 +37,17 @@ export class DueItems {
 
   private readonly t = inject(Texts).t;
   private readonly formats = inject(Formats);
+  private readonly words = inject(MessageWords);
 
   protected readonly shown = computed(() => {
     const today = this.formats.today();
     return this.items().map((item) => {
       const isLate = item.dueOn < today;
       const paper = PAPERS[item.kind];
+      const told = item.told && this.words.told(item.told);
       return paper === undefined
-        ? { name: item.jobTemplate?.name, text: this.workText(item), isLate }
-        : { name: this.t(paper), text: this.paperText(item, isLate), isLate };
+        ? { name: item.jobTemplate?.name, text: this.workText(item), isLate, told }
+        : { name: this.t(paper), text: this.paperText(item, isLate), isLate, told };
     });
   });
 

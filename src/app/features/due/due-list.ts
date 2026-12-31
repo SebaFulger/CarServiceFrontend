@@ -1,15 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { listLoader } from '../../core/api/loader';
+import { DueItem } from '../../core/api/models';
 import { RemindersApi } from '../../core/api/reminders-api';
 import { Texts } from '../../core/i18n/texts';
-import { PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
+import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { onReturn } from '../../core/layout/on-return';
 import { Viewport } from '../../core/layout/viewport';
 import { WaysBack } from '../../core/layout/ways-back';
 import { Session } from '../../core/session/session';
+import { CallNote } from '../../shared/due/call-note';
 import { DueItems } from '../../shared/due/due-items';
 import { DueRow } from '../../shared/due/due-row';
+import { onCallNoted } from '../../shared/due/noted-calls';
 import { Message } from '../../shared/message/message';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
@@ -18,12 +21,16 @@ import { ResultCount } from '../../shared/pager/result-count';
 import { PhoneLink } from '../../shared/phone-link/phone-link';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
+import { Segmented } from '../../shared/segmented/segmented';
 import { RowLink } from '../../shared/table/row-link';
 
-/** Whom to call: every car that needs something soon, the most urgent first. */
+type Shown = 'to-call' | 'all';
+
+/** Whom to call: the cars that need something soon and whose customers do not know yet, the most urgent first. */
 @Component({
   selector: 'app-due-list',
   imports: [
+    CallNote,
     DueItems,
     DueRow,
     Message,
@@ -35,14 +42,16 @@ import { RowLink } from '../../shared/table/row-link';
     ResultCount,
     RouterLink,
     RowLink,
+    Segmented,
   ],
   templateUrl: './due-list.html',
   styleUrl: './due-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DueList {
-  /** Bound to the address. */
+  // Bound to the address.
   readonly page = input<string>();
+  readonly show = input<string>();
 
   protected readonly session = inject(Session);
   protected readonly wide = inject(Viewport).wide;
@@ -53,8 +62,20 @@ export class DueList {
 
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6];
 
+  private readonly listAddress = inject(ListAddress);
+
+  protected readonly shown = computed((): Shown => (this.show() === 'all' ? 'all' : 'to-call'));
+  protected readonly choices = computed(() => [
+    { value: 'to-call' as const, text: this.t('due.toCall') },
+    { value: 'all' as const, text: this.t('due.all') },
+  ]);
+
   protected readonly vehicles = listLoader(
-    () => ({ page: pageIndex(this.page()), size: PAGE_SIZE }),
+    () => ({
+      told: this.shown() === 'all' ? undefined : false,
+      page: pageIndex(this.page()),
+      size: PAGE_SIZE,
+    }),
     (query) => this.remindersApi.due(query),
   );
 
@@ -63,5 +84,17 @@ export class DueList {
     onReturn(() => {
       this.vehicles.reload();
     });
+    onCallNoted(() => {
+      this.vehicles.reload();
+    });
+  }
+
+  protected choose(shown: Shown): void {
+    this.listAddress.show({ show: shown === 'all' ? shown : undefined });
+  }
+
+  /** Of a message without an answer nobody knows whether it has arrived. */
+  protected needsCall(items: readonly DueItem[]): boolean {
+    return items.some(({ told }) => told === undefined || told.status === 'UNKNOWN');
   }
 }

@@ -5,6 +5,7 @@ import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { CHANGE, FakeOutbox, NEW_JOB, WAITING_PHOTO } from '../../../testing/fake-outbox';
+import { holdTimers } from '../../../testing/hold-timers';
 import { usePhone } from '../../../testing/media';
 import { address, drawn, openApp, textOf } from '../../../testing/open-app';
 import {
@@ -114,7 +115,7 @@ describe('the page of the day', () => {
     (await nextRequest('GET', NUMBERS)).flush(numbers);
     if (as !== 'MECHANIC') {
       const calls = await nextRequest('GET', '/api/v1/reminders');
-      expect(queryOf(calls)).toEqual({ size: '3' });
+      expect(queryOf(calls)).toEqual({ told: 'false', size: '3' });
       calls.flush(pageOf(toCall, { totalItems: toCall.length && 41 }));
     }
     if (settings) {
@@ -354,6 +355,26 @@ describe('the page of the day', () => {
       expect(
         calls.getByRole('link', { name: 'Vezi toate: 41 de mașini' }).getAttribute('href'),
       ).toBe('/due');
+    });
+
+    it('notes a call, and then shows whom to call next', async () => {
+      const timers = holdTimers(5000);
+      const user = await open({
+        as: 'OWNER',
+        calendar: calendarOf([at('08:00', '09:00')]),
+        toCall: [DUE],
+      });
+      await user.click(
+        within(section('De sunat')).getByRole('button', {
+          name: 'Am vorbit cu clientul, CJ 12 STF',
+        }),
+      );
+      timers.pass();
+      (await nextRequest('POST', '/api/v1/vehicles/vehicle-logan/told')).flush(null);
+
+      (await nextRequest('GET', NUMBERS)).flush(TODAY);
+      (await nextRequest('GET', '/api/v1/reminders')).flush(pageOf([]));
+      expect(await screen.findByText('Nimeni de sunat.')).toBeTruthy();
     });
 
     it('says in one sentence each what was finished, and leads to the report', async () => {

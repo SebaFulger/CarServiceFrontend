@@ -28,7 +28,9 @@ import { Session } from '../../core/session/session';
 import { hasFallenAway, workAddressOf } from '../../shared/appointments/appointment';
 import { AppointmentRow } from '../../shared/appointments/appointment-row';
 import { closureOn, covers, openingOn } from '../../shared/appointments/open-days';
+import { CallNote } from '../../shared/due/call-note';
 import { DueRow } from '../../shared/due/due-row';
+import { onCallNoted } from '../../shared/due/noted-calls';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
@@ -45,6 +47,7 @@ const VEHICLES_TO_CALL = 3;
   selector: 'app-today',
   imports: [
     AppointmentRow,
+    CallNote,
     DueRow,
     IonIcon,
     NgTemplateOutlet,
@@ -184,7 +187,7 @@ export class TodayPage {
 
   /** Mechanics get only their number. */
   protected readonly toCall = loader(
-    () => (this.ownOnly() ? undefined : { size: VEHICLES_TO_CALL }),
+    () => (this.ownOnly() ? undefined : { told: false, size: VEHICLES_TO_CALL }),
     (query) => this.remindersApi.due(query),
     () => true,
   );
@@ -300,6 +303,9 @@ export class TodayPage {
       if (this.dayHere() !== before) {
         this.reload();
       }
+    });
+    onCallNoted(() => {
+      this.reloadNumbers();
     });
   }
 

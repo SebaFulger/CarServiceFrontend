@@ -157,7 +157,11 @@
               <p class="none">{{ t('today.nobodyToCall') }}</p>
             } @else {
               @for (entry of page.items; track entry.vehicle.id) {
-                <app-due-row [entry]="entry" />
+                <app-due-row [entry]="entry">
+                  @if (session.canEdit()) {
+                    <app-call-note [vehicle]="entry.vehicle" />
+                  }
+                </app-due-row>
               }
               @if (page.totalItems > page.items.length) {
                 <a class="link numeric" routerLink="/due">

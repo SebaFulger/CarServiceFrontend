@@ -1,4 +1,11 @@
 <app-page [heading]="t('due.title')" [back]="back()">
+  <app-segmented
+    [legend]="t('due.show')"
+    [legendHidden]="true"
+    [options]="choices()"
+    [value]="shown()"
+    (chosen)="choose($event)"
+  />
   <p class="about">
     {{ t('due.about') }}
     <app-result-count [results]="vehicles" noun="count.vehicles" />
@@ -18,7 +25,7 @@
                 <th class="customer" scope="col">{{ t('vehicles.customer') }}</th>
                 @if (session.canEdit()) {
                   <th scope="col">
-                    <span class="visually-hidden">{{ t('calendar.book') }}</span>
+                    <span class="visually-hidden">{{ t('due.ways') }}</span>
                   </th>
                 }
               </tr>
@@ -42,17 +49,22 @@
                     }
                   </td>
                   @if (session.canEdit()) {
-                    <td class="end fixed">
-                      <a
-                        class="button button-quiet"
-                        routerLink="/appointments/new"
-                        [queryParams]="{ vehicleId: entry.vehicle.id }"
-                        [attr.aria-label]="
-                          t('due.bookNamed', { plate: formatPlate(entry.vehicle.licensePlate) })
-                        "
-                      >
-                        {{ t('calendar.book') }}
-                      </a>
+                    <td>
+                      <div class="ways">
+                        <a
+                          class="button button-quiet"
+                          routerLink="/appointments/new"
+                          [queryParams]="{ vehicleId: entry.vehicle.id }"
+                          [attr.aria-label]="
+                            t('due.bookNamed', { plate: formatPlate(entry.vehicle.licensePlate) })
+                          "
+                        >
+                          {{ t('calendar.book') }}
+                        </a>
+                        @if (needsCall(entry.due)) {
+                          <app-call-note [vehicle]="entry.vehicle" />
+                        }
+                      </div>
                     </td>
                   }
                 </tr>
@@ -65,6 +77,9 @@
               <li>
                 <app-due-row [entry]="entry">
                   @if (session.canEdit()) {
+                    @if (needsCall(entry.due)) {
+                      <app-call-note [vehicle]="entry.vehicle" />
+                    }
                     <a
                       class="button button-quiet"
                       routerLink="/appointments/new"
@@ -84,7 +99,11 @@
       </div>
       <app-pager [page]="page" noun="count.vehicles" />
     } @else {
-      <app-message [heading]="t('due.emptyTitle')" [text]="t('due.emptyText')" />
+      @if (shown() === 'all') {
+        <app-message [heading]="t('due.allEmptyTitle')" [text]="t('due.allEmptyText')" />
+      } @else {
+        <app-message [heading]="t('due.emptyTitle')" [text]="t('due.emptyText')" />
+      }
     }
   } @else {
     <ul class="rows waiting" aria-hidden="true">

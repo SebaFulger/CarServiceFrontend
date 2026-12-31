@@ -1,3 +1,8 @@
+app-segmented {
+  display: block;
+  margin-bottom: var(--space-4);
+}
+
 .about {
   max-width: var(--width-text);
   margin-bottom: var(--space-3);
@@ -31,11 +36,11 @@ app-pager {
 
 /* What it is about is what someone reads before they dial, so it gets the most room. */
 .what {
-  width: 40%;
+  width: 34%;
 }
 
 .customer {
-  width: 26%;
+  width: 22%;
 }
 
 .table td {
@@ -53,4 +58,11 @@ app-pager {
   width: fit-content;
   margin-bottom: var(--space-1);
   border-radius: var(--radius);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
