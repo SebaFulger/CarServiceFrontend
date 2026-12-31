@@ -31,12 +31,22 @@ a:hover {
   color: var(--color-text-muted);
 }
 
-.what {
+.what,
+.rest {
   display: grid;
-  justify-items: start;
+  align-content: start;
+  align-items: start;
   gap: var(--space-1);
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
 }
 
 /* All of it is on the page of the appointment. */
@@ -46,6 +56,27 @@ a:hover {
   color: var(--color-text-muted);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.notes.brief {
+  -webkit-line-clamp: 1;
+}
+
+/* A name without a plate stands on the line of the time. */
+.what > .line {
+  min-height: var(--size-plate);
+}
+
+/* Where there is room, who it is for and what to do stand beside the car, and more of the day fits on the screen. */
+@container (min-width: 34rem) {
+  .what {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--space-5);
+  }
+
+  .rest {
+    padding-top: calc((var(--size-plate) - 1lh) / 2);
+  }
 }
 
 /* Enlarged text on a phone leaves no room for a column beside the time. */

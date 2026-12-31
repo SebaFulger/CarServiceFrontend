@@ -5,8 +5,9 @@ import {
   OpeningHours,
   TimeOff,
 } from '../../core/api/models';
-import { minutesOf, weekdayOf } from '../../core/i18n/days';
+import { minutesOf } from '../../core/i18n/days';
 import { hasFallenAway } from '../../shared/appointments/appointment';
+import { covers } from '../../shared/appointments/open-days';
 
 const HOUR = 60;
 /** What is shorter still gets as much room as this, or nobody could read or hit it. */
@@ -36,23 +37,6 @@ export interface Block {
 
 export function spanOf({ startTime, endTime }: Appointment): Span {
   return { from: minutesOf(startTime), to: minutesOf(endTime) };
-}
-
-export function covers({ fromDay, toDay }: TimeOff, day: string): boolean {
-  return fromDay <= day && day <= toDay;
-}
-
-/** The shop itself is closed for some days, whatever its hours say. */
-export function closureOn(day: string, { timeOff }: Calendar): TimeOff | undefined {
-  return timeOff.find((off) => off.mechanic === undefined && covers(off, day));
-}
-
-export function openingOn(
-  day: string,
-  hours: readonly OpeningHours[] = [],
-): OpeningHours | undefined {
-  const weekday = weekdayOf(day);
-  return hours.find((entry) => entry.weekday === weekday);
 }
 
 /**

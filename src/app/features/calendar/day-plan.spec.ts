@@ -1,6 +1,7 @@
 import { APPOINTMENT, calendarOf, SETTINGS } from '../../../testing/records';
 import { Appointment } from '../../core/api/models';
-import { blocksOf, gapsOf, hoursOf, openingOn, sharesOf } from './day-plan';
+import { openingOn } from '../../shared/appointments/open-days';
+import { blocksOf, gapsOf, hoursOf, sharesOf } from './day-plan';
 
 const DAY = '2027-01-12';
 

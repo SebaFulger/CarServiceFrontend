@@ -39,6 +39,7 @@ import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
+import { closureOn, covers, openingOn } from '../../shared/appointments/open-days';
 import { DayControl } from '../../shared/forms/day-control';
 import { Field, FieldMessages } from '../../shared/forms/field';
 import { FieldControl } from '../../shared/forms/field-control';
@@ -59,7 +60,6 @@ import { ProblemMessage } from '../../shared/message/problem-message';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { VehiclePicker } from '../../shared/vehicle-picker/vehicle-picker';
-import { closureOn, covers, openingOn } from './day-plan';
 import { MechanicDay } from './mechanic-day';
 
 const HOUR = 60;

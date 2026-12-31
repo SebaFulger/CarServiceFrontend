@@ -5,7 +5,7 @@ import { weeksOfMonth } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { hasFallenAway } from '../../shared/appointments/appointment';
-import { closureOn, openingOn } from './day-plan';
+import { closureOn, openingOn } from '../../shared/appointments/open-days';
 
 /** How many appointments there are on each day of a month. A day opens its own page, and only there are names. */
 @Component({

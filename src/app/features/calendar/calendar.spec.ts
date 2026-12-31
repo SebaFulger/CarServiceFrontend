@@ -143,8 +143,8 @@ describe('the calendar', () => {
 
       expect(screen.getByRole('heading', { name: 'Anulate sau neprezentate' })).toBeTruthy();
       expect(list()).toEqual([
-        '10:00–11:00 CJ 12 STF Dacia Logan MCV Vlad Stănescu Zgomot la frână Anulată',
-        '11:00–12:00 CJ 12 STF Dacia Logan MCV Vlad Stănescu Zgomot la frână Nu a venit',
+        '10:00–11:00 CJ 12 STF Dacia Logan MCV Vlad Stănescu Anulată Zgomot la frână',
+        '11:00–12:00 CJ 12 STF Dacia Logan MCV Vlad Stănescu Nu a venit Zgomot la frână',
       ]);
       expect(screen.getAllByRole('status').map(textOf)).toContain(
         'Azi, marți, 12 ianuarie 2027. Nicio programare în ziua aceasta.',
@@ -378,7 +378,7 @@ describe('the calendar', () => {
         '09:00–10:00 CJ 12 STF Dacia Logan MCV Confirmată',
         '10:15–12:00 Loc liber',
         '12:00–13:00 CJ 12 STF Dacia Logan MCV Confirmată',
-        '12:00–13:00 CJ 12 STF Dacia Logan MCV Zgomot la frână Cerută',
+        '12:00–13:00 CJ 12 STF Dacia Logan MCV Cerută Zgomot la frână',
         '13:00–17:00 Loc liber',
       ]);
       expect(screen.getByRole('link', { name: '13:00–17:00 Loc liber' }).getAttribute('href')).toBe(
@@ -388,7 +388,7 @@ describe('the calendar', () => {
       await user.click(screen.getByRole('button', { name: 'Fără mecanic: 1 programare' }));
       await waitFor(() => {
         expect(list()).toEqual([
-          '15:00–16:00 CJ 12 STF Dacia Logan MCV Zgomot la frână Confirmată',
+          '15:00–16:00 CJ 12 STF Dacia Logan MCV Confirmată Zgomot la frână',
         ]);
         expect(address()).toBe('/calendar?mechanicId=none');
       });

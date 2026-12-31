@@ -7,7 +7,7 @@ import { Texts } from '../../core/i18n/texts';
 import { hasFallenAway } from '../../shared/appointments/appointment';
 import { AppointmentState } from '../../shared/appointments/appointment-state';
 import { AppointmentSubject } from '../../shared/appointments/appointment-subject';
-import { closureOn, covers, openingOn } from './day-plan';
+import { closureOn, covers, openingOn } from '../../shared/appointments/open-days';
 
 /** Seven days with everyone together, one line for each appointment. Side by side on a desktop, below each other on a phone. */
 @Component({
