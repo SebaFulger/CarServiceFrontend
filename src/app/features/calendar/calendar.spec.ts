@@ -1,8 +1,10 @@
+import { HttpTestingController } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { loseConnection, nextRequest, queryOf } from '../../../testing/api';
+import { holdMinutes } from '../../../testing/hold-minutes';
 import { usePhone } from '../../../testing/media';
 import { address, drawn, openApp, textOf } from '../../../testing/open-app';
 import { APPOINTMENT, calendarOf, SETTINGS } from '../../../testing/records';
@@ -238,6 +240,85 @@ describe('the calendar', () => {
     await waitFor(() => {
       expect(title()).toBe('Azi, miercuri, 13 ianuarie 2027');
       expect(list()).toHaveLength(1);
+    });
+  });
+
+  describe('after midnight, while it lies open', () => {
+    const MIDNIGHT = new Date('2027-01-12T22:00:30Z');
+
+    it.each([
+      {
+        view: 'day',
+        before: '2027-01-12T21:59:30Z',
+        after: '2027-01-12T22:00:30Z',
+        days: { from: '2027-01-13', to: '2027-01-13' },
+        heading: 'Azi, miercuri, 13 ianuarie 2027',
+      },
+      {
+        view: 'month',
+        before: '2027-01-31T21:59:30Z',
+        after: '2027-01-31T22:00:30Z',
+        days: { from: '2027-02-01', to: '2027-02-28' },
+        heading: 'februarie 2027',
+      },
+    ])('goes on to the $view that has begun', async ({ view, before, after, days, heading }) => {
+      const minutes = holdMinutes();
+      vi.setSystemTime(new Date(before));
+      await open(calendarOf([at('10:00', '11:00')]), { page: `/calendar?view=${view}` });
+      minutes.pass();
+      TestBed.inject(HttpTestingController).verify();
+
+      vi.setSystemTime(new Date(after));
+      minutes.pass();
+      const next = await nextRequest('GET', CALENDAR);
+      expect(queryOf(next)).toEqual(days);
+      // What was there would pass for the new one.
+      expect(within(main()).queryAllByRole('listitem')).toEqual([]);
+      next.flush(calendarOf([]));
+      await waitFor(() => {
+        expect(title()).toBe(heading);
+      });
+      expect(address()).not.toContain('day=');
+    });
+
+    it('stays on a day that somebody has chosen, and only says that it is today', async () => {
+      const minutes = holdMinutes();
+      await open(calendarOf([at('10:00', '11:00', { day: '2027-01-13' })]), {
+        page: '/calendar?day=2027-01-13',
+      });
+      expect(title()).toBe('miercuri, 13 ianuarie 2027');
+
+      vi.setSystemTime(MIDNIGHT);
+      minutes.pass();
+      await waitFor(() => {
+        expect(title()).toBe('Azi, miercuri, 13 ianuarie 2027');
+      });
+      vi.setSystemTime(new Date('2027-01-13T22:00:30Z'));
+      minutes.pass();
+      await waitFor(() => {
+        expect(title()).toBe('miercuri, 13 ianuarie 2027');
+      });
+      expect(list()).toHaveLength(1);
+      TestBed.inject(HttpTestingController).verify();
+    });
+
+    it('keeps what somebody is typing in the search, and whose day they look at', async () => {
+      const minutes = holdMinutes();
+      const page = '/calendar?mechanicId=user-vlad';
+      const { user } = await open(calendarOf([at('10:00', '11:00')]), { page });
+      const search = screen.getByRole<HTMLInputElement>('combobox', { name: 'Caută orice' });
+      await user.type(search, 'u');
+
+      vi.setSystemTime(MIDNIGHT);
+      minutes.pass();
+      (await nextRequest('GET', CALENDAR)).flush(calendarOf([]));
+      await drawn();
+      expect([search.value, search.isConnected, document.activeElement]).toEqual([
+        'u',
+        true,
+        search,
+      ]);
+      expect(address()).toBe(page);
     });
   });
 

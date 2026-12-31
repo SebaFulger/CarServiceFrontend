@@ -16,6 +16,7 @@ import { Explained, ProblemTexts } from '../../core/i18n/problem-texts';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { ListAddress } from '../../core/layout/list-address';
+import { onNewDay } from '../../core/layout/on-new-day';
 import { onReturn } from '../../core/layout/on-return';
 import { Viewport } from '../../core/layout/viewport';
 import { Overlays } from '../../core/overlays/overlays';
@@ -92,10 +93,10 @@ export class CalendarPage {
   private readonly overlays = inject(Overlays);
   private readonly copy = inject(OFFLINE_COPY);
 
-  /** Counts how often someone has come back to this page. Another day may have begun meanwhile. */
-  private readonly returns = signal(0);
+  /** Counts how often someone has come back to this page, and the days that begin while it lies open. */
+  private readonly moments = signal(0);
   protected readonly today = computed(() => {
-    this.returns();
+    this.moments();
     return this.formats.today();
   });
   protected readonly shownView = computed((): View => {
@@ -277,8 +278,12 @@ export class CalendarPage {
   constructor() {
     addIcons({ addOutline, chevronBackOutline, chevronForwardOutline });
     onReturn(() => {
-      this.returns.update((count) => count + 1);
+      this.moments.update((count) => count + 1);
       this.calendar.reload();
+    });
+    // Whoever has chosen a day has it in the address, and stays there.
+    onNewDay(() => {
+      this.moments.update((count) => count + 1);
     });
   }
 

@@ -5,6 +5,7 @@ import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { CHANGE, FakeOutbox, NEW_JOB, WAITING_PHOTO } from '../../../testing/fake-outbox';
+import { holdMinutes } from '../../../testing/hold-minutes';
 import { holdTimers } from '../../../testing/hold-timers';
 import { usePhone } from '../../../testing/media';
 import { address, drawn, openApp, textOf } from '../../../testing/open-app';
@@ -601,29 +602,21 @@ describe('the page of the day', () => {
   });
 
   it('goes on by itself while it lies open: who is next, and the new day', async () => {
-    const minutes: (() => void)[] = [];
-    const { setInterval: real } = globalThis;
-    vi.spyOn(globalThis, 'setInterval').mockImplementation(((work: () => void, ms?: number) =>
-      ms === 60_000 ? minutes.push(work) : real(work, ms)) as typeof setInterval);
-    const passMinute = () => {
-      for (const minute of minutes) {
-        minute();
-      }
-    };
+    const minutes = holdMinutes();
     await open({ calendar: calendarOf([at('08:00', '09:00'), at('10:00', '11:00')]) });
     const next = () =>
       textOf(screen.getByRole('link', { name: 'Începe lucrarea' }).closest('li') ?? document.head);
     expect(next()).toMatch(/^08:00/);
 
     vi.setSystemTime(new Date('2027-01-12T07:01:00Z'));
-    passMinute();
+    minutes.pass();
     await waitFor(() => {
       expect(next()).toMatch(/^10:00/);
     });
     TestBed.inject(HttpTestingController).verify();
 
     vi.setSystemTime(new Date('2027-01-12T22:00:30Z'));
-    passMinute();
+    minutes.pass();
     expect(queryOf(await nextRequest('GET', CALENDAR))).toEqual({
       from: '2027-01-13',
       to: '2027-01-13',

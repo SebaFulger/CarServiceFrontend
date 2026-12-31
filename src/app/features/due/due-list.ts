@@ -5,6 +5,7 @@ import { DueItem } from '../../core/api/models';
 import { RemindersApi } from '../../core/api/reminders-api';
 import { Texts } from '../../core/i18n/texts';
 import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
+import { onNewDay } from '../../core/layout/on-new-day';
 import { onReturn } from '../../core/layout/on-return';
 import { Viewport } from '../../core/layout/viewport';
 import { WaysBack } from '../../core/layout/ways-back';
@@ -82,6 +83,9 @@ export class DueList {
   constructor() {
     // On a phone every call leaves the app for a while.
     onReturn(() => {
+      this.vehicles.reload();
+    });
+    onNewDay(() => {
       this.vehicles.reload();
     });
     onCallNoted(() => {

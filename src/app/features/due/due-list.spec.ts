@@ -12,6 +12,7 @@ import {
   currentUser,
 } from '../../../testing/api';
 import { FetchCall, fakeFetch } from '../../../testing/fake-fetch';
+import { holdMinutes } from '../../../testing/hold-minutes';
 import { holdTimers } from '../../../testing/hold-timers';
 import { usePhone } from '../../../testing/media';
 import { address, drawn, openApp, textOf } from '../../../testing/open-app';
@@ -208,6 +209,22 @@ describe('whom to call', () => {
     expect(screen.getByText('CJ 12 STF')).toBeTruthy();
     again.flush(pageOf([]));
     expect(await screen.findByRole('heading', { name: 'Nimeni de sunat' })).toBeTruthy();
+  });
+
+  it('is asked for again when a day begins while it lies open, on the page that is shown', async () => {
+    const minutes = holdMinutes();
+    const user = await open([DUE], { totalItems: 41 });
+    await user.click(await screen.findByRole('button', { name: 'Pagina următoare' }));
+    (await nextRequest('GET', REMINDERS)).flush(pageOf([DUE], { page: 1, totalItems: 41 }));
+    await drawn();
+    minutes.pass();
+    TestBed.inject(HttpTestingController).verify();
+
+    vi.setSystemTime(new Date('2027-01-12T22:00:30Z'));
+    minutes.pass();
+    const again = await nextRequest('GET', REMINDERS);
+    expect(queryOf(again)).toEqual({ told: 'false', page: '1', size: '20' });
+    expect(screen.getByText('CJ 12 STF')).toBeTruthy();
   });
 
   it('is where someone returns to from a car', async () => {
