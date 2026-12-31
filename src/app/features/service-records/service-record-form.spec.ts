@@ -611,6 +611,28 @@ describe('ServiceRecordForm', () => {
       });
     });
 
+    it('belongs to the appointment from which it is opened now, whatever was left for the same car', async () => {
+      const user = await openFromVehicle();
+      await fillIn(user);
+      memory.leaving.next();
+
+      memory.restart();
+      TestBed.resetTestingModule();
+      document.body.replaceChildren();
+      TestBed.overrideProvider(PAGE_MEMORY, { useValue: memory });
+      const later = await openApp(`${FROM_VEHICLE}?appointmentId=appointment-1`, {
+        as: 'MECHANIC',
+      });
+      (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+      await waitFor(() => {
+        expect(input('Ce s-a lucrat').value).toBe('Schimb ulei');
+      });
+      await later.click(save());
+      expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({
+        appointmentId: 'appointment-1',
+      });
+    });
+
     /** Goes on with the job, which is now like this, and saves it. Returns the request. */
     async function goOnWith(now: Partial<ServiceRecord>, isBack: () => boolean) {
       const user = await startAgain();

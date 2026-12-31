@@ -341,6 +341,11 @@ export class ServiceRecordForm {
             this.types.tickAll(kept.record);
           }
           this.mileage.settle(this.form.controls.mileageKm.value);
+          const appointmentId = this.appointmentId();
+          if (appointmentId !== undefined) {
+            // What was left was typed for the same car, but without this appointment or for another one.
+            this.form.controls.appointmentId.setValue(appointmentId);
+          }
         }
       });
     });
