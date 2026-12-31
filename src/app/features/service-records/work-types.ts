@@ -1,4 +1,4 @@
-import { computed, inject, Signal, signal } from '@angular/core';
+import { computed, inject, linkedSignal, Signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { JobTemplatesApi } from '../../core/api/job-templates-api';
@@ -52,17 +52,19 @@ export class WorkTypes {
   );
   private readonly due = computed(() => this.plan.data()?.items ?? []);
   /** Those for which somebody has said no, for this car. */
-  private readonly notDone = signal<readonly string[]>([]);
+  private readonly notDone = linkedSignal<string | undefined, readonly string[]>({
+    source: () => this.job.vehicleId(),
+    computation: () => [],
+  });
 
-  /** Those that come back, the ones of this car first, and whatever else is ticked already. */
+  /** Those that come back, the ones of this car first, and whatever else is ticked or was when it was saved. */
   readonly offered = computed((): WorkType[] => {
     const templates = this.templates.data()?.items ?? [];
     const back = templates.filter(({ maintenance }) => comesBack(maintenance)).map(typeOf);
     const ofCar = this.due().map(({ jobTemplate }) => jobTemplate);
     const saved = this.job.record()?.jobTemplates ?? [];
-    const names = new Map([...saved, ...templates.map(typeOf)].map((type) => [type.id, type]));
-    const ticked = this.ids(this.ticks()).flatMap((id) => names.get(id) ?? []);
-    const all = new Map([...ofCar, ...back, ...ticked].map((type) => [type.id, type]));
+    const ticked = templates.filter(({ id }) => this.isTicked(id)).map(typeOf);
+    const all = new Map([...ofCar, ...back, ...saved, ...ticked].map((type) => [type.id, type]));
     // One that is saved on the phone may have no name yet.
     return [...all.values()].filter(({ name }) => name !== '');
   });
@@ -119,12 +121,12 @@ export class WorkTypes {
     return isUnknown && ids.length === 0 ? undefined : ids;
   }
 
-  /** Whether the limit by kilometres or the one by months is reached with this work. An estimate is not enough to ask. */
   isReachedByMileage({ nextDueKm }: Maintenance): boolean {
     const mileage = readKilometres(this.job.mileage());
     return nextDueKm !== undefined && 'value' in mileage && mileage.value >= nextDueKm;
   }
 
+  /** Whichever is reached first. A day that is only estimated is not enough to ask. */
   private isReached(item: Maintenance): boolean {
     const { nextDueOn } = item;
     return (

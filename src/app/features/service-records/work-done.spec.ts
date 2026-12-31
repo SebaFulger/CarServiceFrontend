@@ -208,6 +208,8 @@ describe('what was done, in the form of a job', () => {
     ]);
 
     await user.click(box('Plăcuțe față'));
+    // It stays there, for whoever has cleared it by mistake.
+    expect(box('Plăcuțe față').checked).toBe(false);
     await user.click(box('Anvelope'));
     await user.click(save());
 
