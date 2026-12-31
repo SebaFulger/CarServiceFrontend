@@ -140,13 +140,13 @@ export class Formats {
 
   /** Today in the shop. After midnight in Romania it is still yesterday in UTC. */
   today(): string {
-    const part = this.clockOfShop({ year: 'numeric', month: '2-digit', day: '2-digit' });
-    return `${part('year')}-${part('month')}-${part('day')}`;
+    return dayIn(this.timeZone(), this.clock.now());
   }
 
   /** What the clock on the wall of the shop shows, as the API writes it: 09:05. */
   timeNow(): string {
-    const part = this.clockOfShop({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const time = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+    const part = clockIn(this.timeZone(), this.clock.now(), time);
     return `${part('hour')}:${part('minute')}`;
   }
 
@@ -193,14 +193,24 @@ export class Formats {
     const parts = this.moneyFormat().formatToParts(0);
     return parts.find((part) => part.type === 'currency')?.value ?? this.currency();
   }
+}
 
-  private clockOfShop(options: Intl.DateTimeFormatOptions): (type: string) => string {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      ...options,
-      timeZone: this.timeZone(),
-    }).formatToParts(new Date(this.clock.now()));
-    return (type) => parts.find((part) => part.type === type)?.value ?? '';
-  }
+/** Which day it is in a time zone at a moment, in milliseconds. */
+export function dayIn(timeZone: string, moment: number): string {
+  const day = { year: 'numeric', month: '2-digit', day: '2-digit' } as const;
+  const part = clockIn(timeZone, moment, day);
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+function clockIn(
+  timeZone: string,
+  moment: number,
+  options: Intl.DateTimeFormatOptions,
+): (type: string) => string {
+  const parts = new Intl.DateTimeFormat('en-US', { ...options, timeZone }).formatToParts(
+    new Date(moment),
+  );
+  return (type) => parts.find((part) => part.type === type)?.value ?? '';
 }
 
 const SHORT_DAY = { day: 'numeric', month: 'short', year: 'numeric' } as const;

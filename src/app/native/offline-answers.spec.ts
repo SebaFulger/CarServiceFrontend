@@ -1,6 +1,7 @@
-import { RECORD, TEMPLATE, VEHICLE } from '../../testing/records';
-import { ServiceRecord, ServiceRecordPage, VehiclePage } from '../core/api/models';
-import { Copy, OfflineAnswers } from './offline-answers';
+import { currentUser } from '../../testing/api';
+import { APPOINTMENT, RECORD, TEMPLATE, VEHICLE } from '../../testing/records';
+import { Calendar, ServiceRecord, ServiceRecordPage, VehiclePage } from '../core/api/models';
+import { KeptCopy, OfflineAnswers } from './offline-answers';
 
 const GOLF = {
   ...VEHICLE,
@@ -35,8 +36,15 @@ const BRAKES: ServiceRecord = {
   status: 'IN_PROGRESS',
   total: 90,
 };
-const COPY: Copy = {
-  appointments: [],
+/** Tuesday to Friday. */
+const DAYS = ['2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15'].map((day) => ({
+  ...APPOINTMENT,
+  id: `on-${day}`,
+  day,
+}));
+const COPY: KeptCopy = {
+  day: '2027-01-12',
+  appointments: DAYS,
   complete: true,
   vehicles: [VEHICLE, GOLF, TRAILER],
   serviceRecords: [RECORD, BRAKES],
@@ -44,7 +52,8 @@ const COPY: Copy = {
 };
 
 describe('OfflineAnswers', () => {
-  const answers = new OfflineAnswers(COPY);
+  const ME = currentUser('MECHANIC');
+  const answers = new OfflineAnswers(COPY, ME);
   const ask = (path: string, query: Record<string, string> = {}) =>
     answers.answer({ path, query: new Map(Object.entries(query)) });
   const plates = (query: Record<string, string>) =>
@@ -141,6 +150,77 @@ describe('OfflineAnswers', () => {
     expect(ask('/job-templates', { page: '0', size: '100' })).toMatchObject({ items: [TEMPLATE] });
   });
 
+  describe('about the calendar', () => {
+    const calendar = (
+      from: string,
+      to = from,
+      others: Record<string, string> = {},
+      from_ = answers,
+    ) =>
+      from_.answer({
+        path: '/appointments',
+        query: new Map(Object.entries({ from, to, ...others })),
+      }) as Calendar | undefined;
+    const ids = (found: Calendar | undefined) => found?.appointments.map(({ id }) => id);
+
+    it('knows the day of the copy and the next three, each for itself or together', () => {
+      expect(ids(calendar('2027-01-12'))).toEqual(['on-2027-01-12']);
+      expect(ids(calendar('2027-01-15'))).toEqual(['on-2027-01-15']);
+      expect(ids(calendar('2027-01-13', '2027-01-14'))).toEqual(['on-2027-01-13', 'on-2027-01-14']);
+    });
+
+    it.each([
+      ['the day before', '2027-01-11', '2027-01-11'],
+      ['the fifth day', '2027-01-16', '2027-01-16'],
+      ['the week around them', '2027-01-11', '2027-01-17'],
+      ['days of which the last is missing', '2027-01-14', '2027-01-16'],
+    ])('does not pretend that there is nothing on %s', (_what, from, to) => {
+      expect(calendar(from, to)).toBeUndefined();
+    });
+
+    it('cannot say anything from a copy of an app that kept no appointments', () => {
+      const old = new OfflineAnswers({ ...COPY, day: undefined, appointments: undefined }, ME);
+      expect(calendar('2027-01-12', '2027-01-12', {}, old)).toBeUndefined();
+      expect(old.answer({ path: '/appointments/on-2027-01-12', query: new Map() })).toBeUndefined();
+    });
+
+    it('opens one of them, and no other', () => {
+      expect(ask('/appointments/on-2027-01-13')).toEqual(DAYS[1]);
+      expect(ask('/appointments/appointment-9')).toBeUndefined();
+    });
+
+    it('names the colleagues who have something to do in these days, and whoever holds the phone', () => {
+      expect(calendar('2027-01-12')?.mechanics).toEqual([
+        { id: 'user-ioana', fullName: 'Ioana Șerban' },
+        { id: 'user-vlad', fullName: 'Vlad Stănescu' },
+      ]);
+      const reader = new OfflineAnswers(COPY, currentUser('READ_ONLY'));
+      expect(calendar('2027-01-12', '2027-01-12', {}, reader)?.mechanics).toEqual([
+        { id: 'user-vlad', fullName: 'Vlad Stănescu' },
+      ]);
+    });
+
+    it('keeps to one mechanic or one car if asked', () => {
+      expect(ids(calendar('2027-01-12', '2027-01-15', { mechanicId: 'user-ioana' }))).toEqual([]);
+      expect(ids(calendar('2027-01-12', '2027-01-12', { vehicleId: 'vehicle-logan' }))).toEqual([
+        'on-2027-01-12',
+      ]);
+    });
+
+    it('says when there were more than the copy takes, but not when only cars are missing', () => {
+      const complete = (count: number) => {
+        const appointments = Array.from({ length: count }, (_none, index) => ({
+          ...APPOINTMENT,
+          id: `appointment-${index}`,
+        }));
+        const copy = new OfflineAnswers({ ...COPY, complete: false, appointments }, ME);
+        return calendar('2027-01-12', '2027-01-12', {}, copy)?.complete;
+      };
+      expect(complete(199)).toBe(true);
+      expect(complete(200)).toBe(false);
+    });
+  });
+
   it('finds a car among 5,000 in far less than a second', () => {
     const many = Array.from({ length: 5000 }, (_none, index) => ({
       ...VEHICLE,
@@ -148,7 +228,7 @@ describe('OfflineAnswers', () => {
       licensePlate: `CJ${String(index).padStart(5, '0')}`,
     }));
     const start = performance.now();
-    const large = new OfflineAnswers({ ...COPY, vehicles: many });
+    const large = new OfflineAnswers({ ...COPY, vehicles: many }, ME);
     const found = large.answer({ path: '/vehicles', query: new Map([['q', '04711']]) });
     expect(found).toMatchObject({ totalItems: 1 });
     expect(performance.now() - start).toBeLessThan(1000);

@@ -1,6 +1,10 @@
 import {
+  Appointment,
+  Calendar,
+  CurrentUser,
   CustomerSummary,
   JobTemplatePage,
+  MechanicSummary,
   SearchResults,
   ServiceRecord,
   ServiceRecordPage,
@@ -8,9 +12,17 @@ import {
   VehiclePage,
 } from '../core/api/models';
 import { components } from '../core/api/schema';
+import { addDays } from '../core/i18n/days';
 import { finder, phoneKey, searchKey } from './copy-search';
 
 export type Copy = components['schemas']['OfflineCopy'];
+
+/** As it lies on the phone. An app from before there were appointments has written neither them nor the day. */
+export type KeptCopy = Omit<Copy, 'appointments'> &
+  Partial<Pick<Copy, 'appointments'>> & {
+    /** The day on which the server has made it, on the clock of the shop. */
+    readonly day?: string;
+  };
 
 /** What a page asks for, as it stands in the address of the request. */
 export interface Question {
@@ -21,6 +33,9 @@ export interface Question {
 
 const PAGE_SIZE = 20;
 const OF_EACH = 5;
+/** Those of the day of the copy and of the next three. */
+const DAYS_OF_APPOINTMENTS = 4;
+const MOST_APPOINTMENTS = 200;
 const ROMANIAN = new Intl.Collator('ro');
 
 interface Known<Item> {
@@ -37,7 +52,11 @@ export class OfflineAnswers {
   private readonly vehiclesById: ReadonlyMap<string, Known<Vehicle>>;
   private readonly work: readonly Known<ServiceRecord>[];
 
-  constructor(private readonly copy: Copy) {
+  /** @param me Whose phone it is. */
+  constructor(
+    readonly copy: KeptCopy,
+    private readonly me: CurrentUser,
+  ) {
     this.vehicles = copy.vehicles.map((item) => ({ item, texts: textsOfVehicle(item) }));
     this.vehiclesById = new Map(this.vehicles.map((known) => [known.item.id, known]));
     this.work = copy.serviceRecords.map((item) => ({ item, texts: this.textsOfWork(item) }));
@@ -56,6 +75,10 @@ export class OfflineAnswers {
         return id === undefined ? this.listWork(query) : this.job(id);
       case 'job-templates':
         return id === undefined ? this.listTemplates(query) : undefined;
+      case 'appointments':
+        return id === undefined
+          ? this.calendar(query)
+          : this.copy.appointments?.find((appointment) => appointment.id === id);
       case 'search':
         return this.search(query.get('q') ?? '');
       default:
@@ -74,6 +97,50 @@ export class OfflineAnswers {
 
   vehicle(id: string): Vehicle | undefined {
     return this.vehiclesById.get(id)?.item;
+  }
+
+  /**
+   * Nothing for days that are not all in the copy: an empty one would pass for a day without appointments. It knows
+   * nobody's days off, and of the team only those who have something to do.
+   */
+  private calendar(query: Question['query']): Calendar | undefined {
+    const { appointments, day, complete } = this.copy;
+    const [from, to] = [query.get('from'), query.get('to')];
+    if (
+      appointments === undefined ||
+      day === undefined ||
+      from === undefined ||
+      to === undefined ||
+      from < day ||
+      to > addDays(day, DAYS_OF_APPOINTMENTS - 1)
+    ) {
+      return undefined;
+    }
+    const wanted = (name: string, id: string | undefined) =>
+      !query.has(name) || query.get(name) === id;
+    return {
+      complete: complete || appointments.length < MOST_APPOINTMENTS,
+      appointments: appointments.filter(
+        (entry) =>
+          entry.day >= from &&
+          entry.day <= to &&
+          wanted('mechanicId', entry.mechanic?.id) &&
+          wanted('vehicleId', entry.vehicle?.id),
+      ),
+      timeOff: [],
+      mechanics: this.mechanicsOf(appointments),
+    };
+  }
+
+  private mechanicsOf(appointments: readonly Appointment[]): MechanicSummary[] {
+    const { id, fullName, role } = this.me;
+    const people = [
+      ...(role === 'READ_ONLY' ? [] : [{ id, fullName }]),
+      ...appointments.flatMap(({ mechanic }) => mechanic ?? []),
+    ];
+    return [...new Map(people.map((person) => [person.id, person])).values()].sort((one, other) =>
+      ROMANIAN.compare(one.fullName, other.fullName),
+    );
   }
 
   private listVehicles(query: Question['query']): VehiclePage {

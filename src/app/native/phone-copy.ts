@@ -3,8 +3,9 @@ import { DestroyRef, ErrorHandler, inject, Injectable, signal } from '@angular/c
 import { apiUrl } from '../core/api/api-url';
 import { CurrentUser } from '../core/api/models';
 import { OfflineCopy } from '../core/device/offline-copy';
+import { dayIn } from '../core/i18n/formats';
 import { Folders } from './folders';
-import { Copy, OfflineAnswers, Question } from './offline-answers';
+import { Copy, KeptCopy, OfflineAnswers, Question } from './offline-answers';
 import { PersonFolder } from './person-folder';
 import { PhoneClock } from './phone-clock';
 import { whileSignedIn } from './while-signed-in';
@@ -76,7 +77,7 @@ export class PhoneCopy implements OfflineCopy {
       // The server may have told it since, when this person signed in.
       this.clock.difference = person.heardAt - person.notedAt;
     }
-    this.answers = this.load(folder);
+    this.answers = this.load(folder, person.user);
     return (await this.isReadable()) ? person.user : undefined;
   }
 
@@ -174,7 +175,8 @@ export class PhoneCopy implements OfflineCopy {
       }
       this.userId = user.id;
     }
-    const etag = (await this.answers) === undefined ? undefined : this.person?.etag;
+    // An app from before there were appointments has kept a copy without its day. "Nothing new" would leave it so.
+    const etag = (await this.answers)?.copy.day === undefined ? undefined : this.person?.etag;
     // Asking for a folder that is deleted would make a new one, with a new key.
     const folder = isOver() ? undefined : await this.folders.of(user.id);
     if (folder === undefined || isOver()) {
@@ -195,9 +197,9 @@ export class PhoneCopy implements OfflineCopy {
       }
       await this.step(async () => {
         if (!isOver()) {
-          this.answers = Promise.resolve(new OfflineAnswers(body));
+          const day = dayIn(user.shop.timeZone, this.clock.now());
           this.whole.set(body.complete);
-          await folder.write(COPY, new Blob([JSON.stringify(body)]));
+          await this.keep(folder, new OfflineAnswers({ ...body, day }, user));
         }
       });
       await this.hear(folder, user, answer.headers.get('ETag'), isOver);
@@ -233,10 +235,15 @@ export class PhoneCopy implements OfflineCopy {
     });
   }
 
-  private async load(folder: PersonFolder): Promise<OfflineAnswers | undefined> {
-    const copy = parse(await folder.read(COPY)) as Copy | undefined;
+  private async load(folder: PersonFolder, me: CurrentUser): Promise<OfflineAnswers | undefined> {
+    const copy = parse(await folder.read(COPY)) as KeptCopy | undefined;
     this.whole.set(copy?.complete ?? true);
-    return copy && new OfflineAnswers(copy);
+    return copy && new OfflineAnswers(copy, me);
+  }
+
+  private keep(folder: PersonFolder, answers: OfflineAnswers): Promise<void> {
+    this.answers = Promise.resolve(answers);
+    return folder.write(COPY, new Blob([JSON.stringify(answers.copy)]));
   }
 
   private async isReadable(): Promise<boolean> {

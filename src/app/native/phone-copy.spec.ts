@@ -4,8 +4,9 @@ import { eventually } from '../../testing/eventually';
 import { currentUser, loseConnection, nextRequest, refuse } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { install, letIn, openPhoneApp, phoneSession } from '../../testing/open-phone-app';
-import { RECORD, TEMPLATE, VEHICLE } from '../../testing/records';
+import { APPOINTMENT, RECORD, TEMPLATE, VEHICLE } from '../../testing/records';
 import { DocumentsApi } from '../core/api/documents-api';
+import { Calendar } from '../core/api/models';
 import { toProblem } from '../core/api/problem';
 import { UsersApi } from '../core/api/users-api';
 import { VehiclesApi } from '../core/api/vehicles-api';
@@ -107,6 +108,38 @@ describe('the copy for places without a signal', () => {
     expect(asOf()).toBe(NOW);
   });
 
+  it('has the appointments of four days on the clock of the shop, also after a start', async () => {
+    const { PhoneCopy } = await import('./phone-copy');
+    const calendarOf = async (day: string) => {
+      const query = new Map(Object.entries({ from: day, to: day }));
+      const answer = await TestBed.inject(PhoneCopy).answer({ path: '/appointments', query });
+      return (answer as Calendar | undefined)?.appointments.map(({ id }) => id);
+    };
+    const appointments = ['2026-12-31', '2027-01-03'].map((day) => ({
+      ...APPOINTMENT,
+      id: `on-${day}`,
+      day,
+    }));
+    // Half past midnight on Thursday in Romania, and still Wednesday in UTC.
+    const thursday = Date.parse('2026-12-30T22:30:00Z');
+    vi.spyOn(Date, 'now').mockReturnValue(thursday);
+    await withCopy({ ...COPY, appointments });
+
+    // Two days later nothing has been heard since. What was not in the copy is not in it now.
+    for (const now of [thursday, thursday + 48 * HOUR]) {
+      TestBed.resetTestingModule();
+      vi.spyOn(Date, 'now').mockReturnValue(now);
+      await openPhoneApp();
+      await TestBed.inject(SessionKeeper).remembered();
+
+      expect(await calendarOf('2026-12-30')).toBeUndefined();
+      expect(await calendarOf('2026-12-31')).toEqual(['on-2026-12-31']);
+      expect(await calendarOf('2027-01-01')).toEqual([]);
+      expect(await calendarOf('2027-01-03')).toEqual(['on-2027-01-03']);
+      expect(await calendarOf('2027-01-04')).toBeUndefined();
+    }
+  });
+
   it.each([true, false])('says whether everything is in it: %s', async (complete) => {
     await withCopy({ ...COPY, complete });
     expect(TestBed.inject(OFFLINE_COPY)?.complete()).toBe(complete);
@@ -118,6 +151,18 @@ describe('the copy for places without a signal', () => {
     await eventually(() => {
       expect(TestBed.inject(OFFLINE_COPY)?.complete()).toBe(complete);
     });
+  });
+
+  it('is asked for as a whole when an older app has left one without appointments', async () => {
+    await withCopy();
+    const { Folders } = await import('./folders');
+    const folder = await TestBed.inject(Folders).of('user-ioana');
+    await folder.write('copy', new Blob([JSON.stringify(COPY)]));
+    TestBed.resetTestingModule();
+    await start();
+
+    const { request } = await nextRequest('GET', COPY_ADDRESS);
+    expect(request.headers.has('If-None-Match')).toBe(false);
   });
 
   it('is not used when the server has an answer, whatever that is', async () => {
