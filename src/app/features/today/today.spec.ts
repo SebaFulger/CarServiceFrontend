@@ -511,7 +511,8 @@ describe('the page of the day', () => {
   });
 
   it('is up to date for whoever comes back the next morning', async () => {
-    await open({ calendar: calendarOf([at('08:00', '09:00')]) });
+    await open({ settings: SETTINGS, started: pageOf([job('2027-01-04')]) });
+    expect(screen.getByText('Nicio programare azi.')).toBeTruthy();
     vi.setSystemTime(new Date('2027-01-13T05:50:00Z'));
 
     document.dispatchEvent(new Event('visibilitychange'));
@@ -521,6 +522,8 @@ describe('the page of the day', () => {
     });
     const calendar = await nextRequest('GET', CALENDAR);
     expect(queryOf(calendar)).toEqual({ from: '2027-01-13', to: '2027-01-13' });
+    // Yesterday was empty, and nobody knows that of today yet.
+    expect(screen.queryByText('Nicio programare azi.')).toBeNull();
   });
 
   it('is where someone returns to from an appointment', async () => {

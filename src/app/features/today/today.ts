@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { addOutline } from 'ionicons/icons';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { firstValueFrom, forkJoin, map } from 'rxjs';
 import { AppointmentsApi } from '../../core/api/appointments-api';
 import { Attempt } from '../../core/api/attempt';
 import { Loader, loader } from '../../core/api/loader';
@@ -97,8 +97,12 @@ export class TodayPage {
 
   protected readonly calendar = loader(
     this.day,
-    (day) => this.appointmentsApi.calendar({ from: day, to: day }),
-    ({ appointments }) => appointments.every(({ day }) => day === this.day()),
+    (day) =>
+      this.appointmentsApi
+        .calendar({ from: day, to: day })
+        .pipe(map((calendar) => ({ ...calendar, day }))),
+    // Another day goes, because an empty one would pass for the new one.
+    ({ day }) => day === this.day(),
   );
   private readonly present = computed(
     () => this.calendar.data()?.appointments.filter((entry) => !hasFallenAway(entry)) ?? [],
