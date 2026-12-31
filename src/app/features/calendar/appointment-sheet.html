@@ -107,6 +107,9 @@
         </div>
       }
     </dl>
+    @if (!signalMissing()) {
+      <app-appointment-messages [appointment]="appointment" />
+    }
     @if (wide() && deeds().length > 0) {
       <div class="deeds">
         @for (deed of deeds(); track deed) {

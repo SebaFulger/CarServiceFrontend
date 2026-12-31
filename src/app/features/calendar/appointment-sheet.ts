@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -36,6 +44,7 @@ import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
 import { workAddressOf } from '../../shared/appointments/appointment';
 import { AppointmentState } from '../../shared/appointments/appointment-state';
+import { AppointmentMessages } from './appointment-messages';
 
 /** What can be done with an appointment, apart from its main button. */
 type Deed = 'move' | 'log' | 'IN_SHOP' | 'DONE' | 'NO_SHOW' | 'CANCELLED';
@@ -52,7 +61,17 @@ const DEEDS: Record<Deed, { readonly text: TextKey; readonly icon: string }> = {
 /** One appointment: when, who comes, who looks after the car, and what happens next. */
 @Component({
   selector: 'app-appointment-sheet',
-  imports: [AppointmentState, IonIcon, Notice, Page, PhoneLink, Plate, ProblemMessage, RouterLink],
+  imports: [
+    AppointmentMessages,
+    AppointmentState,
+    IonIcon,
+    Notice,
+    Page,
+    PhoneLink,
+    Plate,
+    ProblemMessage,
+    RouterLink,
+  ],
   templateUrl: './appointment-sheet.html',
   styleUrl: './appointment-sheet.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,6 +98,7 @@ export class AppointmentSheet {
     (id) => this.appointmentsApi.get(id),
     ({ id }) => id === this.id(),
   );
+  private readonly messages = viewChild(AppointmentMessages);
   protected readonly change = new Attempt();
   protected readonly problem = computed(() => {
     const problem = this.change.problem();
@@ -218,7 +238,10 @@ export class AppointmentSheet {
   private isMeant({ day, startTime }: Appointment): Promise<boolean> {
     return this.overlays.confirm({
       title: this.t('appointment.cancelTitle', { day: this.formats.day(day), time: startTime }),
-      text: this.t('appointment.cancelText'),
+      text: [
+        this.t('appointment.cancelText'),
+        this.messages()?.ifCancelled() ?? this.t('reach.notKnown'),
+      ].join(' '),
       confirm: this.t('appointment.cancelConfirm'),
       cancel: this.t('appointment.keep'),
       destructive: true,

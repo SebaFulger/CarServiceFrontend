@@ -165,13 +165,15 @@ describe('the page of an appointment', () => {
     expect(bodyOf(await nextRequest('PUT', ONE))).toMatchObject({ version: 4 });
   });
 
-  it('asks before it cancels, and promises nothing to the customer', async () => {
+  it('asks before it cancels, and promises nothing as long as it does not know what the customer hears', async () => {
     const user = await open();
     await user.click(screen.getByRole('button', { name: 'Anulează' }));
     const question = await screen.findByRole('alertdialog', {
       name: 'Anulezi programarea din 12 ian. 2027, ora 10:00?',
     });
-    expect(textOf(question)).toContain('Aplicația nu îl anunță pe client, așa că sună-l.');
+    expect(textOf(question)).toContain(
+      'Ora se eliberează. Nu știm acum dacă îi putem scrie clientului. Sună-l.',
+    );
     await user.click(within(question).getByRole('button', { name: 'Anulează programarea' }));
 
     expect(bodyOf(await nextRequest('PUT', ONE))).toMatchObject({ status: 'CANCELLED' });
