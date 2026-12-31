@@ -8,13 +8,18 @@ import {
   untracked,
 } from '@angular/core';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom, forkJoin, switchMap } from 'rxjs';
 import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
-import { OpeningHours, Weekday } from '../../core/api/models';
+import { NoticeKind, OpeningHours, Weekday } from '../../core/api/models';
+import { toProblem } from '../../core/api/problem';
 import { ShopApi } from '../../core/api/shop-api';
 import { WEEKDAYS, weekOf } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
+import { codeOf, Language } from '../../core/i18n/language';
+import { NOTICE_TEXTS } from '../../core/i18n/notice-texts';
+import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { Visits } from '../../core/layout/visits';
@@ -29,13 +34,26 @@ import { TimeControl } from '../../shared/forms/time-control';
 import { required } from '../../shared/forms/validators';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
+import { NoticeExamples } from './notice-examples';
 
 /** What a day begins with that was closed until now. */
 const USUAL = { opens: '08:00', closes: '17:00' };
 
-/** When the shop is open. A closed day is not sent, and that is how the API knows. */
+/** What customers can be told about, in the order of the page. */
+const NOTICES = [
+  { id: 'APPOINTMENT', when: 'notices.whenAppointment' },
+  { id: 'INSPECTION', when: 'notices.whenPaper' },
+  { id: 'INSURANCE', when: 'notices.whenPaper' },
+  { id: 'ROAD_TAX', when: 'notices.whenPaper' },
+  { id: 'MAINTENANCE', when: 'notices.whenMaintenance' },
+] as const satisfies readonly { id: NoticeKind; when: TextKey }[];
+
+/**
+ * When the shop is open, and what it writes to its customers. A closed day is not sent, and that is how the API knows.
+ * Below each kind of message stands what a customer gets, because it is written in the name of the shop.
+ */
 @Component({
-  selector: 'app-hours-form',
+  selector: 'app-settings-form',
   imports: [
     Field,
     FieldControl,
@@ -44,16 +62,19 @@ const USUAL = { opens: '08:00', closes: '17:00' };
     Page,
     ProblemMessage,
     ReactiveFormsModule,
+    RouterLink,
     SaveForm,
     TimeControl,
   ],
-  templateUrl: './hours-form.html',
-  styleUrl: './hours-form.css',
+  templateUrl: './settings-form.html',
+  styleUrl: './settings-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HoursForm {
+export class SettingsForm {
   protected readonly t = inject(Texts).t;
   private readonly formats = inject(Formats);
+  private readonly languages = inject(Language);
+  private readonly examples = inject(NoticeExamples);
   private readonly shopApi = inject(ShopApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
@@ -67,7 +88,14 @@ export class HoursForm {
 
   private readonly builder = inject(NonNullableFormBuilder);
   protected readonly days = this.builder.array(WEEKDAYS.map((weekday) => this.line(weekday)));
-  protected readonly form = this.builder.group({ openingHours: this.days });
+  private readonly notices = this.builder.group({
+    APPOINTMENT: false,
+    INSPECTION: false,
+    INSURANCE: false,
+    ROAD_TAX: false,
+    MAINTENANCE: false,
+  });
+  protected readonly form = this.builder.group({ openingHours: this.days, notices: this.notices });
   /** The days that are open, in the order of the lines. */
   protected readonly open = signal<readonly boolean[]>([]);
   protected readonly names = computed(() => {
@@ -75,9 +103,35 @@ export class HoursForm {
     return anyWeek.map((day) => this.formats.weekday(day, 'long'));
   });
 
-  protected readonly settings = loader(
+  protected readonly known = loader(
     () => 'settings',
-    () => this.shopApi.settings(),
+    () =>
+      forkJoin({ settings: this.shopApi.settings(), shop: this.shopApi.get() }).pipe(
+        // A customer reads the language of the shop, whatever the owner has on the screen.
+        switchMap(async (known) => {
+          await this.languages.load(known.shop.language);
+          return known;
+        }),
+      ),
+  );
+  protected readonly language = computed(() => codeOf(this.known.data()?.shop.language ?? 'RO'));
+  protected readonly kinds = computed(() => {
+    const shop = this.known.data()?.shop;
+    const today = this.formats.today();
+    return NOTICES.map((notice) => ({
+      ...notice,
+      name: NOTICE_TEXTS[notice.id],
+      sentences: shop === undefined ? [] : this.examples.sentencesOf(notice.id, shop, today),
+    }));
+  });
+  protected readonly email = computed(() => {
+    const shop = this.known.data()?.shop;
+    return shop && this.examples.email('INSPECTION', shop, this.formats.today());
+  });
+  /** Somebody may have deleted the number of the shop meanwhile. */
+  private readonly noticesRefused = signal(false);
+  protected readonly explained = computed(() =>
+    this.noticesRefused() ? { VALIDATION_FAILED: this.t('notices.phoneFirst') } : {},
   );
   protected readonly back = computed(
     () => this.waysBack.toOverview() ?? { address: '/shop', name: this.t('shop.title') },
@@ -86,36 +140,47 @@ export class HoursForm {
   constructor() {
     inject(UnsavedChanges).watch(this.form);
     effect(() => {
-      const settings = this.settings.data();
-      if (settings !== undefined) {
+      const known = this.known.data();
+      if (known !== undefined) {
         untracked(() => {
-          this.fill(settings.openingHours);
+          this.fill(known.settings.openingHours);
+          this.fillNotices(known.settings.notices, known.shop.phone !== undefined);
         });
       }
     });
   }
 
   protected readonly save: Work = async (stillOpen) => {
-    const settings = this.settings.data();
+    const settings = this.known.data()?.settings;
     if (settings === undefined) {
       return;
     }
-    await firstValueFrom(
-      this.shopApi.updateSettings({
-        openingHours: this.days.controls
-          .filter(({ enabled }) => enabled)
-          .map((line) => line.getRawValue()),
-        // The API clears what is left out.
-        notices: settings.notices,
-        version: settings.version,
-      }),
-    );
+    const notices = this.notices.getRawValue();
+    try {
+      await firstValueFrom(
+        this.shopApi.updateSettings({
+          openingHours: this.days.controls
+            .filter(({ enabled }) => enabled)
+            .map((line) => line.getRawValue()),
+          notices: NOTICES.map(({ id }) => id).filter((id) => notices[id]),
+          version: settings.version,
+        }),
+      );
+    } catch (error) {
+      const { fieldErrors } = toProblem(error);
+      this.noticesRefused.set(fieldErrors.some(({ field }) => field === 'notices'));
+      throw error;
+    }
     this.form.markAsPristine();
     if (stillOpen()) {
       await this.visits.returnTo(this.back().address, { replaceUrl: true });
     }
-    await this.overlays.notify(this.t('hours.saved'));
+    await this.overlays.notify(this.t('settings.saved'));
   };
+
+  protected reload(): void {
+    this.known.reload();
+  }
 
   protected turn(index: number, isOpen: boolean): void {
     const line = this.days.at(index);
@@ -148,6 +213,19 @@ export class HoursForm {
       }
     });
     this.lookAgain();
+  }
+
+  /** Whoever gets a message has to be able to call. What is on already can still be switched off. */
+  private fillNotices(chosen: readonly NoticeKind[], hasPhone: boolean): void {
+    for (const { id } of NOTICES) {
+      const box = this.notices.controls[id];
+      box.reset(chosen.includes(id));
+      if (hasPhone || box.value) {
+        box.enable();
+      } else {
+        box.disable();
+      }
+    }
   }
 
   private lookAgain(): void {

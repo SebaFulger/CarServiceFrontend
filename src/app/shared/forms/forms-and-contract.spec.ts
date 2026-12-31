@@ -517,9 +517,12 @@ const FORMS = {
     page: '/shop/settings',
     as: 'OWNER',
     data: ['/api/v1/shop/settings', SETTINGS],
-    button: 'Salvează programul',
+    open: async () => {
+      (await nextRequest('GET', '/api/v1/shop')).flush(SHOP);
+    },
+    button: 'Salvează setările',
     send: ['PUT', '/api/v1/shop/settings'],
-    // Its times are checked in `hours-form.spec.ts`.
+    // Its times are checked in `settings-form.spec.ts`.
     body: {
       openingHours: { sent: SETTINGS.openingHours },
       notices: { sent: [] },
