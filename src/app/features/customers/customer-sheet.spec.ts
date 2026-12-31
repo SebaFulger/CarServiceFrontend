@@ -1,9 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/dom';
 import { loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
-import { address, openApp, textOf } from '../../../testing/open-app';
-import { CUSTOMER, NO_VEHICLES, pageOf, VEHICLE } from '../../../testing/records';
-import { Customer, Role } from '../../core/api/models';
+import { address, openApp, linesOf, textOf } from '../../../testing/open-app';
+import { CUSTOMER, MESSAGE, NO_VEHICLES, pageOf, SENDING, VEHICLE } from '../../../testing/records';
+import {
+  Customer,
+  CustomerMessage,
+  MessageReason,
+  MessageStatus,
+  Role,
+} from '../../core/api/models';
 
 const CUSTOMER_URL = '/api/v1/customers/customer-stefan';
 const ARCHIVED: Customer = { ...CUSTOMER, archivedAt: '2026-12-20T08:00:00Z', version: 7 };
@@ -160,5 +166,91 @@ describe('CustomerSheet', () => {
     expect(textOf(await screen.findByRole('alert'))).toBe('Clientul nu există sau a fost șters.');
     expect(address()).toBe('/customers/customer-stefan');
     expect(screen.getByRole('link', { name: 'Înapoi la Clienți' })).toBeTruthy();
+  });
+
+  describe('and the messages', () => {
+    const MESSAGES = '/api/v1/messages';
+
+    async function answer(messages: readonly CustomerMessage[], totalItems?: number) {
+      const request = await nextRequest('GET', MESSAGES);
+      request.flush(pageOf(messages, { totalItems }));
+      return queryOf(request);
+    }
+
+    async function lines(): Promise<string[]> {
+      await waitFor(() => {
+        expect(document.querySelector('app-message-rows')).not.toBeNull();
+      });
+      return linesOf(document.querySelectorAll('app-message-rows li'));
+    }
+
+    it('lists them with what became of each, in words', async () => {
+      await open('READ_ONLY');
+      const failed = (reason: MessageReason, status: MessageStatus = 'SKIPPED') => ({
+        ...{ ...MESSAGE, id: reason, reason, status },
+        ...{ recipient: undefined, sentAt: undefined },
+      });
+      const query = await answer([
+        MESSAGE,
+        {
+          ...{ ...MESSAGE, id: 'call', kind: 'MAINTENANCE', channel: 'PHONE' },
+          ...{ jobTemplate: { id: 'template-oil', name: 'Schimb ulei' }, recipient: undefined },
+          by: { id: 'user-vlad', fullName: 'Vlad Stănescu' },
+        },
+        { ...MESSAGE, id: 'unknown', status: 'UNKNOWN', vehicle: undefined },
+        { ...failed('ADDRESS_REFUSED', 'FAILED'), recipient: 'gresit@posta.test' },
+        failed('CHANGED'),
+        failed('RESTORED'),
+      ]);
+
+      expect(query).toEqual({ customerId: 'customer-stefan', size: '5' });
+      expect(await lines()).toEqual([
+        'ITP, 11 feb. 2027CJ 12 STF Email trimis pe 12 ian. 2027, 10:00 stefan.turcanu@posta.test',
+        'Schimb ulei, 11 feb. 2027CJ 12 STF Vlad Stănescu a vorbit cu clientul pe 12 ian. 2027, 10:00',
+        'ITP, 11 feb. 2027 Nu știm dacă a ajuns. Sună clientul. stefan.turcanu@posta.test · 12 ian. 2027, 10:00',
+        'ITP, 11 feb. 2027CJ 12 STF Adresa nu primește mesaje. Verific-o și sună clientul. gresit@posta.test · 12 ian. 2027, 00:00',
+        'ITP, 11 feb. 2027CJ 12 STF Nu a mai plecat, pentru că între timp s-a schimbat ceva. 12 ian. 2027, 00:00',
+        'ITP, 11 feb. 2027CJ 12 STF Nu a plecat: datele au fost readuse dintr-o copie și nu știm dacă îl primise deja. Sună clientul. 12 ian. 2027, 00:00',
+      ]);
+    });
+
+    it('shows the newest first, and more on request', async () => {
+      const user = await open('MECHANIC');
+      await answer([MESSAGE], 120);
+      expect(await screen.findByText('120 de mesaje')).toBeTruthy();
+
+      await user.click(screen.getByRole('button', { name: 'Vezi mai multe' }));
+      expect(await answer([MESSAGE], 120)).toMatchObject({ size: '100' });
+      expect(await screen.findByText('Mai vechi de atât nu se văd aici.')).toBeTruthy();
+    });
+
+    it('says so when there are none, and can be tried again', async () => {
+      const user = await open('MECHANIC');
+      loseConnection(await nextRequest('GET', MESSAGES));
+      await user.click(await screen.findByRole('button', { name: 'Încearcă din nou' }));
+      await answer([]);
+
+      expect(await screen.findByText('Niciun mesaj încă.')).toBeTruthy();
+    });
+
+    it.each<[string, Partial<Customer>, string]>([
+      [
+        'that they have stopped them',
+        { smsConsentAt: undefined, messagesStoppedAt: '2027-03-02T22:30:00Z' },
+        'A acceptat: Nimic încă A oprit mesajele pe 3 mar. 2027.',
+      ],
+      [
+        'why nothing reaches them although they have agreed',
+        {},
+        'A acceptat: SMS despre mașină, din 1 dec. 2026Nu primește mesaje: a acceptat numai SMS, iar SMS-urile nu sunt pornite pe acest server.',
+      ],
+    ])('says next to the consents %s', async (_what, rest, text) => {
+      await open('MECHANIC', { ...CUSTOMER, ...rest });
+      (await nextRequest('GET', '/api/v1/shop/settings')).flush(SENDING);
+
+      await waitFor(() => {
+        expect(facts()).toContain(text);
+      });
+    });
   });
 });

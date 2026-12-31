@@ -23,6 +23,10 @@ app-notice .link {
   font-size: var(--font-size-subject);
 }
 
+.unreached {
+  color: var(--color-warn);
+}
+
 .vehicles header {
   display: flex;
   align-items: baseline;
@@ -96,8 +100,8 @@ app-pager {
 @media (min-width: 60rem) {
   .sheet {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: 'person vehicles' 'privacy vehicles';
-    grid-template-rows: auto 1fr;
+    grid-template-areas: 'person vehicles' 'privacy messages' '. messages';
+    grid-template-rows: auto auto 1fr;
     align-items: start;
     gap: var(--space-10);
   }
@@ -108,6 +112,10 @@ app-pager {
 
   .vehicles {
     grid-area: vehicles;
+  }
+
+  app-customer-messages {
+    grid-area: messages;
   }
 
   .privacy {

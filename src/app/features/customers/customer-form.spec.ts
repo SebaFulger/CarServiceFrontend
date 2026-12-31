@@ -50,6 +50,22 @@ describe('CustomerForm', () => {
     });
   });
 
+  it('says that the customer has stopped the messages, next to where they are switched on again', async () => {
+    await openApp('/customers/customer-stefan/edit', { as: 'MECHANIC' });
+    (await nextRequest('GET', CUSTOMER_URL)).flush({
+      ...CUSTOMER,
+      smsConsentAt: undefined,
+      messagesStoppedAt: '2027-03-02T22:30:00Z',
+    });
+
+    const consents = await screen.findByRole('group', { name: 'Ce acceptă să primească' });
+    expect(consent(/SMS despre mașină/).checked).toBe(false);
+    const hint = document.getElementById(consents.getAttribute('aria-describedby') ?? '');
+    expect(textOf(hint ?? document.body)).toBe(
+      'Bifează doar ce a spus clientul că vrea. Păstrăm și data. A oprit mesajele pe 3 mar. 2027. Bifează doar dacă ți-a cerut el.',
+    );
+  });
+
   it('shows what is there, and sends all of it with the version', async () => {
     const user = await openEdit();
     expect(consent(/SMS despre mașină/).checked).toBe(true);

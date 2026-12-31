@@ -62,7 +62,14 @@
 
       <fieldset aria-describedby="consent-hint">
         <legend>{{ t('customerForm.consents') }}</legend>
-        <p id="consent-hint" class="hint">{{ t('customerForm.consentsHint') }}</p>
+        <div id="consent-hint" class="hint">
+          <p>{{ t('customerForm.consentsHint') }}</p>
+          @if (customer.data()?.messagesStoppedAt; as since) {
+            <p class="stopped">
+              {{ t('customerForm.stopped', { day: formats.dayOf(since) }) }}
+            </p>
+          }
+        </div>
         <div class="consents">
           @for (consent of consents; track consent.name) {
             <label class="option">

@@ -83,6 +83,14 @@
               } @empty {
                 {{ t('customer.noConsents') }}
               }
+              @if (customer.messagesStoppedAt; as since) {
+                <p class="unreached">
+                  {{ t('customer.stopped', { day: formats.dayOf(since) }) }}
+                </p>
+              }
+              @if (unreached(); as text) {
+                <p class="unreached">{{ text }}</p>
+              }
             </dd>
           </div>
           @if (customer.notes; as notes) {
@@ -115,6 +123,8 @@
           </div>
         }
       </section>
+
+      <app-customer-messages [customerId]="customer.id" />
 
       @if (session.isOwner()) {
         <section class="privacy">

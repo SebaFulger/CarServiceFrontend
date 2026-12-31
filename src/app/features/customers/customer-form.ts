@@ -7,6 +7,7 @@ import { CustomersApi } from '../../core/api/customers-api';
 import { loader } from '../../core/api/loader';
 import { ContactChannel, CreateCustomerRequest } from '../../core/api/models';
 import { Repeatable } from '../../core/api/request-key';
+import { Formats } from '../../core/i18n/formats';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
@@ -32,8 +33,8 @@ import { CHANNEL_TEXTS } from './channel-texts';
 
 /** What a customer can agree to, each on its own. */
 const CONSENTS = [
-  { name: 'smsConsent', text: 'customer.smsConsent', about: 'customerForm.smsAbout' },
-  { name: 'emailConsent', text: 'customer.emailConsent', about: 'customerForm.emailAbout' },
+  { name: 'smsConsent', text: 'customer.smsConsent', about: 'customerForm.messagesAbout' },
+  { name: 'emailConsent', text: 'customer.emailConsent', about: 'customerForm.messagesAbout' },
   {
     name: 'marketingConsent',
     text: 'customer.marketingConsent',
@@ -64,6 +65,7 @@ export class CustomerForm {
   readonly id = input<string>();
 
   protected readonly t = inject(Texts).t;
+  protected readonly formats = inject(Formats);
   private readonly customersApi = inject(CustomersApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);

@@ -8,6 +8,7 @@ import { Attempt } from '../../core/api/attempt';
 import { CustomersApi } from '../../core/api/customers-api';
 import { listLoader, loader } from '../../core/api/loader';
 import { Customer, VehicleQuery } from '../../core/api/models';
+import { ShopApi } from '../../core/api/shop-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
 import { Formats } from '../../core/i18n/formats';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
@@ -20,6 +21,7 @@ import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { ItemActions } from '../../shared/item-actions/item-actions';
 import { ProblemMessage } from '../../shared/message/problem-message';
+import { Barrier, BARRIER_TEXTS, reachOf } from '../../shared/messages/reach';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { Pager } from '../../shared/pager/pager';
@@ -28,6 +30,10 @@ import { PhoneLink } from '../../shared/phone-link/phone-link';
 import { VehicleRows } from '../../shared/vehicle-rows/vehicle-rows';
 import { CHANNEL_TEXTS } from './channel-texts';
 import { CustomerDownload } from './customer-download';
+import { CustomerMessages } from './customer-messages';
+
+/** The page has these in other words. */
+const SAID_ELSEWHERE: readonly Barrier[] = ['archived', 'noConsent', 'stopped'];
 
 /**
  * One customer and their cars. The name of the browser tab stays the general one, because browsers keep it in their
@@ -37,6 +43,7 @@ import { CustomerDownload } from './customer-download';
   selector: 'app-customer-sheet',
   imports: [
     CustomerDownload,
+    CustomerMessages,
     IonIcon,
     ItemActions,
     Notice,
@@ -63,6 +70,7 @@ export class CustomerSheet {
   protected readonly t = inject(Texts).t;
   private readonly customersApi = inject(CustomersApi);
   private readonly vehiclesApi = inject(VehiclesApi);
+  private readonly shopApi = inject(ShopApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
   private readonly waysBack = inject(WaysBack);
@@ -88,6 +96,18 @@ export class CustomerSheet {
   protected readonly active = computed(() => {
     const customer = this.customer.data();
     return customer !== undefined && customer.archivedAt === undefined;
+  });
+  private readonly settings = loader(
+    () => 'settings',
+    () => this.shopApi.settings(),
+  );
+  /** Why they get nothing although they have agreed to it. Without their consent the lines above say it all. */
+  protected readonly unreached = computed(() => {
+    const [customer, settings] = [this.customer.data(), this.settings.data()];
+    const barrier = customer && settings && reachOf(customer, settings).barrier;
+    return barrier === undefined || SAID_ELSEWHERE.includes(barrier)
+      ? undefined
+      : this.t('customer.unreached', { why: this.t(BARRIER_TEXTS[barrier]) });
   });
   protected readonly change = new Attempt();
 
