@@ -51,6 +51,10 @@
                   @if (session.canEdit()) {
                     <td>
                       <div class="ways">
+                        @if (needsCall(entry.due)) {
+                          <app-call-note [vehicle]="entry.vehicle" />
+                        }
+
                         <a
                           class="button button-quiet"
                           routerLink="/appointments/new"
@@ -61,9 +65,6 @@
                         >
                           {{ t('calendar.book') }}
                         </a>
-                        @if (needsCall(entry.due)) {
-                          <app-call-note [vehicle]="entry.vehicle" />
-                        }
                       </div>
                     </td>
                   }
@@ -77,19 +78,21 @@
               <li>
                 <app-due-row [entry]="entry">
                   @if (session.canEdit()) {
-                    @if (needsCall(entry.due)) {
-                      <app-call-note [vehicle]="entry.vehicle" />
-                    }
-                    <a
-                      class="button button-quiet"
-                      routerLink="/appointments/new"
-                      [queryParams]="{ vehicleId: entry.vehicle.id }"
-                      [attr.aria-label]="
-                        t('due.bookNamed', { plate: formatPlate(entry.vehicle.licensePlate) })
-                      "
-                    >
-                      {{ t('calendar.book') }}
-                    </a>
+                    <div class="ways">
+                      @if (needsCall(entry.due)) {
+                        <app-call-note [vehicle]="entry.vehicle" />
+                      }
+                      <a
+                        class="button button-quiet"
+                        routerLink="/appointments/new"
+                        [queryParams]="{ vehicleId: entry.vehicle.id }"
+                        [attr.aria-label]="
+                          t('due.bookNamed', { plate: formatPlate(entry.vehicle.licensePlate) })
+                        "
+                      >
+                        {{ t('calendar.book') }}
+                      </a>
+                    </div>
                   }
                 </app-due-row>
               </li>

@@ -21,7 +21,7 @@
           {{
             shop.shopPhone === undefined
               ? t('stop.changedMindNoPhone')
-              : t('stop.changedMind', { phone: shop.shopPhone })
+              : t('stop.changedMind', { phone: inOnePiece(shop.shopPhone) })
           }}
         </p>
       }

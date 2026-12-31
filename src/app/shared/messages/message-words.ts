@@ -87,13 +87,11 @@ export class MessageWords {
 
   /** What the customer knows about something that is due. */
   told({ status, channel, at }: Told): string {
+    const params = { how: this.how(channel), day: this.formats.dayOf(at) };
     if (status === 'UNKNOWN') {
-      return this.t('messages.unknown');
+      return `${this.t('told.sent', params)} ${this.t('messages.unknown')}`;
     }
-    return this.t(status === 'WAITING' ? 'told.hearsOn' : 'told.knows', {
-      how: this.how(channel),
-      day: this.formats.dayOf(at),
-    });
+    return this.t(status === 'WAITING' ? 'told.hearsOn' : 'told.knows', params);
   }
 }
 

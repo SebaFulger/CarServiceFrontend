@@ -325,7 +325,7 @@ describe('what is coming up for a car', () => {
       [
         'may not have arrived',
         about({ status: 'UNKNOWN' }),
-        'Nu știm dacă a ajuns. Sună clientul.',
+        'Trimis prin email pe 21 dec. 2026. Nu știm dacă a ajuns. Sună clientul.',
       ],
       [
         'waits',

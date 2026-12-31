@@ -64,6 +64,11 @@ export class StopMessages {
     keepFromSearch();
   }
 
+  /** A number that is broken over two lines is hard to dial. */
+  protected inOnePiece(phone: string): string {
+    return phone.replaceAll(' ', '\u00a0');
+  }
+
   protected async stop(): Promise<void> {
     const link = this.link.count();
     await this.stopping.run(async () => {

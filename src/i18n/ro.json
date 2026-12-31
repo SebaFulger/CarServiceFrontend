@@ -659,7 +659,7 @@
     "roadTax": "Rovinietă",
     "maintenance": "Lucrări care se repetă",
     "whenAppointment": "La cinci minute după ce o confirmi, o muți sau o anulezi, și încă o dată cu o zi înainte.",
-    "whenPaper": "Cu 30 de zile înainte să expire, și încă o dată cu 7.",
+    "whenPaper": "Cu 30 și cu 7 zile înainte să expire.",
     "whenMaintenance": "O singură dată, cu 14 zile înainte.",
     "daytime": "Mesajele pleacă doar ziua. Duminica pleacă doar cele despre programări.",
     "smsOff": "SMS-urile nu sunt pornite pe acest server.",
@@ -719,7 +719,8 @@
     "knows": "Clientul știe, {{ how }} pe {{ day }}.",
     "hearsOn": "Clientul află pe {{ day }}, prin {{ how }}.",
     "hearsAround": "Clientul află cam pe {{ day }}, prin {{ how }}.",
-    "hearsSoon": "Clientul află în curând, prin {{ how }}."
+    "hearsSoon": "Clientul află în curând, prin {{ how }}.",
+    "sent": "Trimis prin {{ how }} pe {{ day }}."
   },
   "reach": {
     "soon": "Clientul primește un {{ how }} în câteva minute.",

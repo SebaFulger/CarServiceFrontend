@@ -174,7 +174,9 @@ describe('whom to call', () => {
     await screen.findByText('Clientul știe, SMS pe 12 ian. 2027.');
     expect(screen.getByText('Clientul știe, telefon pe 12 ian. 2027.')).toBeTruthy();
     expect(screen.getByText('Clientul află pe 12 ian. 2027, prin email.')).toBeTruthy();
-    expect(screen.getByText('Nu știm dacă a ajuns. Sună clientul.')).toBeTruthy();
+    expect(
+      screen.getByText('Trimis prin email pe 12 ian. 2027. Nu știm dacă a ajuns. Sună clientul.'),
+    ).toBeTruthy();
     // Nobody has to call about what the customer knows.
     expect(screen.getAllByRole('button', { name: /^Am vorbit cu clientul/ })).toHaveLength(1);
   });

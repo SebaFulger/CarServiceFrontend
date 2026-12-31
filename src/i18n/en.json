@@ -659,7 +659,7 @@
     "roadTax": "Road tax",
     "maintenance": "Work that comes back",
     "whenAppointment": "Five minutes after you confirm, move or cancel one, and once more the day before.",
-    "whenPaper": "30 days before it expires, and once more 7 days before.",
+    "whenPaper": "30 days and 7 days before it expires.",
     "whenMaintenance": "Once, 14 days before.",
     "daytime": "Messages only leave during the day. On Sundays only those about appointments do.",
     "smsOff": "This server does not send SMS.",
@@ -719,7 +719,8 @@
     "knows": "The customer knows, {{ how }} on {{ day }}.",
     "hearsOn": "The customer will hear on {{ day }}, by {{ how }}.",
     "hearsAround": "The customer will hear around {{ day }}, by {{ how }}.",
-    "hearsSoon": "The customer will hear soon, by {{ how }}."
+    "hearsSoon": "The customer will hear soon, by {{ how }}.",
+    "sent": "Sent by {{ how }} on {{ day }}."
   },
   "reach": {
     "soon": "The customer gets an {{ how }} in a few minutes.",
