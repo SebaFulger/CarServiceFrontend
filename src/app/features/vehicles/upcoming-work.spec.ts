@@ -2,9 +2,27 @@ import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
-import { address, openApp, textOf } from '../../../testing/open-app';
-import { APPOINTMENT, calendarOf, NO_RECORDS, OIL_DUE, VEHICLE } from '../../../testing/records';
-import { Appointment, Maintenance, Role, Vehicle } from '../../core/api/models';
+import { address, drawn, openApp, textOf } from '../../../testing/open-app';
+import {
+  APPOINTMENT,
+  calendarOf,
+  MESSAGE,
+  NO_RECORDS,
+  OIL_DUE,
+  pageOf,
+  READER,
+  SENDING,
+  VEHICLE,
+} from '../../../testing/records';
+import {
+  Appointment,
+  Customer,
+  CustomerMessage,
+  Maintenance,
+  NoticeKind,
+  Role,
+  Vehicle,
+} from '../../core/api/models';
 
 const VEHICLE_URL = '/api/v1/vehicles/vehicle-logan';
 const PLAN = `${VEHICLE_URL}/maintenance`;
@@ -244,6 +262,121 @@ describe('what is coming up for a car', () => {
     await user.click(within(menu).getByRole('button', { name: 'Făcut în altă parte' }));
     await waitFor(() => {
       expect(address()).toBe('/vehicles/vehicle-logan/maintenance/template-oil/done');
+    });
+  });
+
+  describe('and what its customer knows of it', () => {
+    const PAPERS: Partial<Vehicle> = {
+      inspectionExpiresOn: '2027-01-20',
+      insuranceExpiresOn: '2027-02-10',
+      roadTaxExpiresOn: '2027-03-24',
+    };
+
+    async function openKnown(
+      messages: readonly CustomerMessage[],
+      {
+        customer = {},
+        notices = SENDING.notices,
+        totalItems,
+      }: {
+        customer?: Partial<Customer>;
+        notices?: readonly NoticeKind[];
+        totalItems?: number;
+      } = {},
+      items: readonly Maintenance[] = [],
+    ): Promise<string[]> {
+      await openWith(items, { vehicle: PAPERS });
+      (await nextRequest('GET', '/api/v1/customers/customer-stefan')).flush({
+        ...READER,
+        ...customer,
+      });
+      (await nextRequest('GET', '/api/v1/shop/settings')).flush({
+        ...SENDING,
+        notices: [...notices],
+      });
+      const asked = await nextRequest('GET', '/api/v1/messages');
+      expect(queryOf(asked)).toEqual({ customerId: 'customer-stefan', size: '100' });
+      asked.flush(pageOf(messages, { totalItems }));
+      await drawn();
+      return lines();
+    }
+
+    const about = (rest: Partial<CustomerMessage>): CustomerMessage => ({
+      ...{ ...MESSAGE, aboutOn: '2027-01-20', sentAt: '2026-12-21T08:00:00Z' },
+      ...rest,
+    });
+
+    it('says what was told, and when the rest will be', async () => {
+      expect(await openKnown([about({ channel: 'SMS' })])).toEqual([
+        'ITP: până pe 20 ian. 2027Clientul știe, SMS pe 21 dec. 2026.',
+        'RCA: până pe 10 feb. 2027Clientul află pe 11 ian. 2027, prin email.',
+        'Rovinietă: până pe 24 mar. 2027Clientul află pe 22 feb. 2027, prin email.',
+      ]);
+    });
+
+    it('counts one that has arrived before one that nobody knows about', async () => {
+      const lost = about({ id: 'lost', status: 'UNKNOWN' });
+      const [inspection] = await openKnown([lost, about({ channel: 'PHONE' })]);
+
+      expect(inspection).toBe('ITP: până pe 20 ian. 2027Clientul știe, telefon pe 21 dec. 2026.');
+    });
+
+    it.each<[string, CustomerMessage, string]>([
+      [
+        'may not have arrived',
+        about({ status: 'UNKNOWN' }),
+        'Nu știm dacă a ajuns. Sună clientul.',
+      ],
+      [
+        'waits',
+        about({ status: 'WAITING', sentAt: undefined, dueAt: '2026-12-23T08:00:00Z' }),
+        'Clientul află pe 23 dec. 2026, prin email.',
+      ],
+      ['did not leave', about({ status: 'SKIPPED', reason: 'RESTORED' }), ''],
+      [
+        'was about the day before it was corrected',
+        about({ aboutOn: '2027-01-19' }),
+        'Clientul află în curând, prin email.',
+      ],
+      [
+        'was about another car',
+        about({ vehicle: { ...VEHICLE, id: 'vehicle-other' } }),
+        'Clientul află în curând, prin email.',
+      ],
+    ])('is not mistaken about a message that %s', async (_what, message, text) => {
+      const [inspection] = await openKnown([message]);
+
+      expect(inspection).toBe(`ITP: până pe 20 ian. 2027${text}`);
+    });
+
+    it.each<[string, Parameters<typeof openKnown>[1]]>([
+      ['they have not agreed', { customer: { emailConsentAt: undefined } }],
+      ['the shop does not send them', { notices: ['APPOINTMENT'] }],
+      ['there are more messages than it knows', { totalItems: 101 }],
+    ])('promises nothing when %s', async (_why, known) => {
+      const found = await openKnown([], known);
+
+      expect(found[0]).toBe('ITP: până pe 20 ian. 2027');
+      expect(found[1]).toBe('RCA: până pe 10 feb. 2027');
+    });
+
+    it('knows which time of the work a message was about', async () => {
+      const told = (id: string, createdAt: string) =>
+        about({
+          ...{ id, createdAt, kind: 'MAINTENANCE', aboutOn: '2027-01-10', sentAt: undefined },
+          jobTemplate: { id: `template-${id}`, name: id },
+        });
+      const found = await openKnown(
+        [told('Ulei', '2026-12-20T08:00:00Z'), told('Frână', '2026-01-10T08:00:00Z')],
+        {},
+        [
+          due('Ulei', { nextDueOn: '2027-01-10', dueOn: '2027-01-10' }),
+          due('Frână', { nextDueKm: 140000, dueOn: '2027-04-10', estimated: true }),
+        ],
+      );
+
+      expect(found).toContain('Ulei: pe 10 ian. 2027Clientul știe, email pe 20 dec. 2026.');
+      expect(found.at(-1)).toMatch(/^Frână: .*Clientul află cam pe 27 mar\. 2027, prin email\.$/);
     });
   });
 });

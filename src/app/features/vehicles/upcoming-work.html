@@ -32,6 +32,9 @@
           @if (item.note; as note) {
             <span class="note" [class.late]="item.isLate">{{ note }}</span>
           }
+          @if (item.told; as told) {
+            <span class="note">{{ told }}</span>
+          }
         </dd>
         @if (item.job; as job) {
           @if (session.canEdit()) {
