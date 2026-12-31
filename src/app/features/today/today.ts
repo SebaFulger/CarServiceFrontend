@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { addOutline } from 'ionicons/icons';
-import { firstValueFrom, forkJoin, map } from 'rxjs';
+import { defer, firstValueFrom, forkJoin, map, switchMap } from 'rxjs';
 import { AppointmentsApi } from '../../core/api/appointments-api';
 import { Attempt } from '../../core/api/attempt';
 import { Loader, loader } from '../../core/api/loader';
@@ -151,20 +151,18 @@ export class TodayPage {
       drafts: { ...all, status: 'DRAFT' },
     } as const satisfies Record<string, ServiceRecordQuery>;
   });
-  /** Each of these may be finished already, and only the phone knows. Then the next one takes its place. */
-  private readonly changed = computed(() => {
-    const entries = this.outbox?.entries() ?? [];
-    return Math.min(entries.filter(({ kind }) => kind === 'change').length, MOST_CHANGED);
-  });
   protected readonly jobs = loader(
     this.openJobs,
-    ({ started, drafts }) => {
-      const size = JOBS + this.changed();
-      return forkJoin({
-        started: this.recordsApi.list({ ...started, size }),
-        drafts: this.recordsApi.list({ ...drafts, size }),
-      });
-    },
+    ({ started, drafts }) =>
+      defer(() => this.countChanged()).pipe(
+        map((changed) => JOBS + Math.min(changed, MOST_CHANGED)),
+        switchMap((size) =>
+          forkJoin({
+            started: this.recordsApi.list({ ...started, size }),
+            drafts: this.recordsApi.list({ ...drafts, size }),
+          }),
+        ),
+      ),
     () => true,
   );
   /** The oldest of both kinds. */
@@ -314,6 +312,14 @@ export class TodayPage {
   protected reloadNumbers(): void {
     this.numbers.reload();
     this.toCall.reload();
+  }
+
+  /** Any of these may be finished already, and only the phone knows. Then the next one takes its place. */
+  private async countChanged(): Promise<number> {
+    // At a start the phone has yet to read what waits.
+    await this.outbox?.settled();
+    const entries = this.outbox?.entries() ?? [];
+    return entries.filter(({ kind }) => kind === 'change').length;
   }
 
   protected async take(appointment: Appointment): Promise<void> {

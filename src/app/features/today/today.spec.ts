@@ -502,7 +502,11 @@ describe('the page of the day', () => {
     it('asks for as many jobs more as may be finished on the phone already', async () => {
       usePhone();
       const outbox = new FakeOutbox();
-      outbox.entries.set([CHANGE, NEW_JOB, WAITING_PHOTO]);
+      const settled = () => {
+        outbox.entries.set([CHANGE, NEW_JOB, WAITING_PHOTO]);
+        return Promise.resolve();
+      };
+      Object.assign(outbox, { settled });
       TestBed.overrideProvider(OUTBOX, { useValue: outbox });
       await openApp('/today', { as: 'MECHANIC' });
 
