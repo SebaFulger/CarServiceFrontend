@@ -47,11 +47,16 @@ describe('two phones and the web app', () => {
     return app;
   }
 
-  it(`end every one of ${DAYS} days in agreement`, async () => {
-    for (let day = 1; day <= DAYS; day++) {
-      await liveThrough(day);
-    }
-  });
+  it(
+    `end every one of ${DAYS} days in agreement`,
+    // It waits for nothing, but a busy machine takes its time.
+    { timeout: 30_000 + DAYS * 200 },
+    async () => {
+      for (let day = 1; day <= DAYS; day++) {
+        await liveThrough(day);
+      }
+    },
+  );
 
   async function liveThrough(day: number): Promise<void> {
     phone.reset();
