@@ -1,0 +1,103 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-section);
+}
+
+h2 {
+  font-size: var(--font-size-section);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* The target is larger than the line, which stays as high as that of the next section. */
+header .link {
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}
+
+li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-bottom: var(--rule);
+}
+
+li p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+li strong {
+  font-weight: var(--weight-strong);
+}
+
+.note {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.late {
+  color: var(--color-danger);
+  font-weight: var(--weight-label);
+}
+
+.icon-button {
+  flex: none;
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}
+
+.none {
+  padding-block: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.waiting {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+}
+
+app-notice {
+  margin-top: var(--space-3);
+}
+
+@media (min-width: 60rem) {
+  li {
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-6);
+  }
+
+  li p {
+    flex: 1 1 18rem;
+  }
+
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+    margin-block: calc((1lh - var(--size-touch)) / 2);
+  }
+}

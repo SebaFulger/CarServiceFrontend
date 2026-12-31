@@ -112,6 +112,33 @@ export const routes: Routes = [
         loadComponent: async () => (await import('./features/vehicles/owner-form')).OwnerForm,
       },
       {
+        path: 'vehicles/:id/maintenance/new',
+        title: 'maintenance.addTitle' satisfies TextKey,
+        data: { change: 'add' },
+        canActivate: [roleGuard('OWNER', 'MECHANIC')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/vehicles/maintenance-form')).MaintenanceForm,
+      },
+      {
+        path: 'vehicles/:id/maintenance/:jobTemplateId/interval',
+        title: 'maintenance.intervalTitle' satisfies TextKey,
+        data: { change: 'interval' },
+        canActivate: [roleGuard('OWNER', 'MECHANIC')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/vehicles/maintenance-form')).MaintenanceForm,
+      },
+      {
+        path: 'vehicles/:id/maintenance/:jobTemplateId/done',
+        title: 'maintenance.doneTitle' satisfies TextKey,
+        data: { change: 'done' },
+        canActivate: [roleGuard('OWNER', 'MECHANIC')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/vehicles/maintenance-form')).MaintenanceForm,
+      },
+      {
         path: 'vehicles/:vehicleId/service-records/new',
         title: 'workForm.createTitle' satisfies TextKey,
         canActivate: [roleGuard('OWNER', 'MECHANIC')],

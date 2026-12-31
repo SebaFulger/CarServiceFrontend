@@ -29,6 +29,7 @@ import {
   RegisterRequest,
   ResetPasswordRequest,
   Role,
+  SetMaintenanceRequest,
   UpdateCurrentUserRequest,
   UpdateCustomerRequest,
   UpdateJobTemplateRequest,
@@ -389,6 +390,46 @@ const FORMS = {
       version: { sent: 3 },
     },
   } satisfies Form<ChangeVehicleCustomerRequest>,
+  SetMaintenanceRequest: {
+    page: '/vehicles/vehicle-logan/maintenance/new',
+    as: 'MECHANIC',
+    data: ['/api/v1/vehicles/vehicle-logan', VEHICLE],
+    open: async () => {
+      (await nextRequest('GET', '/api/v1/vehicles/vehicle-logan/maintenance')).flush({ items: [] });
+      (await nextRequest('GET', '/api/v1/job-templates')).flush(pageOf([TEMPLATE]));
+      fireEvent.change(await screen.findByLabelText('Lucrarea'), {
+        target: { value: 'template-oil' },
+      });
+    },
+    button: 'Salvează',
+    send: ['PUT', '/api/v1/vehicles/vehicle-logan/maintenance/template-oil'],
+    body: {
+      doneOn: {
+        label: 'Făcută ultima dată pe',
+        allowed: '1950-01-01',
+        refused: ['1949-12-31', '2026-12-23', ''],
+      },
+      doneKm: {
+        label: /Kilometraj atunci/,
+        allowed: '9.999.999',
+        sent: 9_999_999,
+        refused: ['10.000.000', '-1', '142380,5'],
+      },
+      intervalKm: {
+        label: /Kilometri/,
+        allowed: '500.000',
+        sent: 500_000,
+        refused: ['499', '500.001', 'mult'],
+      },
+      intervalMonths: {
+        label: /Luni/,
+        allowed: '240',
+        sent: 240,
+        refused: ['0', '241', '1,5'],
+      },
+      version: { sent: undefined },
+    },
+  } satisfies Form<SetMaintenanceRequest>,
   CreateServiceRecordRequest: {
     page: '/vehicles/vehicle-logan/service-records/new',
     as: 'MECHANIC',

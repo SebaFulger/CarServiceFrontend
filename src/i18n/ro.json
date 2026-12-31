@@ -229,7 +229,8 @@
     "shopNotFound": "Service-ul nu mai există. Poate a fost șters definitiv între timp.",
     "outboxFull": "Pe telefon așteaptă deja 100 de poze. Trimite-le întâi, când ai semnal.",
     "phoneFull": "Nu s-a putut salva, pentru că telefonul nu mai are loc. Șterge ceva de pe el și încearcă din nou.",
-    "maybeSent": "Am încercat de mai multe ori să trimitem asta și nu știm dacă a ajuns. Caută întâi pe pagina mașinii. Dacă e deja acolo, șterge-o de aici. Dacă nu, trimite din nou."
+    "maybeSent": "Am încercat de mai multe ori să trimitem asta și nu știm dacă a ajuns. Caută întâi pe pagina mașinii. Dacă e deja acolo, șterge-o de aici. Dacă nu, trimite din nou.",
+    "maintenanceNotFound": "Lucrarea nu mai este pe lista mașinii. Adaug-o din nou, dacă mai e nevoie."
   },
   "landing": {
     "title": "Istoricul mașinilor din service",
@@ -375,6 +376,48 @@
     "deleteTextWithHistory": "Se șterg și istoricul, pozele și documentele ei. Ștergerea nu se poate anula.",
     "deleteTextWithWork": "Se șterg și istoricul ei, adică {{ work }}, și toate pozele și documentele. Ștergerea nu se poate anula.",
     "deleted": "Mașina {{ plate }} a fost ștearsă."
+  },
+  "upcoming": {
+    "title": "Urmează",
+    "add": "Adaugă",
+    "addNamed": "Adaugă ce urmează",
+    "both": "la {{ mileage }} sau pe {{ day }}",
+    "byMileage": "la {{ mileage }}",
+    "byDay": "pe {{ day }}",
+    "estimated": "Cam pe {{ day }}, după cum a mers până acum.",
+    "now": "Este de făcut acum.",
+    "late": "A trecut de {{ days }}.",
+    "lateEstimated": "Probabil a trecut, după cum a mers până acum.",
+    "unknown": "Nu știm când: lipsesc kilometrii de atunci.",
+    "empty": "Nimic încă. După o lucrare care se reface, apare aici când îi vine rândul din nou.",
+    "otherInterval": "Alt interval",
+    "doneElsewhere": "Făcut în altă parte",
+    "stop": "Nu mai aminti",
+    "named": "{{ action }}: {{ name }}",
+    "more": "Mai multe pentru {{ name }}",
+    "stopTitle": "Nu mai amintim de „{{ name }}” la {{ plate }}?",
+    "stopText": "Istoricul rămâne. Amintim din nou după următoarea lucrare de acest fel.",
+    "stopped": "Nu mai amintim de „{{ name }}”."
+  },
+  "maintenance": {
+    "addTitle": "Adaugă ce urmează",
+    "intervalTitle": "Alt interval",
+    "doneTitle": "Făcut în altă parte",
+    "job": "Lucrarea",
+    "choose": "Alege lucrarea",
+    "jobMissing": "Alege lucrarea din listă.",
+    "doneOn": "Făcută ultima dată pe",
+    "doneKm": "Kilometraj atunci",
+    "mileageMissing": "Scrie kilometrajul. Se reface doar după kilometri.",
+    "doneHint": "Contează ultima dată, fie că s-a făcut aici sau în alt service.",
+    "intervalHint": "Doar pentru această mașină. Contează ce vine întâi.",
+    "ofTemplate": "Fără nimic scris, se reface {{ interval }}, ca la lucrarea obișnuită.",
+    "last": "Ultima dată pe {{ day }}, la {{ mileage }}.",
+    "lastOn": "Ultima dată pe {{ day }}.",
+    "save": "Salvează",
+    "saved": "„{{ name }}” a fost salvată pentru {{ plate }}.",
+    "nothingTitle": "Nimic de adăugat",
+    "nothingText": "Ce se reface este deja pe lista mașinii. Un proprietar poate pune un interval și la alte lucrări obișnuite."
   },
   "vehicleForm": {
     "createTitle": "Mașină nouă",

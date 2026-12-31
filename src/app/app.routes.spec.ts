@@ -17,6 +17,12 @@ const PAGES: Record<string, { readonly heading: string; readonly roles: readonly
   'vehicles/:id': { heading: 'Fișa mașinii', roles: EVERYONE },
   'vehicles/:id/edit': { heading: 'Modifică mașina', roles: EDITORS },
   'vehicles/:id/owner': { heading: 'Mașina are alt proprietar', roles: EDITORS },
+  'vehicles/:id/maintenance/new': { heading: 'Adaugă ce urmează', roles: EDITORS },
+  'vehicles/:id/maintenance/:jobTemplateId/interval': { heading: 'Alt interval', roles: EDITORS },
+  'vehicles/:id/maintenance/:jobTemplateId/done': {
+    heading: 'Făcut în altă parte',
+    roles: EDITORS,
+  },
   'vehicles/:vehicleId/service-records/new': { heading: 'Lucrare nouă', roles: EDITORS },
   customers: { heading: 'Clienți', roles: EVERYONE },
   'customers/new': { heading: 'Client nou', roles: EDITORS },

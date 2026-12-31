@@ -229,7 +229,8 @@
     "shopNotFound": "This shop no longer exists. It may have been deleted for good in the meantime.",
     "outboxFull": "100 photos are already waiting on the phone. Send them first, when you have a signal.",
     "phoneFull": "This could not be saved, because the phone has no room left. Delete something on it and try again.",
-    "maybeSent": "We tried to send this several times and do not know whether it arrived. First look on the page of the vehicle. If it is there already, delete it here. If not, send it again."
+    "maybeSent": "We tried to send this several times and do not know whether it arrived. First look on the page of the vehicle. If it is there already, delete it here. If not, send it again.",
+    "maintenanceNotFound": "This is no longer on the list of the vehicle. Add it again if it is still needed."
   },
   "landing": {
     "title": "Vehicle history for repair shops",
@@ -375,6 +376,48 @@
     "deleteTextWithHistory": "Its history, photos and documents are deleted too. This cannot be undone.",
     "deleteTextWithWork": "Its history of {{ work }} is deleted too, and so are all photos and documents. This cannot be undone.",
     "deleted": "Vehicle {{ plate }} was deleted."
+  },
+  "upcoming": {
+    "title": "Coming up",
+    "add": "Add",
+    "addNamed": "Add what comes up",
+    "both": "at {{ mileage }} or on {{ day }}",
+    "byMileage": "at {{ mileage }}",
+    "byDay": "on {{ day }}",
+    "estimated": "Around {{ day }}, going by how it was driven so far.",
+    "now": "Due now.",
+    "late": "Overdue by {{ days }}.",
+    "lateEstimated": "Probably overdue, going by how it was driven so far.",
+    "unknown": "Nobody can say when: the mileage at that time is missing.",
+    "empty": "Nothing yet. After a job that comes back, it shows here when it is due again.",
+    "otherInterval": "Other interval",
+    "doneElsewhere": "Done elsewhere",
+    "stop": "Stop reminding",
+    "named": "{{ action }}: {{ name }}",
+    "more": "More for {{ name }}",
+    "stopTitle": "Stop reminding of “{{ name }}” for {{ plate }}?",
+    "stopText": "The history stays. We remind again after the next job of this kind.",
+    "stopped": "No more reminders of “{{ name }}”."
+  },
+  "maintenance": {
+    "addTitle": "Add what comes up",
+    "intervalTitle": "Other interval",
+    "doneTitle": "Done elsewhere",
+    "job": "Job",
+    "choose": "Choose the job",
+    "jobMissing": "Choose the job from the list.",
+    "doneOn": "Last done on",
+    "doneKm": "Mileage at that time",
+    "mileageMissing": "Enter the mileage. This comes back by kilometres only.",
+    "doneHint": "The last time counts, whether it was done here or in another shop.",
+    "intervalHint": "For this vehicle only. Whichever is reached first counts.",
+    "ofTemplate": "Left empty, it comes back {{ interval }}, like the usual job.",
+    "last": "Last done on {{ day }}, at {{ mileage }}.",
+    "lastOn": "Last done on {{ day }}.",
+    "save": "Save",
+    "saved": "“{{ name }}” was saved for {{ plate }}.",
+    "nothingTitle": "Nothing to add",
+    "nothingText": "What comes back is on the list of this vehicle already. An owner can give other usual jobs an interval too."
   },
   "vehicleForm": {
     "createTitle": "New vehicle",

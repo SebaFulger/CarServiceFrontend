@@ -54,22 +54,6 @@
               {{ vehicle.customer ? t('owner.title') : t('owner.firstTitle') }}
             </a>
           }
-          @if (papersOf(vehicle); as papers) {
-            <dl class="papers numeric">
-              @for (paper of papers; track paper.text) {
-                <div>
-                  <dt>{{ t(paper.text) }}</dt>
-                  <dd [class.expired]="paper.expired">
-                    {{
-                      paper.expired
-                        ? t('vehicle.expired', { day: formats.day(paper.until) })
-                        : t('vehicle.validUntil', { day: formats.day(paper.until) })
-                    }}
-                  </dd>
-                </div>
-              }
-            </dl>
-          }
           @if (factsOf(vehicle); as facts) {
             <dl class="details numeric">
               @for (fact of facts; track fact.text) {
@@ -95,6 +79,10 @@
           <span class="skeleton"></span>
           <span class="skeleton"></span>
         </section>
+      }
+
+      @if (vehicle.data(); as vehicle) {
+        <app-upcoming-work [vehicle]="vehicle" />
       }
 
       <section class="history">
