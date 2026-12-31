@@ -77,9 +77,9 @@ export class SearchEverything extends Suggestions<Result> implements OnInit {
     () => true,
   );
 
-  /** On a desktop they are all in the menu next to it. */
+  /** On a desktop they are all in the menu next to it. Nobody has to be asked for them, so they follow each letter. */
   private readonly pages = computed(() => {
-    const typed = plain(toLine(this.search()));
+    const typed = plain(toLine(this.text()));
     return this.over()
       ? []
       : this.menu

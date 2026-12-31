@@ -159,6 +159,19 @@ for (const { locale, ...words } of LANGUAGES) {
       await box.fill('ulei');
       await expect(page.getByRole('option').first()).toBeVisible();
       await expectAccessible(page);
+
+      // With a weak signal people read the last results for seconds, until the next ones are here.
+      const answers: (() => void)[] = [];
+      await page.route('**/api/v1/search?*', async (route) => {
+        await new Promise<void>((answer) => answers.push(answer));
+        await route.continue();
+      });
+      await box.fill('schimb');
+      await expect(page.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+      await expectAccessible(page);
+      expect(answers).toHaveLength(1);
+      answers[0]();
+      await expect(page.getByRole('listbox')).not.toHaveAttribute('aria-busy');
     });
 
     test('confirming a new email has no barriers', async ({ page, shop, records, mailbox }) => {

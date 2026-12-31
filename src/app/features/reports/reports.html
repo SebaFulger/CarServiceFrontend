@@ -22,7 +22,7 @@
   } @else if (report.problem(); as problem) {
     <app-problem-message [problem]="problem" (retry)="report.reload()" />
   } @else if (report.data(); as found) {
-    <div class="report numeric" [class.old]="report.loading()">
+    <div class="report numeric" [attr.aria-busy]="report.loading()">
       <header>
         <h2>{{ formats.period(found.from, found.to) }}</h2>
         <p class="sum">{{ sentence() }}</p>

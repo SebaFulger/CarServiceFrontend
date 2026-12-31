@@ -41,10 +41,21 @@
   cursor: pointer;
 }
 
-/* The list is still the old one while a new search is on its way. */
-[aria-busy='true'] > .table tbody,
-[aria-busy='true'] > .rows {
-  opacity: 0.6;
+/*
+ * What is shown is still the answer before, while the next one is on its way. A line above it says so. The text keeps its
+ * contrast, because with a weak signal people read and use it meanwhile.
+ */
+[aria-busy='true']:is(:has(> .table, > .rows), [role='listbox'], .report) {
+  position: relative;
+}
+
+[aria-busy='true']:is(:has(> .table, > .rows), [role='listbox'], .report)::before {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  border-top: 2px solid var(--color-accent);
+  content: '';
+  animation: appear 150ms 200ms both;
 }
 
 /* Most answers are quick. A skeleton that comes and goes at once would only flicker. */

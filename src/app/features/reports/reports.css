@@ -17,11 +17,6 @@
   min-width: 0;
 }
 
-/* The report on the page is still the one before. */
-.old {
-  opacity: 0.6;
-}
-
 h2 {
   font-size: var(--font-size-section);
 }

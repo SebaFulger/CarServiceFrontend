@@ -1,6 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { screen, waitFor, within } from '@testing-library/dom';
+import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import {
   closedElsewhere,
@@ -240,6 +240,18 @@ describe('SearchEverything', () => {
         expect(status()).toMatch(pages.length === 0 ? /^Nu am găsit nimic/ : /^1 rezultat\./);
       });
       expect(screen.queryAllByRole('option').map(textOf)).toEqual(pages);
+    });
+
+    it('never offers a page that has nothing to do with what is typed', async () => {
+      await openApp('/search', { as: 'OWNER' });
+      const search = await screen.findByRole('combobox', { name: 'Caută orice' });
+      fireEvent.input(search, { target: { value: 'ulei' } });
+
+      // Before the pause after which the server is asked.
+      await waitFor(() => {
+        expect(textOf(document.body)).toContain('Se caută');
+      });
+      expect(screen.queryAllByRole('option')).toHaveLength(0);
     });
 
     it('offers nobody a page that is not for them', async () => {

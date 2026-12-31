@@ -22,8 +22,9 @@ app-scannable ion-icon {
   container-type: inline-size;
 }
 
-[aria-busy] {
-  opacity: 0.6;
+/* Below the frame of the field, which has the same colour while someone types. */
+:host(:not(.over)) [aria-busy]::before {
+  top: var(--space-2);
 }
 
 .heading {
