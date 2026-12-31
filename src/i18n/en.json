@@ -1705,12 +1705,13 @@
     "infoOwnerText": "The owner closes the account of the shop under “Shop details”. It can be reopened for 30 days. After that customers, vehicles, work orders, files and all accounts are deleted for good."
   },
   "push": {
-    "offerTitle": "Shall we tell you when you are given a work order?",
-    "offerText": "You get a notification when a colleague gives you a work order. No name and no number plate appears on the locked screen.",
+    "offerTitle": "Shall we notify you on this phone?",
+    "offerText": "You get a notification when somebody else gives you a work order, and when they make, change or cancel an appointment of yours. In the morning you get one if there is something for you that day. No name, number plate or time appears on the locked screen.",
     "offerYes": "Yes, tell me",
     "offerNo": "Not now",
-    "channel": "New work orders",
-    "label": "Tell me when I am given a work order",
+    "channel": "Work orders and appointments",
+    "label": "Notify me on this phone",
+    "about": "When somebody else gives you a work order, or makes, changes or cancels an appointment of yours, and in the morning if there is something for you that day.",
     "refused": "Your phone does not let the app show notifications. You can allow them in its settings.",
     "settings": "Open the settings of the phone"
   },

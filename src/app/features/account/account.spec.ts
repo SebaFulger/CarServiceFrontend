@@ -101,7 +101,7 @@ describe('Account', () => {
     }
 
     const box = () =>
-      screen.findByRole<HTMLInputElement>('checkbox', { name: 'Anunță-mă când primesc o lucrare' });
+      screen.findByRole<HTMLInputElement>('checkbox', { name: /^Anunță-mă pe telefonul acesta/ });
 
     it('are switched on and off', async () => {
       const user = await useApp();

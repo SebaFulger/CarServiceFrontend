@@ -12,7 +12,7 @@ describe('PushQuestions', () => {
     const answer = TestBed.inject(PushQuestions).offer();
 
     const question = await screen.findByRole('alertdialog', {
-      name: 'Te anunțăm când primești o lucrare?',
+      name: 'Te anunțăm pe telefonul acesta?',
     });
     expect(question.textContent).toContain('Pe ecranul blocat nu apare niciun nume');
     await user.click(screen.getByRole('button', { name: button }));
@@ -23,6 +23,6 @@ describe('PushQuestions', () => {
   it('names the notifications for the settings of Android', async () => {
     await openApp('/sign-in');
 
-    expect(TestBed.inject(PushQuestions).channel()).toBe('Lucrări noi');
+    expect(TestBed.inject(PushQuestions).channel()).toBe('Lucrări și programări');
   });
 });

@@ -1705,12 +1705,13 @@
     "infoOwnerText": "Proprietarul închide contul service-ului din „Date service”. Timp de 30 de zile se poate redeschide, apoi se șterg definitiv clienții, mașinile, lucrările, fișierele și toate conturile."
   },
   "push": {
-    "offerTitle": "Te anunțăm când primești o lucrare?",
-    "offerText": "Primești o notificare când un coleg îți dă o lucrare. Pe ecranul blocat nu apare niciun nume și niciun număr de mașină.",
+    "offerTitle": "Te anunțăm pe telefonul acesta?",
+    "offerText": "Primești o notificare când altcineva îți dă o lucrare și când îți face, îți schimbă sau îți anulează o programare. Dimineața primești una, dacă ai ceva în ziua aceea. Pe ecranul blocat nu apare niciun nume, niciun număr de mașină și nicio oră.",
     "offerYes": "Da, anunță-mă",
     "offerNo": "Nu acum",
-    "channel": "Lucrări noi",
-    "label": "Anunță-mă când primesc o lucrare",
+    "channel": "Lucrări și programări",
+    "label": "Anunță-mă pe telefonul acesta",
+    "about": "Când altcineva îți dă o lucrare sau îți face, schimbă ori anulează o programare, și dimineața, dacă ai ceva în ziua aceea.",
     "refused": "Telefonul nu lasă aplicația să arate notificări. Le poți permite din setările lui.",
     "settings": "Deschide setările telefonului"
   },
