@@ -1113,6 +1113,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vehicles that need something soon
+         * @description Roles: any. Vehicles with something due in the next 30 days, or overdue for up to 60, by the earliest of these days and
+         *     then by `id`. Left out are vehicles without a customer and those of archived customers.
+         */
+        get: operations["listDueVehicles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The numbers of the morning
+         * @description Roles: any. The appointments of the day come from `getCalendar`, the open jobs from `listServiceRecords`. Mechanics do not
+         *     get `thisMonth` and `lastMonth`.
+         */
+        get: operations["getToday"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finished work of a period
+         * @description Roles: OWNER, READ_ONLY. Counts jobs that are `DONE` or `INVOICED`, on their `serviceDate`, whenever they were entered or
+         *     invoiced. Amounts are what the jobs say, not what was paid. Work of erased customers is not in it.
+         */
+        get: operations["getWorkReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/service-records": {
         parameters: {
             query?: never;
@@ -1146,8 +1209,8 @@ export interface paths {
          *     that do not exist in the shop are left out, so that a job from a phone is not lost over a deleted template.
          *
          *     `appointmentId` ties the job to its appointment. That one becomes `IN_SHOP` if it was `CONFIRMED`, and `DONE` with the job.
-         *     An appointment without a vehicle gets this one, with its customer. 404 `APPOINTMENT_NOT_FOUND`, and `INVALID_VALUE` on
-         *     `appointmentId` if it is for another vehicle.
+         *     An appointment without a vehicle gets this one, with its customer. If there is no such appointment in the shop, or if
+         *     it is for another vehicle by now, the job is saved without it: it may have been written hours ago without a signal.
          */
         post: operations["createServiceRecord"];
         delete?: never;
@@ -2653,6 +2716,100 @@ export interface components {
              * @description Left out for the first time.
              */
             version?: number;
+        };
+        DueItem: {
+            kind: components["schemas"]["NoticeKind"];
+            /** Format: date */
+            dueOn: string;
+            /** Format: int32 */
+            dueKm?: number;
+            estimated: boolean;
+            /** @description For `MAINTENANCE`. */
+            jobTemplate?: components["schemas"]["JobTemplateSummary"];
+        };
+        DueVehicle: {
+            vehicle: components["schemas"]["VehicleSummary"];
+            customer: components["schemas"]["CustomerSummary"];
+            /** Format: int32 */
+            mileageKm?: number;
+            /** @description The earliest first. */
+            due: components["schemas"]["DueItem"][];
+        };
+        DueVehiclePage: {
+            items: components["schemas"]["DueVehicle"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        JobsAndTotal: {
+            /** Format: int32 */
+            jobs: number;
+            /** @description In the shop's currency. */
+            total: number;
+        };
+        OpenJobs: {
+            /** Format: int32 */
+            count: number;
+            /** Format: date */
+            oldestDay?: string;
+        };
+        Today: {
+            /**
+             * Format: date
+             * @description In the shop's time zone.
+             */
+            day: string;
+            /** @description `DRAFT` and `IN_PROGRESS`, of the whole shop. For a mechanic only their own. */
+            openJobs: components["schemas"]["OpenJobs"];
+            /**
+             * Format: int32
+             * @description `totalItems` of `listDueVehicles` with `told=false`.
+             */
+            vehiclesToCall: number;
+            /** @description From the first day until today, counted as in `getWorkReport`. */
+            thisMonth?: components["schemas"]["JobsAndTotal"];
+            /** @description The same days of the month before. On the 31st that may be the 28th. */
+            lastMonth?: components["schemas"]["JobsAndTotal"];
+        };
+        MonthOfWork: {
+            month: string;
+            /** Format: int32 */
+            jobs: number;
+            total: number;
+        };
+        /** @description Without an amount, because a job of two types has only one total. */
+        TypeOfWork: {
+            jobTemplate: components["schemas"]["JobTemplateSummary"];
+            /** Format: int32 */
+            jobs: number;
+        };
+        CustomerOfReport: {
+            customer: components["schemas"]["CustomerSummary"];
+            /** Format: int32 */
+            jobs: number;
+            total: number;
+        };
+        WorkReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int32 */
+            jobs: number;
+            total: number;
+            /** @description Every month of the period, also one without work. The first and the last may be cut. */
+            months: components["schemas"]["MonthOfWork"][];
+            /** @description The ten most common. */
+            types: components["schemas"]["TypeOfWork"][];
+            /** Format: int32 */
+            jobsWithoutType: number;
+            /** @description The ten with the highest total. */
+            customers: components["schemas"]["CustomerOfReport"][];
         };
         /** @enum {string} */
         AttachmentKind: "BEFORE" | "AFTER" | "OTHER";
@@ -4557,6 +4714,78 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listDueVehicles: {
+        parameters: {
+            query?: {
+                /** @description Zero-based. A page past the end is empty, not an error. */
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of vehicles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueVehiclePage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getToday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Numbers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Today"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getWorkReport: {
+        parameters: {
+            query: {
+                /** @description First day, inclusive */
+                from: string;
+                /** @description Last day, inclusive. Earlier than `from`, or more than 365 days later, is a 400. */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkReport"];
+                };
+            };
             default: components["responses"]["Error"];
         };
     };
