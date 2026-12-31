@@ -54,6 +54,9 @@ interface Form {
   readonly record?: ServiceRecord;
   readonly job: string;
   work: Work;
+  /** Whether anybody has typed there, whatever stands there by now. */
+  hasText: boolean;
+  hasLines: boolean;
   /** What it has added in vain. */
   refused: string[];
   /** Of what it has sent last. The same once more has the same one. */
@@ -279,14 +282,10 @@ class Day {
 
   /** As `JobDraft` does it. */
   private writeDown(form: Form, record: ServiceRecord): void {
-    const { description, mileageKm, lines = [] } = form.work;
-    const sent = this.app.outbox.kept.get(record);
-    const seen = [workOf(record), ...(sent === undefined ? [] : [sent])];
-    const typed = {
-      ...(seen.some((work) => work.description !== description) && { description }),
-      ...(seen.some((work) => work.mileageKm !== mileageKm) && { mileageKm }),
-    };
-    const hasNewLines = seen.some((work) => !sameLines(work.lines, lines));
+    if (!form.hasText) {
+      return;
+    }
+    const { description, mileageKm } = form.work;
     this.draft = structuredClone({
       by: this.me(),
       form: { ...form, record, refused: [...form.refused] },
@@ -294,9 +293,9 @@ class Day {
         address: '',
         plate: '',
         record,
-        sent,
-        typed,
-        lines: hasNewLines ? [] : undefined,
+        seen: this.app.outbox.seenOf(record),
+        typed: { description, mileageKm },
+        lines: form.hasLines ? [] : undefined,
       },
     });
   }
@@ -474,6 +473,8 @@ class Day {
     this.form = {
       work,
       job: `job${String(++this.jobs)}`,
+      hasText: false,
+      hasLines: false,
       refused: [],
       key: '',
       wasFull: false,
@@ -512,6 +513,8 @@ class Day {
         record,
         work: workOf(record),
         job,
+        hasText: false,
+        hasLines: false,
         refused: [],
         key: '',
         wasFull: false,
@@ -533,6 +536,7 @@ class Day {
       return;
     }
     let { description, lines = [] } = form.work;
+    const before = lines;
     const isReplaced = form.refused.length > 0 && this.chance(0.5);
     if (isReplaced) {
       // Something else instead of what the server did not take.
@@ -553,6 +557,8 @@ class Day {
       lines,
       mileageKm: isRight ? 143_000 + this.texts.size : 1 + (this.texts.size % 900),
     };
+    form.hasText = true;
+    form.hasLines ||= !sameLines(lines, before);
     form.key = newRequestKey();
     await this.send(form, added, isReplaced);
   }

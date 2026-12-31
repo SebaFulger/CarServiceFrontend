@@ -51,10 +51,12 @@ export interface Outbox {
   /** How much other people have left on this phone. */
   readonly others: Signal<number>;
   /**
-   * What a form has sent about a job that was refused, and waits here all the same, by the job as that form has shown it.
-   * Whatever the form sends next is a change of this.
+   * What a person has seen of a job besides what their form has shown them: what that form has sent and waits here although
+   * it was refused, and what stood there before the changes that wait. None of it is news to them.
+   *
+   * @param record The job as the form has shown it.
    */
-  readonly kept: WeakMap<ServiceRecord, Work>;
+  seenOf(record: ServiceRecord): readonly Work[];
   /** Resolves when everything that was saved until now is written on the phone. */
   settled(): Promise<void>;
   retry(id: string): void;

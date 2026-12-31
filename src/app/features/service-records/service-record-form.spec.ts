@@ -574,7 +574,7 @@ describe('ServiceRecordForm', () => {
       TestBed.overrideProvider(OUTBOX, { useValue: outbox });
       const user = await openEdit('MECHANIC');
       const sent = { description: 'Trimis' } as Work;
-      vi.spyOn(outbox.kept, 'get').mockReturnValue(sent);
+      outbox.seenOf.mockReturnValue([sent]);
       await user.type(input('Ce s-a lucrat'), ' de aer');
       memory.leaving.next();
 

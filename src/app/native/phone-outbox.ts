@@ -109,7 +109,11 @@ export class PhoneOutbox implements Outbox {
   );
   readonly sent: Observable<{ from: string; to: string }> = this.arrivals;
   readonly others = this.left.asReadonly();
-  readonly kept = new WeakMap<ServiceRecord, Work>();
+  /**
+   * What a form has sent about a job that was refused, and waits here all the same, by the job as that form has shown it.
+   * Whatever the form sends next is a change of this.
+   */
+  private readonly kept = new WeakMap<ServiceRecord, Work>();
 
   /**
    * Call it as soon as it is known who is signed in.
@@ -241,6 +245,15 @@ export class PhoneOutbox implements Outbox {
   /** What waits for a job, the newest last. */
   workFor(recordId: string): NewWork | ChangedWork | undefined {
     return rules.workFor(this.queue(), recordId);
+  }
+
+  /** What a colleague wrote under a change that waits is not in it, because nobody has shown that to the person. */
+  seenOf(record: ServiceRecord): Work[] {
+    const sent = this.kept.get(record);
+    const before = rules
+      .allWorkFor(this.queue(), record.id)
+      .flatMap((entry) => (entry.kind === 'change' ? [entry.basis] : []));
+    return sent === undefined ? before : [sent, ...before];
   }
 
   /** A job of the server with what waits for it. */

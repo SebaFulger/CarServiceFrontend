@@ -8,7 +8,7 @@ export class FakeOutbox implements Outbox {
   readonly replaced = signal<readonly Replaced[]>([]);
   readonly others = signal(0);
   readonly sent = new Subject<{ from: string; to: string }>();
-  readonly kept: Outbox['kept'] = new WeakMap();
+  readonly seenOf = vi.fn<Outbox['seenOf']>().mockReturnValue([]);
   readonly settled = () => Promise.resolve();
 
   readonly retry = vi.fn<Outbox['retry']>();

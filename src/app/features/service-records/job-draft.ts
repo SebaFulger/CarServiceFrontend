@@ -114,7 +114,7 @@ export class JobDraft {
       plate: car?.licensePlate ?? '',
       // Nobody has to know the customer to go on.
       record: record && { ...record, customer: undefined },
-      sent: record && this.outbox?.kept.get(record),
+      seen: record && this.outbox?.seenOf(record),
       typed: {
         ...Object.fromEntries(typed.map(([name, { value }]) => [name, value as unknown])),
         ...(record === undefined && { vehicle: car && summaryOf(car) }),
@@ -134,22 +134,22 @@ function summaryOf({ id, licensePlate, brand, model }: VehicleSummary): VehicleS
  * The job from which a form goes on after a stop. It is the job as it is now, but whatever the person has typed over is as
  * they saw it. So the form shows what will be saved, and the queue finds out if a colleague has written there since.
  *
- * What the form had sent itself is no news. That is still there if the queue has kept it, and gone if somebody has given
- * it up meanwhile.
+ * What they had sent themselves is no news, and neither is what stood there before that. Which of the two is there now
+ * depends on whether somebody has given up meanwhile what waited.
  */
 export function goingOn(
   now: ServiceRecord,
-  { record, sent, typed, lines }: KeptJob,
+  { record, seen = [], typed, lines }: KeptJob,
 ): ServiceRecord {
   if (record === undefined) {
     return now;
   }
   const current = workOf(now);
-  const seen = [workOf(record), ...(sent === undefined ? [] : [sent])];
+  const known = [workOf(record), ...seen];
   const isNews = (field: keyof Work) =>
     field === 'lines'
-      ? lines !== undefined && !seen.some((work) => sameLines(work.lines, current.lines))
-      : field in typed && !seen.some((work) => work[field] === current[field]);
+      ? lines !== undefined && !known.some((work) => sameLines(work.lines, current.lines))
+      : field in typed && !known.some((work) => work[field] === current[field]);
   const news = FIELDS.filter(isNews);
   const { mechanic } = isNews('mechanicId') ? record : now;
   if (news.length === 0 && mechanic === now.mechanic) {

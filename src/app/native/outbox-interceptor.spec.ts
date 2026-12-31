@@ -340,12 +340,12 @@ describe('saving through the queue', () => {
       await expect(save(record, withPart(record, 2))).rejects.toMatchObject({
         error: { code: 'MILEAGE_CONFLICT' },
       });
-      const sent = outbox().kept.get(record);
+      const seen = outbox().seenOf(record);
       app.kill();
       app = await openWorkApp(server);
       await app.signIn(currentUser('MECHANIC'));
       const typed = { mileageKm: '2' };
-      return structuredClone({ address: '', plate: '', record, sent, typed, lines: [] });
+      return structuredClone({ address: '', plate: '', record, seen, typed, lines: [] });
     }
 
     it('a part that is taken out again is not on the bill', async () => {
@@ -383,6 +383,49 @@ describe('saving through the queue', () => {
       await outbox().sendAll();
       expect(server.records.get(now.id)?.mileageKm).toBe(143500);
       expect(outbox().replaced()).toEqual([]);
+    });
+
+    describe('and what waited has hidden what a colleague wrote', () => {
+      const THEIRS = { ...LINE, description: 'Ulei' };
+
+      /** Opened over a change that waits, typed into, stopped, and what waited is given up. */
+      async function goOnAfterGivingUp(
+        waits: Partial<Work>,
+        typed: KeptJob['typed'],
+        lines?: KeptJob['lines'],
+      ): Promise<ServiceRecord> {
+        const { id } = server.add();
+        const first = await firstValueFrom(records().get(id));
+        server.reachable = false;
+        await save(first, { ...waits, mileageKm: 1 });
+        server.reachable = true;
+        await outbox().sendAll();
+        server.changeByColleague(id, { description: 'Al colegei', lines: [THEIRS] });
+        const record = await firstValueFrom(records().get(id));
+        expect(record).toMatchObject(waits);
+        expect(outbox().replaced()).toEqual([]);
+        const seen = outbox().seenOf(record);
+        const draft = structuredClone({ address: '', plate: '', record, seen, typed, lines });
+        await outbox().giveUp(outbox().entries()[0].id);
+        return goingOn(await firstValueFrom(records().get(id)), draft);
+      }
+
+      it('they hear of a text that they replace', async () => {
+        const typed = { description: 'Al meu, mai lung' };
+        const shown = await goOnAfterGivingUp({ description: 'Al meu' }, typed);
+        await save(shown, typed);
+        await outbox().sendAll();
+        expect(server.records.get(shown.id)?.description).toBe('Al meu, mai lung');
+        expect(outbox().replaced()).toMatchObject([{ field: 'description', text: 'Al colegei' }]);
+      });
+
+      it('they are asked about the lines', async () => {
+        const shown = await goOnAfterGivingUp({ lines: [LINE] }, {}, []);
+        await save(shown, { lines: [LINE, { ...LINE, description: 'Bujii' }] });
+        await outbox().sendAll();
+        expect(outbox().entries()).toMatchObject([{ state: 'stopped', lines: { mine: [{}, {}] } }]);
+        expect(server.records.get(shown.id)?.lines).toMatchObject([{ description: 'Ulei' }]);
+      });
     });
 
     it.each([

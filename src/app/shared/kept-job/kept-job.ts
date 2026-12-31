@@ -18,8 +18,8 @@ export interface KeptJob {
   readonly plate: string;
   /** The job as the person saw it, or what a colleague has written since would be replaced without a word. */
   readonly record?: ServiceRecord;
-  /** What the form has sent and the queue has kept, although it was refused. */
-  readonly sent?: Work;
+  /** What else of the job they have seen, see `Outbox.seenOf`. */
+  readonly seen?: readonly Work[];
   /** What was typed, by the names of the fields. */
   readonly typed: Readonly<Record<string, unknown>>;
   /** Left out if nobody has touched them. */
