@@ -96,10 +96,15 @@ export type UpdateServiceRecordRequest = Schemas['UpdateServiceRecordRequest'];
 export type JobTemplate = Schemas['JobTemplate'];
 export type JobTemplateSummary = Schemas['JobTemplateSummary'];
 export type JobTemplateLine = Schemas['JobTemplateLine'];
+export type MaintenanceInterval = Schemas['MaintenanceInterval'];
 export type JobTemplatePage = Schemas['JobTemplatePage'];
 export type JobTemplateQuery = Query<'listJobTemplates'>;
 export type CreateJobTemplateRequest = Schemas['CreateJobTemplateRequest'];
 export type UpdateJobTemplateRequest = Schemas['UpdateJobTemplateRequest'];
+
+export type Maintenance = Schemas['Maintenance'];
+export type MaintenancePlan = Schemas['MaintenancePlan'];
+export type SetMaintenanceRequest = Schemas['SetMaintenanceRequest'];
 
 export type SearchResults = Schemas['SearchResults'];
 

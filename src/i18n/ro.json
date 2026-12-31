@@ -122,7 +122,16 @@
       "one": "{{ count }} lucrare sau poză",
       "few": "{{ count }} lucrări sau poze",
       "other": "{{ count }} de lucrări sau poze"
+    },
+    "months": {
+      "one": "{{ count }} lună",
+      "few": "{{ count }} luni",
+      "other": "{{ count }} de luni"
     }
+  },
+  "interval": {
+    "one": "la {{ limit }}",
+    "both": "la {{ distance }} sau {{ time }}"
   },
   "pager": {
     "range": "{{ from }}–{{ to }} din {{ total }}",
@@ -593,7 +602,16 @@
     "filled": "Am adăugat „{{ name }}”, {{ lines }}.",
     "pricesMissing": "Lipsește prețul la {{ lines }}.",
     "takeOut": "Scoate ce am adăugat",
-    "noRoom": "Nu mai încape: o lucrare are cel mult 50 de rânduri."
+    "noRoom": "Nu mai încape: o lucrare are cel mult 50 de rânduri.",
+    "types": "Ce s-a făcut",
+    "typesHint": "Ce bifezi se socotește din nou de la lucrarea aceasta.",
+    "typesFull": "Poți bifa cel mult 10.",
+    "dueAt": "„{{ name }}” era de făcut la {{ mileage }}. S-a făcut?",
+    "dueOn": "„{{ name }}” era de făcut pe {{ day }}. S-a făcut?",
+    "wasDone": "Da",
+    "notDone": "Nu",
+    "noneComesBack": "Spune la lucrările obișnuite la cât se refac, iar aici bifezi ce s-a făcut.",
+    "toTemplates": "Deschide-le într-o filă nouă"
   },
   "templatePicker": {
     "open": "Adaugă o lucrare obișnuită",
