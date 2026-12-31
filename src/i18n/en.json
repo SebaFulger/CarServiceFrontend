@@ -407,7 +407,7 @@
     "choose": "Choose the job",
     "jobMissing": "Choose the job from the list.",
     "doneOn": "Last done on",
-    "doneKm": "Mileage at that time",
+    "doneKm": "Mileage",
     "mileageMissing": "Enter the mileage. This comes back by kilometres only.",
     "doneHint": "The last time counts, whether it was done here or in another shop.",
     "intervalHint": "For this vehicle only. Whichever is reached first counts.",

@@ -18,7 +18,7 @@
   font-weight: var(--weight-strong);
 }
 
-.subject .numeric,
+.subject p + p,
 .note {
   color: var(--color-text-muted);
 }

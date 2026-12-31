@@ -15,20 +15,20 @@
   <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
 }
 @if (items().length > 0) {
-  <ul class="numeric" [attr.aria-busy]="plan.loading()">
+  <dl class="numeric" [attr.aria-busy]="plan.loading()">
     @for (item of items(); track item.id) {
-      <li>
-        <p>
-          <strong>{{ item.name }}:</strong>&ngsp;
+      <div>
+        <dt>{{ item.name }}</dt>
+        <dd>
           <span [class.late]="item.isLate && item.job === undefined">{{ item.text }}</span>
           @if (item.note; as note) {
             <span class="note" [class.late]="item.isLate">{{ note }}</span>
           }
-        </p>
+        </dd>
         @if (item.job; as job) {
           @if (session.canEdit()) {
             @if (wide()) {
-              <div class="ways">
+              <dd class="ways">
                 <a
                   class="link"
                   [routerLink]="addressOf(job, 'interval')"
@@ -58,23 +58,25 @@
                 >
                   {{ t('upcoming.stop') }}
                 </button>
-              </div>
+              </dd>
             } @else {
-              <button
-                class="icon-button"
-                type="button"
-                aria-haspopup="dialog"
-                [attr.aria-label]="t('upcoming.more', { name: job.name })"
-                (click)="openMenu(job)"
-              >
-                <ion-icon name="ellipsis-vertical-outline" aria-hidden="true" />
-              </button>
+              <dd class="ways">
+                <button
+                  class="icon-button"
+                  type="button"
+                  aria-haspopup="dialog"
+                  [attr.aria-label]="t('upcoming.more', { name: job.name })"
+                  (click)="openMenu(job)"
+                >
+                  <ion-icon name="ellipsis-vertical-outline" aria-hidden="true" />
+                </button>
+              </dd>
             }
           }
         }
-      </li>
+      </div>
     }
-  </ul>
+  </dl>
 }
 @if (plan.problem(); as problem) {
   <app-problem-message [problem]="problem" (retry)="plan.reload()" />

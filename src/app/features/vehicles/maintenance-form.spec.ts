@@ -128,11 +128,11 @@ describe('the maintenance of a car', () => {
     // This car goes by kilometres alone.
     await save(user);
     await waitFor(() => {
-      expect(mistakeIn(input(/Kilometraj atunci/))).toBe(
+      expect(mistakeIn(input(/Kilometraj/))).toBe(
         'Scrie kilometrajul. Se reface doar după kilometri.',
       );
     });
-    await user.type(input(/Kilometraj atunci/), '142000');
+    await user.type(input(/Kilometraj/), '142000');
     await save(user);
 
     expect(bodyOf(await nextRequest('PUT', `${PLAN}/template-oil`))).toEqual({
@@ -164,7 +164,7 @@ describe('the maintenance of a car', () => {
 
     await user.selectOptions(input('Lucrarea'), 'Distribuție');
     pickDay('2022-05-04');
-    await user.type(input(/Kilometraj atunci/), '98000');
+    await user.type(input(/Kilometraj/), '98000');
     await user.type(input(/Kilometri/), '120000');
     await save(user);
 

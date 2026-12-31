@@ -49,17 +49,17 @@ describe('what is coming up for a car', () => {
     const user = await open(as, vehicle);
     (await nextRequest('GET', PLAN)).flush({ items });
     if (items.length > 0) {
-      await screen.findByText(`${items[0].jobTemplate.name}:`);
+      await screen.findByText(items[0].jobTemplate.name);
     }
     return user;
   }
 
   /** Each line without what can be done about it. */
   function lines(): string[] {
-    const list = screen.getByRole('heading', { name: 'Urmează' }).closest('app-upcoming-work');
-    return within(list as HTMLElement)
-      .getAllByRole('listitem')
-      .map((item) => textOf(item.querySelector('p') ?? item));
+    const section = screen.getByRole('heading', { name: 'Urmează' }).closest('app-upcoming-work');
+    return within(section as HTMLElement)
+      .getAllByRole('term')
+      .map((term) => `${textOf(term)}: ${textOf(term.nextElementSibling ?? term)}`);
   }
 
   it('puts the papers among the work, the earliest first, and what nobody can date last', async () => {

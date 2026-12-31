@@ -410,7 +410,7 @@ const FORMS = {
         refused: ['1949-12-31', '2026-12-23', ''],
       },
       doneKm: {
-        label: /Kilometraj atunci/,
+        label: /Kilometraj/,
         allowed: '9.999.999',
         sent: 9_999_999,
         refused: ['10.000.000', '-1', '142380,5'],

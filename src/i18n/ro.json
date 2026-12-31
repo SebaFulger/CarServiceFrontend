@@ -407,7 +407,7 @@
     "choose": "Alege lucrarea",
     "jobMissing": "Alege lucrarea din listă.",
     "doneOn": "Făcută ultima dată pe",
-    "doneKm": "Kilometraj atunci",
+    "doneKm": "Kilometraj",
     "mileageMissing": "Scrie kilometrajul. Se reface doar după kilometri.",
     "doneHint": "Contează ultima dată, fie că s-a făcut aici sau în alt service.",
     "intervalHint": "Doar pentru această mașină. Contează ce vine întâi.",
