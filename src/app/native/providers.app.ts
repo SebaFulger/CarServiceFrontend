@@ -1,5 +1,6 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { EnvironmentProviders, inject, provideAppInitializer, Provider } from '@angular/core';
+import { NoPreloading, PreloadingStrategy } from '@angular/router';
 import { APP_LOCK } from '../core/device/app-lock';
 import { APP_NOTIFICATIONS } from '../core/device/app-notifications';
 import { OFFLINE_COPY } from '../core/device/offline-copy';
@@ -39,6 +40,8 @@ export const nativeProviders: (Provider | EnvironmentProviders)[] = [
   { provide: FileSaver, useExisting: PhoneFileSaver },
   { provide: LinkSharer, useExisting: PhoneLinkSharer },
   { provide: FileOpener, useExisting: PhoneFileOpener },
+  // All pages lie on the phone already. Reading them ahead only holds up the first one on a slow phone.
+  { provide: PreloadingStrategy, useExisting: NoPreloading },
   provideAppInitializer(startApp),
 ];
 
