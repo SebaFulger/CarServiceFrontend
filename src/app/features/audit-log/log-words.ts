@@ -38,6 +38,15 @@ const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
   'DELETED ATTACHMENT': 'log.did.deletedFile',
   'CREATED SHARE_LINK': 'log.did.madeLink',
   'DELETED SHARE_LINK': 'log.did.stoppedLink',
+  'CREATED APPOINTMENT': 'log.did.madeAppointment',
+  'UPDATED APPOINTMENT': 'log.did.updatedAppointment',
+  'DELETED APPOINTMENT': 'log.did.deletedAppointment',
+};
+
+/** Whoever is not a colleague. */
+const OTHERS: Partial<Record<AuditEntry['actor'], TextKey>> = {
+  CUSTOMER: 'log.customer',
+  PLATFORM_ADMIN: 'log.platform',
 };
 
 const EXPORTS = {
@@ -144,14 +153,17 @@ export class LogWords {
   private readonly t = inject(Texts).t;
 
   /** Goes on after `who`, as in "Vlad Stănescu a modificat o lucrare". */
-  deed({ action, subject, subjectId, user, changes }: AuditEntry): string {
+  deed({ action, actor, subject, subjectId, user, changes }: AuditEntry): string {
     if (action === 'EXPORTED' && subject === 'SHOP') {
       return this.t(
         (EXPORTS as Partial<Record<string, TextKey>>)[changes[0]?.after ?? ''] ??
           'log.did.exported',
       );
     }
-    const own = subject === 'USER' && action === 'UPDATED' && subjectId === user?.id;
+    const own =
+      action === 'UPDATED' &&
+      ((subject === 'USER' && subjectId === user?.id) ||
+        (subject === 'CUSTOMER' && actor === 'CUSTOMER'));
     return this.t(
       own
         ? 'log.did.updatedSelf'
@@ -163,7 +175,7 @@ export class LogWords {
     if (actor === 'USER') {
       return user?.fullName ?? this.t('work.someone');
     }
-    return this.t(actor === 'PLATFORM_ADMIN' ? 'log.platform' : 'app.name');
+    return this.t(OTHERS[actor] ?? 'app.name');
   }
 
   /**

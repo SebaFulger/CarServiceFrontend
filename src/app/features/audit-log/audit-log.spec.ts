@@ -69,6 +69,19 @@ describe('AuditLog', () => {
       },
     ],
     [
+      'Clientul și-a modificat datele SMS despre mașină: da → nu',
+      {
+        actor: 'CUSTOMER',
+        user: undefined,
+        subject: 'CUSTOMER',
+        subjectId: 'customer-stefan',
+        changes: [{ field: 'smsConsent', before: 'true', after: 'false' }],
+      },
+    ],
+    ['Vlad Stănescu a făcut o programare', { action: 'CREATED', subject: 'APPOINTMENT' }],
+    ['Vlad Stănescu a modificat o programare', { subject: 'APPOINTMENT' }],
+    ['Vlad Stănescu a șters o programare', { action: 'DELETED', subject: 'APPOINTMENT' }],
+    [
       'Vlad Stănescu a adăugat o lucrare data: 18 dec. 2026 totalul: 640,50 lei',
       {
         action: 'CREATED',

@@ -2373,9 +2373,9 @@ export interface components {
         /** @enum {string} */
         AuditAction: "CREATED" | "UPDATED" | "DELETED" | "ARCHIVED" | "RESTORED" | "ERASED" | "CUSTOMER_CHANGED" | "CUSTOMER_CORRECTED" | "MILEAGE_OVERRIDDEN" | "SIGNED_IN" | "PASSWORD_CHANGED" | "EMAIL_CHANGED" | "INVITATION_ACCEPTED" | "EXPORTED" | "SUSPENDED" | "REACTIVATED" | "CLOSED";
         /** @enum {string} */
-        AuditSubject: "SHOP" | "USER" | "INVITATION" | "CUSTOMER" | "VEHICLE" | "SERVICE_RECORD" | "JOB_TEMPLATE" | "ATTACHMENT" | "SHARE_LINK";
+        AuditSubject: "SHOP" | "USER" | "INVITATION" | "CUSTOMER" | "VEHICLE" | "SERVICE_RECORD" | "JOB_TEMPLATE" | "ATTACHMENT" | "SHARE_LINK" | "APPOINTMENT";
         /** @enum {string} */
-        AuditActor: "USER" | "SYSTEM" | "PLATFORM_ADMIN";
+        AuditActor: "USER" | "SYSTEM" | "PLATFORM_ADMIN" | "CUSTOMER";
         AuditEntry: {
             /** Format: uuid */
             id: string;
