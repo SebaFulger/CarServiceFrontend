@@ -115,7 +115,7 @@ test('calls a customer about a paper that runs out, and books the car', async ({
 test('leads a new shop to its hours and its first car', async ({ page, shop }) => {
   await signIn(page, shop.owner);
   await page.getByRole('link', { name: 'Pune programul service-ului' }).click();
-  await page.getByRole('button', { name: 'Salvează programul' }).click();
+  await page.getByRole('button', { name: 'Salvează setările' }).click();
   await expect(page).toHaveURL('/today');
   await expect(page.getByRole('link', { name: 'Pune programul service-ului' })).toBeHidden();
   await expect(page.getByRole('link', { name: 'Adaugă prima mașină' })).toBeVisible();

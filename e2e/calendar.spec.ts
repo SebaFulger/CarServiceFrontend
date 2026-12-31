@@ -168,7 +168,7 @@ test('opens on Saturdays once the owner says so', async ({ page, shop }) => {
   await open(page, '/shop/settings');
   await page.getByRole('checkbox', { name: 'sâmbătă' }).check();
   await page.getByLabel('sâmbătă, până la').fill('13:00');
-  await page.getByRole('button', { name: 'Salvează programul' }).click();
+  await page.getByRole('button', { name: 'Salvează setările' }).click();
   await expect(page.getByRole('heading', { name: 'Date service' })).toBeVisible();
 
   await open(page, '/shop/settings');
