@@ -63,8 +63,9 @@ export class KeptJobText {
       ),
       ...field('work.done', 'description'),
       ...field('work.warranty', 'warrantyNote'),
-      ...lines.map(({ kind, description, quantity, unitPrice }) =>
-        [`${this.t(KIND_TEXTS[kind])}: ${description}`, `${quantity} × ${unitPrice}`].join(', '),
+      ...lines.map(
+        ({ kind, description, quantity, unitPrice }) =>
+          `${this.t(KIND_TEXTS[kind])}: ${description}, ${quantity} × ${unitPrice}`,
       ),
     ].join('\n');
   });
