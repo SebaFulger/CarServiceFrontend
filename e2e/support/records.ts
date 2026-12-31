@@ -12,7 +12,8 @@ export class Records {
 
   /** @returns the id of what was added */
   async add(
-    list: 'customers' | 'vehicles' | 'service-records' | 'job-templates',
+    list:
+      'customers' | 'vehicles' | 'service-records' | 'job-templates' | 'appointments' | 'time-off',
     data: object,
   ): Promise<string> {
     const { accessToken } = await this.signIn();
@@ -22,6 +23,11 @@ export class Records {
     });
     expect(answer.status(), `Adding to ${list}`).toBe(201);
     return ((await answer.json()) as { id: string }).id;
+  }
+
+  /** The only one in a new shop who can be booked. */
+  async ownerId(): Promise<string> {
+    return (await this.signIn()).user.id;
   }
 
   async addWork(vehicleId: string, changes: object = {}): Promise<string> {

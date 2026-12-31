@@ -1,0 +1,56 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+a {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--size-row);
+  padding-block: var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a:hover {
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+}
+
+.when {
+  line-height: var(--size-plate);
+  white-space: nowrap;
+}
+
+.when strong {
+  font-size: var(--font-size-control);
+}
+
+.when span,
+.meta {
+  color: var(--color-text-muted);
+}
+
+.what {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* All of it is on the page of the appointment. */
+.notes {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Enlarged text on a phone leaves no room for a column beside the time. */
+@container (max-width: 13rem) {
+  a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

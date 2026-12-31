@@ -26,6 +26,11 @@
         <ion-icon name="clipboard-outline" aria-hidden="true" />{{ t('shell.work') }}
       </a>
     </li>
+    <li>
+      <a routerLink="/calendar" routerLinkActive ariaCurrentWhenActive="page">
+        <ion-icon name="calendar-outline" aria-hidden="true" />{{ t('shell.calendar') }}
+      </a>
+    </li>
     @if (wide() && session.isOwner()) {
       <li>
         <a routerLink="/job-templates" routerLinkActive ariaCurrentWhenActive="page">
@@ -33,7 +38,7 @@
         </a>
       </li>
     }
-    @if (session.isOwner()) {
+    @if (wide() && session.isOwner()) {
       <li>
         <a routerLink="/team" routerLinkActive ariaCurrentWhenActive="page">
           <ion-icon name="people-outline" aria-hidden="true" />{{ t('shell.team') }}

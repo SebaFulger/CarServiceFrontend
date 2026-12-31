@@ -17,6 +17,7 @@ describe('Shell', () => {
       'Mașini',
       'Clienți',
       'Lucrări',
+      'Calendar',
       'Lucrări obișnuite',
       'Echipă',
       'Jurnal',
@@ -33,9 +34,16 @@ describe('Shell', () => {
       'Mașini',
       'Clienți',
       'Lucrări',
+      'Calendar',
       'Date service',
       `Cont Ioana Șerban ${name}`,
     ]);
+  });
+
+  it('has five places on a phone, for an owner as for everyone', async () => {
+    usePhone();
+
+    expect(await menu('OWNER')).toEqual(['Mașini', 'Clienți', 'Lucrări', 'Calendar', 'Cont']);
   });
 
   it('puts the button of a page on top of the navigation, however high enlarged text makes it', async () => {

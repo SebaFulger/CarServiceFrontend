@@ -218,6 +218,40 @@ export const routes: Routes = [
         loadComponent: async () => (await import('./features/outbox/outbox-page')).OutboxPage,
       },
       {
+        path: 'calendar',
+        title: 'calendar.title' satisfies TextKey,
+        loadComponent: async () => (await import('./features/calendar/calendar')).CalendarPage,
+      },
+      {
+        path: 'appointments/new',
+        title: 'appointmentForm.createTitle' satisfies TextKey,
+        canActivate: [roleGuard('OWNER', 'MECHANIC')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/calendar/appointment-form')).AppointmentForm,
+      },
+      {
+        path: 'appointments/:id',
+        title: 'appointment.title' satisfies TextKey,
+        loadComponent: async () =>
+          (await import('./features/calendar/appointment-sheet')).AppointmentSheet,
+      },
+      {
+        path: 'appointments/:id/edit',
+        title: 'appointmentForm.editTitle' satisfies TextKey,
+        canActivate: [roleGuard('OWNER', 'MECHANIC')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () =>
+          (await import('./features/calendar/appointment-form')).AppointmentForm,
+      },
+      {
+        path: 'time-off/new',
+        title: 'timeOff.title' satisfies TextKey,
+        canActivate: [roleGuard('OWNER')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () => (await import('./features/calendar/time-off-form')).TimeOffForm,
+      },
+      {
         path: 'job-templates',
         title: 'templates.title' satisfies TextKey,
         canActivate: [roleGuard('OWNER')],

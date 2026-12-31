@@ -5,7 +5,7 @@ import { Mailbox } from './support/mailbox';
 import { isPdf, textOfPdf } from './support/pdf';
 import { takePhoto } from './support/photos';
 import { MAILBOX } from './support/stack';
-import { contentOf, open } from './support/steps';
+import { contentOf, open, openTeam } from './support/steps';
 import { expect, test } from './support/test';
 
 // Two days side by side, and every page is looked at in both themes.
@@ -138,7 +138,7 @@ async function liveADay(day: Day): Promise<void> {
   await expectAccessible(owner);
 
   // A mechanic joins, on another device.
-  await link(owner, 'Echipă', 'Team').click();
+  await openTeam(owner, say('Echipă', 'Team'), say('Cont', 'Account'));
   await link(owner, 'Invită un coleg', 'Invite a colleague').click();
   await box(owner, 'Email', 'Email').fill(secrets.mechanicEmail);
   await owner.getByRole('radio', { name: say('Mecanic', 'Mechanic') }).check();

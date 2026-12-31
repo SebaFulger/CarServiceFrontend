@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { fillSignIn, signIn } from './support/steps';
+import { fillSignIn, signIn, openTeam } from './support/steps';
 import { expect, test } from './support/test';
 
 test('registers a shop with any link in the mailbox, also one that a stranger asked for', async ({
@@ -73,7 +73,7 @@ test('invites a mechanic, who joins from another device', async ({
   const email = `${randomUUID()}@example.test`;
   const password = randomUUID();
   await signIn(page, shop.owner);
-  await page.getByRole('link', { name: 'Echipă' }).click();
+  await openTeam(page);
   await page.getByRole('link', { name: 'Invită un coleg' }).click();
   await page.getByRole('textbox', { name: 'Email' }).fill(email);
   await page.getByRole('radio', { name: 'Mecanic' }).check();

@@ -47,12 +47,14 @@ describe('Account', () => {
     expect(screen.queryByRole('link', { name: 'Jurnal' })).toBeNull();
   });
 
-  it('leads an owner with a phone to the log and the usual jobs', async () => {
+  it('leads an owner with a phone to the team, the log and the usual jobs', async () => {
     usePhone();
     await openApp('/account', { as: 'OWNER' });
 
     const log = await screen.findByRole('link', { name: 'Jurnal' });
     expect(log.getAttribute('href')).toBe('/audit-log');
+    const team = screen.getByRole('link', { name: 'Echipă' });
+    expect(team.getAttribute('href')).toBe('/team');
     const usual = screen.getByRole('link', { name: 'Lucrări obișnuite' });
     expect(usual.getAttribute('href')).toBe('/job-templates');
   });

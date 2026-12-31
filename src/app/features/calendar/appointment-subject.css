@@ -1,0 +1,17 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+strong {
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+/* A long name takes two lines where many stand close together. All of it is on the page of the appointment. */
+:host(.small) strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

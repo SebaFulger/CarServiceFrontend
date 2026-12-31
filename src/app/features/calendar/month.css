@@ -1,0 +1,110 @@
+:host {
+  display: block;
+}
+
+table {
+  width: 100%;
+  border: var(--rule);
+  border-collapse: collapse;
+  background: var(--color-surface);
+  table-layout: fixed;
+}
+
+th {
+  height: var(--size-touch);
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--weight-label);
+}
+
+td {
+  height: var(--size-row);
+  padding: 0;
+  border: var(--rule);
+  vertical-align: top;
+}
+
+.closed {
+  background: var(--color-surface-sunken);
+}
+
+a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: var(--size-row);
+  padding: var(--space-1) 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a:hover {
+  background: var(--color-accent-soft);
+}
+
+a:focus-visible {
+  outline-offset: -2px;
+}
+
+.other a {
+  color: var(--color-text-muted);
+}
+
+[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+strong {
+  font-weight: var(--weight-strong);
+}
+
+.short {
+  color: var(--color-accent);
+}
+
+/* A phone has only room for the number. The words are still read out. */
+@media (max-width: 59.99rem) {
+  /* From edge to edge, so that seven days are wide enough for a finger with enlarged text too. */
+  :host {
+    margin-inline: calc(-1 * var(--space-4));
+  }
+
+  table {
+    border-inline: 0;
+  }
+
+  .long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 60rem) {
+  td {
+    height: 6rem;
+  }
+
+  a {
+    align-items: flex-start;
+    height: 100%;
+    min-height: 6rem;
+    padding: var(--space-2);
+  }
+
+  .short {
+    display: none;
+  }
+
+  .long {
+    font-size: var(--font-size-small);
+  }
+
+  .closed .long {
+    color: var(--color-text-muted);
+  }
+}

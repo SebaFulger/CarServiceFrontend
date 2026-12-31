@@ -1,0 +1,138 @@
+<app-page
+  [heading]="id() === undefined ? t('appointmentForm.createTitle') : t('appointmentForm.editTitle')"
+  [back]="back()"
+>
+  @if (subject().problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="subject().reload()" />
+  } @else if (ready()) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset>
+        <legend [class.visually-hidden]="!wide()">{{ t('appointmentForm.when') }}</legend>
+        <div class="who">
+          @if (knowsVehicle()) {
+            <app-field [label]="t('appointmentForm.vehicle')" [messages]="vehicleMessages">
+              <app-vehicle-picker formControlName="vehicle" />
+            </app-field>
+            <button class="link" type="button" (click)="switchTo(false)">
+              {{ t('appointmentForm.unknown') }}
+            </button>
+          } @else {
+            <app-field [label]="t('appointmentForm.contactName')">
+              <input
+                #contactName
+                class="control"
+                type="text"
+                formControlName="contactName"
+                appControl
+                autocomplete="off"
+                autocapitalize="words"
+              />
+            </app-field>
+            <app-field [label]="t('customer.phone')" [optional]="true" [messages]="phoneMessages">
+              <input
+                class="control numeric"
+                type="tel"
+                formControlName="contactPhone"
+                appControl
+                autocomplete="off"
+              />
+            </app-field>
+            <button class="link" type="button" (click)="switchTo(true)">
+              {{ t('appointmentForm.fromList') }}
+            </button>
+          }
+        </div>
+        <app-field
+          [label]="t('appointmentForm.day')"
+          [hint]="dayInWords()"
+          [messages]="dayMessages"
+        >
+          <input class="control numeric" type="date" formControlName="day" appControl appDay />
+        </app-field>
+        <div class="pair">
+          <app-field
+            [label]="t('appointmentForm.from')"
+            [messages]="startMessages()"
+            [messageParams]="messageParams()"
+          >
+            <input
+              class="control numeric"
+              type="time"
+              formControlName="startTime"
+              appControl
+              appTime
+            />
+          </app-field>
+          <app-field [label]="t('appointmentForm.to')" [messages]="endMessages()">
+            <input
+              class="control numeric"
+              type="time"
+              formControlName="endTime"
+              appControl
+              appTime
+              (input)="endTyped()"
+            />
+          </app-field>
+        </div>
+        <p class="closed" role="status">{{ isClosed() ? t('appointmentForm.closed') : '' }}</p>
+        @if (mechanic(); as mechanic) {
+          @if (calendar.problem()) {
+            <p class="note" role="status">
+              {{ t('appointmentForm.dayFailed') }}
+              <button class="link" type="button" (click)="calendar.reload()">
+                {{ t('action.retry') }}
+              </button>
+            </p>
+          } @else if (typedDay(); as day) {
+            @if (calendar.data(); as calendar) {
+              <app-mechanic-day
+                [mechanic]="mechanic"
+                [day]="day"
+                [calendar]="calendar"
+                [except]="appointment.data()"
+              />
+            }
+          }
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend [class.visually-hidden]="!wide()">{{ t('appointmentForm.what') }}</legend>
+        <app-field [label]="t('appointmentForm.mechanic')">
+          <span class="select">
+            <select class="control" formControlName="mechanicId" appControl>
+              <option value="">{{ t('appointmentForm.nobody') }}</option>
+              @for (colleague of mechanics(); track colleague.id) {
+                <option [value]="colleague.id">{{ colleague.fullName }}</option>
+              }
+            </select>
+          </span>
+        </app-field>
+        <app-field
+          [label]="t('appointmentForm.notes')"
+          [optional]="true"
+          [hint]="t('appointmentForm.notesHint')"
+        >
+          <textarea class="control" rows="3" formControlName="notes" appControl></textarea>
+        </app-field>
+        @if (asksConfirmation()) {
+          <label class="option">
+            <input type="checkbox" formControlName="isConfirmed" />
+            <span>
+              <strong>{{ t('appointmentForm.confirmed') }}</strong>
+              <span>{{ t('appointmentForm.confirmedHint') }}</span>
+            </span>
+          </label>
+        }
+      </fieldset>
+
+      <app-form-actions
+        [label]="t('appointmentForm.save')"
+        [cancel]="back().address"
+        (reload)="appointment.reload()"
+      />
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

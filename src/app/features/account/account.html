@@ -30,6 +30,7 @@
           @if (!wide()) {
             <a class="button button-quiet" routerLink="/shop">{{ t('account.shop') }}</a>
             @if (session.isOwner()) {
+              <a class="button button-quiet" routerLink="/team">{{ t('team.title') }}</a>
               <a class="button button-quiet" routerLink="/job-templates">
                 {{ t('templates.title') }}
               </a>

@@ -51,6 +51,8 @@ export class Field implements AfterContentInit {
   readonly labelHidden = input(false);
   /** Texts for this field where the general one would not say what to do. */
   readonly messages = input<FieldMessages>({});
+  /** What stands for the placeholders in them, such as the name of a colleague. */
+  readonly messageParams = input<Record<string, string>>({});
 
   /** For several radio buttons inside an `appControlGroup`, which no label can point at. */
   readonly group = input(false);
@@ -79,7 +81,10 @@ export class Field implements AfterContentInit {
       return this.t('field.tooLongFor', { limit: this.count('count.characters', detail.limit) });
     }
     // The API may be newer than this app and send a code without a text.
-    return this.t(own ?? (MESSAGES as FieldMessages)[code] ?? 'field.invalidFormat');
+    return this.t(
+      own ?? (MESSAGES as FieldMessages)[code] ?? 'field.invalidFormat',
+      this.messageParams(),
+    );
   });
 
   /** What a screen reader says after the label. */

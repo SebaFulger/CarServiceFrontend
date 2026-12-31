@@ -26,6 +26,18 @@
   background: var(--plate-band);
 }
 
+/* Beside a time in the narrow columns of a calendar. */
+:host(.small) {
+  height: var(--size-plate-small);
+  padding-inline-end: var(--space-1);
+  font-size: var(--font-size-meta);
+}
+
+:host(.small)::before {
+  width: 0.3125rem;
+  margin-inline-end: var(--space-1);
+}
+
 /* With enlarged text it may take two lines, like a square plate, rather than lose its end. */
 :host(.large) {
   flex: 0 1 auto;

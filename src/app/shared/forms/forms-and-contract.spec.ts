@@ -4,6 +4,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { bodyOf, currentUser, nextRequest, refuse } from '../../../testing/api';
 import { mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import {
+  APPOINTMENT,
+  calendarOf,
   CUSTOMER,
   INVITATION,
   pageOf,
@@ -20,9 +22,11 @@ import {
   ChangePasswordRequest,
   ChangeVehicleCustomerRequest,
   ConfirmRegistrationRequest,
+  CreateAppointmentRequest,
   CreateCustomerRequest,
   CreateJobTemplateRequest,
   CreateServiceRecordRequest,
+  CreateTimeOffRequest,
   CreateVehicleRequest,
   InviteUserRequest,
   LoginRequest,
@@ -31,6 +35,7 @@ import {
   ResetPasswordRequest,
   Role,
   SetMaintenanceRequest,
+  UpdateAppointmentRequest,
   UpdateCurrentUserRequest,
   UpdateCustomerRequest,
   UpdateJobTemplateRequest,
@@ -188,6 +193,22 @@ const template: Record<keyof CreateJobTemplateRequest, Typed | Given> = {
   lines: { sent: [] },
   // Its two limits are checked in `job-templates.spec.ts`.
   maintenance: { sent: {} },
+};
+
+const appointment: Record<keyof CreateAppointmentRequest, Typed | Given> = {
+  vehicleId: { sent: undefined },
+  contactName: text('Numele clientului', 120),
+  contactPhone: phone(/Telefon/),
+  day: {
+    label: 'Ziua',
+    allowed: '2028-12-22',
+    refused: ['2026-12-21', '2028-12-23', ''],
+  },
+  startTime: { label: 'De la', allowed: '00:00', refused: [''] },
+  endTime: { label: 'Până la', allowed: '23:59', refused: ['00:00', ''] },
+  status: { sent: 'CONFIRMED' },
+  mechanicId: { sent: 'user-ioana' },
+  notes: text(/Ce are de făcut/, 500, true),
 };
 
 /** Every request body of the contract that the web app sends. */
@@ -448,6 +469,50 @@ const FORMS = {
     send: ['PUT', '/api/v1/service-records/record-oil'],
     body: { ...work, mechanicId: { sent: 'user-vlad' }, version: { sent: 1 } },
   } satisfies Form<UpdateServiceRecordRequest>,
+  CreateAppointmentRequest: {
+    page: '/appointments/new',
+    as: 'MECHANIC',
+    open: async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Nu știu mașina încă' }));
+      await screen.findByLabelText('Numele clientului');
+    },
+    button: 'Salvează programarea',
+    send: ['POST', '/api/v1/appointments'],
+    body: appointment,
+  } satisfies Form<CreateAppointmentRequest>,
+  UpdateAppointmentRequest: {
+    page: '/appointments/appointment-1/edit',
+    as: 'MECHANIC',
+    data: [
+      '/api/v1/appointments/appointment-1',
+      { ...APPOINTMENT, vehicle: undefined, contactName: 'Radu' },
+    ],
+    button: 'Salvează programarea',
+    send: ['PUT', '/api/v1/appointments/appointment-1'],
+    body: { ...appointment, mechanicId: { sent: 'user-vlad' }, version: { sent: 3 } },
+  } satisfies Form<UpdateAppointmentRequest>,
+  CreateTimeOffRequest: {
+    page: '/time-off/new',
+    as: 'OWNER',
+    data: ['/api/v1/appointments', calendarOf([])],
+    open: async () => {
+      const who = await screen.findByLabelText('Cine');
+      await screen.findByRole('option', { name: 'Vlad Stănescu' });
+      fireEvent.change(who, { target: { value: 'user-vlad' } });
+    },
+    button: 'Salvează zilele libere',
+    send: ['POST', '/api/v1/time-off'],
+    body: {
+      mechanicId: { sent: 'user-vlad' },
+      fromDay: { label: 'Prima zi', allowed: '2026-12-22', refused: [''] },
+      toDay: {
+        label: 'Ultima zi',
+        allowed: '2027-02-19',
+        refused: ['2027-02-20', '2026-12-21', ''],
+      },
+      notes: text(/Motiv/, 500, true),
+    },
+  } satisfies Form<CreateTimeOffRequest>,
   UpdateShopSettingsRequest: {
     page: '/shop/settings',
     as: 'OWNER',

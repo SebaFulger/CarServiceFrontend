@@ -14,6 +14,7 @@ import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   albumsOutline,
+  calendarOutline,
   carOutline,
   clipboardOutline,
   peopleOutline,
@@ -64,6 +65,7 @@ export class Shell {
   constructor() {
     addIcons({
       albumsOutline,
+      calendarOutline,
       carOutline,
       clipboardOutline,
       peopleOutline,
