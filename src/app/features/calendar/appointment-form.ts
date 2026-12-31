@@ -188,6 +188,9 @@ export class AppointmentForm {
   private readonly copy = inject(OFFLINE_COPY);
   /** Only the server knows whether an hour is free, so nothing can be booked. */
   protected readonly signalMissing = computed(() => this.copy?.asOf() !== undefined);
+  protected readonly needsSignal = computed(() =>
+    this.t(this.id() === undefined ? 'appointmentForm.needsSignal' : 'appointment.needsSignal'),
+  );
   /** What somebody has typed already stays on the screen. */
   protected readonly isBegun = computed(() => {
     this.typed();

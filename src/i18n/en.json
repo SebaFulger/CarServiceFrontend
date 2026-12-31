@@ -540,7 +540,7 @@
     "keep": "Keep it",
     "busy": "{{ name }} already has something else at that time. Move the appointment or choose another mechanic.",
     "stale": "Someone else has changed the appointment in the meantime. This is how it is now.",
-    "needsSignal": "To change the appointment you need a signal. You can start the work without one."
+    "needsSignal": "To change the appointment you need a signal."
   },
   "appointmentForm": {
     "createTitle": "New appointment",

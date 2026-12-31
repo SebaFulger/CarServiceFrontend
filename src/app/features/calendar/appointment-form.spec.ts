@@ -69,16 +69,19 @@ describe('the form of an appointment', () => {
       TestBed.overrideProvider(OFFLINE_COPY, { useValue: { asOf, complete: signal(true) } });
     });
 
-    it.each(['/appointments/new', '/appointments/appointment-1/edit'])(
+    it.each([
+      ['/appointments/new', NEEDS_SIGNAL],
+      ['/appointments/appointment-1/edit', 'Ca să schimbi programarea ai nevoie de semnal.'],
+    ])(
       'says on %s that there is no signal before anybody types, and shows the form once there is one',
-      async (page) => {
+      async (page, text) => {
         asOf.set(Date.parse('2027-01-11T07:00:00Z'));
         const user = await openApp(page, { as: 'MECHANIC' });
         if (page.endsWith('/edit')) {
           (await nextRequest('GET', ONE)).flush(APPOINTMENT);
         }
         loseConnection(await nextRequest('GET', '/api/v1/shop/settings'));
-        expect(textOf(await screen.findByRole('alert'))).toContain(NEEDS_SIGNAL);
+        expect(textOf(await screen.findByRole('alert'))).toContain(text);
         expect(saveButton()).toBeNull();
 
         await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));

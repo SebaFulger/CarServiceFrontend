@@ -3,7 +3,7 @@
   [back]="back()"
 >
   @if (signalMissing() && !isBegun()) {
-    <app-message role="alert" [text]="t('appointmentForm.needsSignal')">
+    <app-message role="alert" [text]="needsSignal()">
       <button class="button button-quiet" type="button" (click)="settings.reload()">
         {{ t('action.retry') }}
       </button>
@@ -12,7 +12,7 @@
     <app-problem-message [problem]="problem" (retry)="subject().reload()" />
   } @else if (ready()) {
     @if (signalMissing()) {
-      <app-notice>{{ t('appointmentForm.needsSignal') }}</app-notice>
+      <app-notice>{{ needsSignal() }}</app-notice>
     }
     <form class="form" [formGroup]="form" [appSaveForm]="save">
       <fieldset>

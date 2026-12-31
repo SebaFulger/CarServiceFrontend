@@ -200,8 +200,7 @@ describe('the page of an appointment', () => {
 
   describe('on a phone without a signal', () => {
     const asOf = signal<number | undefined>(undefined);
-    const NEEDS_SIGNAL =
-      'Ca să schimbi programarea ai nevoie de semnal. Lucrarea o poți începe și fără.';
+    const NEEDS_SIGNAL = 'Ca să schimbi programarea ai nevoie de semnal.';
 
     beforeEach(() => {
       usePhone();

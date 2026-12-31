@@ -540,7 +540,7 @@
     "keep": "Păstreaz-o",
     "busy": "{{ name }} are deja altceva la ora asta. Mută programarea sau alege alt mecanic.",
     "stale": "Altcineva a schimbat programarea între timp. Acum o vezi așa cum este.",
-    "needsSignal": "Ca să schimbi programarea ai nevoie de semnal. Lucrarea o poți începe și fără."
+    "needsSignal": "Ca să schimbi programarea ai nevoie de semnal."
   },
   "appointmentForm": {
     "createTitle": "Programare nouă",
