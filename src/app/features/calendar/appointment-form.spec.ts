@@ -105,9 +105,8 @@ describe('the form of an appointment', () => {
 
       expect(textOf(await screen.findByRole('alert'))).toBe(NEEDS_SIGNAL);
       expect(input(/Ce are de făcut/).value).toBe('Frâne');
-      await waitFor(() => {
-        expect(main()).not.toContain('nu are nimic');
-      });
+      await drawn();
+      expect(main()).not.toContain('nu are nimic');
       // The phone does not know the whole team.
       expect(input('Mecanic').value).toBe('user-vlad');
     });
