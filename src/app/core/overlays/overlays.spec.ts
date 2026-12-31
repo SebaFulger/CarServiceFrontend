@@ -43,6 +43,15 @@ describe('Overlays', () => {
     expect(dialogs()).toHaveLength(1);
   });
 
+  it('says nothing any more once the app is closed', async () => {
+    await openRecord();
+    const message = TestBed.inject(Overlays).notify('Ceasul telefonului nu merge bine.');
+    // Before Ionic has arrived.
+    TestBed.resetTestingModule();
+
+    await expect(message).resolves.toBeUndefined();
+  });
+
   it('says whether there was something to close, for the button of a phone that leads back', async () => {
     const { user, remove } = await openRecord();
     const overlays = TestBed.inject(Overlays);

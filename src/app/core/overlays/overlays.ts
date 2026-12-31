@@ -1,4 +1,4 @@
-import { afterNextRender, effect, inject, Injectable, Injector } from '@angular/core';
+import { afterNextRender, DestroyRef, effect, inject, Injectable, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router } from '@angular/router';
 import type { OverlayEventDetail } from '@ionic/core';
@@ -36,6 +36,7 @@ const TOAST_MS = 5000;
 @Injectable({ providedIn: 'root' })
 export class Overlays {
   private readonly injector = inject(Injector);
+  private readonly app = inject(DestroyRef);
   private readonly t = inject(Texts).t;
   private readonly problemTexts = inject(ProblemTexts);
   private readonly wide = inject(Viewport).wide;
@@ -132,6 +133,9 @@ export class Overlays {
     } catch {
       // Without a word it would look as if nothing had been pressed.
       window.alert(message);
+      return;
+    }
+    if (this.app.destroyed) {
       return;
     }
     // Often the page has only just opened. Its dock has to be there, or the message would cover it.
