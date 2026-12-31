@@ -3,11 +3,15 @@ import { Capacitor } from '@capacitor/core';
 import { Location } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { pathOf } from '../core/layout/path-of';
+import { Visits } from '../core/layout/visits';
 import { Overlays } from '../core/overlays/overlays';
 import { Session } from '../core/session/session';
 import { AppWindow } from './app-window';
 import { Outdated } from './outdated';
 import { PhoneLock } from './phone-lock';
+
+/** Whoever is signed in is sent from these to the first page. */
+const FOR_STRANGERS = ['/', '/sign-in', '/register', '/forgot-password'];
 
 /**
  * The back button or gesture of Android, and a swipe from the edge on iOS: first what lies on top of the page, then the
@@ -20,6 +24,7 @@ export class BackButton {
   private readonly session = inject(Session);
   private readonly lock = inject(PhoneLock);
   private readonly outdated = inject(Outdated);
+  private readonly visits = inject(Visits);
 
   start(): void {
     const press = ({ canGoBack }: { canGoBack: boolean }) => {
@@ -39,16 +44,27 @@ export class BackButton {
         void App.minimizeApp();
       }
     } else {
+      letGoOfField();
       this.location.back();
     }
   }
 
-  /** Behind it are only pages of someone who has left. They would lead right back here. */
+  /** Behind it are only pages that lead right back here: of someone who has left, or from before they signed in. */
   private isDoor(): boolean {
-    return (
-      this.session.status() === 'anonymous' &&
-      ['', '/', '/sign-in'].includes(pathOf(this.location.path()))
-    );
+    return this.session.status() === 'anonymous'
+      ? ['', '/', '/sign-in'].includes(pathOf(this.location.path()))
+      : FOR_STRANGERS.some((path) => this.visits.isBehind(path));
+  }
+}
+
+/**
+ * The keyboard is closed by now, or "back" would have closed that and not come here. If the page asks whether to leave, the
+ * focus would return to the field with the answer and open the keyboard again, and the next "back" would only close that.
+ */
+function letGoOfField(): void {
+  const { activeElement } = document;
+  if (activeElement instanceof HTMLElement && activeElement.matches('input, textarea')) {
+    activeElement.blur();
   }
 }
 

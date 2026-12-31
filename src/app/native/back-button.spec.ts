@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { screen, waitFor } from '@testing-library/dom';
-import { nextRequest, refuse } from '../../testing/api';
+import { currentUser, nextRequest, refuse } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
-import { arriveAt, install, letIn, openPhoneApp } from '../../testing/open-phone-app';
+import { arriveAt, install, letIn, openPhoneApp, phoneSession } from '../../testing/open-phone-app';
 import { pageOf } from '../../testing/records';
 import { Overlays } from '../core/overlays/overlays';
 
@@ -48,6 +48,27 @@ describe('the back button of Android', () => {
     expect(left()).toBe(0);
   });
 
+  /** Android opens the keyboard for a field that gets the focus, and the next "back" would only close that. */
+  it('leaves the field alone after the question whether to leave', async () => {
+    const user = await signedIn();
+    await user.click(await screen.findByRole('link', { name: /Schimbă numele/ }));
+    await arriveAt('/account/name');
+    (await nextRequest('GET', '/api/v1/users/me')).flush(currentUser());
+    const field = await screen.findByLabelText('Numele tău');
+    await user.type(field, 'x');
+    press();
+    await screen.findByText('Pleci fără să salvezi?');
+    press();
+    await waitFor(() => {
+      expect(screen.queryByText('Pleci fără să salvezi?')).toBeNull();
+    });
+    await arriveAt('/account/name');
+
+    expect(document.activeElement).not.toBe(field);
+    press();
+    await screen.findByText('Pleci fără să salvezi?');
+  });
+
   it('closes suggestions before it goes back', async () => {
     await signedIn();
     const box = document.createElement('input');
@@ -70,6 +91,25 @@ describe('the back button of Android', () => {
     await waitFor(() => {
       expect(left()).toBe(1);
     });
+  });
+
+  it('leaves the app right after signing in, and not only at the second try', async () => {
+    install(phone);
+    // Nothing is asked about a lock.
+    phone.hasCode = false;
+    const user = await openPhoneApp();
+    await user.click((await screen.findAllByRole('link', { name: 'Intră în cont' }))[0]);
+    await user.type(await screen.findByLabelText('Email'), 'ioana@atelier-nord.test');
+    await user.type(screen.getByLabelText('Parolă'), 'o parola lunga');
+    await user.click(screen.getByRole('button', { name: 'Intră în cont' }));
+    (await nextRequest('POST', '/api/v1/auth/mobile/login')).flush(phoneSession('refresh-1'));
+    await arriveAt('/vehicles');
+    press();
+
+    await waitFor(() => {
+      expect(left()).toBe(1);
+    });
+    await arriveAt('/vehicles');
   });
 
   it('does not lead someone who has left back to pages that turn them away', async () => {
