@@ -14,7 +14,7 @@ import {
 import { FetchCall, fakeFetch } from '../../../testing/fake-fetch';
 import { holdTimers } from '../../../testing/hold-timers';
 import { usePhone } from '../../../testing/media';
-import { address, openApp, textOf } from '../../../testing/open-app';
+import { address, drawn, openApp, textOf } from '../../../testing/open-app';
 import { DUE, pageOf, VEHICLE } from '../../../testing/records';
 import { ContactChannel, DueItem, DueVehicle, MessageStatus, Role } from '../../core/api/models';
 
@@ -368,6 +368,19 @@ describe('whom to call', () => {
       await screen.findByRole('heading', { name: 'Intră în cont' });
 
       timers.pass();
+      expectNothingSent();
+    });
+
+    it('is not sent again by whoever comes after that person', async () => {
+      const network = fakeFetch();
+      await openAndNote();
+      hide();
+      const call = await network.next('POST', TOLD);
+      new BroadcastChannel('carservice.session').postMessage(closedElsewhere('signed-out'));
+      await screen.findByRole('heading', { name: 'Intră în cont' });
+
+      call.answer(401);
+      await drawn();
       expectNothingSent();
     });
 

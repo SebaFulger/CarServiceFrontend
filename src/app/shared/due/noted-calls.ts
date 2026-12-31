@@ -119,12 +119,16 @@ export class NotedCalls {
   }
 
   private async sendOnTheWayOut(vehicle: VehicleSummary): Promise<void> {
-    const { accessToken } = this.session;
+    const { accessToken, sitting } = this.session;
     this.beginSending(vehicle);
-    if (
+    const isNoted =
       accessToken !== undefined &&
-      (await this.remindersApi.noteCallOnTheWayOut(vehicle.id, accessToken))
-    ) {
+      (await this.remindersApi.noteCallOnTheWayOut(vehicle.id, accessToken));
+    if (sitting.aborted) {
+      // Whoever is signed in by now must not send it for them.
+      return;
+    }
+    if (isNoted) {
       this.arrived(vehicle);
     } else {
       // The page is still here after all, and the session may only have to be renewed.
