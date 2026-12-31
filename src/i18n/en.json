@@ -924,8 +924,8 @@
     "pricesMissing": "The price is missing on {{ lines }}.",
     "takeOut": "Take it out again",
     "noRoom": "There is no room for it: a work order has 50 lines at most.",
-    "types": "What was done",
-    "typesHint": "What you tick is counted anew from this work order.",
+    "types": "What comes back at an interval",
+    "typesHint": "Tick what you have done. We count again from this work order.",
     "typesFull": "You can tick at most 10.",
     "dueAt": "“{{ name }}” was due at {{ mileage }}. Was it done?",
     "dueOn": "“{{ name }}” was due on {{ day }}. Was it done?",
@@ -947,7 +947,7 @@
     "add": "New usual job",
     "about": "With these, a new work order is filled in with two taps. Prices can wait until then.",
     "emptyTitle": "No usual jobs yet",
-    "emptyText": "Prepare once what you do often, and the form of a work order fills itself in. You can start from {{ jobs }}: oil, brakes, timing belt and more. Those that come back have an interval, but what the book of the car says counts more. Change them whenever you like.",
+    "emptyText": "Prepare once what you do often, and the form of a work order fills itself in. You can start from {{ jobs }}: oil, brakes, timing belt and more. Those that come back have an interval, but what the service book says counts more. Change them whenever you like.",
     "addUsual": "Add the usual jobs",
     "adding": "Adding…",
     "addRest": "Add the rest",
@@ -973,7 +973,7 @@
     "deleteText": "It only disappears from the list of usual jobs. Work orders saved with it stay as they are, but no vehicle is due for it any more.",
     "deleted": "“{{ name }}” was deleted.",
     "interval": "Comes back",
-    "intervalHint": "Whichever is reached first counts. Look in the book of the car: what it says comes first. Leave it empty if it depends on wear.",
+    "intervalHint": "Whichever is reached first counts. Look in the service book: what it says comes first. Leave it empty if it depends on wear.",
     "intervalLater": "A change here counts for each vehicle only from its next job of this kind."
   },
   "usual": {

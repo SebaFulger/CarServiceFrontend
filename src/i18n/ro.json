@@ -924,8 +924,8 @@
     "pricesMissing": "Lipsește prețul la {{ lines }}.",
     "takeOut": "Scoate ce am adăugat",
     "noRoom": "Nu mai încape: o lucrare are cel mult 50 de rânduri.",
-    "types": "Ce s-a făcut",
-    "typesHint": "Ce bifezi se socotește din nou de la lucrarea aceasta.",
+    "types": "Ce se reface la interval",
+    "typesHint": "Bifează ce ai făcut. Numărăm din nou de la lucrarea aceasta.",
     "typesFull": "Poți bifa cel mult 10.",
     "dueAt": "„{{ name }}” era de făcut la {{ mileage }}. S-a făcut?",
     "dueOn": "„{{ name }}” era de făcut pe {{ day }}. S-a făcut?",
@@ -947,7 +947,7 @@
     "add": "Lucrare obișnuită nouă",
     "about": "Cu ele, o lucrare nouă se completează din două atingeri. Prețurile le poți lăsa pentru atunci.",
     "emptyTitle": "Nicio lucrare obișnuită încă",
-    "emptyText": "Pregătește o dată ce faci des, iar formularul unei lucrări se completează singur. Poți porni de la {{ jobs }}: ulei, frâne, distribuție și altele. La cele care revin am pus la cât se refac, dar contează ce scrie în cartea mașinii. Le schimbi oricând.",
+    "emptyText": "Pregătește o dată ce faci des, iar formularul unei lucrări se completează singur. Poți porni de la {{ jobs }}: ulei, frâne, distribuție și altele. La cele care revin am pus la cât se refac, dar contează ce scrie în manualul mașinii. Le schimbi oricând.",
     "addUsual": "Adaugă lucrările obișnuite",
     "adding": "Se adaugă…",
     "addRest": "Adaugă și restul",
@@ -973,7 +973,7 @@
     "deleteText": "Dispare doar din lista de lucrări obișnuite. Lucrările salvate cu ea rămân cum sunt, dar mașinile nu mai apar la rând pentru ea.",
     "deleted": "„{{ name }}” a fost ștearsă.",
     "interval": "Se reface la",
-    "intervalHint": "Contează ce vine întâi. Uită-te în cartea mașinii: ce scrie acolo are întâietate. Lasă gol dacă depinde de uzură.",
+    "intervalHint": "Contează ce vine întâi. Uită-te în manualul mașinii: ce scrie acolo are întâietate. Lasă gol dacă depinde de uzură.",
     "intervalLater": "O schimbare aici contează pentru fiecare mașină abia de la următoarea lucrare de acest fel."
   },
   "usual": {

@@ -49,7 +49,7 @@ describe('what was done, in the form of a job', () => {
     vi.useRealTimers();
   });
 
-  const ticks = () => within(screen.getByRole('group', { name: 'Ce s-a făcut' }));
+  const ticks = () => within(screen.getByRole('group', { name: 'Ce se reface la interval' }));
   const names = () =>
     ticks()
       .getAllByRole<HTMLInputElement>('checkbox')
@@ -75,7 +75,7 @@ describe('what was done, in the form of a job', () => {
     (await nextRequest('GET', RECORD_URL)).flush({ ...RECORD, ...record });
     (await nextRequest('GET', TEMPLATES)).flush(pageOf(ALL));
     (await nextRequest('GET', PLAN)).flush({ items: [] });
-    await screen.findByRole('group', { name: 'Ce s-a făcut' });
+    await screen.findByRole('group', { name: 'Ce se reface la interval' });
     return user;
   }
 
@@ -187,7 +187,7 @@ describe('what was done, in the form of a job', () => {
     (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
     (await nextRequest('GET', TEMPLATES)).flush(pageOf(ALL));
     loseConnection(await nextRequest('GET', PLAN));
-    await screen.findByRole('group', { name: 'Ce s-a făcut' });
+    await screen.findByRole('group', { name: 'Ce se reface la interval' });
     await fillIn(user);
     await user.click(box('Anvelope'));
     await user.click(save());
@@ -262,7 +262,7 @@ describe('what was done, in the form of a job', () => {
 
   it('takes no room from a mechanic when nothing comes back', async () => {
     await openNew([], { templates: [PADS] });
-    expect(screen.queryByRole('group', { name: 'Ce s-a făcut' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Ce se reface la interval' })).toBeNull();
     expect(screen.queryByText(/la cât se refac/)).toBeNull();
   });
 
