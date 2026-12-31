@@ -273,6 +273,13 @@ export const routes: Routes = [
         loadComponent: async () => (await import('./features/shop/shop-form')).ShopForm,
       },
       {
+        path: 'shop/settings',
+        title: 'hours.title' satisfies TextKey,
+        canActivate: [roleGuard('OWNER')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: async () => (await import('./features/shop/hours-form')).HoursForm,
+      },
+      {
         path: 'shop/close',
         title: 'closing.title' satisfies TextKey,
         canActivate: [roleGuard('OWNER')],

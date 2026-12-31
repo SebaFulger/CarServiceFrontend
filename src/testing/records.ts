@@ -1,6 +1,9 @@
 import {
+  ApiShopSettings,
+  Appointment,
   Attachment,
   AuditEntry,
+  Calendar,
   Customer,
   InvitationPreview,
   JobTemplate,
@@ -139,6 +142,49 @@ export const OIL_DUE: Maintenance = {
   dueOn: '2027-08-03',
   estimated: true,
   version: 2,
+};
+
+/** Ten o'clock on a Tuesday, for the car above. */
+export const APPOINTMENT: Appointment = {
+  id: 'appointment-1',
+  day: '2027-01-12',
+  startTime: '10:00',
+  endTime: '11:00',
+  status: 'CONFIRMED',
+  mechanic: { id: 'user-vlad', fullName: 'Vlad Stănescu' },
+  vehicle: { id: 'vehicle-logan', licensePlate: 'CJ12STF', brand: 'Dacia', model: 'Logan MCV' },
+  customer: { id: 'customer-stefan', name: 'Ștefan Țurcanu', phone: '0744 118 203' },
+  notes: 'Zgomot la frână',
+  createdAt: '2027-01-02T08:00:00Z',
+  updatedAt: '2027-01-02T08:00:00Z',
+  version: 3,
+};
+
+/** Some days of the calendar, with the two who can be booked. */
+export function calendarOf(
+  appointments: readonly Appointment[],
+  rest: Partial<Calendar> = {},
+): Calendar {
+  return {
+    complete: true,
+    appointments: [...appointments],
+    timeOff: [],
+    mechanics: [
+      { id: 'user-ioana', fullName: 'Ioana Șerban' },
+      { id: 'user-vlad', fullName: 'Vlad Stănescu' },
+    ],
+    ...rest,
+  };
+}
+
+/** Nobody has saved any yet. */
+export const SETTINGS: ApiShopSettings = {
+  openingHours: (['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'] as const).map(
+    (weekday) => ({ weekday, opens: '08:00', closes: '17:00' }),
+  ),
+  notices: [],
+  sms: { available: false, used: 0, limit: 100 },
+  version: -1,
 };
 
 /** One page as the API returns it. The total may be larger than what is on the page. */

@@ -482,6 +482,17 @@
     "cancelled": "Anulată",
     "noShow": "Nu a venit"
   },
+  "hours": {
+    "title": "Programul service-ului",
+    "about": "După el se desenează calendarul. Poți programa și în afara lui.",
+    "closed": "Închis",
+    "from": "{{ day }}, de la",
+    "to": "{{ day }}, până la",
+    "timeFormat": "Scrie ora întreagă, de exemplu 08:00.",
+    "order": "Ora de închidere trebuie să fie după cea de deschidere.",
+    "save": "Salvează programul",
+    "saved": "Programul a fost salvat."
+  },
   "customers": {
     "title": "Clienți",
     "add": "Client nou",

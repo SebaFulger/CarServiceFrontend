@@ -482,6 +482,17 @@
     "cancelled": "Cancelled",
     "noShow": "Did not come"
   },
+  "hours": {
+    "title": "Opening hours",
+    "about": "The calendar follows these hours. You can still book outside of them.",
+    "closed": "Closed",
+    "from": "{{ day }}, from",
+    "to": "{{ day }}, to",
+    "timeFormat": "Enter the full time, for example 08:00.",
+    "order": "Closing time has to be after opening time.",
+    "save": "Save the opening hours",
+    "saved": "The opening hours were saved."
+  },
   "customers": {
     "title": "Customers",
     "add": "New customer",

@@ -8,6 +8,7 @@ import {
   INVITATION,
   pageOf,
   RECORD,
+  SETTINGS,
   SHOP,
   TEMPLATE,
   VEHICLE,
@@ -35,6 +36,7 @@ import {
   UpdateJobTemplateRequest,
   UpdateServiceRecordRequest,
   UpdateShopRequest,
+  UpdateShopSettingsRequest,
   UpdateUserRequest,
   UpdateVehicleRequest,
 } from '../../core/api/models';
@@ -446,6 +448,19 @@ const FORMS = {
     send: ['PUT', '/api/v1/service-records/record-oil'],
     body: { ...work, mechanicId: { sent: 'user-vlad' }, version: { sent: 1 } },
   } satisfies Form<UpdateServiceRecordRequest>,
+  UpdateShopSettingsRequest: {
+    page: '/shop/settings',
+    as: 'OWNER',
+    data: ['/api/v1/shop/settings', SETTINGS],
+    button: 'Salvează programul',
+    send: ['PUT', '/api/v1/shop/settings'],
+    // Its times are checked in `hours-form.spec.ts`.
+    body: {
+      openingHours: { sent: SETTINGS.openingHours },
+      notices: { sent: [] },
+      version: { sent: -1 },
+    },
+  } satisfies Form<UpdateShopSettingsRequest>,
   CreateJobTemplateRequest: {
     page: '/job-templates/new',
     as: 'OWNER',

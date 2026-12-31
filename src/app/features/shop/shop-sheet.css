@@ -4,11 +4,14 @@
   border-top: 0;
 }
 
-.exports {
+.more {
   display: inline-flex;
   align-items: center;
   align-self: start;
   min-height: var(--size-touch);
+}
+
+.facts + .more {
   margin-top: var(--space-3);
 }
 

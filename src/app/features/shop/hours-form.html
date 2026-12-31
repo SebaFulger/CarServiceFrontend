@@ -1,0 +1,63 @@
+<app-page [heading]="t('hours.title')" [back]="back()">
+  @if (settings.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="settings.reload()" />
+  } @else if (settings.data()) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset formArrayName="openingHours">
+        <p class="note">{{ t('hours.about') }}</p>
+        @for (line of days.controls; track line; let index = $index) {
+          <div class="day" [formGroupName]="index">
+            <label>
+              <input
+                #box
+                type="checkbox"
+                [checked]="open()[index]"
+                (change)="turn(index, box.checked)"
+              />
+              <strong>{{ names()[index] }}</strong>
+            </label>
+            @if (open()[index]) {
+              <app-field
+                [label]="t('hours.from', { day: names()[index] })"
+                [labelHidden]="true"
+                [messages]="opensMessages"
+              >
+                <input
+                  class="control numeric"
+                  type="time"
+                  formControlName="opens"
+                  appControl
+                  appTime
+                  (change)="opensTyped(index)"
+                />
+              </app-field>
+              <span aria-hidden="true">–</span>
+              <app-field
+                [label]="t('hours.to', { day: names()[index] })"
+                [labelHidden]="true"
+                [messages]="closesMessages"
+              >
+                <input
+                  class="control numeric"
+                  type="time"
+                  formControlName="closes"
+                  appControl
+                  appTime
+                />
+              </app-field>
+            } @else {
+              <p>{{ t('hours.closed') }}</p>
+            }
+          </div>
+        }
+      </fieldset>
+      <app-form-actions
+        [label]="t('hours.save')"
+        [cancel]="back().address"
+        (reload)="settings.reload()"
+      />
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

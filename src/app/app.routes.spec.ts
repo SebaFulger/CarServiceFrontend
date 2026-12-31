@@ -41,6 +41,7 @@ const PAGES: Record<string, { readonly heading: string; readonly roles: readonly
   'team/:id': { heading: 'Coleg', roles: OWNERS },
   shop: { heading: 'Date service', roles: EVERYONE },
   'shop/edit': { heading: 'Modifică datele service-ului', roles: OWNERS },
+  'shop/settings': { heading: 'Programul service-ului', roles: OWNERS },
   'shop/close': { heading: 'Închide contul service-ului', roles: OWNERS },
   exports: { heading: 'Descarcă datele', roles: OWNERS },
   'audit-log': { heading: 'Jurnal', roles: OWNERS },

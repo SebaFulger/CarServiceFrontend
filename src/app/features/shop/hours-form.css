@@ -1,0 +1,57 @@
+.note,
+.day > p {
+  color: var(--color-text-muted);
+}
+
+fieldset {
+  gap: 0;
+}
+
+.day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-bottom: var(--rule);
+}
+
+/* In columns as long as there is room for a day and its two times, and with enlarged text below each other. */
+.day app-field {
+  flex: 1 1 5.5rem;
+}
+
+.day app-field .control {
+  padding-inline: var(--space-2);
+}
+
+.day > p,
+.day > span {
+  line-height: var(--size-control);
+}
+
+.day > p {
+  flex: 2 1 11rem;
+}
+
+label {
+  display: flex;
+  flex: 1 1 6rem;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-control);
+  cursor: pointer;
+}
+
+label input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+/* The language writes them small, and here each begins a line. */
+strong::first-letter {
+  text-transform: uppercase;
+}
