@@ -792,7 +792,9 @@
     "wasDone": "Da",
     "notDone": "Nu",
     "noneComesBack": "Spune la lucrările obișnuite la cât se refac, iar aici bifezi ce s-a făcut.",
-    "toTemplates": "Deschide-le într-o filă nouă"
+    "toTemplates": "Deschide-le într-o filă nouă",
+    "fromAppointment": "Din programarea de {{ day }}, ora {{ time }}.",
+    "toDo": "De făcut: {{ notes }}"
   },
   "templatePicker": {
     "open": "Adaugă o lucrare obișnuită",

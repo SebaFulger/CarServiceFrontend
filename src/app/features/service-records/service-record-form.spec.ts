@@ -15,7 +15,15 @@ import {
 import { FakeOutbox } from '../../../testing/fake-outbox';
 import { FakePageMemory } from '../../../testing/fake-page-memory';
 import { address, drawn, mistakeIn, openApp, textOf } from '../../../testing/open-app';
-import { NO_VEHICLES, pageOf, RECORD, TEAM, TEMPLATE, VEHICLE } from '../../../testing/records';
+import {
+  APPOINTMENT,
+  NO_VEHICLES,
+  pageOf,
+  RECORD,
+  TEAM,
+  TEMPLATE,
+  VEHICLE,
+} from '../../../testing/records';
 import { JobTemplate, Role, ServiceRecord, ServiceRecordItem } from '../../core/api/models';
 import { Work } from '../../core/api/work';
 import { OUTBOX, SHOWN } from '../../core/device/outbox';
@@ -129,6 +137,73 @@ describe('ServiceRecordForm', () => {
     (await nextRequest('GET', RECORD_URL)).flush(RECORD);
     expect(address()).toBe('/service-records/record-oil');
     expect(await screen.findByText('640,00 lei')).toBeTruthy();
+  });
+
+  describe('opened from an appointment', () => {
+    const PLANNED = '/api/v1/appointments/appointment-1';
+
+    async function openPlanned(as: Role): Promise<UserEvent> {
+      const user = await openApp(`${FROM_VEHICLE}?appointmentId=appointment-1`, { as });
+      (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+      await screen.findByLabelText('Kilometraj');
+      return user;
+    }
+
+    it('says what there is to do, begins the work and belongs to the appointment', async () => {
+      const user = await openPlanned('MECHANIC');
+      (await nextRequest('GET', PLANNED)).flush(APPOINTMENT);
+      expect(
+        await screen.findByText('Din programarea de marți, 12 ianuarie 2027, ora 10:00.'),
+      ).toBeTruthy();
+      expect(screen.getByText('De făcut: Zgomot la frână')).toBeTruthy();
+      // The customer reads what was done, and the note is not for them.
+      expect(input('Ce s-a lucrat').value).toBe('');
+      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'În lucru' }).checked).toBe(true);
+      await fillIn(user);
+      await user.click(save());
+
+      expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({
+        appointmentId: 'appointment-1',
+        vehicleId: 'vehicle-logan',
+        // Whoever begins it does it, whoever it was planned for.
+        mechanicId: 'user-ioana',
+        status: 'IN_PROGRESS',
+      });
+    });
+
+    it('is of the mechanic it was planned for when an owner begins it, until they choose another', async () => {
+      const user = await openPlanned('OWNER');
+      (await nextRequest('GET', PLANNED)).flush(APPOINTMENT);
+      (await nextRequest('GET', USERS)).flush(TEAM);
+      await waitFor(() => {
+        expect(input('Cine a lucrat').value).toBe('user-vlad');
+      });
+      await fillIn(user);
+      await user.selectOptions(input('Cine a lucrat'), 'user-ioana');
+      await user.click(save());
+
+      expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({
+        mechanicId: 'user-ioana',
+      });
+    });
+
+    it('can be saved when nobody can say what was planned, as without a signal', async () => {
+      const user = await openPlanned('MECHANIC');
+      loseConnection(await nextRequest('GET', PLANNED));
+      await fillIn(user);
+      await user.click(save());
+
+      expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({
+        appointmentId: 'appointment-1',
+      });
+    });
+
+    it('asks for the car if nobody knew it', async () => {
+      await openApp('/service-records/new?appointmentId=appointment-1', { as: 'MECHANIC' });
+      (await nextRequest('GET', PLANNED)).flush({ ...APPOINTMENT, vehicle: undefined });
+
+      expect(await screen.findByRole('combobox', { name: 'Mașina' })).toBeTruthy();
+    });
   });
 
   it('is done unless someone says otherwise, and may have no lines', async () => {
@@ -513,6 +588,26 @@ describe('ServiceRecordForm', () => {
       await later.click(within(question).getByRole('button', { name: 'Pleacă fără salvare' }));
       await waitFor(() => {
         expect(memory.written.job).toBeUndefined();
+      });
+    });
+
+    it('still knows the appointment that the work was planned as', async () => {
+      const user = await openApp(`${FROM_VEHICLE}?appointmentId=appointment-1`, { as: 'MECHANIC' });
+      (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+      await screen.findByLabelText('Kilometraj');
+      await fillIn(user);
+      memory.leaving.next();
+
+      const later = await startAgain();
+      await later.click(await screen.findByRole('link', { name: 'Continuă' }));
+      (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+      await waitFor(() => {
+        expect(input('Ce s-a lucrat').value).toBe('Schimb ulei');
+      });
+      await later.click(save());
+      expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({
+        appointmentId: 'appointment-1',
+        status: 'IN_PROGRESS',
       });
     });
 

@@ -10,6 +10,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { AppointmentsApi } from '../../core/api/appointments-api';
 import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
 import {
@@ -111,10 +112,13 @@ export class ServiceRecordForm {
   readonly id = input<string>();
   /** The car this page was opened from. */
   readonly vehicleId = input<string>();
+  /** The appointment that this work was planned as. */
+  readonly appointmentId = input<string>();
 
   protected readonly session = inject(Session);
   protected readonly formats = inject(Formats);
   protected readonly t = inject(Texts).t;
+  private readonly appointmentsApi = inject(AppointmentsApi);
   private readonly recordsApi = inject(ServiceRecordsApi);
   private readonly vehiclesApi = inject(VehiclesApi);
   private readonly usersApi = inject(UsersApi);
@@ -151,6 +155,8 @@ export class ServiceRecordForm {
     warrantyNote: ['', maxLength(200)],
     jobTemplateIds: this.builder.control<Ticks>({}),
     lines: this.lines.array,
+    // No field, but a phone that stops the app has to write it down with the rest.
+    appointmentId: '',
   });
   protected readonly status = toSignal(this.form.controls.status.valueChanges, {
     initialValue: this.form.controls.status.value,
@@ -218,7 +224,8 @@ export class ServiceRecordForm {
   /** The team, and in any case whoever is chosen at first: that colleague may have left since. */
   protected readonly colleagues = computed(() => {
     const people = colleagueOptions(this.team.data(), this.t);
-    const current = this.record.data()?.mechanic ?? this.session.user();
+    const current =
+      this.record.data()?.mechanic ?? this.appointment.data()?.mechanic ?? this.session.user();
     return current === undefined || people.some(({ id }) => id === current.id)
       ? people
       : [{ id: current.id, name: current.fullName }, ...people];
@@ -252,6 +259,26 @@ export class ServiceRecordForm {
     this.typedDay,
     this.record.data,
   );
+  private readonly fromAppointment = toSignal(this.form.controls.appointmentId.valueChanges, {
+    initialValue: '',
+  });
+  /** Says what there is to do. Without it, as without a signal, the work can be written down all the same. */
+  private readonly appointment = loader(
+    () => this.fromAppointment() || undefined,
+    (id) => this.appointmentsApi.get(id),
+  );
+  protected readonly plan = computed(() => {
+    const appointment = this.appointment.data();
+    return (
+      appointment && {
+        text: this.t('workForm.fromAppointment', {
+          day: this.formats.longDay(appointment.day),
+          time: appointment.startTime,
+        }),
+        toDo: appointment.notes && this.t('workForm.toDo', { notes: appointment.notes }),
+      }
+    );
+  });
   private readonly typedMileage = toSignal(this.form.controls.mileageKm.valueChanges, {
     initialValue: '',
   });
@@ -317,10 +344,21 @@ export class ServiceRecordForm {
         }
       });
     });
+    effect(() => {
+      const { mechanic, vehicle } = this.appointment.data() ?? {};
+      const { controls } = this.form;
+      // An owner often begins what a colleague will do. What somebody has chosen by now stays.
+      if (mechanic !== undefined && this.session.isOwner() && controls.mechanicId.pristine) {
+        controls.mechanicId.setValue(mechanic.id);
+      }
+      if (vehicle !== undefined && controls.vehicle.value === null) {
+        controls.vehicle.setValue(vehicle);
+      }
+    });
   }
 
   protected readonly save: Work = async (stillOpen) => {
-    const { vehicle, ...typed } = this.form.getRawValue();
+    const { vehicle, appointmentId, ...typed } = this.form.getRawValue();
     this.mileage.settle(typed.mileageKm);
     const work = {
       mechanicId: typed.mechanicId,
@@ -341,8 +379,13 @@ export class ServiceRecordForm {
     try {
       saved = await this.draft.whileSaving(() =>
         shown === undefined
-          ? this.creation.send({ ...work, vehicleId: vehicle?.id ?? '' }, (body, key) =>
-              this.recordsApi.create(body, key),
+          ? this.creation.send(
+              {
+                ...work,
+                vehicleId: vehicle?.id ?? '',
+                appointmentId: appointmentId || undefined,
+              },
+              (body, key) => this.recordsApi.create(body, key),
             )
           : this.correction.send({ ...work, version: shown.version }, (body, key) =>
               this.recordsApi.update(shown, body, key),
@@ -384,6 +427,9 @@ export class ServiceRecordForm {
       vehicle,
       serviceDate: this.formats.today(),
       mechanicId: this.session.user()?.id,
+      // What was planned begins now. Without a plan people write it down when it is done.
+      status: this.appointmentId() === undefined ? 'DONE' : 'IN_PROGRESS',
+      appointmentId: this.appointmentId(),
     });
     this.lines.reset([]);
   }

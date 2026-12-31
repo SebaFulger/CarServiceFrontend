@@ -12,6 +12,14 @@
   flex: 1 1 6rem;
 }
 
+/* From the appointment. The customer never sees it, so it is not put into the text of the work. */
+.plan {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-sunken);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .amount {
   text-align: end;
 }

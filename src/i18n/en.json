@@ -792,7 +792,9 @@
     "wasDone": "Yes",
     "notDone": "No",
     "noneComesBack": "Say in the usual jobs how often they come back, and tick here what was done.",
-    "toTemplates": "Open them in a new tab"
+    "toTemplates": "Open them in a new tab",
+    "fromAppointment": "From the appointment on {{ day }}, at {{ time }}.",
+    "toDo": "To do: {{ notes }}"
   },
   "templatePicker": {
     "open": "Add a usual job",

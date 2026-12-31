@@ -13,6 +13,14 @@
       }
       <fieldset>
         <legend [class.visually-hidden]="!wide()">{{ t('workForm.when') }}</legend>
+        @if (plan(); as plan) {
+          <div class="plan">
+            <p>{{ plan.text }}</p>
+            @if (plan.toDo; as toDo) {
+              <p>{{ toDo }}</p>
+            }
+          </div>
+        }
         @if (fixedVehicle(); as vehicle) {
           <p class="vehicle">
             <app-plate [number]="vehicle.licensePlate" />

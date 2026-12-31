@@ -309,6 +309,27 @@ describe('PhoneOutbox', () => {
     ]);
   });
 
+  it('sends the appointment of a job along, also when the job was corrected before it could go', async () => {
+    const app = await appOf(VLAD);
+    await app.goToCellar();
+    const planned = { ...NEW, appointmentId: 'appointment-1' };
+    const job = bodyOf(await app.outbox.create(newRequestKey(), planned, CAR));
+    await correct(app.outbox, job, { description: 'Discuri și plăcuțe' });
+    app.comeBack();
+    const sent: unknown[] = [];
+    server.refuses = ({ method, url, body }) => {
+      if (method === 'POST' && url.endsWith('/service-records')) {
+        sent.push(body);
+      }
+      return undefined;
+    };
+
+    expect(await app.outbox.sendAll()).toBe(true);
+    expect(sent).toMatchObject([
+      { appointmentId: 'appointment-1', description: 'Discuri și plăcuțe' },
+    ]);
+  });
+
   it('tells nobody that they have replaced a colleague when it was their own text', async () => {
     const before = server.add();
     const app = await appOf(VLAD);
