@@ -74,6 +74,14 @@ describe('the report', () => {
     expect(screen.getByRole('table', { name: 'Cele mai dese lucrări' })).toBeTruthy();
   });
 
+  it('only says that no job has a type, for a shop that has never ticked one', async () => {
+    await open('/reports', { report: { ...WORK_REPORT, types: [], jobsWithoutType: 34 } });
+
+    expect(screen.getByRole('heading', { name: 'Cele mai dese lucrări' })).toBeTruthy();
+    expect(screen.getByText('34 de lucrări nu au tip.')).toBeTruthy();
+    expect(screen.queryByRole('table', { name: 'Cele mai dese lucrări' })).toBeNull();
+  });
+
   it('has nothing to list if nothing was finished', async () => {
     await open('/reports?period=year', {
       report: {

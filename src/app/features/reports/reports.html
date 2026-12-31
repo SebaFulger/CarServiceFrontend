@@ -57,29 +57,31 @@
           </section>
         }
         <section>
-          <table>
-            <caption>
-              {{
-                t('reports.byType')
-              }}
-            </caption>
-            @if (found.types.length > 0) {
+          @if (found.types.length > 0) {
+            <table>
+              <caption>
+                {{
+                  t('reports.byType')
+                }}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">{{ t('reports.type') }}</th>
                   <th scope="col">{{ t('reports.jobs') }}</th>
                 </tr>
               </thead>
-            }
-            <tbody>
-              @for (row of found.types; track row.jobTemplate.id) {
-                <tr>
-                  <th scope="row">{{ row.jobTemplate.name }}</th>
-                  <td>{{ formats.whole(row.jobs) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+              <tbody>
+                @for (row of found.types; track row.jobTemplate.id) {
+                  <tr>
+                    <th scope="row">{{ row.jobTemplate.name }}</th>
+                    <td>{{ formats.whole(row.jobs) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <h3>{{ t('reports.byType') }}</h3>
+          }
           @if (found.jobsWithoutType > 0) {
             <p class="about">{{ count('count.jobsWithoutType', found.jobsWithoutType) }}</p>
           }
