@@ -32,7 +32,7 @@ import {
   Vehicle,
 } from '../../core/api/models';
 import { ShopApi } from '../../core/api/shop-api';
-import { addDays } from '../../core/i18n/days';
+import { addDays, daysBetween } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { TextKey } from '../../core/i18n/text-key';
@@ -49,7 +49,6 @@ import { reachOf } from '../../shared/messages/reach';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { reminderDay } from './reminder-day';
 
-const DAY_MS = 24 * 60 * 60_000;
 /** The calendar has no more than a year at once. */
 const MOST_DAYS = 365;
 
@@ -322,7 +321,7 @@ export class UpcomingWork {
     if (estimated) {
       return this.t('upcoming.lateEstimated');
     }
-    const days = Math.round((Date.parse(today) - Date.parse(dueOn)) / DAY_MS);
+    const days = daysBetween(dueOn, today);
     return days === 0
       ? this.t('upcoming.now')
       : this.t('upcoming.late', { days: this.texts.count('count.days', days) });
