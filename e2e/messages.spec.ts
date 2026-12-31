@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Page } from '@playwright/test';
 import { Records } from './support/records';
-import { openFromMenu, signIn } from './support/steps';
+import { choose, openFromMenu, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
 const PHONE = '0744 123 456';
@@ -102,6 +102,7 @@ test('sends what the owner has seen, until the customer presses the link', async
   }
   await page.goto(`/customers/${zefira.customerId}`);
   const main = page.getByRole('main');
+  await expect(page.getByRole('heading', { name: 'Fișa clientului' })).toBeVisible();
   await expect(main).toContainText('Email despre mașină, din');
   await expect(main).toContainText(/ITP, .*Email trimis pe .*@example\.test/s);
 
@@ -123,6 +124,7 @@ test('sends what the owner has seen, until the customer presses the link', async
   expect(await mailbox.allTo(zefira.email)).toHaveLength(1);
 
   await page.reload();
+  await expect(page.getByRole('heading', { name: 'Fișa clientului' })).toBeVisible();
   await expect(main).toContainText('A oprit mesajele pe');
   await main.getByRole('link', { name: 'CJ 01 LUA' }).first().click();
   await expect(page.getByRole('heading', { name: 'Fișa mașinii' })).toBeVisible();
@@ -156,27 +158,18 @@ test('says after booking what the customer hears, and before cancelling', async 
 
   const main = page.getByRole('main');
   await expect(main).toContainText('Clientul primește un email în câteva minute.');
-  await page.getByRole('link', { name: 'Zefira Țurcanu' }).click();
-  await page.getByRole('link', { name: 'Modifică clientul' }).click();
+  const appointment = page.url();
+  await page.goto(`/customers/${zefira.customerId}/edit`);
   await page.getByRole('checkbox', { name: 'Email despre mașină' }).uncheck();
   await page.getByRole('button', { name: 'Salvează clientul' }).click();
   await expect(main).toContainText('Nimic încă');
   await expect(main).toContainText(/Programare, .*Pleacă în câteva minute\./s);
 
-  await page.goto('/calendar?day=' + dayIn(3));
-  await main
-    .getByRole('link', { name: /CJ 01 LUA/ })
-    .first()
-    .click();
+  await page.goto(appointment);
+  await expect(page.getByRole('heading', { name: 'Programare', exact: true })).toBeVisible();
   await expect(main).toContainText('Clientul nu primește mesaje: nu și-a dat acordul. Sună-l.');
-  const cancel = page.getByRole('button', { name: 'Anulează', exact: true });
-  await page.getByRole('button', { name: 'Mai multe acțiuni' }).or(cancel).click();
-  const inMenu = page.getByRole('dialog').getByRole('button', { name: 'Anulează' });
+  await choose(page, 'Anulează');
   const question = page.getByRole('alertdialog');
-  await expect(inMenu.or(question)).toBeVisible();
-  if (await inMenu.isVisible()) {
-    await inMenu.click();
-  }
   await expect(question).toContainText(
     'Clientul nu a primit niciun mesaj despre programare, așa că nu îi scriem nici despre anulare.',
   );
