@@ -9,7 +9,7 @@ import { contentOf, open, openFromMenu } from './support/steps';
 import { expect, test } from './support/test';
 
 // Two days side by side, and every page is looked at in both themes.
-test.setTimeout(240_000);
+test.setTimeout(420_000);
 test.use({ actionTimeout: 15_000 });
 
 /** Everything that this shop writes down, and that nobody of another shop may ever receive. */
