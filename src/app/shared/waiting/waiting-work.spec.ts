@@ -38,7 +38,7 @@ describe('a phone with something to send', () => {
     outbox.entries.set([NEW_JOB, { ...CHANGE, state: 'stopped' }]);
     await openApp('/account', { as: 'MECHANIC' });
 
-    expect(await screen.findByText(/^De trimis: 2\. Au nevoie de tine: 1\./)).toBeTruthy();
+    expect(await screen.findByText(/^De trimis: 2\. Te așteaptă pe tine: 1\./)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Vezi' }).getAttribute('href')).toBe('/outbox');
     outbox.entries.set([]);
     await waitFor(() => {
@@ -207,7 +207,7 @@ describe('a phone with something to send', () => {
       outbox.entries.set([NEW_JOB, WAITING_PHOTO]);
       const user = await leave();
       const question = await screen.findByRole('dialog', {
-        name: 'Nu s-au trimis încă: 2 lucrări sau poze',
+        name: 'Încă de trimis: 2 lucrări sau poze',
       });
 
       await user.click(within(question).getByRole('button', { name: 'Trimite acum' }));
@@ -230,8 +230,11 @@ describe('a phone with something to send', () => {
     it('leaves without the rest only if they say so', async () => {
       outbox.entries.set([NEW_JOB]);
       const user = await leave();
+      const question = await screen.findByRole('dialog', {
+        name: 'Încă de trimis: 1 lucrare sau poză',
+      });
 
-      await user.click(await screen.findByRole('button', { name: 'Șterge-le și ieși din cont' }));
+      await user.click(within(question).getByRole('button', { name: 'Șterge și ieși din cont' }));
 
       expect(await nextRequest('POST', LOGOUT)).toBeTruthy();
       expect(outbox.sendAll).not.toHaveBeenCalled();

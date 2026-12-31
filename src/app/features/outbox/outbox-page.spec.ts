@@ -36,8 +36,8 @@ describe('OutboxPage', () => {
     await open([NEW_JOB, stopped(CHANGE, 'FORBIDDEN'), WAITING_PHOTO]);
 
     expect(screen.getAllByRole('heading', { level: 2 }).map(textOf)).toEqual([
-      'Au nevoie de tine',
-      'Pleacă singure',
+      'Te așteaptă pe tine',
+      'Pleacă automat',
     ]);
     const [first, second, third] = screen
       .getAllByRole('link', { name: /CJ 12 STF/ })
