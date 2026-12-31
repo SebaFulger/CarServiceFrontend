@@ -63,6 +63,7 @@ export const RECORD: ServiceRecord = {
   description: 'Schimb ulei și filtre',
   status: 'DONE',
   warrantyNote: '12 luni la piese',
+  jobTemplates: [{ id: 'template-oil', name: 'Schimb ulei' }],
   lines: [
     { kind: 'LABOR', description: 'Manoperă', quantity: 1.5, unitPrice: 150, lineTotal: 225 },
     { kind: 'PART', description: 'Ulei 5W30', quantity: 5, unitPrice: 83, lineTotal: 415 },
@@ -92,6 +93,7 @@ export const TEMPLATE: JobTemplate = {
   name: 'Schimb ulei',
   description: 'Schimb ulei și filtre',
   warrantyNote: '6 luni',
+  maintenance: { intervalKm: 10000, intervalMonths: 12 },
   lines: [
     { kind: 'LABOR', description: 'Manoperă ulei', quantity: 1 },
     { kind: 'PART', description: 'Ulei motor (litri)', quantity: 4.3 },

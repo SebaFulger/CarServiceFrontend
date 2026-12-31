@@ -2,6 +2,7 @@ import {
   AttachmentKind,
   CreateServiceRecordRequest,
   CustomerSummary,
+  JobTemplateSummary,
   ServiceRecord,
   VehicleSummary,
 } from '../core/api/models';
@@ -83,8 +84,17 @@ export function shownWork(
   about: Pick<ServiceRecord, 'id' | 'vehicle' | 'createdAt' | 'version'> & {
     readonly customer?: CustomerSummary;
   },
-  { mechanicId, lines = [], ...work }: Work,
-  { mechanicName, now }: { readonly mechanicName: string; readonly now: number },
+  { mechanicId, lines = [], jobTemplateIds = [], ...work }: Work,
+  {
+    mechanicName,
+    now,
+    types = [],
+  }: {
+    readonly mechanicName: string;
+    readonly now: number;
+    /** Those whose names are known. */
+    readonly types?: readonly JobTemplateSummary[];
+  },
 ): ServiceRecord {
   const { id, vehicle, customer, createdAt, version } = about;
   const { serviceDate, mileageKm, description, status, warrantyNote } = work;
@@ -100,6 +110,9 @@ export function shownWork(
     status,
     warrantyNote,
     mechanic: { id: mechanicId, fullName: mechanicName },
+    jobTemplates: jobTemplateIds.map(
+      (id) => types.find((type) => type.id === id) ?? { id, name: '' },
+    ),
     lines: lines.map((line: LineInput) => ({ ...line, lineTotal: 0 })),
     total: 0,
     updatedAt: new Date(now).toISOString(),

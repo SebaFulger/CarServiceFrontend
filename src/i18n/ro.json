@@ -917,6 +917,12 @@
       "exportedWork": "a descărcat lista lucrărilor"
     },
     "field": {
+      "doneKm": "kilometrajul de atunci",
+      "doneOn": "ziua în care s-a făcut",
+      "intervalKm": "la câți kilometri se reface",
+      "intervalMonths": "la câte luni se reface",
+      "template": "lucrarea obișnuită",
+      "templates": "lucrările obișnuite făcute",
       "active": "contul",
       "address": "adresa",
       "brand": "marca",

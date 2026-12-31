@@ -917,6 +917,12 @@
       "exportedWork": "downloaded the list of work orders"
     },
     "field": {
+      "doneKm": "mileage at that time",
+      "doneOn": "day it was done",
+      "intervalKm": "comes back after (km)",
+      "intervalMonths": "comes back after (months)",
+      "template": "usual job",
+      "templates": "usual jobs done",
       "active": "account",
       "address": "address",
       "brand": "make",

@@ -34,7 +34,7 @@ export interface Replaced {
   readonly recordId: string;
   readonly field: Exclude<
     keyof UpdateServiceRecordRequest,
-    'lines' | 'version' | 'mileageOverrideReason'
+    'jobTemplateIds' | 'lines' | 'version' | 'mileageOverrideReason'
   >;
   /** As the server had it, but for a mechanic the name. */
   readonly text: string;

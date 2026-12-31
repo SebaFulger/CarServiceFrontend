@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ServiceRecord } from '../core/api/models';
+import { JobTemplateSummary, ServiceRecord } from '../core/api/models';
 import { Problem, toProblem } from '../core/api/problem';
 import { sameLines, Work, workOf } from '../core/api/work';
 import { Replaced } from '../core/device/outbox';
@@ -173,8 +173,8 @@ export function putInto(queue: Queue, id: string, latest: ServiceRecord): Queue 
   if (entry?.kind !== 'change') {
     return queue;
   }
-  const { basis, changes, shown } = entry;
-  const { work, replaced, linesDiffer } = join(basis, changes, latest);
+  const { basis, shown } = entry;
+  const { work, changes, replaced, linesDiffer } = join(basis, entry.changes, latest);
   if (linesDiffer) {
     return tidy(put(queue, { ...entry, ...UNUSED, state: 'asks', theirs: latest }));
   }
@@ -185,7 +185,12 @@ export function putInto(queue: Queue, id: string, latest: ServiceRecord): Queue 
     ...UNUSED,
     before: latest,
     basis: workOf(latest),
-    shown: shownWork(latest, work, { mechanicName, now: Date.parse(shown.updatedAt) }),
+    changes,
+    shown: shownWork(latest, work, {
+      mechanicName,
+      now: Date.parse(shown.updatedAt),
+      types: typesIn(latest, shown),
+    }),
     theirs: undefined,
   };
   return noted(put(queue, joined), entry.recordId, replaced);
@@ -368,12 +373,12 @@ function tidy(queue: Queue): Queue {
     if (ahead === undefined || MAY_HAVE_ARRIVED.includes(ahead.state)) {
       continue;
     }
-    const { replaced, linesDiffer } = join(entry.basis, entry.changes, ahead.shown);
-    const { lines, ...others } = entry.changes;
+    const { changes, replaced, linesDiffer } = join(entry.basis, entry.changes, ahead.shown);
+    const { lines, ...others } = changes;
     if (linesDiffer && Object.keys(others).length === 0) {
       continue;
     }
-    const both = merged(ahead, linesDiffer ? { ...entry, changes: others } : entry);
+    const both = merged(ahead, { ...entry, changes: linesDiffer ? others : changes });
     const rest = linesDiffer
       ? put(queue, { ...entry, changes: { lines } })
       : without(queue, (other) => other === entry);
@@ -390,6 +395,7 @@ function merged(ahead: WaitingJob, { basis, changes, shown }: ChangedWork): Wait
     shown: shownWork(ahead.shown, withChanges(workOf(ahead.shown), changes), {
       mechanicName: ('mechanicId' in changes ? shown : ahead.shown).mechanic.fullName,
       now: Date.parse(shown.updatedAt),
+      types: typesIn(ahead.shown, shown),
     }),
   };
   if (ahead.kind === 'new') {
@@ -401,9 +407,9 @@ function merged(ahead: WaitingJob, { basis, changes, shown }: ChangedWork): Wait
     };
   }
   // Counted from what the form has shown, which may be older than what is under the entry by now. Where it has shown the
-  // text of the entry itself, nobody else's was replaced.
+  // text of the entry itself, nobody else's was replaced. The ticks are in the changes already, on top of those of the entry.
   const seen = (Object.keys(changes) as (keyof Work)[])
-    .filter((field) => !isOwn(field, basis, ahead.changes))
+    .filter((field) => field !== 'jobTemplateIds' && !isOwn(field, basis, ahead.changes))
     .map((field) => [field, basis[field]]);
   return {
     ...ahead,
@@ -411,6 +417,11 @@ function merged(ahead: WaitingJob, { basis, changes, shown }: ChangedWork): Wait
     basis: { ...ahead.basis, ...(Object.fromEntries(seen) as Partial<Work>) },
     changes: { ...ahead.changes, ...changes },
   };
+}
+
+/** Deleted ones may still have their name in an older version. */
+export function typesIn(...records: readonly Partial<ServiceRecord>[]): JobTemplateSummary[] {
+  return records.flatMap(({ jobTemplates = [] }) => jobTemplates);
 }
 
 function isOwn(field: keyof Work, basis: Work, changes: Changes): boolean {

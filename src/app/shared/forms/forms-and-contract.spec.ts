@@ -173,6 +173,7 @@ const work: Record<keyof Omit<UpdateServiceRecordRequest, 'version'>, Typed | Gi
   warrantyNote: text(/Garanție/, 200, true),
   // What is in a line is checked in `work-lines.spec.ts`.
   lines: { sent: [] },
+  jobTemplateIds: { sent: undefined },
   mileageOverrideReason: { sent: undefined },
 };
 
@@ -181,6 +182,7 @@ const template: Record<keyof CreateJobTemplateRequest, Typed | Given> = {
   description: text(/Ce s-a lucrat/, 4000, true),
   warrantyNote: text(/Garanție/, 200, true),
   lines: { sent: [] },
+  maintenance: { sent: undefined },
 };
 
 /** Every request body of the contract that the web app sends. */
@@ -396,7 +398,7 @@ const FORMS = {
   UpdateServiceRecordRequest: {
     page: '/service-records/record-oil/edit',
     as: 'MECHANIC',
-    data: ['/api/v1/service-records/record-oil', { ...RECORD, lines: [] }],
+    data: ['/api/v1/service-records/record-oil', { ...RECORD, jobTemplates: [], lines: [] }],
     button: 'Salvează lucrarea',
     send: ['PUT', '/api/v1/service-records/record-oil'],
     body: { ...work, mechanicId: { sent: 'user-vlad' }, version: { sent: 1 } },
@@ -411,7 +413,7 @@ const FORMS = {
   UpdateJobTemplateRequest: {
     page: '/job-templates/template-oil',
     as: 'OWNER',
-    data: ['/api/v1/job-templates/template-oil', { ...TEMPLATE, lines: [] }],
+    data: ['/api/v1/job-templates/template-oil', { ...TEMPLATE, maintenance: {}, lines: [] }],
     button: 'Salvează lucrarea obișnuită',
     send: ['PUT', '/api/v1/job-templates/template-oil'],
     body: { ...template, version: { sent: 4 } },

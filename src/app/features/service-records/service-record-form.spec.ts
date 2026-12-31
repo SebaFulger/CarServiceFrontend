@@ -747,6 +747,7 @@ describe('ServiceRecordForm', () => {
         id: 'template-pads',
         name: 'Plăcuțe față',
         lines: [{ kind: 'PART', description: 'Set plăcuțe', quantity: 1 }],
+        maintenance: {},
         updatedAt: TEMPLATE.updatedAt,
         version: 1,
       };
