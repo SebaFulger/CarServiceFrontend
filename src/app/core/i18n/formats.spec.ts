@@ -47,6 +47,8 @@ describe('Formats', () => {
     expect(plain(english.money(1980))).toBe('RON 1,980.00');
     expect(plain(english.kilometres(142380))).toBe('142,380 km');
     expect(english.day('2026-12-18')).toBe('18 Dec 2026');
+    expect(english.period('2027-01-11', '2027-01-17')).toBe('11–17 January 2027');
+    expect(english.weekday('2027-01-12', 'short')).toBe('Tue');
   });
 
   it('keeps every digit of the largest total', async () => {
@@ -68,6 +70,20 @@ describe('Formats', () => {
 
     shop.set({ ...currentUser().shop, timeZone: 'America/New_York' });
     expect(romanian.today()).toBe('2026-12-21');
+  });
+
+  it('reads the clock of the shop, on the hour of midnight and on both sides of summer time', async () => {
+    const romanian = await formats('ro');
+    const at = (moment: string) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(moment) });
+      return romanian.timeNow();
+    };
+
+    expect(at('2027-01-12T22:00:00Z')).toBe('00:00');
+    expect(at('2027-03-27T08:05:00Z')).toBe('10:05');
+    expect(at('2027-03-28T07:05:00Z')).toBe('10:05');
+    expect(at('2027-10-30T07:00:00Z')).toBe('10:00');
+    expect(at('2027-10-31T08:00:00Z')).toBe('10:00');
   });
 
   it('writes the size of files, and nothing as nothing', async () => {
@@ -97,6 +113,9 @@ describe('Formats', () => {
       expect(todayAt('2026-06-30T20:59:00Z')).toBe('2026-06-30');
       expect(todayAt('2026-06-30T21:00:00Z')).toBe('2026-07-01');
       expect(romanian.day('2026-12-18')).toBe('18 dec. 2026');
+      expect(romanian.weekday('2027-03-28', 'long')).toBe('duminică');
+      expect(romanian.dayOfWeek('2027-10-31')).toBe('dum., 31 oct.');
+      expect(plain(romanian.period('2027-03-27', '2027-03-28'))).toBe('27–28 martie 2027');
       expect(romanian.dayOf('2026-12-31T22:00:00Z')).toBe('1 ian. 2027');
     },
   );

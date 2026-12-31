@@ -20,6 +20,20 @@ export class Formats {
   private readonly longDayFormat = computed(
     () => new Intl.DateTimeFormat(this.language.locale(), { ...LONG_DAY, timeZone: 'UTC' }),
   );
+  private readonly weekDayFormat = computed(
+    () => new Intl.DateTimeFormat(this.language.locale(), { ...DAY_OF_WEEK, timeZone: 'UTC' }),
+  );
+  private readonly monthFormat = computed(
+    () => new Intl.DateTimeFormat(this.language.locale(), { ...MONTH, timeZone: 'UTC' }),
+  );
+  private readonly periodFormat = computed(
+    () =>
+      new Intl.DateTimeFormat(this.language.locale(), {
+        ...MONTH,
+        day: 'numeric',
+        timeZone: 'UTC',
+      }),
+  );
   private readonly momentFormat = computed(
     () =>
       new Intl.DateTimeFormat(this.language.locale(), { ...SHORT_DAY, timeZone: this.timeZone() }),
@@ -81,6 +95,29 @@ export class Formats {
     return this.longDayFormat().format(new Date(day));
   }
 
+  /** A day among those of its week. */
+  dayOfWeek(day: string): string {
+    return this.weekDayFormat().format(new Date(day));
+  }
+
+  /** Only its weekday: marți, or mar. where it is short. */
+  weekday(day: string, length: 'long' | 'short'): string {
+    return new Intl.DateTimeFormat(this.language.locale(), {
+      weekday: length,
+      timeZone: 'UTC',
+    }).format(new Date(day));
+  }
+
+  /** The month that a day is in, with its year. */
+  month(day: string): string {
+    return this.monthFormat().format(new Date(day));
+  }
+
+  /** Several days in a row, without saying twice what both ends have in common. */
+  period(from: string, to: string): string {
+    return this.periodFormat().formatRange(new Date(from), new Date(to));
+  }
+
   /** The day of a moment such as `createdAt`, in the time zone of the shop. */
   dayOf(moment: string): string {
     return this.momentFormat().format(new Date(moment));
@@ -103,14 +140,14 @@ export class Formats {
 
   /** Today in the shop. After midnight in Romania it is still yesterday in UTC. */
   today(): string {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      timeZone: this.timeZone(),
-    }).formatToParts(new Date(this.clock.now()));
-    const part = (type: string) => parts.find((candidate) => candidate.type === type)?.value ?? '';
+    const part = this.clockOfShop({ year: 'numeric', month: '2-digit', day: '2-digit' });
     return `${part('year')}-${part('month')}-${part('day')}`;
+  }
+
+  /** What the clock on the wall of the shop shows, as the API writes it: 09:05. */
+  timeNow(): string {
+    const part = this.clockOfShop({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    return `${part('hour')}:${part('minute')}`;
   }
 
   whole(value: number): string {
@@ -156,7 +193,17 @@ export class Formats {
     const parts = this.moneyFormat().formatToParts(0);
     return parts.find((part) => part.type === 'currency')?.value ?? this.currency();
   }
+
+  private clockOfShop(options: Intl.DateTimeFormatOptions): (type: string) => string {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      ...options,
+      timeZone: this.timeZone(),
+    }).formatToParts(new Date(this.clock.now()));
+    return (type) => parts.find((part) => part.type === type)?.value ?? '';
+  }
 }
 
 const SHORT_DAY = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+const DAY_OF_WEEK = { weekday: 'short', day: 'numeric', month: 'short' } as const;
+const MONTH = { month: 'long', year: 'numeric' } as const;
 const LONG_DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;

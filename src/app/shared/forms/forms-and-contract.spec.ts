@@ -436,7 +436,7 @@ const FORMS = {
     data: ['/api/v1/vehicles/vehicle-logan', VEHICLE],
     button: 'Salvează lucrarea',
     send: ['POST', '/api/v1/service-records'],
-    body: { ...work, vehicleId: { sent: 'vehicle-logan' } },
+    body: { ...work, vehicleId: { sent: 'vehicle-logan' }, appointmentId: { sent: undefined } },
   } satisfies Form<CreateServiceRecordRequest>,
   UpdateServiceRecordRequest: {
     page: '/service-records/record-oil/edit',

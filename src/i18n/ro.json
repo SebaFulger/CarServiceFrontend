@@ -230,7 +230,10 @@
     "outboxFull": "Pe telefon așteaptă deja 100 de poze. Trimite-le întâi, când ai semnal.",
     "phoneFull": "Nu s-a putut salva, pentru că telefonul nu mai are loc. Șterge ceva de pe el și încearcă din nou.",
     "maybeSent": "Am încercat de mai multe ori să trimitem asta și nu știm dacă a ajuns. Caută întâi pe pagina mașinii. Dacă e deja acolo, șterge-o de aici. Dacă nu, trimite din nou.",
-    "maintenanceNotFound": "Lucrarea nu mai este pe lista mașinii. Adaug-o din nou, dacă mai e nevoie."
+    "maintenanceNotFound": "Lucrarea nu mai este pe lista mașinii. Adaug-o din nou, dacă mai e nevoie.",
+    "appointmentNotFound": "Programarea nu există sau a fost ștearsă.",
+    "timeOffNotFound": "Zilele libere nu mai sunt în calendar. Poate le-a șters altcineva.",
+    "mechanicBusy": "Colegul are deja o mașină la ora asta."
   },
   "landing": {
     "title": "Istoricul mașinilor din service",
@@ -470,6 +473,14 @@
     "maybeSaved": "Legătura s-a întrerupt înainte de răspuns. Vezi în fișa mașinii dacă proprietarul s-a schimbat, apoi salvează din nou doar dacă nu.",
     "invoiced": "O lucrare facturată are acest client. Doar proprietarul service-ului îl poate schimba.",
     "invoicedFirst": "O lucrare facturată nu are client. Doar proprietarul service-ului i-l poate trece."
+  },
+  "appointmentStatus": {
+    "requested": "Cerută",
+    "confirmed": "Confirmată",
+    "inShop": "În service",
+    "done": "Gata",
+    "cancelled": "Anulată",
+    "noShow": "Nu a venit"
   },
   "customers": {
     "title": "Clienți",
@@ -987,7 +998,9 @@
       "exportedCustomer": "a descărcat datele unui client",
       "exportedCustomers": "a descărcat lista clienților",
       "exportedVehicles": "a descărcat lista mașinilor",
-      "exportedWork": "a descărcat lista lucrărilor"
+      "exportedWork": "a descărcat lista lucrărilor",
+      "notedTimeOff": "a notat zile libere",
+      "deletedTimeOff": "a șters zile libere"
     },
     "field": {
       "doneKm": "kilometrajul de atunci",
@@ -1014,7 +1027,7 @@
       "labourRate": "tariful pe oră",
       "language": "limba",
       "marketingConsent": "oferte",
-      "mechanic": "cine a lucrat",
+      "mechanic": "mecanicul",
       "mileage": "kilometrajul",
       "model": "modelul",
       "name": "numele",
@@ -1043,7 +1056,15 @@
       "size": "mărimea",
       "status": "starea",
       "vehicle": "mașina",
-      "warranty": "garanția"
+      "warranty": "garanția",
+      "appointment": "programarea",
+      "day": "ziua",
+      "startTime": "ora de început",
+      "endTime": "ora de sfârșit",
+      "fromDay": "prima zi liberă",
+      "toDay": "ultima zi liberă",
+      "openingHours": "programul",
+      "notices": "mesajele către clienți"
     },
     "fileType": {
       "photo": "poză",

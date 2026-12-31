@@ -41,7 +41,7 @@ describe('AuditLog', () => {
     expect(within(what).getAllByRole('listitem').map(textOf)).toEqual([
       'kilometrajul: 142.300 km → 142.380 km',
       'totalul: 600,00 lei → 640,50 lei',
-      'cine a lucrat: Mihai Rusu → Un coleg',
+      'mecanicul: Mihai Rusu → Un coleg',
       's-au schimbat: ce s-a lucrat',
     ]);
   });
@@ -125,8 +125,34 @@ describe('AuditLog', () => {
           { field: 'language', before: 'RO', after: 'EN' },
           { field: 'phone' },
           // What only a newer API logs.
-          { field: 'openingHours' as AuditField },
+          { field: 'openingDays' as AuditField },
           { field: 'motto' as AuditField },
+        ],
+      },
+    ],
+    [
+      'Vlad Stănescu a modificat o programare ziua: 12 ian. 2027 → 13 ian. 2027 ora de început: 10:00 → 11:30 mecanicul: necompletat → Vlad Stănescu starea: Cerută → Confirmată s-au schimbat: numele și telefonul',
+      {
+        subject: 'APPOINTMENT',
+        changes: [
+          { field: 'day', before: '2027-01-12', after: '2027-01-13' },
+          { field: 'startTime', before: '10:00', after: '11:30' },
+          { field: 'mechanicId', after: 'user-vlad' },
+          { field: 'status', before: 'REQUESTED', after: 'CONFIRMED' },
+          { field: 'contactName' },
+          { field: 'contactPhone' },
+        ],
+      },
+    ],
+    [
+      'Vlad Stănescu a notat zile libere mecanicul: Vlad Stănescu prima zi liberă: 12 ian. 2027 ultima zi liberă: 14 ian. 2027',
+      {
+        action: 'CREATED',
+        subject: 'APPOINTMENT',
+        changes: [
+          { field: 'mechanicId', after: 'user-vlad' },
+          { field: 'fromDay', after: '2027-01-12' },
+          { field: 'toDay', after: '2027-01-14' },
         ],
       },
     ],

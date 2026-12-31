@@ -36,6 +36,7 @@ const BRAKES: ServiceRecord = {
   total: 90,
 };
 const COPY: Copy = {
+  appointments: [],
   complete: true,
   vehicles: [VEHICLE, GOLF, TRAILER],
   serviceRecords: [RECORD, BRAKES],

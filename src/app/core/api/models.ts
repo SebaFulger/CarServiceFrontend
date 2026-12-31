@@ -47,6 +47,11 @@ export type Shop = Schemas['Shop'];
 export type Currency = Schemas['Currency'];
 
 export type UpdateShopRequest = Schemas['UpdateShopRequest'];
+/** Named like this because `ShopSettings` is the service that knows how the shop writes money. */
+export type ApiShopSettings = Schemas['ShopSettings'];
+export type OpeningHours = Schemas['OpeningHours'];
+export type UpdateShopSettingsRequest = Schemas['UpdateShopSettingsRequest'];
+export type Weekday = Schemas['Weekday'];
 export type CustomerErasure = Schemas['CustomerErasure'];
 export type ErasureRefusal = Schemas['ErasureRefusal'];
 export type EraseCustomerRequest = Schemas['EraseCustomerRequest'];
@@ -105,6 +110,16 @@ export type UpdateJobTemplateRequest = Schemas['UpdateJobTemplateRequest'];
 export type Maintenance = Schemas['Maintenance'];
 export type MaintenancePlan = Schemas['MaintenancePlan'];
 export type SetMaintenanceRequest = Schemas['SetMaintenanceRequest'];
+
+export type Appointment = Schemas['Appointment'];
+export type AppointmentStatus = Schemas['AppointmentStatus'];
+export type Calendar = Schemas['Calendar'];
+export type CalendarQuery = Query<'getCalendar'>;
+export type CreateAppointmentRequest = Schemas['CreateAppointmentRequest'];
+export type UpdateAppointmentRequest = Schemas['UpdateAppointmentRequest'];
+export type TimeOff = Schemas['TimeOff'];
+export type CreateTimeOffRequest = Schemas['CreateTimeOffRequest'];
+export type MechanicSummary = Schemas['MechanicSummary'];
 
 export type SearchResults = Schemas['SearchResults'];
 

@@ -7,6 +7,7 @@ import {
   AuditSubject,
 } from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
+import { APPOINTMENT_TEXTS } from '../../core/i18n/appointment-texts';
 import { ROLE_TEXTS } from '../../core/i18n/role-texts';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
@@ -41,6 +42,12 @@ const DEEDS: Partial<Record<`${AuditAction} ${AuditSubject}`, TextKey>> = {
   'CREATED APPOINTMENT': 'log.did.madeAppointment',
   'UPDATED APPOINTMENT': 'log.did.updatedAppointment',
   'DELETED APPOINTMENT': 'log.did.deletedAppointment',
+};
+
+/** Days off stand in the log as appointments, and only their fields tell them apart. */
+const TIME_OFF_DEEDS: Partial<Record<AuditAction, TextKey>> = {
+  CREATED: 'log.did.notedTimeOff',
+  DELETED: 'log.did.deletedTimeOff',
 };
 
 /** Whoever is not a colleague. */
@@ -80,20 +87,26 @@ const ACTIONS: Partial<Record<string, TextKey>> = {
 const FIELDS: Partial<Record<string, TextKey>> = {
   active: 'log.field.active',
   address: 'log.field.address',
+  appointmentId: 'log.field.appointment',
   brand: 'log.field.brand',
   city: 'log.field.city',
   colour: 'log.field.colour',
+  contactName: 'log.field.name',
+  contactPhone: 'log.field.phone',
   contentType: 'log.field.contentType',
   currency: 'log.field.currency',
   customerId: 'log.field.customer',
+  day: 'log.field.day',
   description: 'log.field.description',
   doneKm: 'log.field.doneKm',
   doneOn: 'log.field.doneOn',
   email: 'log.field.email',
   emailConsent: 'log.field.emailConsent',
+  endTime: 'log.field.endTime',
   engine: 'log.field.engine',
   expiresAt: 'log.field.expiry',
   fileName: 'log.field.fileName',
+  fromDay: 'log.field.fromDay',
   fuel: 'log.field.fuel',
   fullName: 'log.field.name',
   inspectionExpiresOn: 'log.field.inspection',
@@ -114,6 +127,8 @@ const FIELDS: Partial<Record<string, TextKey>> = {
   model: 'log.field.model',
   name: 'log.field.name',
   notes: 'log.field.notes',
+  notices: 'log.field.notices',
+  openingHours: 'log.field.openingHours',
   phone: 'log.field.phone',
   preferredChannel: 'log.field.preferredChannel',
   reportFooter: 'log.field.reportFooter',
@@ -123,8 +138,10 @@ const FIELDS: Partial<Record<string, TextKey>> = {
   serviceRecordId: 'log.field.work',
   sizeBytes: 'log.field.size',
   smsConsent: 'log.field.smsConsent',
+  startTime: 'log.field.startTime',
   status: 'log.field.status',
   taxId: 'log.field.taxId',
+  toDay: 'log.field.toDay',
   total: 'log.field.total',
   vehicleId: 'log.field.vehicle',
   vin: 'log.field.vin',
@@ -135,12 +152,16 @@ const FIELDS: Partial<Record<string, TextKey>> = {
 
 /** Their values are ids, which say nothing to anyone. A colleague is an id too, but has a name here. */
 const IDS: readonly AuditField[] = [
+  'appointmentId',
   'customerId',
   'jobTemplateId',
   'jobTemplateIds',
   'serviceRecordId',
   'vehicleId',
 ];
+
+/** Of a job and of an appointment. `DONE` means the same for both. */
+const STATES: Partial<Record<string, TextKey>> = { ...APPOINTMENT_TEXTS, ...STATUS_TEXTS };
 
 const FILE_TYPES = {
   'image/jpeg': 'log.fileType.photo',
@@ -173,6 +194,13 @@ export class LogWords {
         (EXPORTS as Partial<Record<string, TextKey>>)[changes[0]?.after ?? ''] ??
           'log.did.exported',
       );
+    }
+    const timeOff =
+      subject === 'APPOINTMENT' && changes.some(({ field }) => field === 'fromDay')
+        ? TIME_OFF_DEEDS[action]
+        : undefined;
+    if (timeOff !== undefined) {
+      return this.t(timeOff);
     }
     const own =
       action === 'UPDATED' &&
@@ -270,14 +298,17 @@ export class LogWords {
       case 'sizeBytes':
         return this.formats.fileSize(Number(value));
       case 'status':
-        return this.t((STATUS_TEXTS as Partial<Record<string, TextKey>>)[value]);
+        return this.t(STATES[value]);
       case 'expiresAt':
         return this.formats.dayOf(value);
+      case 'day':
       case 'doneOn':
+      case 'fromDay':
       case 'inspectionExpiresOn':
       case 'insuranceExpiresOn':
       case 'roadTaxExpiresOn':
       case 'serviceDate':
+      case 'toDay':
         return this.formats.day(value);
       default:
         return value;

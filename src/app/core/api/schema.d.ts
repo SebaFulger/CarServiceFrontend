@@ -1568,6 +1568,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Appointments and time off of some days
+         * @description Roles: any. By start, then by `id`. Filters combine. An id that does not exist in the shop gives an empty calendar.
+         *     Time off is there whatever the filter for the vehicle says, and with `mechanicId` only for that colleague and the
+         *     whole shop. At most 366 days and 1,000 appointments: `complete` says whether there were more.
+         */
+        get: operations["getCalendar"];
+        put?: never;
+        /**
+         * Book an appointment
+         * @description Roles: OWNER, MECHANIC, for any colleague or for nobody yet. 404 `VEHICLE_NOT_FOUND` or `USER_NOT_FOUND`. The customer
+         *     is the one the vehicle has now. Without a vehicle `contactName` is `REQUIRED`.
+         *
+         *     409 `MECHANIC_BUSY`, with `TAKEN` on `startTime`, if the colleague has another appointment that is `CONFIRMED` or
+         *     `IN_SHOP`, or time off, at that time. One may begin when the other ends. An appointment that is only `REQUESTED` keeps nobody busy.
+         *
+         *     A day before today, or more than two years ahead, is `OUT_OF_RANGE`. So are an end that is not after the start, and a
+         *     time that the clock skips in spring.
+         */
+        post: operations["createAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/appointments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One appointment
+         * @description Roles: any.
+         */
+        get: operations["getAppointment"];
+        /**
+         * Move, change or cancel an appointment
+         * @description Roles: OWNER, MECHANIC. Same rules and refusals as `createAppointment`. The day is only checked if it changes. Any
+         *     status can follow any other: people press the wrong button, and nothing else hangs on it. An appointment is
+         *     cancelled with the status `CANCELLED` and never deleted. Another vehicle brings its customer along.
+         */
+        put: operations["updateAppointment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Note that a colleague is away, or that the shop is closed
+         * @description Roles: OWNER. Whole days, at most 60. Without `mechanicId` it is the whole shop, which is shown in the calendar and
+         *     refuses nothing. For a colleague 409 `MECHANIC_BUSY`, with `TAKEN` on `fromDay`, if they have an appointment then: it
+         *     has to be moved first. 404 `USER_NOT_FOUND`.
+         */
+        post: operations["createTimeOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-off/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take time off back
+         * @description Roles: OWNER.
+         */
+        delete: operations["deleteTimeOff"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shop/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Opening hours and messages to customers
+         * @description Roles: any.
+         */
+        get: operations["getShopSettings"];
+        /**
+         * Change opening hours and messages to customers
+         * @description Roles: OWNER. A shop without a phone number cannot switch messages on: `INVALID_VALUE` on `notices`, because a customer has to
+         *     be able to reach whoever writes to them.
+         */
+        put: operations["updateShopSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1583,7 +1713,7 @@ export interface components {
             requestId: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "SHOP_CLOSED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "MAINTENANCE_NOT_FOUND" | "ATTACHMENT_NOT_FOUND" | "SHARE_LINK_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "SHOP_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "STORAGE_FULL" | "FILE_NOT_ACCEPTED" | "EXPORT_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CLIENT_TOO_OLD" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR" | "UPLOADS_UNAVAILABLE";
+        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "SHOP_CLOSED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "MAINTENANCE_NOT_FOUND" | "ATTACHMENT_NOT_FOUND" | "SHARE_LINK_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "SHOP_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "STORAGE_FULL" | "FILE_NOT_ACCEPTED" | "EXPORT_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CLIENT_TOO_OLD" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR" | "UPLOADS_UNAVAILABLE" | "APPOINTMENT_NOT_FOUND" | "TIME_OFF_NOT_FOUND" | "MECHANIC_BUSY";
         FieldError: {
             /** @description JSON property, query parameter or path parameter, spelled as the client sent it. */
             field: string;
@@ -2229,6 +2359,8 @@ export interface components {
             lines?: components["schemas"]["WorkLineInput"][];
             jobTemplateIds?: string[];
             mileageOverrideReason?: components["schemas"]["MileageOverrideReason"];
+            /** Format: uuid */
+            appointmentId?: string;
         };
         /** @description Same field rules as `CreateServiceRecordRequest`. */
         UpdateServiceRecordRequest: {
@@ -2538,7 +2670,7 @@ export interface components {
          *     After going back to an earlier release a client may see one that is not here: show it as another detail.
          * @enum {string}
          */
-        AuditField: "active" | "address" | "brand" | "city" | "colour" | "contentType" | "currency" | "customerId" | "description" | "doneKm" | "doneOn" | "email" | "emailConsent" | "engine" | "expiresAt" | "fileName" | "fuel" | "fullName" | "inspectionExpiresOn" | "insuranceExpiresOn" | "intervalKm" | "intervalMonths" | "jobTemplateId" | "jobTemplateIds" | "kind" | "labourRate" | "language" | "licensePlate" | "lines" | "logo" | "marketingConsent" | "mechanicId" | "mileageKm" | "model" | "name" | "notes" | "phone" | "preferredChannel" | "reportFooter" | "roadTaxExpiresOn" | "role" | "serviceDate" | "serviceRecordId" | "sizeBytes" | "smsConsent" | "status" | "taxId" | "total" | "vehicleId" | "vin" | "warrantyNote" | "website" | "year";
+        AuditField: "active" | "address" | "brand" | "city" | "colour" | "contentType" | "currency" | "customerId" | "description" | "doneKm" | "doneOn" | "email" | "emailConsent" | "engine" | "expiresAt" | "fileName" | "fuel" | "fullName" | "inspectionExpiresOn" | "insuranceExpiresOn" | "intervalKm" | "intervalMonths" | "jobTemplateId" | "jobTemplateIds" | "kind" | "labourRate" | "language" | "licensePlate" | "lines" | "logo" | "marketingConsent" | "mechanicId" | "mileageKm" | "model" | "name" | "notes" | "phone" | "preferredChannel" | "reportFooter" | "roadTaxExpiresOn" | "role" | "serviceDate" | "serviceRecordId" | "sizeBytes" | "smsConsent" | "status" | "taxId" | "total" | "vehicleId" | "vin" | "warrantyNote" | "website" | "year" | "appointmentId" | "contactName" | "contactPhone" | "day" | "endTime" | "fromDay" | "notices" | "openingHours" | "startTime" | "toDay";
         /** @description Names and free text are never in the log, so for those there is only the name of the field. */
         AuditChange: {
             field: components["schemas"]["AuditField"];
@@ -2624,7 +2756,151 @@ export interface components {
             vehicles: components["schemas"]["Vehicle"][];
             serviceRecords: components["schemas"]["ServiceRecord"][];
             jobTemplates: components["schemas"]["JobTemplate"][];
+            /** @description Of today and the next three days, at most 200. */
+            appointments: components["schemas"]["Appointment"][];
         };
+        /** @description On the clock of the shop. */
+        TimeOfDay: string;
+        /**
+         * @description `REQUESTED` was asked for and not promised yet. `CONFIRMED` and `IN_SHOP` keep the mechanic busy, the others do not.
+         * @enum {string}
+         */
+        AppointmentStatus: "REQUESTED" | "CONFIRMED" | "IN_SHOP" | "DONE" | "CANCELLED" | "NO_SHOW";
+        Appointment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            day: string;
+            startTime: components["schemas"]["TimeOfDay"];
+            endTime: components["schemas"]["TimeOfDay"];
+            status: components["schemas"]["AppointmentStatus"];
+            /** @description Left out while nobody has been chosen. */
+            mechanic?: components["schemas"]["MechanicSummary"];
+            vehicle?: components["schemas"]["VehicleSummary"];
+            /** @description Who has the appointment. Stays when the vehicle gets another owner. */
+            customer?: components["schemas"]["CustomerSummary"];
+            /** @description Emptied 30 days after the appointment. */
+            contactName?: string;
+            contactPhone?: string;
+            notes?: string;
+            /**
+             * Format: uuid
+             * @description The job that came of it.
+             */
+            serviceRecordId?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            version: number;
+        };
+        CreateAppointmentRequest: {
+            /** Format: date */
+            day: string;
+            startTime: components["schemas"]["TimeOfDay"];
+            endTime: components["schemas"]["TimeOfDay"];
+            status: components["schemas"]["AppointmentStatus"];
+            /** Format: uuid */
+            mechanicId?: string;
+            /** Format: uuid */
+            vehicleId?: string;
+            /** @description Ignored with a vehicle. */
+            contactName?: string;
+            contactPhone?: components["schemas"]["Phone"];
+            /** @description What there is to do. Customers never see it. */
+            notes?: string;
+        };
+        /** @description Same field rules as `CreateAppointmentRequest`. */
+        UpdateAppointmentRequest: {
+            /** Format: date */
+            day: string;
+            startTime: components["schemas"]["TimeOfDay"];
+            endTime: components["schemas"]["TimeOfDay"];
+            status: components["schemas"]["AppointmentStatus"];
+            /** Format: uuid */
+            mechanicId?: string;
+            /** Format: uuid */
+            vehicleId?: string;
+            contactName?: string;
+            contactPhone?: components["schemas"]["Phone"];
+            notes?: string;
+            /** Format: int32 */
+            version: number;
+        };
+        TimeOff: {
+            /** Format: uuid */
+            id: string;
+            /** @description Left out if the whole shop is closed. */
+            mechanic?: components["schemas"]["MechanicSummary"];
+            /** Format: date */
+            fromDay: string;
+            /**
+             * Format: date
+             * @description Inclusive.
+             */
+            toDay: string;
+            notes?: string;
+        };
+        CreateTimeOffRequest: {
+            /** Format: uuid */
+            mechanicId?: string;
+            /** Format: date */
+            fromDay: string;
+            /**
+             * Format: date
+             * @description Inclusive. Before `fromDay`, before today, or more than 59 days after `fromDay` is `OUT_OF_RANGE`.
+             */
+            toDay: string;
+            notes?: string;
+        };
+        Calendar: {
+            /** @description False if a limit left something out. */
+            complete: boolean;
+            appointments: components["schemas"]["Appointment"][];
+            timeOff: components["schemas"]["TimeOff"][];
+            /** @description Active owners and mechanics by name, for the columns and for choosing one. */
+            mechanics: components["schemas"]["MechanicSummary"][];
+        };
+        /** @enum {string} */
+        Weekday: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+        OpeningHours: {
+            weekday: components["schemas"]["Weekday"];
+            opens: components["schemas"]["TimeOfDay"];
+            closes: components["schemas"]["TimeOfDay"];
+        };
+        SmsUsage: {
+            /** @description False if the server has no SMS provider. */
+            available: boolean;
+            /**
+             * Format: int32
+             * @description Parts this month, on the calendar of the shop.
+             */
+            used: number;
+            /** Format: int32 */
+            limit: number;
+        };
+        ShopSettings: {
+            /** @description By weekday. A day without an entry is closed. Monday to Friday, 08:00 to 17:00, until somebody changes them. */
+            openingHours: components["schemas"]["OpeningHours"][];
+            /** @description What customers who have agreed get messages about. Empty at first. */
+            notices: components["schemas"]["NoticeKind"][];
+            sms: components["schemas"]["SmsUsage"];
+            /**
+             * Format: int32
+             * @description -1 as long as nobody has saved any.
+             */
+            version: number;
+        };
+        UpdateShopSettingsRequest: {
+            /** @description One for each weekday at most, or `INVALID_VALUE` on `openingHours[1].weekday`. `closes` has to be after `opens`. */
+            openingHours: components["schemas"]["OpeningHours"][];
+            notices: components["schemas"]["NoticeKind"][];
+            /** Format: int32 */
+            version: number;
+        };
+        /** @enum {string} */
+        NoticeKind: "APPOINTMENT" | "INSPECTION" | "INSURANCE" | "ROAD_TAX" | "MAINTENANCE";
     };
     responses: {
         /** @description `UNAUTHENTICATED`, `INVALID_CREDENTIALS` or `SESSION_ENDED` */
@@ -2658,6 +2934,7 @@ export interface components {
          * @description `EMAIL_TAKEN`, `LICENSE_PLATE_TAKEN`, `VIN_TAKEN` and `TEMPLATE_NAME_TAKEN` name the field in `fieldErrors` with
          *     code `TAKEN`, `MILEAGE_CONFLICT` with code `OUT_OF_ORDER`. `STALE_VERSION`, `LAST_OWNER`, `CURRENCY_LOCKED` and
          *     `STORAGE_FULL` concern the whole resource.
+         *     `MECHANIC_BUSY` names `startTime` or `fromDay` with code `TAKEN`.
          */
         Conflict: {
             headers: {
@@ -4942,6 +5219,213 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getCalendar: {
+        parameters: {
+            query: {
+                /** @description First day, inclusive */
+                from: string;
+                /** @description Last day, inclusive. Earlier than `from`, or more than 365 days later, is a 400. */
+                to: string;
+                mechanicId?: string;
+                vehicleId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The calendar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createAppointment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Made by the client for each thing it wants done, and sent again with every repeat of the same request. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAppointmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Appointment booked */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getAppointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Appointment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateAppointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAppointmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Appointment updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createTimeOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTimeOffRequest"];
+            };
+        };
+        responses: {
+            /** @description Time off noted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeOff"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTimeOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gone */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getShopSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopSettings"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateShopSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateShopSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Settings saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopSettings"];
+                };
+            };
             409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };

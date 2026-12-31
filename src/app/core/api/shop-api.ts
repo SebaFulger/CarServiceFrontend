@@ -2,7 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { apiUrl } from './api-url';
-import { CloseShopRequest, Shop, ShopClosure, UpdateShopRequest } from './models';
+import {
+  ApiShopSettings,
+  CloseShopRequest,
+  Shop,
+  ShopClosure,
+  UpdateShopRequest,
+  UpdateShopSettingsRequest,
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ShopApi {
@@ -14,6 +21,15 @@ export class ShopApi {
 
   update(body: UpdateShopRequest): Observable<Shop> {
     return this.http.put<Shop>(apiUrl('/shop'), body);
+  }
+
+  /** When the shop is open, and what it writes to its customers. */
+  settings(): Observable<ApiShopSettings> {
+    return this.http.get<ApiShopSettings>(apiUrl('/shop/settings'));
+  }
+
+  updateSettings(body: UpdateShopSettingsRequest): Observable<ApiShopSettings> {
+    return this.http.put<ApiShopSettings>(apiUrl('/shop/settings'), body);
   }
 
   /** Ends every session of the shop, this one too. */
