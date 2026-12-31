@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addOutline } from 'ionicons/icons';
+import { addOutline, calendarOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 import { Attempt } from '../../core/api/attempt';
 import { listLoader, loader } from '../../core/api/loader';
@@ -105,7 +105,7 @@ export class VehicleSheet {
   }));
 
   constructor() {
-    addIcons({ addOutline });
+    addIcons({ addOutline, calendarOutline });
     const title = inject(PageTitle);
     effect(() => {
       const vehicle = this.vehicle.data();

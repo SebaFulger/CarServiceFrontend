@@ -1,7 +1,17 @@
 <ng-template #addWork>
-  <a class="button" [routerLink]="['/vehicles', id(), 'service-records', 'new']">
-    <ion-icon name="add-outline" aria-hidden="true" />{{ t('vehicle.addWork') }}
-  </a>
+  <div class="start">
+    <a
+      class="button button-quiet"
+      routerLink="/appointments/new"
+      [queryParams]="{ vehicleId: id() }"
+    >
+      <ion-icon name="calendar-outline" aria-hidden="true" />
+      <span>{{ t('calendar.book') }}</span>
+    </a>
+    <a class="button" [routerLink]="['/vehicles', id(), 'service-records', 'new']">
+      <ion-icon name="add-outline" aria-hidden="true" />{{ t('vehicle.addWork') }}
+    </a>
+  </div>
 </ng-template>
 
 <app-page

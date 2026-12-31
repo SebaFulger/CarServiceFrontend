@@ -110,6 +110,9 @@ describe('VehicleSheet', () => {
     await open('MECHANIC', NO_RECORDS);
 
     expect(await screen.findByText(/Nicio lucrare încă/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Programează' }).getAttribute('href')).toBe(
+      '/appointments/new?vehicleId=vehicle-logan',
+    );
     expect(screen.getByRole('link', { name: 'Lucrare nouă' }).getAttribute('href')).toBe(
       '/vehicles/vehicle-logan/service-records/new',
     );
@@ -154,13 +157,13 @@ describe('VehicleSheet', () => {
   });
 
   it.each<[Role, string[]]>([
-    ['OWNER', ['Lucrare nouă', 'Modifică mașina', 'Șterge mașina']],
-    ['MECHANIC', ['Lucrare nouă', 'Modifică mașina']],
+    ['OWNER', ['Programează', 'Lucrare nouă', 'Modifică mașina', 'Șterge mașina']],
+    ['MECHANIC', ['Programează', 'Lucrare nouă', 'Modifică mașina']],
     ['READ_ONLY', []],
   ])('offers a %s only what they may do', async (role, expected) => {
     await open(role);
 
-    const offered = ['Lucrare nouă', 'Modifică mașina', 'Șterge mașina'].filter(
+    const offered = ['Programează', 'Lucrare nouă', 'Modifică mașina', 'Șterge mașina'].filter(
       (name) => screen.queryByRole('link', { name }) ?? screen.queryByRole('button', { name }),
     );
     expect(offered).toEqual(expected);

@@ -2,6 +2,34 @@ app-notice {
   margin-bottom: var(--space-4);
 }
 
+.start {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.start .button {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+/* Two buttons below each other would take half of a phone with enlarged text. The second one keeps its icon there. */
+@media (max-width: 59.99rem) {
+  .start {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 17rem) {
+    .button-quiet {
+      flex-grow: 0;
+    }
+
+    .button-quiet span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+}
+
 .sheet {
   display: grid;
   gap: var(--space-6);
