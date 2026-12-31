@@ -1,7 +1,7 @@
+import { App } from '@capacitor/app';
 import { inject, Injectable, signal } from '@angular/core';
-import { filter } from 'rxjs';
+import { Observable } from 'rxjs';
 import { LeftBehind, PageMemory } from '../core/device/page-memory';
-import { front } from './front';
 import { Folders } from './folders';
 import { PersonFolder } from './person-folder';
 
@@ -14,11 +14,22 @@ export class PhonePageMemory implements PageMemory {
   private readonly found = signal<LeftBehind>({});
   private sitting?: AbortSignal;
   private folder?: Promise<PersonFolder>;
+  /** What each file has in it, as far as that is known. */
+  private written = new Map<keyof LeftBehind, string | undefined>();
   /** One after the other, so that the last word is the one that stays. */
   private last: Promise<unknown> = Promise.resolve();
 
   readonly left = this.found.asReadonly();
-  readonly leaving = front.pipe(filter((here) => !here));
+  /**
+   * Android says at once that something else is in front, and up to a second later that the app has stopped, which is when it
+   * may end it. So this also comes when only a question of the system lies on top.
+   */
+  readonly leaving = new Observable<void>((observer) => {
+    const listener = App.addListener('pause', () => {
+      observer.next();
+    });
+    return () => void listener.then((handle) => handle.remove());
+  });
 
   /**
    * Call it as soon as it is known who is signed in. What is written after that is not from before this start.
@@ -32,6 +43,7 @@ export class PhonePageMemory implements PageMemory {
     this.sitting = sitting;
     const opened = this.folders.of(userId);
     this.folder = opened;
+    this.written = new Map();
     sitting.addEventListener('abort', () => {
       if (this.folder === opened) {
         this.folder = undefined;
@@ -53,16 +65,23 @@ export class PhonePageMemory implements PageMemory {
   }
 
   write(part: keyof LeftBehind, content?: object): void {
-    const { folder: opened } = this;
+    const { folder: opened, written } = this;
+    const text = content && JSON.stringify(content);
+    if (written.has(part) && written.get(part) === text) {
+      return;
+    }
+    written.set(part, text);
     this.last = this.last
       .then(async () => {
         const folder = await opened;
-        await (content === undefined
+        await (text === undefined
           ? folder?.delete(PAGE + part)
-          : folder?.write(PAGE + part, new Blob([JSON.stringify(content)])));
+          : folder?.write(PAGE + part, new Blob([text])));
       })
-      // It is only for the worst case, and nobody can do anything about it.
-      .catch(() => undefined);
+      .catch(() => {
+        // It is only for the worst case, and nobody can do anything about it. The next time there may be room.
+        written.delete(part);
+      });
   }
 }
 
