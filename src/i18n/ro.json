@@ -705,7 +705,7 @@
     "gaveUp": "Nu a putut fi trimis. Sună clientul.",
     "changed": "Nu a mai plecat, pentru că între timp s-a schimbat ceva.",
     "stopped": "Nu a mai plecat, pentru că clientul nu mai vrea mesaje.",
-    "shopLimit": "Nu a plecat: service-ul a trimis azi prea multe mesaje. Sună clientul.",
+    "shopLimit": "Nu a plecat: service-ul trimisese deja prea multe mesaje în ziua aceea. Sună clientul.",
     "customerLimit": "Nu a plecat: clientul primise deja prea multe mesaje în ziua aceea. Sună-l.",
     "restored": "Nu a plecat: datele au fost readuse dintr-o copie și nu știm dacă îl primise deja. Sună clientul.",
     "skipped": "Nu a plecat. Sună clientul.",
