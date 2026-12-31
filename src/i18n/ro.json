@@ -1578,7 +1578,14 @@
     "title": "Azi"
   },
   "due": {
-    "title": "De sunat"
+    "title": "De sunat",
+    "byMileage": "la {{ mileage }}, cam pe {{ day }}",
+    "noPhone": "Fără telefon",
+    "about": "Ce expiră sau este de făcut în următoarele 30 de zile, și ce a trecut de cel mult 60.",
+    "what": "Ce urmează",
+    "bookNamed": "Programează {{ plate }}",
+    "emptyTitle": "Nimeni de sunat",
+    "emptyText": "În următoarele 30 de zile nu expiră și nu este de făcut nimic la mașinile clienților tăi."
   },
   "reports": {
     "title": "Rapoarte",

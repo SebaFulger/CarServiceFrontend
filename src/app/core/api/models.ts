@@ -121,6 +121,12 @@ export type TimeOff = Schemas['TimeOff'];
 export type CreateTimeOffRequest = Schemas['CreateTimeOffRequest'];
 export type MechanicSummary = Schemas['MechanicSummary'];
 
+export type DueItem = Schemas['DueItem'];
+export type DueVehicle = Schemas['DueVehicle'];
+export type DueVehiclePage = Schemas['DueVehiclePage'];
+export type DueVehicleQuery = Query<'listDueVehicles'>;
+export type NoticeKind = Schemas['NoticeKind'];
+
 export type JobsAndTotal = Schemas['JobsAndTotal'];
 export type Today = Schemas['Today'];
 export type WorkReport = Schemas['WorkReport'];

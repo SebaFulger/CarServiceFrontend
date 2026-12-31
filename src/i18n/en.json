@@ -1578,7 +1578,14 @@
     "title": "Today"
   },
   "due": {
-    "title": "To call"
+    "title": "To call",
+    "byMileage": "at {{ mileage }}, around {{ day }}",
+    "noPhone": "No phone number",
+    "about": "What expires or is due in the next 30 days, and what is overdue by up to 60.",
+    "what": "What is due",
+    "bookNamed": "Book {{ plate }}",
+    "emptyTitle": "Nobody to call",
+    "emptyText": "Nothing expires or is due in the next 30 days on your customers’ vehicles."
   },
   "reports": {
     "title": "Reports",

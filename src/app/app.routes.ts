@@ -252,6 +252,11 @@ export const routes: Routes = [
         loadComponent: async () => (await import('./features/calendar/time-off-form')).TimeOffForm,
       },
       {
+        path: 'due',
+        title: 'due.title' satisfies TextKey,
+        loadComponent: async () => (await import('./features/due/due-list')).DueList,
+      },
+      {
         path: 'reports',
         title: 'reports.title' satisfies TextKey,
         canActivate: [roleGuard('OWNER', 'READ_ONLY')],

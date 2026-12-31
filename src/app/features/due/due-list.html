@@ -1,0 +1,96 @@
+<app-page [heading]="t('due.title')" [back]="back()">
+  <p class="about">
+    {{ t('due.about') }}
+    <app-result-count [results]="vehicles" noun="count.vehicles" />
+  </p>
+
+  @if (vehicles.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="vehicles.reload()" />
+  } @else if (vehicles.data(); as page) {
+    @if (page.totalItems > 0) {
+      <div [attr.aria-busy]="vehicles.loading()">
+        @if (wide()) {
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('vehicles.car') }}</th>
+                <th class="what" scope="col">{{ t('due.what') }}</th>
+                <th class="customer" scope="col">{{ t('vehicles.customer') }}</th>
+                @if (session.canEdit()) {
+                  <th scope="col">
+                    <span class="visually-hidden">{{ t('calendar.book') }}</span>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody class="numeric">
+              @for (entry of page.items; track entry.vehicle.id) {
+                <tr appRowLink>
+                  <td>
+                    <a class="plate" [routerLink]="['/vehicles', entry.vehicle.id]">
+                      <app-plate [number]="entry.vehicle.licensePlate" />
+                    </a>
+                    {{ entry.vehicle.brand }} {{ entry.vehicle.model }}
+                  </td>
+                  <td><app-due-items [items]="entry.due" /></td>
+                  <td>
+                    <strong>{{ entry.customer.name }}</strong>
+                    @if (entry.customer.phone; as phone) {
+                      <app-phone-link [phone]="phone" />
+                    } @else {
+                      <span class="none">{{ t('due.noPhone') }}</span>
+                    }
+                  </td>
+                  @if (session.canEdit()) {
+                    <td class="end fixed">
+                      <a
+                        class="button button-quiet"
+                        routerLink="/appointments/new"
+                        [queryParams]="{ vehicleId: entry.vehicle.id }"
+                        [attr.aria-label]="
+                          t('due.bookNamed', { plate: formatPlate(entry.vehicle.licensePlate) })
+                        "
+                      >
+                        {{ t('calendar.book') }}
+                      </a>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <ul class="rows">
+            @for (entry of page.items; track entry.vehicle.id) {
+              <li>
+                <app-due-row [entry]="entry">
+                  @if (session.canEdit()) {
+                    <a
+                      class="button button-quiet"
+                      routerLink="/appointments/new"
+                      [queryParams]="{ vehicleId: entry.vehicle.id }"
+                      [attr.aria-label]="
+                        t('due.bookNamed', { plate: formatPlate(entry.vehicle.licensePlate) })
+                      "
+                    >
+                      {{ t('calendar.book') }}
+                    </a>
+                  }
+                </app-due-row>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <app-pager [page]="page" noun="count.vehicles" />
+    } @else {
+      <app-message [heading]="t('due.emptyTitle')" [text]="t('due.emptyText')" />
+    }
+  } @else {
+    <ul class="rows waiting" aria-hidden="true">
+      @for (row of skeletonRows; track row) {
+        <li><span class="skeleton skeleton-plate"></span><span class="skeleton"></span></li>
+      }
+    </ul>
+  }
+</app-page>

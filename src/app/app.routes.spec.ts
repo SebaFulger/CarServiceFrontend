@@ -38,6 +38,7 @@ const PAGES: Record<string, { readonly heading: string; readonly roles: readonly
   'appointments/:id': { heading: 'Programare', roles: EVERYONE },
   'appointments/:id/edit': { heading: 'Modifică programarea', roles: EDITORS },
   'time-off/new': { heading: 'Zile libere', roles: OWNERS },
+  due: { heading: 'De sunat', roles: EVERYONE },
   reports: { heading: 'Rapoarte', roles: ['OWNER', 'READ_ONLY'] },
   'job-templates': { heading: 'Lucrări obișnuite', roles: OWNERS },
   'job-templates/new': { heading: 'Lucrare obișnuită nouă', roles: OWNERS },

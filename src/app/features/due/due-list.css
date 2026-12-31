@@ -1,0 +1,56 @@
+.about {
+  max-width: var(--width-text);
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+app-result-count {
+  display: block;
+  color: var(--color-text);
+  font-weight: var(--weight-strong);
+}
+
+app-pager {
+  margin-top: var(--space-3);
+}
+
+.rows {
+  border-top: var(--rule);
+}
+
+.waiting li {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-bottom: var(--rule);
+}
+
+.none {
+  color: var(--color-text-muted);
+}
+
+/* What it is about is what someone reads before they dial, so it gets the most room. */
+.what {
+  width: 40%;
+}
+
+.customer {
+  width: 26%;
+}
+
+.table td {
+  padding-block: var(--space-3);
+}
+
+.table strong {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.plate {
+  display: block;
+  width: fit-content;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius);
+}

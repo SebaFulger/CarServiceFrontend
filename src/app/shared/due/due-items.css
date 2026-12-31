@@ -1,0 +1,12 @@
+li {
+  overflow-wrap: anywhere;
+}
+
+strong {
+  font-weight: var(--weight-strong);
+}
+
+.late {
+  color: var(--color-danger);
+  font-weight: var(--weight-label);
+}
