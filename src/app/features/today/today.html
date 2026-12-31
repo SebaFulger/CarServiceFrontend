@@ -4,10 +4,7 @@
   </a>
 </ng-template>
 
-<app-page
-  [heading]="formats.dayAsHeading(day())"
-  [action]="wide() && session.canEdit() ? book : undefined"
->
+<app-page [heading]="formats.dayAsHeading(day())" [action]="wide() && canBook() ? book : undefined">
   <p class="visually-hidden" role="status">{{ ready() ? '' : t('action.loading') }}</p>
 
   @if (failure(); as problem) {
@@ -39,6 +36,9 @@
         @if (calendar.problem(); as problem) {
           <app-problem-message [problem]="problem" (retry)="calendar.reload()" />
         } @else {
+          @if (calendar.data()?.complete === false) {
+            <app-notice kind="info">{{ t('calendar.incomplete') }}</app-notice>
+          }
           @if (restText(); as text) {
             <p class="rest">{{ text }}</p>
           }
@@ -72,7 +72,7 @@
             @if (hoursMissing()) {
               <a class="link" routerLink="/shop/settings">{{ t('today.setHours') }}</a>
             }
-            @if (!wide() && session.canEdit()) {
+            @if (!wide() && canBook()) {
               <ng-container [ngTemplateOutlet]="book" />
             }
           }
@@ -101,15 +101,17 @@
               @for (appointment of nobodys(); track appointment.id) {
                 <li>
                   <app-appointment-row [appointment]="appointment" [brief]="true" />
-                  <button
-                    class="button button-quiet"
-                    type="button"
-                    [attr.aria-label]="t('today.takeNamed', { time: appointment.startTime })"
-                    [attr.aria-disabled]="taking.busy() || null"
-                    (click)="take(appointment)"
-                  >
-                    {{ t('today.take') }}
-                  </button>
+                  @if (canBook()) {
+                    <button
+                      class="button button-quiet"
+                      type="button"
+                      [attr.aria-label]="t('today.takeNamed', { time: appointment.startTime })"
+                      [attr.aria-disabled]="taking.busy() || null"
+                      (click)="take(appointment)"
+                    >
+                      {{ t('today.take') }}
+                    </button>
+                  }
                 </li>
               }
             </ol>

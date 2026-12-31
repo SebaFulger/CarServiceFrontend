@@ -1,4 +1,5 @@
 import { HttpTestingController } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
@@ -26,6 +27,7 @@ import {
   Today,
   VehiclePage,
 } from '../../core/api/models';
+import { OFFLINE_COPY } from '../../core/device/offline-copy';
 
 const CALENDAR = '/api/v1/appointments';
 const RECORDS = '/api/v1/service-records';
@@ -459,6 +461,26 @@ describe('the page of the day', () => {
       ]);
       expect(screen.queryByRole('alert')).toBeNull();
       expect(screen.queryByRole('button', { name: 'Încearcă din nou' })).toBeNull();
+    });
+
+    it('offers a phone without a signal the work, and nothing that only the server can do', async () => {
+      usePhone();
+      const asOf = signal<number | undefined>(Date.now());
+      TestBed.overrideProvider(OFFLINE_COPY, { useValue: { asOf } });
+      await openApp('/today', { as: 'MECHANIC' });
+      const kept = [at('08:00', '09:00'), at('15:00', '16:00', { mechanic: undefined })];
+      (await nextRequest('GET', CALENDAR)).flush(calendarOf(kept, { complete: false }));
+      await answerJobs(pageOf([]), pageOf([]));
+      loseConnection(await nextRequest('GET', NUMBERS));
+
+      expect(await screen.findByRole('link', { name: 'Începe lucrarea' })).toBeTruthy();
+      expect(times(section('Programările mele'))).toEqual(['08:00–09:00', '15:00–16:00']);
+      expect(screen.queryByRole('button', { name: /^O iau eu/ })).toBeNull();
+      expect(screen.getByText(/Unele lipsesc\.$/)).toBeTruthy();
+
+      asOf.set(undefined);
+      (await nextRequest('GET', CALENDAR)).flush(calendarOf(kept));
+      expect(await screen.findByRole('button', { name: /^O iau eu/ })).toBeTruthy();
     });
 
     it('can ask for the numbers again if the server did not have them', async () => {

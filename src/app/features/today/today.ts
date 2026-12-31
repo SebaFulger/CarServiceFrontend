@@ -104,6 +104,10 @@ export class TodayPage {
     // Another day goes, because an empty one would pass for the new one.
     ({ day }) => day === this.day(),
   );
+  /** Without a signal nobody can take on or book anything, but the work can be begun. */
+  protected readonly canBook = computed(
+    () => this.session.canEdit() && !this.calendar.withoutSignal(),
+  );
   private readonly present = computed(
     () => this.calendar.data()?.appointments.filter((entry) => !hasFallenAway(entry)) ?? [],
   );
