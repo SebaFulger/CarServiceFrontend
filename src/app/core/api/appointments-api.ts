@@ -57,8 +57,8 @@ export class AppointmentsApi {
     });
   }
 
-  createTimeOff(body: CreateTimeOffRequest): Observable<TimeOff> {
-    return this.http.post<TimeOff>(apiUrl('/time-off'), body);
+  createTimeOff(body: CreateTimeOffRequest, key: string): Observable<TimeOff> {
+    return this.http.post<TimeOff>(apiUrl('/time-off'), body, { headers: onlyOnce(key) });
   }
 
   deleteTimeOff(id: string): Observable<void> {

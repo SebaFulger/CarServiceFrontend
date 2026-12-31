@@ -94,6 +94,11 @@ export function textOf(element: Element): string {
   return element.textContent.replace(/\s+/g, ' ').trim();
 }
 
+/** What each of several entries says, with a space between its parts, which stand below each other. */
+export function linesOf(entries: Iterable<Element>): string[] {
+  return [...entries].map((entry) => [...entry.children].map(textOf).join(' '));
+}
+
 /** What a screen reader says is wrong with a field, or nothing if it is fine. */
 export function mistakeIn(field: Element): string | undefined {
   const [error] = (field.getAttribute('aria-describedby') ?? '').split(' ');

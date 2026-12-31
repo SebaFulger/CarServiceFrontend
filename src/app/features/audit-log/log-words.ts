@@ -8,6 +8,7 @@ import {
 } from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
 import { APPOINTMENT_TEXTS } from '../../core/i18n/appointment-texts';
+import { NOTICE_TEXTS } from '../../core/i18n/notice-texts';
 import { ROLE_TEXTS } from '../../core/i18n/role-texts';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
@@ -293,6 +294,12 @@ export class LogWords {
         return this.formats.kilometres(Number(value));
       case 'intervalMonths':
         return this.count('count.months', Number(value));
+      case 'notices':
+        return this.formats.list(
+          value
+            .split(', ')
+            .map((kind) => this.t((NOTICE_TEXTS as Partial<Record<string, TextKey>>)[kind])),
+        );
       case 'role':
         return this.t((ROLE_TEXTS as Partial<Record<string, TextKey>>)[value]);
       case 'sizeBytes':

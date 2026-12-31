@@ -1134,6 +1134,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vehicles/{id}/told": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Note that somebody has spoken to the customer
+         * @description Roles: OWNER, MECHANIC. For everything that `listDueVehicles` shows for this vehicle now. It goes into the log of messages
+         *     as `PHONE`, and no more messages follow about the same thing. Doing it again changes nothing.
+         */
+        post: operations["markCustomerTold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What customers were told, or will be
+         * @description Roles: any. Newest first. Filters combine. An id that does not exist in the shop gives an empty page. Messages of erased
+         *     customers are not in it. Older than 24 months are deleted.
+         */
+        get: operations["listMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/link/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Which shop a link in a message belongs to
+         * @description For the customer, who has no account. 404 `LINK_NOT_VALID` if the token is unknown, or the customer was erased. Works also
+         *     if the shop is suspended or closed.
+         */
+        post: operations["lookUpMessageLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/link/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop all messages of a shop
+         * @description Takes back the consent for SMS, email and offers at once, and drops what waits. The link works again and again, and a
+         *     second time changes nothing. 404 `LINK_NOT_VALID` as in `lookUpMessageLink`.
+         */
+        post: operations["stopMessages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/today": {
         parameters: {
             query?: never;
@@ -2047,6 +2133,11 @@ export interface components {
              * @description Left out without consent.
              */
             marketingConsentAt?: string;
+            /**
+             * Format: date-time
+             * @description When they stopped all messages with the link in one. Left out once a new consent is noted.
+             */
+            messagesStoppedAt?: string;
             /** Format: int32 */
             vehicleCount: number;
             /** Format: date-time */
@@ -2142,6 +2233,8 @@ export interface components {
             vehicles: components["schemas"]["Vehicle"][];
             serviceRecords: components["schemas"]["ServiceRecord"][];
             attachments: components["schemas"]["ExportedAttachment"][];
+            appointments: components["schemas"]["Appointment"][];
+            messages: components["schemas"]["CustomerMessage"][];
         };
         ExportedAttachment: {
             /** Format: uuid */
@@ -2726,6 +2819,14 @@ export interface components {
             estimated: boolean;
             /** @description For `MAINTENANCE`. */
             jobTemplate?: components["schemas"]["JobTemplateSummary"];
+            /** @description The last time the customer heard of it, or will. Left out if never. */
+            told?: components["schemas"]["Told"];
+        };
+        Told: {
+            channel: components["schemas"]["ContactChannel"];
+            status: components["schemas"]["MessageStatus"];
+            /** Format: date-time */
+            at: string;
         };
         DueVehicle: {
             vehicle: components["schemas"]["VehicleSummary"];
@@ -2745,6 +2846,68 @@ export interface components {
             totalItems: number;
             /** Format: int32 */
             totalPages: number;
+        };
+        /** @enum {string} */
+        MessageKind: "INSPECTION" | "INSURANCE" | "ROAD_TAX" | "MAINTENANCE" | "APPOINTMENT" | "APPOINTMENT_REMINDER";
+        /**
+         * @description `SENT` means that the provider has taken it. `UNKNOWN` means that there was no clear answer: it may have arrived, and it is
+         *     never sent again.
+         * @enum {string}
+         */
+        MessageStatus: "WAITING" | "UNKNOWN" | "SENT" | "FAILED" | "SKIPPED";
+        /**
+         * @description Why it is `FAILED`: `ADDRESS_REFUSED`, `GAVE_UP`. Why it is `SKIPPED`: `CHANGED`, it was no longer true; `STOPPED`, no consent
+         *     any more; `SHOP_LIMIT`, `CUSTOMER_LIMIT`; `RESTORED`, it may have been sent before the database was restored.
+         * @enum {string}
+         */
+        MessageReason: "ADDRESS_REFUSED" | "GAVE_UP" | "CHANGED" | "STOPPED" | "SHOP_LIMIT" | "CUSTOMER_LIMIT" | "RESTORED";
+        CustomerMessage: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["MessageKind"];
+            /**
+             * Format: date
+             * @description The day it is about.
+             */
+            aboutOn: string;
+            channel: components["schemas"]["ContactChannel"];
+            status: components["schemas"]["MessageStatus"];
+            reason?: components["schemas"]["MessageReason"];
+            /** @description Left out if it was deleted. */
+            vehicle?: components["schemas"]["VehicleSummary"];
+            jobTemplate?: components["schemas"]["JobTemplateSummary"];
+            /** @description The number or address that was used. */
+            recipient?: string;
+            /** @description The colleague who called. */
+            by?: components["schemas"]["MechanicSummary"];
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When it leaves, while it is `WAITING`.
+             */
+            dueAt?: string;
+            /** Format: date-time */
+            sentAt?: string;
+        };
+        CustomerMessagePage: {
+            items: components["schemas"]["CustomerMessage"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        /** @description Nothing about the customer, because a message can reach the wrong phone. */
+        MessageLink: {
+            shopName: string;
+            shopPhone?: string;
+            language: components["schemas"]["Language"];
+            /** @description Whether there are no more messages already. */
+            stopped: boolean;
         };
         JobsAndTotal: {
             /** Format: int32 */
@@ -3025,6 +3188,11 @@ export interface components {
             serviceRecords: number;
             /** Format: int64 */
             storedBytes: number;
+            /**
+             * Format: int64
+             * @description Parts that were sent, which is what the provider bills.
+             */
+            smsLast30Days: number;
             /** Format: int32 */
             version: number;
         };
@@ -4594,7 +4762,10 @@ export interface operations {
     createTimeOff: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Made by the client for each thing it wants done, and sent again with every repeat of the same request. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4720,6 +4891,11 @@ export interface operations {
     listDueVehicles: {
         parameters: {
             query?: {
+                /**
+                 * @description `false`: only vehicles with something that the customer has not heard of from the shop. That is the list of whom to
+                 *     call. `true`: only those of which the customer knows everything. Left out: all.
+                 */
+                told?: boolean;
                 /** @description Zero-based. A page past the end is empty, not an error. */
                 page?: components["parameters"]["Page"];
                 size?: components["parameters"]["Size"];
@@ -4739,6 +4915,106 @@ export interface operations {
                     "application/json": components["schemas"]["DueVehiclePage"];
                 };
             };
+            default: components["responses"]["Error"];
+        };
+    };
+    markCustomerTold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Noted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listMessages: {
+        parameters: {
+            query?: {
+                customerId?: string;
+                appointmentId?: string;
+                status?: components["schemas"]["MessageStatus"];
+                /** @description Zero-based. A page past the end is empty, not an error. */
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerMessagePage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    lookUpMessageLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description The shop */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageLink"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    stopMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
+        responses: {
+            /** @description No more messages */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };

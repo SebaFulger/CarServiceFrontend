@@ -309,6 +309,10 @@ describe('AuditLog', () => {
       'Vlad Stănescu a modificat datele service-ului s-au schimbat: sigla',
       { subject: 'SHOP', changes: [{ field: 'logo' }] },
     ],
+    [
+      'Vlad Stănescu a modificat datele service-ului mesajele către clienți: necompletat → Programări și Rovinietă',
+      { subject: 'SHOP', changes: [{ field: 'notices', after: 'APPOINTMENT, ROAD_TAX' }] },
+    ],
     // What only a newer API sends.
     [
       'Vlad Stănescu a modificat ceva',

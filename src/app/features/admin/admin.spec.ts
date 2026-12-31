@@ -27,6 +27,7 @@ const NORD: AdminShop = {
   vehicles: 401,
   serviceRecords: 1240,
   storedBytes: 84_000_000,
+  smsLast30Days: 1_250,
   version: 5,
 };
 const SUD: AdminShop = {

@@ -5,6 +5,7 @@ import {
   AuditEntry,
   Calendar,
   Customer,
+  CustomerMessage,
   DueVehicle,
   InvitationPreview,
   JobTemplate,
@@ -231,6 +232,34 @@ export const SETTINGS: ApiShopSettings = {
   notices: [],
   sms: { available: false, used: 0, limit: 100 },
   version: -1,
+};
+
+/** Everything is on, for customers who have agreed. */
+export const SENDING: ApiShopSettings = {
+  ...SETTINGS,
+  notices: ['APPOINTMENT', 'INSPECTION', 'INSURANCE', 'ROAD_TAX', 'MAINTENANCE'],
+  version: 4,
+};
+
+/** Somebody who gets emails. */
+export const READER: Customer = {
+  ...CUSTOMER,
+  preferredChannel: 'EMAIL',
+  smsConsentAt: undefined,
+  emailConsentAt: '2026-12-01T08:00:00Z',
+};
+
+/** The email about the inspection of the car above, a month before. */
+export const MESSAGE: CustomerMessage = {
+  id: 'message-1',
+  kind: 'INSPECTION',
+  aboutOn: '2027-02-11',
+  channel: 'EMAIL',
+  status: 'SENT',
+  vehicle: RECORD.vehicle,
+  recipient: 'stefan.turcanu@posta.test',
+  createdAt: '2027-01-11T22:00:00Z',
+  sentAt: '2027-01-12T08:00:00Z',
 };
 
 /** One page as the API returns it. The total may be larger than what is on the page. */

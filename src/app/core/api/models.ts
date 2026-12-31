@@ -126,6 +126,15 @@ export type DueVehicle = Schemas['DueVehicle'];
 export type DueVehiclePage = Schemas['DueVehiclePage'];
 export type DueVehicleQuery = Query<'listDueVehicles'>;
 export type NoticeKind = Schemas['NoticeKind'];
+export type Told = Schemas['Told'];
+
+export type CustomerMessage = Schemas['CustomerMessage'];
+export type CustomerMessagePage = Schemas['CustomerMessagePage'];
+export type MessageKind = Schemas['MessageKind'];
+export type MessageLink = Schemas['MessageLink'];
+export type MessageQuery = Query<'listMessages'>;
+export type MessageReason = Schemas['MessageReason'];
+export type MessageStatus = Schemas['MessageStatus'];
 
 export type JobsAndTotal = Schemas['JobsAndTotal'];
 export type Today = Schemas['Today'];

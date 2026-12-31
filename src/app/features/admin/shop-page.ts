@@ -110,6 +110,7 @@ export class ShopPage {
       { name: 'admin.vehicles', value: shop && formats.whole(shop.vehicles) },
       { name: 'admin.jobs', value: shop && formats.whole(shop.serviceRecords) },
       { name: 'admin.files', value: shop && formats.fileSize(shop.storedBytes) },
+      { name: 'admin.sms', value: shop && formats.whole(shop.smsLast30Days) },
     ];
   });
   protected readonly back = computed(() => ({
