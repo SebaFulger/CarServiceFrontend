@@ -7,7 +7,7 @@ import { Texts } from '../../core/i18n/texts';
 @Component({
   selector: 'app-appointment-state',
   template: '{{ t(texts[status()]) }}',
-  styleUrl: '../../shared/work-status/work-status.css',
+  styleUrl: '../work-status/work-status.css',
   host: { '[class.open]': "status() === 'REQUESTED'" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

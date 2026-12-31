@@ -32,7 +32,7 @@ import { maxTextLength, required } from '../../shared/forms/validators';
 import { Message } from '../../shared/message/message';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
-import { AppointmentSubject } from './appointment-subject';
+import { AppointmentSubject } from '../../shared/appointments/appointment-subject';
 
 /** The choice for everyone at once. */
 const SHOP = 'shop';

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Appointment } from '../../core/api/models';
 import { Texts } from '../../core/i18n/texts';
-import { Plate } from '../../shared/plate/plate';
+import { Plate } from '../plate/plate';
 
 /** Who comes: the plate, or the name of someone whose car is not known yet. That name goes 30 days later. */
 @Component({

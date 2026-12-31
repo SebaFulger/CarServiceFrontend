@@ -17,7 +17,7 @@
       } @else {
         <a
           class="button"
-          [routerLink]="workAddress()"
+          [routerLink]="workAddressOf(appointment)"
           [queryParams]="{ appointmentId: appointment.id }"
         >
           {{ t('appointment.start') }}

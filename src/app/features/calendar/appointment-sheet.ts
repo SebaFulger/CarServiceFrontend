@@ -33,7 +33,8 @@ import { Page } from '../../shared/page/page';
 import { PhoneLink } from '../../shared/phone-link/phone-link';
 import { formatPlate } from '../../shared/plate/format-plate';
 import { Plate } from '../../shared/plate/plate';
-import { AppointmentState } from './appointment-state';
+import { workAddressOf } from '../../shared/appointments/appointment';
+import { AppointmentState } from '../../shared/appointments/appointment-state';
 
 /** What can be done with an appointment, apart from its main button. */
 type Deed = 'move' | 'log' | 'IN_SHOP' | 'DONE' | 'NO_SHOW' | 'CANCELLED';
@@ -63,6 +64,7 @@ export class AppointmentSheet {
   protected readonly wide = inject(Viewport).wide;
   protected readonly t = inject(Texts).t;
   protected readonly deedTexts = DEEDS;
+  protected readonly workAddressOf = workAddressOf;
   private readonly problemTexts = inject(ProblemTexts);
   private readonly appointmentsApi = inject(AppointmentsApi);
   private readonly overlays = inject(Overlays);
@@ -115,12 +117,6 @@ export class AppointmentSheet {
     return (['move', 'IN_SHOP', 'DONE', 'NO_SHOW', 'CANCELLED'] as const).filter(
       (deed) => deed !== status,
     );
-  });
-  protected readonly workAddress = computed(() => {
-    const vehicle = this.appointment.data()?.vehicle;
-    return vehicle === undefined
-      ? '/service-records/new'
-      : `/vehicles/${vehicle.id}/service-records/new`;
   });
 
   protected readonly back = computed(() => {
@@ -198,26 +194,10 @@ export class AppointmentSheet {
     }
   }
 
-  /** Whatever is left out of a change is cleared, so all of the appointment goes along. */
   protected async set(status: AppointmentStatus, appointment: Appointment): Promise<void> {
     await this.change.run(async (stillOpen) => {
-      const { id, day, startTime, endTime, mechanic, vehicle, notes, version } = appointment;
-      const { contactName, contactPhone } = appointment;
       try {
-        await firstValueFrom(
-          this.appointmentsApi.update(id, {
-            day,
-            startTime,
-            endTime,
-            status,
-            mechanicId: mechanic?.id,
-            vehicleId: vehicle?.id,
-            contactName,
-            contactPhone,
-            notes,
-            version,
-          }),
-        );
+        await firstValueFrom(this.appointmentsApi.change(appointment, { status }));
       } catch (error) {
         if (toProblem(error).code === 'STALE_VERSION') {
           this.appointment.reload();

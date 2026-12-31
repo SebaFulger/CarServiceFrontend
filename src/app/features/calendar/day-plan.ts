@@ -6,6 +6,7 @@ import {
   TimeOff,
 } from '../../core/api/models';
 import { minutesOf, weekdayOf } from '../../core/i18n/days';
+import { hasFallenAway } from '../../shared/appointments/appointment';
 
 const HOUR = 60;
 /** What is shorter still gets as much room as this, or nobody could read or hit it. */
@@ -31,11 +32,6 @@ export interface Block {
   readonly span: Span;
   readonly lane: number;
   readonly lanes: number;
-}
-
-/** Nobody comes, so the time is free again. */
-export function hasFallenAway({ status }: Appointment): boolean {
-  return status === 'CANCELLED' || status === 'NO_SHOW';
 }
 
 export function spanOf({ startTime, endTime }: Appointment): Span {

@@ -4,9 +4,10 @@ import { Calendar, OpeningHours } from '../../core/api/models';
 import { weekOf } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
-import { AppointmentState } from './appointment-state';
-import { AppointmentSubject } from './appointment-subject';
-import { closureOn, covers, hasFallenAway, openingOn } from './day-plan';
+import { hasFallenAway } from '../../shared/appointments/appointment';
+import { AppointmentState } from '../../shared/appointments/appointment-state';
+import { AppointmentSubject } from '../../shared/appointments/appointment-subject';
+import { closureOn, covers, openingOn } from './day-plan';
 
 /** Seven days with everyone together, one line for each appointment. Side by side on a desktop, below each other on a phone. */
 @Component({

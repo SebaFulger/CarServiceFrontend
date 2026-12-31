@@ -5,7 +5,7 @@ import { minutesOf, timeAt } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { Session } from '../../core/session/session';
-import { AppointmentRow } from './appointment-row';
+import { AppointmentRow } from '../../shared/appointments/appointment-row';
 import { gapsOf, Share, Span, spanOf } from './day-plan';
 
 /** Nobody books a minute that is almost over. */

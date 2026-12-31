@@ -35,6 +35,28 @@ export class AppointmentsApi {
     return this.http.put<Appointment>(apiUrl('/appointments', id), body);
   }
 
+  /** Changes only this of an appointment. Whatever is left out of the request is cleared, so all of the rest goes along. */
+  change(
+    appointment: Appointment,
+    changes: Partial<Omit<UpdateAppointmentRequest, 'version'>>,
+  ): Observable<Appointment> {
+    const { id, day, startTime, endTime, status, mechanic, vehicle, notes, version } = appointment;
+    const { contactName, contactPhone } = appointment;
+    return this.update(id, {
+      day,
+      startTime,
+      endTime,
+      status,
+      mechanicId: mechanic?.id,
+      vehicleId: vehicle?.id,
+      contactName,
+      contactPhone,
+      notes,
+      version,
+      ...changes,
+    });
+  }
+
   createTimeOff(body: CreateTimeOffRequest): Observable<TimeOff> {
     return this.http.post<TimeOff>(apiUrl('/time-off'), body);
   }

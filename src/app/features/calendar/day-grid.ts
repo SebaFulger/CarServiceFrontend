@@ -6,7 +6,7 @@ import { minutesOf, timeAt } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { Session } from '../../core/session/session';
-import { AppointmentSubject } from './appointment-subject';
+import { AppointmentSubject } from '../../shared/appointments/appointment-subject';
 import { blocksOf, Share, Span } from './day-plan';
 
 const HOUR = 60;

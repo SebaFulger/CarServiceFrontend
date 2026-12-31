@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { Appointment, Calendar, MechanicSummary } from '../../core/api/models';
 import { APPOINTMENT_TEXTS } from '../../core/i18n/appointment-texts';
 import { Texts } from '../../core/i18n/texts';
-import { AppointmentSubject } from './appointment-subject';
+import { AppointmentSubject } from '../../shared/appointments/appointment-subject';
 import { sharesOf } from './day-plan';
 
 /** What a mechanic has on a day already, below the time that someone is choosing. */

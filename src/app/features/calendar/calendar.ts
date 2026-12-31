@@ -1,11 +1,9 @@
-import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { addOutline, chevronBackOutline, chevronForwardOutline } from 'ionicons/icons';
-import { filter, firstValueFrom, fromEvent, map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { AppointmentsApi } from '../../core/api/appointments-api';
 import { Attempt } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
@@ -18,16 +16,18 @@ import { Explained, ProblemTexts } from '../../core/i18n/problem-texts';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { ListAddress } from '../../core/layout/list-address';
+import { onReturn } from '../../core/layout/on-return';
 import { Viewport } from '../../core/layout/viewport';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
+import { hasFallenAway } from '../../shared/appointments/appointment';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { Segmented } from '../../shared/segmented/segmented';
-import { AppointmentRow } from './appointment-row';
+import { AppointmentRow } from '../../shared/appointments/appointment-row';
 import { DayGrid } from './day-grid';
-import { closureOn, hasFallenAway, hoursOf, openingOn, Share, sharesOf, Span } from './day-plan';
+import { closureOn, hoursOf, openingOn, Share, sharesOf, Span } from './day-plan';
 import { DayRows } from './day-rows';
 import { Month } from './month';
 import { Week } from './week';
@@ -275,16 +275,10 @@ export class CalendarPage {
 
   constructor() {
     addIcons({ addOutline, chevronBackOutline, chevronForwardOutline });
-    const document = inject(DOCUMENT);
-    fromEvent(document, 'visibilitychange')
-      .pipe(
-        filter(() => document.visibilityState === 'visible'),
-        takeUntilDestroyed(),
-      )
-      .subscribe(() => {
-        this.returns.update((count) => count + 1);
-        this.calendar.reload();
-      });
+    onReturn(() => {
+      this.returns.update((count) => count + 1);
+      this.calendar.reload();
+    });
   }
 
   protected choose(view: View): void {
