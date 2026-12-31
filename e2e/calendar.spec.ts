@@ -50,7 +50,7 @@ test('books a stranger on the phone, adds the car on the day and starts the job'
   await page.getByRole('textbox', { name: /^Ce are de făcut/ }).fill('Zgomot la frână');
   await save(page);
 
-  await expect(page.getByRole('heading', { level: 2 })).toContainText('10:00–11:00');
+  await expect(page.getByRole('heading', { name: '10:00–11:00' })).toBeVisible();
   await expect(page.getByRole('main')).toContainText('Radu Pop');
   await expect(page.getByRole('main')).toContainText('Confirmată');
 
@@ -92,7 +92,7 @@ test('refuses the same hour twice, shows with what, and takes the next one', asy
     await page.getByLabel('Mecanic').selectOption({ label: shop.owner.fullName });
     await save(page);
     if (name === 'Radu Pop') {
-      await expect(page.getByRole('heading', { level: 2 })).toContainText('10:00–11:00');
+      await expect(page.getByRole('heading', { name: '10:00–11:00' })).toBeVisible();
     }
   }
 
@@ -110,7 +110,7 @@ test('refuses the same hour twice, shows with what, and takes the next one', asy
   // One may begin when the other ends.
   await page.getByLabel('De la').fill('11:00');
   await save(page);
-  await expect(page.getByRole('heading', { level: 2 })).toContainText('11:00–12:00');
+  await expect(page.getByRole('heading', { name: '11:00–12:00' })).toBeVisible();
 });
 
 test('keeps an hour free that was only asked for, until one of them is confirmed', async ({
@@ -192,7 +192,7 @@ for (const timezoneId of ['Europe/Lisbon', 'Asia/Tokyo']) {
           await open(page, `/appointments/new?mechanicId=${mechanicId}`);
           await bookStranger(page, `Client ${day}`, day, '10:00');
           await save(page);
-          await expect(page.getByRole('heading', { level: 2 })).toContainText('10:00–11:00');
+          await expect(page.getByRole('heading', { name: '10:00–11:00' })).toBeVisible();
           await open(page, `/calendar?day=${day}`);
           await expect(
             page
