@@ -256,6 +256,12 @@ export class PhoneOutbox implements Outbox {
     return sent === undefined ? before : [sent, ...before];
   }
 
+  isGivenUp(recordId: string): boolean {
+    // As long as the queue is not read, nobody knows.
+    const queue = this.stay()?.files()?.queue();
+    return queue !== undefined && rules.isGivenUp(queue, recordId);
+  }
+
   /** A job of the server with what waits for it. */
   withWaiting(record: ServiceRecord): ServiceRecord {
     const changed = rules

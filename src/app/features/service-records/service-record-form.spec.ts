@@ -1,4 +1,4 @@
-import { HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
@@ -638,6 +638,90 @@ describe('ServiceRecordForm', () => {
         expect(screen.queryByText(/a rămas nesalvată/)).toBeNull();
       });
       expect(memory.written.job).toBeUndefined();
+    });
+
+    describe('and the job has gone meanwhile', () => {
+      const WAITING_URL = '/api/v1/service-records/waiting-1';
+
+      async function typeAndStop(url = RECORD_URL): Promise<UserEvent> {
+        const id = url.split('/').at(-1) ?? '';
+        const user = await openApp(`/service-records/${id}/edit`, { as: 'MECHANIC' });
+        (await nextRequest('GET', url)).flush({ ...RECORD, id });
+        await waitFor(() => {
+          expect(input('Ce s-a lucrat').value).toBe(RECORD.description);
+        });
+        await user.type(input('Ce s-a lucrat'), ' de aer');
+        await press(user, 'Adaugă piesă');
+        await user.type(inLine(3, 'Descriere'), 'Garnitură');
+        await user.type(inLine(3, 'Preț unitar (lei)'), '10');
+        memory.leaving.next();
+        return startAgain();
+      }
+
+      it('goes on as a new job if it was one that was given up before it was sent', async () => {
+        outbox = new FakeOutbox();
+        TestBed.overrideProvider(OUTBOX, { useValue: outbox });
+        outbox.isGivenUp.mockImplementation((id) => id === 'waiting-1');
+        const user = await typeAndStop(WAITING_URL);
+        await user.click(await screen.findByRole('link', { name: 'Continuă' }));
+        (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+        await waitFor(() => {
+          expect(input('Ce s-a lucrat').value).toBe('Schimb ulei și filtre de aer');
+        });
+        await user.click(save());
+
+        expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({
+          vehicleId: VEHICLE.id,
+          description: 'Schimb ulei și filtre de aer',
+          mileageKm: RECORD.mileageKm,
+          serviceDate: RECORD.serviceDate,
+          lines: [{}, {}, { kind: 'PART', description: 'Garnitură', quantity: 1, unitPrice: 10 }],
+        });
+      });
+
+      const TYPED = ['Ce s-a lucrat: Schimb ulei și filtre de aer', 'Garnitură, 1 × 10'];
+
+      it.each<[string, (request: TestRequest) => void, RegExp]>([
+        [
+          'deleted',
+          (request) => {
+            refuse(request, 404, 'SERVICE_RECORD_NOT_FOUND');
+          },
+          /Lucrarea nu există/,
+        ],
+        [
+          'invoiced',
+          (request) => {
+            request.flush({ ...RECORD, status: 'INVOICED' });
+          },
+          /Lucrarea este facturată/,
+        ],
+      ])('shows what was typed to copy it if the job was %s', async (_, answer, why) => {
+        const user = await typeAndStop();
+        await user.click(await screen.findByRole('link', { name: 'Continuă' }));
+        answer(await nextRequest('GET', RECORD_URL));
+
+        expect(await screen.findByText(why)).toBeTruthy();
+        const text = textOf(await screen.findByText(/^Ce s-a lucrat:/));
+        for (const part of TYPED) {
+          expect(text).toContain(part);
+        }
+        await user.click(screen.getByRole('button', { name: 'Copiază textul' }));
+        expect(await screen.findByText('Textul a fost copiat.')).toBeTruthy();
+        expect(await navigator.clipboard.readText()).toContain('Garnitură, 1 × 10');
+        expect(memory.left().job).toBeDefined();
+
+        await user.click(screen.getByRole('button', { name: 'Renunță la ea' }));
+        await waitFor(() => {
+          expect(screen.queryByText(/^Ce s-a lucrat:/)).toBeNull();
+        });
+        expect(memory.left().job).toBeUndefined();
+        // Nothing hides behind the message that would ask before the page is left.
+        await user.click(screen.getByRole('link', { name: 'Înapoi la Lucrare' }));
+        await waitFor(() => {
+          expect(address()).toBe('/service-records/record-oil');
+        });
+      });
     });
 
     it('writes nothing down that nobody has typed', async () => {

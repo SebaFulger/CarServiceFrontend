@@ -57,6 +57,8 @@ export interface Outbox {
    * @param record The job as the form has shown it.
    */
   seenOf(record: ServiceRecord): readonly Work[];
+  /** True for a job of this phone that somebody has given up before it was on the server. */
+  isGivenUp(recordId: string): boolean;
   /** Resolves when everything that was saved until now is written on the phone. */
   settled(): Promise<void>;
   retry(id: string): void;

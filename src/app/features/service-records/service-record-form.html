@@ -164,4 +164,7 @@
   } @else {
     <app-form-skeleton />
   }
+  @if (stranded(); as job) {
+    <app-kept-job-text [job]="job" />
+  }
 </app-page>

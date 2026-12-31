@@ -1,11 +1,11 @@
-import { DestroyRef, inject } from '@angular/core';
+import { computed, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
 import { ServiceRecord, VehicleSummary } from '../../core/api/models';
 import { sameLines, Work, workOf } from '../../core/api/work';
 import { OUTBOX } from '../../core/device/outbox';
 import { PAGE_MEMORY } from '../../core/device/page-memory';
-import { KeptJob } from '../../shared/kept-job/kept-job';
+import { addressOf, KeptJob } from '../../shared/kept-job/kept-job';
 import { LineEditor } from '../../shared/work-lines/line-editor';
 
 interface Page {
@@ -27,6 +27,13 @@ export class JobDraft {
   private isSaving = false;
   /** The app went to the background meanwhile. */
   private hasLeft = false;
+  /** What was left for this page, until the form takes it over. */
+  readonly left = computed(() => {
+    const job = this.memory?.left().job as KeptJob | undefined;
+    return job !== undefined && addressOf(job, this.outbox) === this.page().address
+      ? job
+      : undefined;
+  });
 
   constructor(
     private readonly form: FormGroup,
@@ -43,14 +50,13 @@ export class JobDraft {
     });
   }
 
-  /** What was left for this page. It is up to the form now, so nobody else is told of it. */
+  /** It is up to the form now, so nobody else is told of it. */
   take(): KeptJob | undefined {
-    const job = this.memory?.left().job as KeptJob | undefined;
-    if (job?.address !== this.page().address) {
-      return undefined;
+    const job = this.left();
+    if (job !== undefined) {
+      this.memory?.forget('job');
+      this.isKept = true;
     }
-    this.memory?.forget('job');
-    this.isKept = true;
     return job;
   }
 

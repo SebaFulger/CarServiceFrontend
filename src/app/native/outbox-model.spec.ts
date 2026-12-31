@@ -54,10 +54,9 @@ interface Form {
   readonly record?: ServiceRecord;
   readonly job: string;
   work: Work;
-  /** Whether anybody has typed there, whatever stands there by now. */
-  hasText: boolean;
-  hasLines: boolean;
-  /** What it has added in vain. */
+  /** The fields that somebody has typed into, whatever stands there by now. */
+  readonly typed: Set<keyof Work>;
+  /** What it has added in vain, or not sent yet. */
   refused: string[];
   /** Of what it has sent last. The same once more has the same one. */
   key: string;
@@ -169,6 +168,10 @@ class Day {
   private readonly texts = new Map<string, Text>();
   /** Texts that somebody was told of, because others have taken their place. */
   private readonly told = new Set<string>();
+  /** Jobs that were given up and written once more, after others. Their number does not say when. */
+  private readonly madeAgain = new Set<string>();
+  /** Somebody has said that these stay, also those of a colleague that were off the bill by then. */
+  private readonly keptLines = new Set<string>();
   private readonly held: (() => void)[] = [];
   private readonly wrong: string[] = [];
   /** Whatever has stopped at some time. The next jobs of the car went on meanwhile. */
@@ -219,7 +222,7 @@ class Day {
   private watchServer(): void {
     const isByAuthor = (text: string, who: string) => {
       const author = this.texts.get(text)?.by;
-      if (author !== undefined && author !== who) {
+      if (author !== undefined && author !== who && !this.keptLines.has(text)) {
         this.wrong.push(`${text} of ${author} was sent as ${who}`);
       }
     };
@@ -243,10 +246,17 @@ class Day {
 
   /** The kilometres of one car only fit in the order in which its jobs were written. */
   private expectInOrder({ description }: ServiceRecord): void {
-    const numberOf = (text: string) => Number(wordsOf(text)[0].split('@job')[1]);
+    const jobOf = (text: string) => wordsOf(text)[0].split('@')[1];
+    const numberOf = (text: string) => Number(jobOf(text).slice('job'.length));
     const arrived = numberOf(description);
+    if (this.madeAgain.has(jobOf(description))) {
+      return;
+    }
     for (const { id, kind, state, text } of this.app.outbox.entries()) {
-      const isEarlier = numberOf(text) < arrived && carOf(text) === carOf(description);
+      const isEarlier =
+        numberOf(text) < arrived &&
+        !this.madeAgain.has(jobOf(text)) &&
+        carOf(text) === carOf(description);
       if (kind === 'new' && state !== 'stopped' && !this.stopped.has(id) && isEarlier) {
         this.wrong.push(`${description} has overtaken ${text}`);
       }
@@ -282,10 +292,10 @@ class Day {
 
   /** As `JobDraft` does it. */
   private writeDown(form: Form, record: ServiceRecord): void {
-    if (!form.hasText) {
+    const { work, typed } = form;
+    if (typed.size === 0) {
       return;
     }
-    const { description, mileageKm } = form.work;
     this.draft = structuredClone({
       by: this.me(),
       form: { ...form, record, refused: [...form.refused] },
@@ -294,8 +304,11 @@ class Day {
         plate: '',
         record,
         seen: this.app.outbox.seenOf(record),
-        typed: { description, mileageKm },
-        lines: form.hasLines ? [] : undefined,
+        typed: {
+          ...(typed.has('description') && { description: work.description }),
+          ...(typed.has('mileageKm') && { mileageKm: work.mileageKm }),
+        },
+        lines: typed.has('lines') ? [] : undefined,
       },
     });
   }
@@ -303,7 +316,17 @@ class Day {
   /** The person has done other things meanwhile, maybe with the same job. */
   private async goOn(): Promise<void> {
     const { draft } = this;
-    if (draft?.by !== this.me() || !(await this.openForm(draft.form.record.id))) {
+    if (draft?.by !== this.me()) {
+      return;
+    }
+    if (this.app.outbox.isGivenUp(draft.form.record.id)) {
+      this.story.push('  as a new job');
+      this.madeAgain.add(draft.form.job);
+      this.draft = undefined;
+      this.form = { ...draft.form, record: undefined };
+      return;
+    }
+    if (!(await this.openForm(draft.form.record.id))) {
       return;
     }
     const now = this.form?.record;
@@ -359,7 +382,7 @@ class Day {
     const steps: [number, string, () => void | Promise<void>][] = [
       [5, 'writes a new job', () => this.writeNewJob()],
       [5, 'opens a job', () => this.openJob()],
-      [5, 'goes on with a form from before', () => this.goOn()],
+      [this.draft?.by === this.me() ? 20 : 0, 'goes on with a form from before', () => this.goOn()],
       [7, 'writes on', () => this.writeOn()],
       [
         2,
@@ -405,7 +428,11 @@ class Day {
       [
         3,
         'leaves the form for another app, and the phone stops this one',
-        () => {
+        async () => {
+          if (this.form === undefined) {
+            await this.openJob();
+          }
+          this.typeOn();
           this.files.isDead ||= this.form !== undefined;
         },
       ],
@@ -473,8 +500,7 @@ class Day {
     this.form = {
       work,
       job: `job${String(++this.jobs)}`,
-      hasText: false,
-      hasLines: false,
+      typed: new Set(),
       refused: [],
       key: '',
       wasFull: false,
@@ -513,8 +539,7 @@ class Day {
         record,
         work: workOf(record),
         job,
-        hasText: false,
-        hasLines: false,
+        typed: new Set(),
         refused: [],
         key: '',
         wasFull: false,
@@ -557,10 +582,24 @@ class Day {
       lines,
       mileageKm: isRight ? 143_000 + this.texts.size : 1 + (this.texts.size % 900),
     };
-    form.hasText = true;
-    form.hasLines ||= !sameLines(lines, before);
+    form.typed.add('description').add('mileageKm');
+    if (!sameLines(lines, before)) {
+      form.typed.add('lines');
+    }
     form.key = newRequestKey();
     await this.send(form, added, isReplaced);
+  }
+
+  /** Without pressing the button. */
+  private typeOn(): void {
+    const { form } = this;
+    if (form !== undefined && !form.isBusy && this.chance(0.7)) {
+      const text = this.newText('description', form.job);
+      form.work = { ...form.work, description: `${form.work.description} ${text}`.trim() };
+      form.typed.add('description');
+      form.refused.push(text);
+      form.key = newRequestKey();
+    }
   }
 
   private async send(form: Form, added: string[] = [], isReplaced = false): Promise<void> {
@@ -705,6 +744,9 @@ class Day {
     const [stay, go] = (whose === 'mine' ? [mine, theirs] : [theirs, mine]).map((lines) =>
       lines.map(({ description }) => description),
     );
+    for (const text of stay) {
+      this.keptLines.add(text);
+    }
     for (const text of go.filter((text) => !stay.includes(text))) {
       this.setFate(text, 'given up');
     }

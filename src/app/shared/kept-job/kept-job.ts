@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ServiceRecord } from '../../core/api/models';
 import { Work } from '../../core/api/work';
+import { Outbox, OUTBOX } from '../../core/device/outbox';
 import { PAGE_MEMORY } from '../../core/device/page-memory';
 import { Texts } from '../../core/i18n/texts';
 import { pathOf } from '../../core/layout/path-of';
@@ -24,6 +25,20 @@ export interface KeptJob {
   readonly typed: Readonly<Record<string, unknown>>;
   /** Left out if nobody has touched them. */
   readonly lines?: readonly LineText[];
+}
+
+/**
+ * The page on which it goes on. If it was about a new job that somebody has given up meanwhile, its text is all that is left
+ * of that, and becomes a new job for the same car.
+ */
+export function addressOf({ address, record }: KeptJob, outbox: Outbox | null): string {
+  return record !== undefined && outbox?.isGivenUp(record.id) === true
+    ? `/vehicles/${record.vehicle.id}/service-records/new`
+    : address;
+}
+
+export function aboutOf({ plate }: KeptJob, t: Texts['t']): string {
+  return plate === '' ? t('keptJob.new') : t('keptJob.text', { plate: formatPlate(plate) });
 }
 
 /** Offers to go on with a job that was half typed when the phone stopped the app. */
@@ -47,6 +62,7 @@ export interface KeptJob {
 export class KeptJobNotice {
   protected readonly t = inject(Texts).t;
   private readonly memory = inject(PAGE_MEMORY);
+  private readonly outbox = inject(OUTBOX);
   private readonly router = inject(Router);
   private readonly here = toSignal(
     this.router.events.pipe(
@@ -58,14 +74,11 @@ export class KeptJobNotice {
 
   protected readonly job = computed(() => {
     const job = this.memory?.left().job as KeptJob | undefined;
-    if (job === undefined || job.address === this.here()) {
+    const address = job && addressOf(job, this.outbox);
+    if (job === undefined || address === this.here()) {
       return undefined;
     }
-    const plate = formatPlate(job.plate);
-    return {
-      address: job.address,
-      text: plate === '' ? this.t('keptJob.new') : this.t('keptJob.text', { plate }),
-    };
+    return { address, text: aboutOf(job, this.t) };
   });
 
   protected drop(): void {

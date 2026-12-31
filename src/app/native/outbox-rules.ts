@@ -264,14 +264,17 @@ function isBehindPassed(queue: Queue, entry: Entry, isPassed: (id: string) => bo
 
 // What can be asked
 
-/** It is about a new job that is neither here nor on the server. Somebody has given that up. */
-export function isHomeless(queue: Queue, { kind, recordId }: Entry): boolean {
+/** A new job that is neither here nor on the server. */
+export function isGivenUp(queue: Queue, recordId: string): boolean {
   return (
-    kind !== 'new' &&
-    recordId !== undefined &&
     isWaitingId(realId(queue, recordId)) &&
-    !queue.entries.some((other) => other.kind === 'new' && other.recordId === recordId)
+    !queue.entries.some((entry) => entry.kind === 'new' && entry.recordId === recordId)
   );
+}
+
+/** Its job was given up. */
+export function isHomeless(queue: Queue, { kind, recordId }: Entry): boolean {
+  return kind !== 'new' && recordId !== undefined && isGivenUp(queue, recordId);
 }
 
 export function find(queue: Queue, id: string): Entry | undefined {

@@ -207,7 +207,20 @@ describe('saving through the queue', () => {
     await firstValueFrom(records().delete(id));
 
     expect(outbox().entries()).toEqual([]);
+    expect(outbox().isGivenUp(id)).toBe(true);
     await expect(firstValueFrom(records().get(id))).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('takes no job for given up that waits, or has arrived, or that nobody has looked for yet', async () => {
+    await app.goToCellar();
+    const { id } = await create();
+    expect(outbox().isGivenUp(id)).toBe(false);
+    app.comeBack();
+    await outbox().sendAll();
+    expect(outbox().isGivenUp(id)).toBe(false);
+    expect(outbox().isGivenUp('record-1')).toBe(false);
+    app.session.end();
+    expect(outbox().isGivenUp('waiting-of-somebody')).toBe(false);
   });
 
   describe('lives with a server that is newer (ADR 0020)', () => {

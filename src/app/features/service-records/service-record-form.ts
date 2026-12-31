@@ -66,6 +66,7 @@ import { MileageCheck } from './mileage-check';
 import { TemplatePicker } from './template-picker';
 import { WaitingWork } from '../../shared/waiting/waiting-work';
 import { goingOn, JobDraft } from './job-draft';
+import { KeptJobText } from '../../shared/kept-job/kept-job-text';
 import { UsualJob } from './usual-job';
 import { VehiclePicker } from './vehicle-picker';
 
@@ -84,6 +85,7 @@ const FIRST_DAY = '1950-01-01';
     FieldControl,
     FormActions,
     FormSkeleton,
+    KeptJobText,
     Message,
     Notice,
     Page,
@@ -264,6 +266,11 @@ export class ServiceRecordForm {
     };
   });
 
+  /** What was typed before the phone stopped the app, if this form cannot take it over any more. */
+  protected readonly stranded = computed(() =>
+    this.locked() || this.subject().problem() !== undefined ? this.draft.left() : undefined,
+  );
+
   private readonly creation = new Repeatable<CreateServiceRecordRequest>();
   private readonly correction = new Repeatable<UpdateServiceRecordRequest>();
 
@@ -277,10 +284,13 @@ export class ServiceRecordForm {
       const vehicle = this.vehicle.data() ?? null;
       // Nothing else may fill the form again: a renewed session, for one, would undo what was typed.
       untracked(() => {
-        const kept = this.ready() ? this.draft.take() : undefined;
+        const kept = this.ready() && !this.locked() ? this.draft.take() : undefined;
         if (record !== undefined) {
           this.shown = kept === undefined ? record : goingOn(record, kept);
           this.fill(this.shown);
+        } else if (kept?.record !== undefined) {
+          // It was about a new job that is given up by now.
+          this.fill(kept.record);
         } else if (this.id() === undefined) {
           this.start(vehicle);
         }
