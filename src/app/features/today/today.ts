@@ -129,8 +129,14 @@ export class TodayPage {
     this.listed().filter(({ status }) => status !== 'DONE'),
   );
   protected readonly done = computed(() => this.listed().filter(({ status }) => status === 'DONE'));
+  /** Without what is done or begun: that is somebody's work already, although the appointment names nobody. */
   protected readonly nobodys = computed(() =>
-    this.ownOnly() ? this.present().filter(({ mechanic }) => mechanic === undefined) : [],
+    this.ownOnly()
+      ? this.present().filter(
+          ({ mechanic, status, serviceRecordId }) =>
+            mechanic === undefined && status !== 'DONE' && serviceRecordId === undefined,
+        )
+      : [],
   );
   /** Whose job has not begun: a car that is here already, or the next one that comes. Those who are late come last. */
   protected readonly next = computed(() => {

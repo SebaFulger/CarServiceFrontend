@@ -231,6 +231,18 @@ describe('the page of the day', () => {
       expect(screen.queryByRole('heading', { name: 'Fără mecanic' })).toBeNull();
     });
 
+    it.each<[string, Partial<Appointment>]>([
+      ['is done', { status: 'DONE' }],
+      ['a colleague has begun', { status: 'IN_SHOP', serviceRecordId: 'record-oil' }],
+    ])('does not offer to take on what %s', async (_what, rest) => {
+      await open({
+        calendar: calendarOf([at('08:00', '09:00', { mechanic: undefined, ...rest })]),
+      });
+
+      expect(screen.queryByRole('button', { name: /^O iau eu/ })).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'Fără mecanic' })).toBeNull();
+    });
+
     it('says why it could not be taken on', async () => {
       const user = await open({
         calendar: calendarOf([at('15:00', '16:00', { mechanic: undefined })]),
