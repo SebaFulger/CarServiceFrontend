@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
-import { Meta } from '@angular/platform-browser';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { from, tap } from 'rxjs';
 import { DocumentsApi } from '../../core/api/documents-api';
 import { loader } from '../../core/api/loader';
@@ -11,6 +10,7 @@ import { ShopSettings } from '../../core/i18n/shop-settings';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { KIND_TEXTS } from '../../core/i18n/work-texts';
+import { keepFromSearch } from '../../core/layout/keep-from-search';
 import { PageHeading } from '../../core/layout/page-heading';
 import { EmailLink } from '../../core/session/email-link';
 import { Download } from '../../shared/download/download';
@@ -66,13 +66,7 @@ export class SharedReport {
 
   constructor() {
     this.link.open();
-    const meta = inject(Meta);
-    const tag = meta.addTag({ name: 'robots', content: 'noindex, nofollow' });
-    inject(DestroyRef).onDestroy(() => {
-      if (tag !== null) {
-        meta.removeTagElement(tag);
-      }
-    });
+    keepFromSearch();
   }
 
   protected factsOf({ vehicle }: Report): { text: TextKey; value: string }[] {

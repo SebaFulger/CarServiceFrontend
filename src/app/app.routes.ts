@@ -71,6 +71,13 @@ export const routes: Routes = [
       (await import('./features/shared-report/shared-report')).SharedReport,
   },
   {
+    path: 'm',
+    title: 'stop.title' satisfies TextKey,
+    data: { [ON_DEMAND]: true },
+    loadComponent: async () =>
+      (await import('./features/stop-messages/stop-messages')).StopMessages,
+  },
+  {
     path: '',
     loadComponent: async () => (await import('./core/layout/shell/shell')).Shell,
     canActivate: [signedInGuard],
@@ -324,10 +331,10 @@ export const routes: Routes = [
       },
       {
         path: 'shop/settings',
-        title: 'hours.title' satisfies TextKey,
+        title: 'settings.title' satisfies TextKey,
         canActivate: [roleGuard('OWNER')],
         canDeactivate: [unsavedChangesGuard],
-        loadComponent: async () => (await import('./features/shop/hours-form')).HoursForm,
+        loadComponent: async () => (await import('./features/shop/settings-form')).SettingsForm,
       },
       {
         path: 'shop/close',

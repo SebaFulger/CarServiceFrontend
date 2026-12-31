@@ -49,7 +49,7 @@ const PAGES: Record<string, { readonly heading: string; readonly roles: readonly
   'team/:id': { heading: 'Coleg', roles: OWNERS },
   shop: { heading: 'Date service', roles: EVERYONE },
   'shop/edit': { heading: 'Modifică datele service-ului', roles: OWNERS },
-  'shop/settings': { heading: 'Programul service-ului', roles: OWNERS },
+  'shop/settings': { heading: 'Program și mesaje', roles: OWNERS },
   'shop/close': { heading: 'Închide contul service-ului', roles: OWNERS },
   exports: { heading: 'Descarcă datele', roles: OWNERS },
   'audit-log': { heading: 'Jurnal', roles: OWNERS },
@@ -79,6 +79,7 @@ const LINK_PAGES: Record<string, string> = {
   'accept-invitation': EMAIL,
   'delete-account': 'Cum îți ștergi contul CarService',
   s: 'Deschide din nou linkul',
+  m: 'Deschide din nou linkul',
 };
 /** For platform admins. It has nothing to do with the shops, see `features/admin/`. */
 const ADMIN_PAGE = 'admin';
