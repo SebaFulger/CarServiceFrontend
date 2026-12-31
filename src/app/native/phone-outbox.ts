@@ -285,6 +285,10 @@ export class PhoneOutbox implements Outbox {
     });
   }
 
+  appointmentOf(recordId: string): string | undefined {
+    return rules.appointmentOf(this.queue(), recordId);
+  }
+
   newWork(): ServiceRecord[] {
     return this.queue()
       .entries.filter((entry) => entry.kind === 'new')

@@ -57,6 +57,8 @@ export interface Outbox {
    * @param record The job as the form has shown it.
    */
   seenOf(record: ServiceRecord): readonly Work[];
+  /** The appointment from which a job was begun that is not on the server yet. The job itself does not say. */
+  appointmentOf(recordId: string): string | undefined;
   /** True for a job of this phone that somebody has given up before it was on the server. */
   isGivenUp(recordId: string): boolean;
   /** Resolves when everything that was saved until now is written on the phone. */

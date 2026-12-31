@@ -121,6 +121,7 @@ export class JobDraft {
       // Nobody has to know the customer to go on.
       record: record && { ...record, customer: undefined },
       seen: record && this.outbox?.seenOf(record),
+      appointmentId: record && this.outbox?.appointmentOf(record.id),
       typed: {
         ...Object.fromEntries(typed.map(([name, { value }]) => [name, value as unknown])),
         ...(record === undefined && { vehicle: car && summaryOf(car) }),

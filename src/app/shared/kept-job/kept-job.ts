@@ -21,6 +21,8 @@ export interface KeptJob {
   readonly record?: ServiceRecord;
   /** What else of the job they have seen, see `Outbox.seenOf`. */
   readonly seen?: readonly Work[];
+  /** Of a job that was not on the server yet, in case it is given up and becomes a new one. */
+  readonly appointmentId?: string;
   /** What was typed, by the names of the fields. */
   readonly typed: Readonly<Record<string, unknown>>;
   /** Left out if nobody has touched them. */

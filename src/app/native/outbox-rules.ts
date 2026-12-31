@@ -307,6 +307,12 @@ export function workFor(queue: Queue, recordId: string): WaitingJob | undefined 
   return allWorkFor(queue, recordId).at(-1);
 }
 
+/** The appointment from which a job was begun that waits here. */
+export function appointmentOf(queue: Queue, recordId: string): string | undefined {
+  const entry = allWorkFor(queue, recordId).find(({ kind }) => kind === 'new');
+  return entry?.kind === 'new' ? entry.creation.appointmentId : undefined;
+}
+
 // Inside
 
 const UNUSED = {

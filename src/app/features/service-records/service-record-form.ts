@@ -332,6 +332,9 @@ export class ServiceRecordForm {
         } else if (kept?.record !== undefined) {
           // It was about a new job that is given up by now.
           this.fill(kept.record);
+          this.form.controls.appointmentId.setValue(kept.appointmentId ?? '');
+          // Whoever has done it stays, whoever it was planned for.
+          this.form.controls.mechanicId.markAsDirty();
         } else if (this.id() === undefined) {
           this.start(vehicle);
         }

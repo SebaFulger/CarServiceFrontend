@@ -17,6 +17,7 @@ import { FakePageMemory } from '../../../testing/fake-page-memory';
 import { address, drawn, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import {
   APPOINTMENT,
+  IOANA,
   NO_VEHICLES,
   pageOf,
   RECORD,
@@ -548,13 +549,13 @@ describe('ServiceRecordForm', () => {
     });
 
     /** It opens at its first page, and has nothing but what was written down. */
-    async function startAgain(): Promise<UserEvent> {
+    async function startAgain(as: Role = 'MECHANIC'): Promise<UserEvent> {
       memory.restart();
       TestBed.resetTestingModule();
       document.body.replaceChildren();
       TestBed.overrideProvider(PAGE_MEMORY, { useValue: memory });
       TestBed.overrideProvider(OUTBOX, { useValue: outbox });
-      return openApp('/account', { as: 'MECHANIC' });
+      return openApp('/account', { as });
     }
 
     it('offers to go on with new work, as it was typed', async () => {
@@ -762,7 +763,7 @@ describe('ServiceRecordForm', () => {
     describe('and the job has gone meanwhile', () => {
       const WAITING_URL = '/api/v1/service-records/waiting-1';
 
-      async function typeAndStop(url = RECORD_URL): Promise<UserEvent> {
+      async function typeAndStop(url = RECORD_URL, as?: Role): Promise<UserEvent> {
         const id = url.split('/').at(-1) ?? '';
         const user = await openApp(`/service-records/${id}/edit`, { as: 'MECHANIC' });
         const jobTemplates = [{ id: TEMPLATE.id, name: TEMPLATE.name }];
@@ -775,7 +776,7 @@ describe('ServiceRecordForm', () => {
         await user.type(inLine(3, 'Descriere'), 'Garnitură');
         await user.type(inLine(3, 'Preț unitar (lei)'), '10');
         memory.leaving.next();
-        return startAgain();
+        return startAgain(as);
       }
 
       it('goes on as a new job if it was one that was given up before it was sent', async () => {
@@ -797,6 +798,30 @@ describe('ServiceRecordForm', () => {
           serviceDate: RECORD.serviceDate,
           jobTemplateIds: [TEMPLATE.id],
           lines: [{}, {}, { kind: 'PART', description: 'Garnitură', quantity: 1, unitPrice: 10 }],
+        });
+      });
+
+      it('still belongs to its appointment then, and to whoever has done it', async () => {
+        outbox = new FakeOutbox();
+        TestBed.overrideProvider(OUTBOX, { useValue: outbox });
+        outbox.isGivenUp.mockReturnValue(true);
+        outbox.appointmentOf.mockImplementation((id) =>
+          id === 'waiting-1' ? 'appointment-1' : undefined,
+        );
+        const user = await typeAndStop(WAITING_URL, 'OWNER');
+        await user.click(await screen.findByRole('link', { name: 'Continuă' }));
+        (await nextRequest('GET', VEHICLE_URL)).flush(VEHICLE);
+        (await nextRequest('GET', '/api/v1/appointments/appointment-1')).flush({
+          ...APPOINTMENT,
+          mechanic: { id: IOANA.id, fullName: IOANA.fullName },
+        });
+        await screen.findByText(/^Din programarea de/);
+        (await nextRequest('GET', USERS)).flush(TEAM);
+        await user.click(save());
+
+        expect(bodyOf(await nextRequest('POST', RECORDS))).toMatchObject({
+          appointmentId: 'appointment-1',
+          mechanicId: 'user-vlad',
         });
       });
 
