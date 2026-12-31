@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { OFFLINE_COPY } from '../../core/device/offline-copy';
 import { OUTBOX } from '../../core/device/outbox';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
+import { everyMinute } from '../../core/layout/every-minute';
 import { pathOf } from '../../core/layout/path-of';
 
 /** Says that a page comes from the phone and may be old, and how much on the phone has yet to be sent. */
@@ -38,7 +39,10 @@ export class SignalLine {
   protected readonly here =
     pathOf((this.router.currentNavigation()?.finalUrl ?? this.router.url).toString()) === '/outbox';
 
+  private readonly minutes = signal(0);
   protected readonly text = computed(() => {
+    // After midnight the time alone would pass for one of today.
+    this.minutes();
     const asOf = this.copy?.asOf();
     if (asOf === undefined) {
       return '';
@@ -58,4 +62,10 @@ export class SignalLine {
     const all = this.t('outbox.line', { count: entries.length });
     return stopped === 0 ? all : `${all} ${this.t('outbox.lineStopped', { count: stopped })}`;
   });
+
+  constructor() {
+    everyMinute(() => {
+      this.minutes.update((count) => count + 1);
+    });
+  }
 }

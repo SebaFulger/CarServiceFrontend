@@ -15,10 +15,12 @@ import { ReportsApi } from '../../core/api/reports-api';
 import { ServiceRecordsApi } from '../../core/api/service-records-api';
 import { ShopApi } from '../../core/api/shop-api';
 import { VehiclesApi } from '../../core/api/vehicles-api';
+import { OUTBOX } from '../../core/device/outbox';
 import { addMonths } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
+import { everyMinute } from '../../core/layout/every-minute';
 import { onReturn } from '../../core/layout/on-return';
 import { Viewport } from '../../core/layout/viewport';
 import { Overlays } from '../../core/overlays/overlays';
@@ -34,6 +36,8 @@ import { OpenWork } from './open-work';
 
 /** How many open jobs are shown here. The list has the rest. */
 const JOBS = 5;
+/** Beyond this the server gives no longer list. */
+const MOST_CHANGED = 90;
 const VEHICLES_TO_CALL = 3;
 
 /** The first page: who comes today, what is unfinished, and whom to call. */
@@ -70,19 +74,20 @@ export class TodayPage {
   private readonly reportsApi = inject(ReportsApi);
   private readonly shopApi = inject(ShopApi);
   private readonly vehiclesApi = inject(VehiclesApi);
+  private readonly outbox = inject(OUTBOX);
 
   private readonly me = computed(() => this.session.user()?.id);
   /** Mechanics see their own day, and everyone else that of the shop. */
   protected readonly ownOnly = computed(() => this.session.user()?.role === 'MECHANIC');
 
-  /** Counts how often someone has come back to this page. */
-  private readonly returns = signal(0);
+  /** Counts how often somebody has come back to this page, and the minutes that it lies open. */
+  private readonly moments = signal(0);
   private readonly dayHere = computed(() => {
-    this.returns();
+    this.moments();
     return this.formats.today();
   });
   private readonly now = computed(() => {
-    this.returns();
+    this.moments();
     return this.formats.timeNow();
   });
 
@@ -146,13 +151,20 @@ export class TodayPage {
       drafts: { ...all, status: 'DRAFT' },
     } as const satisfies Record<string, ServiceRecordQuery>;
   });
+  /** Each of these may be finished already, and only the phone knows. Then the next one takes its place. */
+  private readonly changed = computed(() => {
+    const entries = this.outbox?.entries() ?? [];
+    return Math.min(entries.filter(({ kind }) => kind === 'change').length, MOST_CHANGED);
+  });
   protected readonly jobs = loader(
     this.openJobs,
-    ({ started, drafts }) =>
-      forkJoin({
-        started: this.recordsApi.list({ ...started, size: JOBS }),
-        drafts: this.recordsApi.list({ ...drafts, size: JOBS }),
-      }),
+    ({ started, drafts }) => {
+      const size = JOBS + this.changed();
+      return forkJoin({
+        started: this.recordsApi.list({ ...started, size }),
+        drafts: this.recordsApi.list({ ...drafts, size }),
+      });
+    },
     () => true,
   );
   /** The oldest of both kinds. */
@@ -183,7 +195,8 @@ export class TodayPage {
     () =>
       isSettled(this.calendar) &&
       isSettled(this.jobs) &&
-      (!this.isFree() || isSettled(this.settings)) &&
+      // A phone cannot say why nobody comes, and with a weak signal it would take long to find out.
+      (!this.isFree() || this.calendar.withoutSignal() || isSettled(this.settings)) &&
       (!this.mayBeNew() || isSettled(this.vehicles)),
   );
   /** Nothing of what this page is for has arrived, so it says so once. */
@@ -280,8 +293,15 @@ export class TodayPage {
   constructor() {
     addIcons({ addOutline });
     onReturn(() => {
-      this.returns.update((count) => count + 1);
+      this.moments.update((count) => count + 1);
       this.reload();
+    });
+    everyMinute(() => {
+      const before = this.dayHere();
+      this.moments.update((count) => count + 1);
+      if (this.dayHere() !== before) {
+        this.reload();
+      }
     });
   }
 

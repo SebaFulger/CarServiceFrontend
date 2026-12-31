@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
+import { CHANGE, FakeOutbox, NEW_JOB, WAITING_PHOTO } from '../../../testing/fake-outbox';
 import { usePhone } from '../../../testing/media';
 import { address, drawn, openApp, textOf } from '../../../testing/open-app';
 import {
@@ -28,6 +29,7 @@ import {
   VehiclePage,
 } from '../../core/api/models';
 import { OFFLINE_COPY } from '../../core/device/offline-copy';
+import { OUTBOX } from '../../core/device/outbox';
 
 const CALENDAR = '/api/v1/appointments';
 const RECORDS = '/api/v1/service-records';
@@ -483,6 +485,31 @@ describe('the page of the day', () => {
       expect(await screen.findByRole('button', { name: /^O iau eu/ })).toBeTruthy();
     });
 
+    it('does not keep a phone waiting for the hours of the shop, which it cannot know', async () => {
+      usePhone();
+      TestBed.overrideProvider(OFFLINE_COPY, { useValue: { asOf: signal(Date.now()) } });
+      await openApp('/today', { as: 'MECHANIC' });
+      (await nextRequest('GET', CALENDAR)).flush(calendarOf([]));
+      await answerJobs(pageOf([job('2027-01-04')]), pageOf([]));
+      // A weak signal can keep these for a long time.
+      await nextRequest('GET', '/api/v1/shop/settings');
+      await nextRequest('GET', NUMBERS);
+
+      expect(await screen.findByText('Nicio programare azi.')).toBeTruthy();
+      expect(section('Lucrările mele deschise')).toBeTruthy();
+    });
+
+    it('asks for as many jobs more as may be finished on the phone already', async () => {
+      usePhone();
+      const outbox = new FakeOutbox();
+      outbox.entries.set([CHANGE, NEW_JOB, WAITING_PHOTO]);
+      TestBed.overrideProvider(OUTBOX, { useValue: outbox });
+      await openApp('/today', { as: 'MECHANIC' });
+
+      const queries = await answerJobs(pageOf([]), pageOf([]));
+      expect(queries).toMatchObject([{ size: '6' }, { size: '6' }]);
+    });
+
     it('can ask for the numbers again if the server did not have them', async () => {
       const user = await openApp('/today', { as: 'MECHANIC' });
       (await nextRequest('GET', CALENDAR)).flush(calendarOf([at('08:00', '09:00')]));
@@ -546,6 +573,38 @@ describe('the page of the day', () => {
     expect(queryOf(calendar)).toEqual({ from: '2027-01-13', to: '2027-01-13' });
     // Yesterday was empty, and nobody knows that of today yet.
     expect(screen.queryByText('Nicio programare azi.')).toBeNull();
+  });
+
+  it('goes on by itself while it lies open: who is next, and the new day', async () => {
+    const minutes: (() => void)[] = [];
+    const { setInterval: real } = globalThis;
+    vi.spyOn(globalThis, 'setInterval').mockImplementation(((work: () => void, ms?: number) =>
+      ms === 60_000 ? minutes.push(work) : real(work, ms)) as typeof setInterval);
+    const passMinute = () => {
+      for (const minute of minutes) {
+        minute();
+      }
+    };
+    await open({ calendar: calendarOf([at('08:00', '09:00'), at('10:00', '11:00')]) });
+    const next = () =>
+      textOf(screen.getByRole('link', { name: 'Începe lucrarea' }).closest('li') ?? document.head);
+    expect(next()).toMatch(/^08:00/);
+
+    vi.setSystemTime(new Date('2027-01-12T07:01:00Z'));
+    passMinute();
+    await waitFor(() => {
+      expect(next()).toMatch(/^10:00/);
+    });
+    TestBed.inject(HttpTestingController).verify();
+
+    vi.setSystemTime(new Date('2027-01-12T22:00:30Z'));
+    passMinute();
+    expect(queryOf(await nextRequest('GET', CALENDAR))).toEqual({
+      from: '2027-01-13',
+      to: '2027-01-13',
+    });
+    (await nextRequest('GET', NUMBERS)).flush({ ...OF_MECHANIC, day: '2027-01-13' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Miercuri, 13 ianuarie');
   });
 
   it('is where someone returns to from an appointment', async () => {
