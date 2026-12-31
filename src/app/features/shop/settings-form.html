@@ -63,12 +63,22 @@
           @if (known.shop.phone === undefined) {
             <a class="link" routerLink="/shop/edit">{{ t('notices.phoneFirst') }}</a>
           }
+          <p>{{ t('notices.daytime') }}</p>
+          @if (known.settings.sms.limit > 0) {
+            <p class="numeric">
+              <strong>{{ t('notices.smsUsed', usage()) }}</strong>
+              @if (smsAgainOn(); as day) {
+                {{ t('notices.smsLimit', { day }) }}
+              } @else if (known.settings.sms.available) {
+                {{ t('notices.smsParts') }}
+              }
+            </p>
+          }
           @if (!known.settings.sms.available) {
             <p>
               <strong>{{ t('notices.smsOff') }}</strong> {{ t('notices.smsOffMeaning') }}
             </p>
           }
-          <p>{{ t('notices.daytime') }}</p>
         </div>
         <div class="kinds">
           @for (kind of kinds(); track kind.id) {

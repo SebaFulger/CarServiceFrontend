@@ -193,6 +193,35 @@ describe('the settings of the shop', () => {
       expect(screen.getAllByText(sentence)[0].lang).toBe(ofShop.toLowerCase());
     });
 
+    it('counts the SMS of the month, also on a server that sends none', async () => {
+      await open({ ...SETTINGS, sms: { available: false, used: 38, limit: 100 } });
+
+      expect(textOf(group())).toMatch(
+        /38 din 100 SMS-uri luna aceasta\. ?SMS-urile nu sunt pornite pe acest server\. Pleacă doar emailuri\./,
+      );
+    });
+
+    it('counts nothing where there is nothing to use', async () => {
+      await open({ ...SETTINGS, sms: { available: false, used: 0, limit: 0 } });
+
+      expect(textOf(group())).toContain('SMS-urile nu sunt pornite pe acest server.');
+      expect(textOf(group())).not.toContain('luna aceasta');
+    });
+
+    it.each([
+      [38, 'Un SMS lung se numără ca două.'],
+      [
+        100,
+        'Limita a fost atinsă. Până pe 1 ian. 2027, cine a acceptat și email primește email, iar ceilalți nu primesc nimic.',
+      ],
+    ])('says what it means that %i of 100 are used', async (used, meaning) => {
+      await open({ ...SETTINGS, sms: { available: true, used, limit: 100 } });
+
+      const text = textOf(group());
+      expect(text).toContain(`${String(used)} din 100 SMS-uri luna aceasta. ${meaning}`);
+      expect(text).not.toContain('SMS-urile nu sunt pornite');
+    });
+
     it('switches on what was ticked, and nothing else', async () => {
       const user = await open();
       await user.click(box('Rovinietă'));

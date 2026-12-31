@@ -15,7 +15,7 @@ import { loader } from '../../core/api/loader';
 import { NoticeKind, OpeningHours, Weekday } from '../../core/api/models';
 import { toProblem } from '../../core/api/problem';
 import { ShopApi } from '../../core/api/shop-api';
-import { WEEKDAYS, weekOf } from '../../core/i18n/days';
+import { addMonths, WEEKDAYS, weekOf } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
 import { codeOf, Language } from '../../core/i18n/language';
 import { NOTICE_TEXTS } from '../../core/i18n/notice-texts';
@@ -127,6 +127,17 @@ export class SettingsForm {
   protected readonly email = computed(() => {
     const shop = this.known.data()?.shop;
     return shop && this.examples.email('INSPECTION', shop, this.formats.today());
+  });
+  protected readonly usage = computed(() => {
+    const { used = 0, limit = 0 } = this.known.data()?.settings.sms ?? {};
+    return { used: this.formats.whole(used), limit: this.formats.whole(limit) };
+  });
+  /** Until when there are no more SMS, once the limit has been reached. */
+  protected readonly smsAgainOn = computed(() => {
+    const sms = this.known.data()?.settings.sms;
+    return sms?.available && sms.used >= sms.limit
+      ? this.formats.day(`${addMonths(this.formats.today(), 1).slice(0, 7)}-01`)
+      : undefined;
   });
   /** Somebody may have deleted the number of the shop meanwhile. */
   private readonly noticesRefused = signal(false);
