@@ -11,51 +11,10 @@
     <app-search-everything [over]="true" />
   }
   <ul>
-    <li>
-      <a routerLink="/vehicles" routerLinkActive ariaCurrentWhenActive="page">
-        <ion-icon name="car-outline" aria-hidden="true" />{{ t('shell.vehicles') }}
-      </a>
-    </li>
-    <li>
-      <a routerLink="/customers" routerLinkActive ariaCurrentWhenActive="page">
-        <ion-icon name="person-outline" aria-hidden="true" />{{ t('shell.customers') }}
-      </a>
-    </li>
-    <li>
-      <a routerLink="/service-records" routerLinkActive ariaCurrentWhenActive="page">
-        <ion-icon name="clipboard-outline" aria-hidden="true" />{{ t('shell.work') }}
-      </a>
-    </li>
-    <li>
-      <a routerLink="/calendar" routerLinkActive ariaCurrentWhenActive="page">
-        <ion-icon name="calendar-outline" aria-hidden="true" />{{ t('shell.calendar') }}
-      </a>
-    </li>
-    @if (wide() && session.isOwner()) {
+    @for (entry of wide() ? menu.all() : menu.onPhone(); track entry.address) {
       <li>
-        <a routerLink="/job-templates" routerLinkActive ariaCurrentWhenActive="page">
-          <ion-icon name="albums-outline" aria-hidden="true" />{{ t('templates.title') }}
-        </a>
-      </li>
-    }
-    @if (wide() && session.isOwner()) {
-      <li>
-        <a routerLink="/team" routerLinkActive ariaCurrentWhenActive="page">
-          <ion-icon name="people-outline" aria-hidden="true" />{{ t('shell.team') }}
-        </a>
-      </li>
-    }
-    @if (wide() && session.isOwner()) {
-      <li>
-        <a routerLink="/audit-log" routerLinkActive ariaCurrentWhenActive="page">
-          <ion-icon name="time-outline" aria-hidden="true" />{{ t('log.title') }}
-        </a>
-      </li>
-    }
-    @if (wide()) {
-      <li>
-        <a routerLink="/shop" routerLinkActive ariaCurrentWhenActive="page">
-          <ion-icon name="storefront-outline" aria-hidden="true" />{{ t('shell.shop') }}
+        <a [routerLink]="entry.address" routerLinkActive ariaCurrentWhenActive="page">
+          <ion-icon [name]="entry.icon" aria-hidden="true" />{{ t(entry.name) }}
         </a>
       </li>
     }

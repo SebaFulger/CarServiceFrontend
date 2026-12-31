@@ -10,12 +10,8 @@ import { Texts } from '../../core/i18n/texts';
 import { PageHeading } from '../../core/layout/page-heading';
 import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
+import { BackLink } from '../../core/layout/ways-back';
 import { SignalLine } from '../signal-line/signal-line';
-
-interface BackLink {
-  readonly address: string;
-  readonly name: string;
-}
 
 /**
  * The frame of every page for people who are signed in: a heading, a way back and the main action.

@@ -14,6 +14,7 @@ import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
 import { PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { Viewport } from '../../core/layout/viewport';
+import { WaysBack } from '../../core/layout/ways-back';
 import { Overlays } from '../../core/overlays/overlays';
 import { Message } from '../../shared/message/message';
 import { ProblemMessage } from '../../shared/message/problem-message';
@@ -54,10 +55,7 @@ export class JobTemplateList {
   /** The usual jobs that an attempt which broke off has not added. */
   protected readonly rest = signal<readonly CreateJobTemplateRequest[]>([]);
 
-  /** Phones have no room for this page in the menu, so there it opens from the account page. */
-  protected readonly back = computed(() =>
-    this.wide() ? undefined : { address: '/account', name: this.t('account.title') },
-  );
+  protected readonly back = inject(WaysBack).fromMenu;
 
   constructor() {
     addIcons({ addOutline });

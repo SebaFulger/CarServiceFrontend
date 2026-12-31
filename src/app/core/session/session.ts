@@ -5,6 +5,7 @@ import { CurrentUser, LoginRequest, SessionResponse } from '../api/models';
 import { Problem, toProblem } from '../api/problem';
 import { UsersApi } from '../api/users-api';
 import { AppRestart } from '../layout/app-restart';
+import { FIRST_PAGE } from '../layout/first-page';
 import { SessionKeeper } from './session-keeper';
 import { EndReason, SessionTabs } from './session-tabs';
 
@@ -269,7 +270,7 @@ export class Session {
     } else {
       this.sittingEnd.abort();
       // The address says what the last person was looking at.
-      this.appRestart.at('/vehicles', { replaceUrl: true });
+      this.appRestart.at(FIRST_PAGE, { replaceUrl: true });
     }
   }
 

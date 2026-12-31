@@ -32,6 +32,7 @@ import { STATUS_TEXTS } from '../../core/i18n/work-texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
+import { WaysBack } from '../../core/layout/ways-back';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { colleagueOptions } from '../../shared/filters/colleague-options';
@@ -124,6 +125,7 @@ export class ServiceRecordForm {
   private readonly usersApi = inject(UsersApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
+  private readonly waysBack = inject(WaysBack);
   private readonly waitingWork = inject(WaitingWork);
   private readonly problemTexts = inject(ProblemTexts);
 
@@ -237,9 +239,12 @@ export class ServiceRecordForm {
     if (id !== undefined) {
       return { address: `/service-records/${id}`, name: this.t('workSheet.title') };
     }
-    return vehicleId === undefined
-      ? { address: this.visits.lastAddressOf('/service-records'), name: this.t('work.title') }
-      : { address: `/vehicles/${vehicleId}`, name: this.t('vehicle.title') };
+    return (
+      this.waysBack.toOverview() ??
+      (vehicleId === undefined
+        ? { address: this.visits.lastAddressOf('/service-records'), name: this.t('work.title') }
+        : { address: `/vehicles/${vehicleId}`, name: this.t('vehicle.title') })
+    );
   });
 
   /**

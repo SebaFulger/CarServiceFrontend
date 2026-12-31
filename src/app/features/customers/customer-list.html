@@ -4,7 +4,11 @@
   </a>
 </ng-template>
 
-<app-page [heading]="t('customers.title')" [action]="session.canEdit() ? add : undefined">
+<app-page
+  [heading]="t('customers.title')"
+  [back]="back()"
+  [action]="session.canEdit() ? add : undefined"
+>
   <div class="tools">
     <app-search-field [label]="t('customers.search')" [value]="q()" (searched)="search($event)" />
     <app-segmented

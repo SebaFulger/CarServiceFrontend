@@ -14,6 +14,7 @@ import { KIND_TEXTS } from '../../core/i18n/work-texts';
 import { PageTitle } from '../../core/layout/page-title';
 import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
+import { WaysBack } from '../../core/layout/ways-back';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { Attachments } from '../../shared/attachments/attachments';
@@ -62,6 +63,7 @@ export class ServiceRecordSheet {
   private readonly recordsApi = inject(ServiceRecordsApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
+  private readonly waysBack = inject(WaysBack);
   private readonly router = inject(Router);
   private readonly waitingWork = inject(WaitingWork);
 
@@ -98,7 +100,10 @@ export class ServiceRecordSheet {
     const vehicleSheet = record && `/vehicles/${record.vehicle.id}`;
     return vehicleSheet !== undefined && this.visits.isBehind(vehicleSheet)
       ? { address: vehicleSheet, name: this.t('vehicle.title') }
-      : { address: this.visits.lastAddressOf('/service-records'), name: this.t('work.title') };
+      : (this.waysBack.toOverview() ?? {
+          address: this.visits.lastAddressOf('/service-records'),
+          name: this.t('work.title'),
+        });
   });
 
   constructor() {

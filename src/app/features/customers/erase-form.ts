@@ -15,6 +15,7 @@ import { loader } from '../../core/api/loader';
 import { ErasureRefusal } from '../../core/api/models';
 import { toProblem } from '../../core/api/problem';
 import { VehiclesApi } from '../../core/api/vehicles-api';
+import { plain } from '../../core/i18n/plain';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { PAGE_SIZE } from '../../core/layout/list-address';
@@ -151,11 +152,8 @@ export class EraseForm {
 
   private nameRule({ value }: AbstractControl<string>) {
     const name = this.erasure.data()?.customer.name ?? '';
-    return value.trim() === '' || plain(value) === plain(name) ? null : { INVALID_VALUE: true };
+    // It is about the right customer, not about spelling.
+    const isSame = plain(toLine(value)) === plain(toLine(name));
+    return value.trim() === '' || isSame ? null : { INVALID_VALUE: true };
   }
-}
-
-/** Many type without diacritics or capitals. It is about the right customer, not about spelling. */
-function plain(name: string): string {
-  return toLine(name).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }

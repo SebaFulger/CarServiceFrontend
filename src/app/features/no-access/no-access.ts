@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { ROLE_TEXTS } from '../../core/i18n/role-texts';
 import { Texts } from '../../core/i18n/texts';
+import { FIRST_PAGE } from '../../core/layout/first-page';
 import { Session } from '../../core/session/session';
 import { Message } from '../../shared/message/message';
 import { Page } from '../../shared/page/page';
@@ -12,7 +13,7 @@ import { Page } from '../../shared/page/page';
   template: `
     <app-page [heading]="t('noAccess.title')">
       <app-message [text]="t('noAccess.text', { role: role() })">
-        <a class="button" routerLink="/vehicles">{{ t('noAccess.home') }}</a>
+        <a class="button" [routerLink]="firstPage">{{ t('noAccess.home') }}</a>
       </app-message>
     </app-page>
   `,
@@ -20,6 +21,7 @@ import { Page } from '../../shared/page/page';
 })
 export class NoAccess {
   protected readonly t = inject(Texts).t;
+  protected readonly firstPage = FIRST_PAGE;
   private readonly session = inject(Session);
 
   protected readonly role = computed(() => {

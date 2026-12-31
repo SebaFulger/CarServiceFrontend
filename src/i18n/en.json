@@ -134,10 +134,30 @@
       "few": "{{ count }} appointments",
       "other": "{{ count }} appointments"
     },
+    "started": {
+      "one": "{{ count }} in progress",
+      "few": "{{ count }} in progress",
+      "other": "{{ count }} in progress"
+    },
+    "drafts": {
+      "one": "{{ count }} draft",
+      "few": "{{ count }} drafts",
+      "other": "{{ count }} drafts"
+    },
+    "doneAppointments": {
+      "one": "{{ count }} appointment done",
+      "few": "{{ count }} appointments done",
+      "other": "{{ count }} appointments done"
+    },
     "finishedJobs": {
       "one": "{{ count }} finished job",
       "few": "{{ count }} finished jobs",
       "other": "{{ count }} finished jobs"
+    },
+    "vehiclesToCall": {
+      "one": "{{ count }} vehicle to call about",
+      "few": "{{ count }} vehicles to call about",
+      "other": "{{ count }} vehicles to call about"
     },
     "jobsWithoutType": {
       "one": "{{ count }} job has no type.",
@@ -892,7 +912,8 @@
     "customers": "Customers",
     "work": "Work orders",
     "none": "We found nothing. Try fewer letters.",
-    "found": "{{ found }}. Use the arrow keys to choose."
+    "found": "{{ found }}. Use the arrow keys to choose.",
+    "pages": "Pages"
   },
   "picker": {
     "searching": "Searching…",
@@ -1019,14 +1040,14 @@
     "role": "Role",
     "device": "On this device",
     "password": "Change password",
-    "shop": "Shop details",
     "signOut": "Sign out",
     "signingOut": "Signing out…",
     "stillSignedIn": "You are still signed in. {{ problem }}",
     "changeName": "Change name",
     "changeEmail": "Change email",
     "unsentTitle": "Sign out before everything is saved?",
-    "unsentText": "Not saved yet: {{ files }}. If you sign out now, they are lost."
+    "unsentText": "Not saved yet: {{ files }}. If you sign out now, they are lost.",
+    "pages": "More pages"
   },
   "ownName": {
     "title": "Change name",
@@ -1219,7 +1240,7 @@
   "noAccess": {
     "title": "You cannot open this page",
     "text": "Your role ({{ role }}) does not include this page. If you need it, talk to the shop owner.",
-    "home": "Go to vehicles"
+    "home": "Go to today"
   },
   "files": {
     "title": "Photos and documents",
@@ -1575,7 +1596,29 @@
     "settings": "Open the settings of the phone"
   },
   "today": {
-    "title": "Today"
+    "title": "Today",
+    "mine": "My appointments",
+    "everyones": "Today’s appointments",
+    "empty": "No appointments today.",
+    "allDone": "All of today’s appointments are done.",
+    "closed": "The shop is closed today.",
+    "off": "You have the day off.",
+    "take": "I’ll take it",
+    "takeNamed": "I’ll take it, {{ time }}",
+    "taken": "The appointment at {{ time }} is yours.",
+    "busy": "You already have something at that time. Move the appointment, or leave it to a colleague.",
+    "myWork": "My open jobs",
+    "openWork": "Open jobs",
+    "all": "See all:",
+    "nobodyToCall": "Nobody to call.",
+    "allToCall": "See all: {{ count }}",
+    "thisMonth": "This month: {{ jobs }}, {{ total }}.",
+    "lastMonth": "Up to day {{ day }} of last month: {{ jobs }}, {{ total }}.",
+    "report": "See the report",
+    "numbersFailed": "Part of this page could not be loaded.",
+    "start": "Start here",
+    "setHours": "Set the opening hours",
+    "firstVehicle": "Add the first vehicle"
   },
   "due": {
     "title": "To call",

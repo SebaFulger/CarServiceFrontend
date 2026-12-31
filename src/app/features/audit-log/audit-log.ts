@@ -17,6 +17,7 @@ import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { Viewport } from '../../core/layout/viewport';
+import { WaysBack } from '../../core/layout/ways-back';
 import { colleagueOptions } from '../../shared/filters/colleague-options';
 import { Filters } from '../../shared/filters/filters';
 import { readPeriod } from '../../shared/filters/period';
@@ -87,6 +88,7 @@ export class AuditLog {
   readonly page = input<string>();
 
   protected readonly wide = inject(Viewport).wide;
+  private readonly waysBack = inject(WaysBack);
   protected readonly formats = inject(Formats);
   protected readonly t = inject(Texts).t;
   protected readonly words = inject(LogWords);
@@ -142,7 +144,7 @@ export class AuditLog {
     if (entry !== undefined && page !== undefined) {
       return { address: `${page.path}/${entry.subjectId}`, name: this.t(page.name) };
     }
-    return this.wide() ? undefined : { address: '/account', name: this.t('account.title') };
+    return this.waysBack.fromMenu();
   });
 
   /** Who worked on something is only an id in the log. Those who have left may still have done something here. */

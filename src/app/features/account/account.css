@@ -8,6 +8,38 @@ h2 {
   font-size: var(--font-size-section);
 }
 
+/* What the bar at the bottom of a phone has no room for. */
+nav ul {
+  border-top: var(--rule-section);
+}
+
+nav li {
+  border-bottom: var(--rule);
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-row);
+  padding-block: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--font-size-control);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+nav a:hover {
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+}
+
+nav ion-icon {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-icon);
+}
+
 .ways {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));

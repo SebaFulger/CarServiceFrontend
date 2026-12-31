@@ -15,6 +15,7 @@ import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { Visits } from '../../core/layout/visits';
+import { WaysBack } from '../../core/layout/ways-back';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { ItemActions } from '../../shared/item-actions/item-actions';
@@ -64,6 +65,7 @@ export class CustomerSheet {
   private readonly vehiclesApi = inject(VehiclesApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
+  private readonly waysBack = inject(WaysBack);
 
   protected readonly channelTexts = CHANNEL_TEXTS;
   /** The same customer stays on the screen while they are loaded again. */
@@ -89,10 +91,13 @@ export class CustomerSheet {
   });
   protected readonly change = new Attempt();
 
-  protected readonly back = computed(() => ({
-    address: this.visits.lastAddressOf('/customers'),
-    name: this.t('customers.title'),
-  }));
+  protected readonly back = computed(
+    () =>
+      this.waysBack.toOverview() ?? {
+        address: this.visits.lastAddressOf('/customers'),
+        name: this.t('customers.title'),
+      },
+  );
 
   constructor() {
     addIcons({ addOutline, archiveOutline });

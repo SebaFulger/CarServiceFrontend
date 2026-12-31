@@ -18,6 +18,7 @@ import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { Visits } from '../../core/layout/visits';
+import { WaysBack } from '../../core/layout/ways-back';
 import { Overlays } from '../../core/overlays/overlays';
 import { Field, FieldMessages } from '../../shared/forms/field';
 import { FieldControl } from '../../shared/forms/field-control';
@@ -56,6 +57,7 @@ export class HoursForm {
   private readonly shopApi = inject(ShopApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
+  private readonly waysBack = inject(WaysBack);
 
   protected readonly opensMessages: FieldMessages = { INVALID_FORMAT: 'hours.timeFormat' };
   protected readonly closesMessages: FieldMessages = {
@@ -77,7 +79,9 @@ export class HoursForm {
     () => 'settings',
     () => this.shopApi.settings(),
   );
-  protected readonly back = computed(() => ({ address: '/shop', name: this.t('shop.title') }));
+  protected readonly back = computed(
+    () => this.waysBack.toOverview() ?? { address: '/shop', name: this.t('shop.title') },
+  );
 
   constructor() {
     inject(UnsavedChanges).watch(this.form);

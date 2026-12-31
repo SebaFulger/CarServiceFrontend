@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { cloudUploadOutline, trashOutline } from 'ionicons/icons';
 import { Attempt } from '../../core/api/attempt';
@@ -9,6 +10,7 @@ import { OUTBOX, Outbox } from '../../core/device/outbox';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { ROLE_TEXTS } from '../../core/i18n/role-texts';
 import { Texts } from '../../core/i18n/texts';
+import { Menu } from '../../core/layout/menu';
 import { Viewport } from '../../core/layout/viewport';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
@@ -23,13 +25,14 @@ import { OthersWaiting } from '../../shared/waiting/others-waiting';
 /** The person who is signed in, and how the app looks on this device. */
 @Component({
   selector: 'app-account',
-  imports: [LanguageSwitch, Notice, OthersWaiting, Page, RouterLink, Segmented],
+  imports: [IonIcon, LanguageSwitch, Notice, OthersWaiting, Page, RouterLink, Segmented],
   templateUrl: './account.html',
   styleUrl: './account.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Account {
   protected readonly session = inject(Session);
+  protected readonly menu = inject(Menu);
   protected readonly theme = inject(Theme);
   protected readonly problemTexts = inject(ProblemTexts);
   private readonly texts = inject(Texts);

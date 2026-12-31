@@ -14,10 +14,13 @@ describe('Shell', () => {
 
   it('offers the team only to an owner', async () => {
     expect(await menu('OWNER')).toEqual([
-      'Mașini',
-      'Clienți',
-      'Lucrări',
+      'Azi',
       'Calendar',
+      'Mașini',
+      'Lucrări',
+      'Clienți',
+      'De sunat',
+      'Rapoarte',
       'Lucrări obișnuite',
       'Echipă',
       'Jurnal',
@@ -26,15 +29,18 @@ describe('Shell', () => {
     ]);
   });
 
-  it.each<[Role, string]>([
-    ['MECHANIC', 'Mecanic'],
-    ['READ_ONLY', 'Doar vizualizare'],
-  ])('leaves the team out for %s', async (role, name) => {
+  it.each<[Role, string, string[]]>([
+    ['MECHANIC', 'Mecanic', []],
+    ['READ_ONLY', 'Doar vizualizare', ['Rapoarte']],
+  ])('has for %s only what the role allows', async (role, name, reports) => {
     expect(await menu(role)).toEqual([
-      'Mașini',
-      'Clienți',
-      'Lucrări',
+      'Azi',
       'Calendar',
+      'Mașini',
+      'Lucrări',
+      'Clienți',
+      'De sunat',
+      ...reports,
       'Date service',
       `Cont Ioana Șerban ${name}`,
     ]);
@@ -43,7 +49,7 @@ describe('Shell', () => {
   it('has five places on a phone, for an owner as for everyone', async () => {
     usePhone();
 
-    expect(await menu('OWNER')).toEqual(['Mașini', 'Clienți', 'Lucrări', 'Calendar', 'Cont']);
+    expect(await menu('OWNER')).toEqual(['Azi', 'Calendar', 'Mașini', 'Lucrări', 'Cont']);
   });
 
   it('puts the button of a page on top of the navigation, however high enlarged text makes it', async () => {

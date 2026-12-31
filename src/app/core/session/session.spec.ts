@@ -385,7 +385,7 @@ describe('Session', () => {
       session: sessionOf({ ...currentUser(), id: 'user-vlad' }, 'token-9'),
     });
 
-    expect(restart.at).toHaveBeenCalledExactlyOnceWith('/vehicles', { replaceUrl: true });
+    expect(restart.at).toHaveBeenCalledExactlyOnceWith('/today', { replaceUrl: true });
   });
 
   it('refreshes under a lock that all tabs share', async () => {

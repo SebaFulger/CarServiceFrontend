@@ -1,0 +1,134 @@
+section h2 {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-section);
+  font-size: var(--font-size-section);
+}
+
+.day,
+.rest-of-day {
+  display: grid;
+  align-content: start;
+  gap: var(--space-8);
+}
+
+/* A name without a gap may be longer than the page. */
+.day > *,
+.rest-of-day > * {
+  min-width: 0;
+}
+
+li {
+  border-bottom: var(--rule);
+}
+
+/* In reach of the thumb, and as wide as the hand that has just put down a wrench needs it. */
+li > .button {
+  width: 100%;
+  min-height: var(--size-action);
+  margin-bottom: var(--space-3);
+}
+
+h3 {
+  margin-top: var(--space-5);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-strong);
+  font-size: var(--font-size-body);
+}
+
+.none {
+  padding-block: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.rest {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface-sunken);
+}
+
+.rest ~ .button {
+  margin-top: var(--space-4);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.appointments > .link {
+  display: flex;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+}
+
+.calls {
+  justify-self: start;
+}
+
+.start {
+  max-width: 45rem;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-row);
+  padding-block: var(--space-2);
+  font-size: var(--font-size-control);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.step:hover {
+  text-decoration: underline;
+}
+
+summary {
+  /* A target of 44px, and still the arrow that says that it opens. */
+  padding-block: calc((var(--size-touch) - 1lh) / 2);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-label);
+  cursor: pointer;
+}
+
+app-notice {
+  margin-top: var(--space-4);
+}
+
+.waiting {
+  display: grid;
+  gap: var(--space-8);
+  padding-block: var(--space-6);
+}
+
+@media (min-width: 60rem) {
+  /* The day on the left, and what is left to do beside it. */
+  .day {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-10);
+  }
+
+  li:has(> .button) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  li > .button {
+    width: auto;
+    min-height: var(--size-touch);
+    margin: 0;
+  }
+}

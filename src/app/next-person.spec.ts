@@ -10,7 +10,7 @@ import {
   sessionOf,
 } from '../testing/api';
 import { address, openApp } from '../testing/open-app';
-import { NO_VEHICLES, pageOf, RECORD, VEHICLE } from '../testing/records';
+import { pageOf, RECORD, VEHICLE } from '../testing/records';
 import { Overlays } from './core/overlays/overlays';
 
 const RECORDS = '/api/v1/service-records';
@@ -38,13 +38,13 @@ describe('the next person', () => {
     await user.click(await screen.findByRole('button', { name: 'Ieși din cont' }));
     (await nextRequest('POST', '/api/v1/auth/logout')).flush(null);
     await signInAsVlad(user);
-    (await nextRequest('GET', '/api/v1/vehicles')).flush(NO_VEHICLES);
+    await nextRequest('GET', '/api/v1/today');
     slow.flush(RECORD);
 
     // It would say which car the work was for.
     await new Promise((shown) => setTimeout(shown, 300));
     expect(document.querySelector('ion-toast')?.message).toBeUndefined();
-    expect(address()).toBe('/vehicles');
+    expect(address()).toBe('/today');
   });
 
   it('is not told what the last one has saved', async () => {

@@ -50,7 +50,7 @@ describe('the copy for places without a signal', () => {
     });
   }
 
-  /** What a page asks for. The first page of the app asks too, so this one has a filter of its own. */
+  /** What a page asks for. */
   function listVehicles(q = 'cj12') {
     return firstValueFrom(TestBed.inject(VehiclesApi).list({ q }));
   }
@@ -81,7 +81,6 @@ describe('the copy for places without a signal', () => {
 
   it('answers when the server cannot be reached, and says how old it is', async () => {
     await withCopy();
-    (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
     expect(asOf()).toBeUndefined();
 
     const vehicles = listVehicles();
@@ -167,7 +166,6 @@ describe('the copy for places without a signal', () => {
 
   it('is not used when the server has an answer, whatever that is', async () => {
     await withCopy();
-    (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
     const vehicles = listVehicles().catch((error: unknown) => toProblem(error).code);
     refuse(await nextRequest('GET', '/api/v1/vehicles'), 403, 'FORBIDDEN');
 
@@ -183,7 +181,6 @@ describe('the copy for places without a signal', () => {
     expect(request.request.headers.get('If-None-Match')).toBe('"one"');
     vi.spyOn(Date, 'now').mockReturnValue(NOW + HOUR);
     request.flush(null, { status: 304, statusText: 'Not Modified' });
-    (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
     await eventually(async () => {
       const vehicles = listVehicles();
       await noSignal();
@@ -200,7 +197,6 @@ describe('the copy for places without a signal', () => {
     await eventually(() => {
       expect(filesOf('copy')).toEqual(['LIBRARY_NO_CLOUD/people/user-ioana/copy.2']);
     });
-    (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
     const vehicles = listVehicles();
     await noSignal();
     expect(await vehicles).toMatchObject({ totalItems: 0 });
@@ -211,7 +207,6 @@ describe('the copy for places without a signal', () => {
     TestBed.resetTestingModule();
     await start();
     refuse(await nextRequest('GET', COPY_ADDRESS), 429, 'RATE_LIMITED');
-    (await nextRequest('GET', '/api/v1/vehicles')).flush({ items: [], totalItems: 0 });
     const vehicles = listVehicles();
     await noSignal();
 

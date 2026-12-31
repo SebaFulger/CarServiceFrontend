@@ -178,7 +178,7 @@ describe('ColleagueForm', () => {
       expect(await screen.findByRole('link', { name: /Ioana Șerban-Pop/ })).toBeTruthy();
       expect(screen.queryByRole('link', { name: 'Echipă' })).toBeNull();
       await waitFor(() => {
-        expect(address()).toBe('/vehicles');
+        expect(address()).toBe('/today');
       });
     });
   });

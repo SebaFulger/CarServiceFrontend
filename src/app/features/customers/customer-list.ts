@@ -11,6 +11,7 @@ import { Texts } from '../../core/i18n/texts';
 import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { ListSearches } from '../../core/layout/list-searches';
 import { Viewport } from '../../core/layout/viewport';
+import { WaysBack } from '../../core/layout/ways-back';
 import { Session } from '../../core/session/session';
 import { toOptionalLine } from '../../shared/forms/validators';
 import { Message } from '../../shared/message/message';
@@ -58,6 +59,7 @@ export class CustomerList {
   readonly page = input<string>();
 
   protected readonly session = inject(Session);
+  protected readonly back = inject(WaysBack).fromMenu;
   protected readonly wide = inject(Viewport).wide;
   protected readonly formats = inject(Formats);
   private readonly texts = inject(Texts);

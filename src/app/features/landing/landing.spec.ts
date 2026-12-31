@@ -36,11 +36,11 @@ describe('Landing', () => {
     expect(textOf(example)).toContain('RON 1,980.00');
   });
 
-  it('takes someone who is signed in straight to their vehicles', async () => {
+  it('takes someone who is signed in straight to their day', async () => {
     await openApp('/', { as: 'MECHANIC' });
 
     await waitFor(() => {
-      expect(address()).toBe('/vehicles');
+      expect(address()).toBe('/today');
     });
   });
 });

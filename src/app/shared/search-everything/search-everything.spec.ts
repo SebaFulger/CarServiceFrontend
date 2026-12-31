@@ -209,6 +209,49 @@ describe('SearchEverything', () => {
       expect(screen.queryByRole('link', { name: 'Caută orice' })).toBeNull();
     });
 
+    it('finds the pages that the menu has no room for, also without a signal', async () => {
+      const user = await openApp('/search', { as: 'OWNER' });
+      await screen.findByRole('combobox', { name: 'Caută orice' });
+      await user.type(box(), 'ECHIPA');
+      loseConnection(await nextRequest('GET', SEARCH));
+
+      const page = await screen.findByRole('option', { name: 'Echipă' });
+      expect(page.getAttribute('href')).toBe('/team');
+      expect(
+        within(screen.getByRole('listbox')).getByRole('group', { name: 'Pagini' }),
+      ).toBeTruthy();
+      expect(await screen.findByRole('button', { name: 'Încearcă din nou' })).toBeTruthy();
+    });
+
+    it.each<[string, string[]]>([
+      ['lucr', ['Lucrări obișnuite']],
+      ['obis', ['Lucrări obișnuite']],
+      ['sun', ['De sunat']],
+      // It is the end of a word.
+      ['nat', []],
+      ['  de  SU ', ['De sunat']],
+    ])('offers for "%s" the pages %o', async (typed, pages) => {
+      const user = await openApp('/search', { as: 'OWNER' });
+      await screen.findByRole('combobox', { name: 'Caută orice' });
+      await user.type(box(), typed);
+      (await nextRequest('GET', SEARCH)).flush(NOTHING);
+
+      await waitFor(() => {
+        expect(status()).toMatch(pages.length === 0 ? /^Nu am găsit nimic/ : /^1 rezultat\./);
+      });
+      expect(screen.queryAllByRole('option').map(textOf)).toEqual(pages);
+    });
+
+    it('offers nobody a page that is not for them', async () => {
+      const user = await open('/search');
+      await user.type(box(), 'jurnal');
+      (await nextRequest('GET', SEARCH)).flush(NOTHING);
+
+      await waitFor(() => {
+        expect(status()).toMatch(/^Nu am găsit nimic/);
+      });
+    });
+
     it('is not offered where someone has something else to do', async () => {
       await openApp('/vehicles/vehicle-logan', { as: 'MECHANIC' });
       (await nextRequest('GET', '/api/v1/vehicles/vehicle-logan')).flush(VEHICLE);
@@ -225,7 +268,7 @@ describe('SearchEverything', () => {
       (await nextRequest('GET', '/api/v1/customers/customer-stefan')).flush(CUSTOMER);
       await screen.findByRole('heading', { name: 'Ștefan Țurcanu' });
 
-      await user.click(screen.getByRole('link', { name: 'Clienți' }));
+      await user.click(screen.getByRole('link', { name: 'Mașini' }));
       await user.click(await screen.findByRole('link', { name: 'Caută orice' }));
       await screen.findByRole('heading', { level: 1, name: 'Caută' });
       expect(box().value).toBe('stefan');

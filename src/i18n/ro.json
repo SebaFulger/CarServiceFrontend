@@ -134,10 +134,30 @@
       "few": "{{ count }} programări",
       "other": "{{ count }} de programări"
     },
+    "started": {
+      "one": "{{ count }} în lucru",
+      "few": "{{ count }} în lucru",
+      "other": "{{ count }} în lucru"
+    },
+    "drafts": {
+      "one": "{{ count }} ciornă",
+      "few": "{{ count }} ciorne",
+      "other": "{{ count }} de ciorne"
+    },
+    "doneAppointments": {
+      "one": "{{ count }} programare gata",
+      "few": "{{ count }} programări gata",
+      "other": "{{ count }} de programări gata"
+    },
     "finishedJobs": {
       "one": "{{ count }} lucrare terminată",
       "few": "{{ count }} lucrări terminate",
       "other": "{{ count }} de lucrări terminate"
+    },
+    "vehiclesToCall": {
+      "one": "{{ count }} mașină de sunat",
+      "few": "{{ count }} mașini de sunat",
+      "other": "{{ count }} de mașini de sunat"
     },
     "jobsWithoutType": {
       "one": "{{ count }} lucrare nu are tip.",
@@ -892,7 +912,8 @@
     "customers": "Clienți",
     "work": "Lucrări",
     "none": "Nu am găsit nimic. Încearcă mai puține litere.",
-    "found": "{{ found }}. Alege cu săgețile."
+    "found": "{{ found }}. Alege cu săgețile.",
+    "pages": "Pagini"
   },
   "picker": {
     "searching": "Se caută…",
@@ -1019,14 +1040,14 @@
     "role": "Rol",
     "device": "Pe acest dispozitiv",
     "password": "Schimbă parola",
-    "shop": "Date service",
     "signOut": "Ieși din cont",
     "signingOut": "Se iese din cont…",
     "stillSignedIn": "Ești încă în cont. {{ problem }}",
     "changeName": "Schimbă numele",
     "changeEmail": "Schimbă emailul",
     "unsentTitle": "Ieși înainte să se salveze tot?",
-    "unsentText": "Nu sunt salvate încă: {{ files }}. Dacă ieși acum, se pierd."
+    "unsentText": "Nu sunt salvate încă: {{ files }}. Dacă ieși acum, se pierd.",
+    "pages": "Alte pagini"
   },
   "ownName": {
     "title": "Schimbă numele",
@@ -1219,7 +1240,7 @@
   "noAccess": {
     "title": "Nu ai acces aici",
     "text": "Rolul tău ({{ role }}) nu include această pagină. Dacă ai nevoie de ea, vorbește cu proprietarul service-ului.",
-    "home": "Mergi la mașini"
+    "home": "Mergi la ziua de azi"
   },
   "files": {
     "title": "Poze și documente",
@@ -1575,7 +1596,29 @@
     "settings": "Deschide setările telefonului"
   },
   "today": {
-    "title": "Azi"
+    "title": "Azi",
+    "mine": "Programările mele",
+    "everyones": "Programările de azi",
+    "empty": "Nicio programare azi.",
+    "allDone": "Toate programările de azi sunt gata.",
+    "closed": "Service-ul e închis azi.",
+    "off": "Ai liber azi.",
+    "take": "O iau eu",
+    "takeNamed": "O iau eu, ora {{ time }}",
+    "taken": "Programarea de la {{ time }} este a ta.",
+    "busy": "Ai deja altceva la ora asta. Mută programarea sau las-o unui coleg.",
+    "myWork": "Lucrările mele deschise",
+    "openWork": "Lucrări deschise",
+    "all": "Vezi toate:",
+    "nobodyToCall": "Nimeni de sunat.",
+    "allToCall": "Vezi toate: {{ count }}",
+    "thisMonth": "Luna aceasta: {{ jobs }}, {{ total }}.",
+    "lastMonth": "Până pe {{ day }} luna trecută: {{ jobs }}, {{ total }}.",
+    "report": "Vezi raportul",
+    "numbersFailed": "O parte din pagină nu s-a încărcat.",
+    "start": "De aici începi",
+    "setHours": "Pune programul service-ului",
+    "firstVehicle": "Adaugă prima mașină"
   },
   "due": {
     "title": "De sunat",

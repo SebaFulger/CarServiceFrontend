@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, RedirectCommand, Router } from '@angular/router';
 import { Role } from '../api/models';
+import { FIRST_PAGE } from '../layout/first-page';
 import { withoutSearch } from './return-url';
 import { Session } from './session';
 
@@ -20,7 +21,7 @@ export const signedOutGuard: CanActivateFn = async () => {
   const session = inject(Session);
   const router = inject(Router);
   await session.settled;
-  return session.status() === 'anonymous' || router.createUrlTree(['/vehicles']);
+  return session.status() === 'anonymous' || router.createUrlTree([FIRST_PAGE]);
 };
 
 /** For pages that are open to everyone, but have to know whether someone is signed in. */

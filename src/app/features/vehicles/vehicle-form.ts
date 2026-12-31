@@ -32,6 +32,7 @@ import { ListSearches } from '../../core/layout/list-searches';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
+import { WaysBack } from '../../core/layout/ways-back';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { DayControl } from '../../shared/forms/day-control';
@@ -107,6 +108,7 @@ export class VehicleForm {
   private readonly customersApi = inject(CustomersApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
+  private readonly waysBack = inject(WaysBack);
   private readonly searches = inject(ListSearches);
   private readonly formats = inject(Formats);
   private readonly session = inject(Session);
@@ -213,9 +215,12 @@ export class VehicleForm {
     if (id !== undefined) {
       return { address: `/vehicles/${id}`, name: this.t('vehicle.title') };
     }
-    return customerId === undefined
-      ? { address: this.visits.lastAddressOf('/vehicles'), name: this.t('vehicles.title') }
-      : { address: `/customers/${customerId}`, name: this.t('customer.title') };
+    return (
+      this.waysBack.toOverview() ??
+      (customerId === undefined
+        ? { address: this.visits.lastAddressOf('/vehicles'), name: this.t('vehicles.title') }
+        : { address: `/customers/${customerId}`, name: this.t('customer.title') })
+    );
   });
 
   private readonly creation = new Repeatable<CreateVehicleRequest>();

@@ -3,7 +3,6 @@ import { screen, waitFor } from '@testing-library/dom';
 import { currentUser, nextRequest, refuse } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { arriveAt, install, letIn, openPhoneApp, phoneSession } from '../../testing/open-phone-app';
-import { pageOf } from '../../testing/records';
 import { Overlays } from '../core/overlays/overlays';
 
 const phone = new FakePhone('android');
@@ -23,7 +22,7 @@ describe('the back button of Android', () => {
     phone.keep('lock.user-ioana', 'off');
     const user = await openPhoneApp();
     await letIn();
-    (await nextRequest('GET', '/api/v1/vehicles')).flush(pageOf([]));
+    await nextRequest('GET', '/api/v1/today');
     await user.click(await screen.findByRole('link', { name: 'Cont' }));
     await arriveAt('/account');
     return user;
@@ -44,7 +43,7 @@ describe('the back button of Android', () => {
     await signedIn();
     press();
 
-    await arriveAt('/vehicles');
+    await arriveAt('/today');
     expect(left()).toBe(0);
   });
 
@@ -102,13 +101,13 @@ describe('the back button of Android', () => {
     await user.type(screen.getByLabelText('Parolă'), 'o parola lunga');
     await user.click(screen.getByRole('button', { name: 'Intră în cont' }));
     (await nextRequest('POST', '/api/v1/auth/mobile/login')).flush(phoneSession('refresh-1'));
-    await arriveAt('/vehicles');
+    await arriveAt('/today');
     press();
 
     await waitFor(() => {
       expect(left()).toBe(1);
     });
-    await arriveAt('/vehicles');
+    await arriveAt('/today');
   });
 
   it('does not lead someone who has left back to pages that turn them away', async () => {

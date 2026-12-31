@@ -5,6 +5,7 @@ import { OUTBOX } from '../../core/device/outbox';
 import { Formats } from '../../core/i18n/formats';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
+import { FIRST_PAGE } from '../../core/layout/first-page';
 import { PageHeading } from '../../core/layout/page-heading';
 import { Changed } from '../../core/session/email-link';
 import { safeReturnUrl } from '../../core/session/return-url';
@@ -71,7 +72,7 @@ export class SignIn {
   protected readonly signIn = async (): Promise<void> => {
     const { email, password } = this.form.getRawValue();
     await this.session.signIn({ email: toLine(email), password });
-    await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()) ?? '/vehicles', {
+    await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()) ?? FIRST_PAGE, {
       replaceUrl: true,
     });
   };

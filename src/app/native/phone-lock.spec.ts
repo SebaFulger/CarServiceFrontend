@@ -5,7 +5,6 @@ import { nextRequest } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { arriveAt, install, letIn, openPhoneApp, phoneSession } from '../../testing/open-phone-app';
 import { textOf } from '../../testing/open-app';
-import { pageOf } from '../../testing/records';
 import { Session } from '../core/session/session';
 
 const LOCK = 'lock.user-ioana';
@@ -60,7 +59,7 @@ describe('the lock of the app', () => {
     phone.keep(LOCK, 'off');
     await openPhoneApp();
     await letIn();
-    await arriveAt('/vehicles');
+    await arriveAt('/today');
 
     expect(isCovered()).toBe(false);
     expect(phone.called('internalAuthenticate')).toEqual([]);
@@ -148,7 +147,7 @@ describe('the lock of the app', () => {
 
   it('goes with the person who signs out', async () => {
     await openOnce();
-    await arriveAt('/vehicles');
+    await arriveAt('/today');
     await TestBed.inject(Session).signOut();
     (await nextRequest('POST', '/api/v1/auth/mobile/logout')).flush(null);
 
@@ -165,7 +164,7 @@ describe('the lock of the app', () => {
       await user.type(await screen.findByLabelText('Email'), 'ioana@atelier-nord.test');
       await user.type(screen.getByLabelText('Parolă'), 'o parola lunga{Enter}');
       (await nextRequest('POST', '/api/v1/auth/mobile/login')).flush(phoneSession('refresh-1'));
-      (await nextRequest('GET', '/api/v1/vehicles')).flush(pageOf([]));
+      await nextRequest('GET', '/api/v1/today');
       return user;
     }
 
@@ -185,7 +184,7 @@ describe('the lock of the app', () => {
       install(phone);
       phone.slowness = 500;
       await signIn();
-      await arriveAt('/vehicles');
+      await arriveAt('/today');
 
       expect(await screen.findByRole('button', { name: 'Blochează aplicația' })).toBeTruthy();
     });
@@ -216,7 +215,7 @@ describe('the lock of the app', () => {
     phone.keep(LOCK, 'off');
     const user = await openPhoneApp();
     await letIn();
-    await arriveAt('/vehicles');
+    await arriveAt('/today');
     await user.click(await screen.findByRole('link', { name: 'Cont' }));
     const lock = await screen.findByRole<HTMLInputElement>('checkbox', { name: /^Cere amprenta/ });
     expect(lock.checked).toBe(false);

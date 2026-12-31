@@ -48,6 +48,9 @@
             @if (result.plate; as plate) {
               <app-plate [number]="plate" />
             }
+            @if (result.icon; as icon) {
+              <ion-icon [name]="icon" aria-hidden="true" />
+            }
             <span class="what">
               <span class="title">{{ result.title }}</span>
               @if (result.detail; as detail) {
@@ -59,7 +62,7 @@
       </div>
     }
   </div>
-  @if (optionCount() === 0) {
+  @if (optionCount() === 0 || found.problem()) {
     <p class="note" aria-hidden="true">{{ status() }}</p>
     @if (found.problem()) {
       <button class="button button-quiet" type="button" (click)="found.reload()">

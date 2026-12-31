@@ -1,6 +1,19 @@
 <app-page [heading]="t('account.title')">
   @if (session.user(); as user) {
     <div class="account">
+      @if (!wide()) {
+        <nav [attr.aria-label]="t('account.pages')">
+          <ul>
+            @for (entry of menu.behindAccount(); track entry.address) {
+              <li>
+                <a [routerLink]="entry.address">
+                  <ion-icon [name]="entry.icon" aria-hidden="true" />{{ t(entry.name) }}
+                </a>
+              </li>
+            }
+          </ul>
+        </nav>
+      }
       <section>
         <h2>{{ t('account.person') }}</h2>
         <dl class="facts">
@@ -27,16 +40,6 @@
           <a class="button button-quiet" routerLink="/account/password">
             {{ t('account.password') }}
           </a>
-          @if (!wide()) {
-            <a class="button button-quiet" routerLink="/shop">{{ t('account.shop') }}</a>
-            @if (session.isOwner()) {
-              <a class="button button-quiet" routerLink="/team">{{ t('team.title') }}</a>
-              <a class="button button-quiet" routerLink="/job-templates">
-                {{ t('templates.title') }}
-              </a>
-              <a class="button button-quiet" routerLink="/audit-log">{{ t('log.title') }}</a>
-            }
-          }
         </div>
       </section>
 

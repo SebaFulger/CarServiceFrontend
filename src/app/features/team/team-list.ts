@@ -11,6 +11,7 @@ import { ROLE_TEXTS } from '../../core/i18n/role-texts';
 import { Texts } from '../../core/i18n/texts';
 import { ListAddress, PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { Viewport } from '../../core/layout/viewport';
+import { WaysBack } from '../../core/layout/ways-back';
 import { Session } from '../../core/session/session';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
@@ -50,6 +51,7 @@ export class TeamList {
 
   protected readonly wide = inject(Viewport).wide;
   protected readonly formats = inject(Formats);
+  protected readonly back = inject(WaysBack).fromMenu;
   protected readonly t = inject(Texts).t;
   private readonly session = inject(Session);
   private readonly usersApi = inject(UsersApi);

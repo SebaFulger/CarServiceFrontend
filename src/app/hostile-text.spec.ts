@@ -1,9 +1,14 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { nextRequest } from '../testing/api';
 import { usePhone } from '../testing/media';
 import { openApp, textOf } from '../testing/open-app';
 import {
+  APPOINTMENT,
+  calendarOf,
   CUSTOMER,
+  DUE,
   INVITATION,
   LOG_ENTRY,
   pageOf,
@@ -14,6 +19,7 @@ import {
   TEMPLATE,
   VEHICLE,
   VLAD,
+  WORK_REPORT,
 } from '../testing/records';
 
 /** Markup, quotes, an entity, a placeholder, an emoji, text from right to left and its control character. */
@@ -49,6 +55,18 @@ const oddFile = {
 };
 const oddColleague = { ...VLAD, fullName: ODD };
 
+const oddAppointment = {
+  ...APPOINTMENT,
+  vehicle: oddRecord.vehicle,
+  mechanic: { id: 'user-vlad', fullName: ODD },
+  notes: ODD,
+};
+const oddDue = {
+  vehicle: oddRecord.vehicle,
+  customer: { id: 'customer-stefan', name: ODD, phone: ODD },
+  due: [{ ...DUE.due[0], kind: 'MAINTENANCE', jobTemplate: { id: 'template-oil', name: ODD } }],
+};
+
 interface Shown {
   readonly page: string;
   /** What the page asks for, in this order. */
@@ -78,6 +96,21 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
   }
 
   it.each<Shown>([
+    { page: '/due', data: [['/api/v1/reminders', pageOf([oddDue])]], shown: 5 },
+    {
+      page: '/reports',
+      data: [
+        [
+          '/api/v1/reports/work',
+          {
+            ...WORK_REPORT,
+            types: [{ jobTemplate: { id: 'template-oil', name: ODD }, jobs: 1 }],
+            customers: [{ customer: { id: 'customer-stefan', name: ODD }, jobs: 1, total: 1 }],
+          },
+        ],
+      ],
+      shown: 2,
+    },
     { page: '/vehicles', data: [[VEHICLES, pageOf([oddVehicle])]], shown: 4, onPhone: 3 },
     {
       page: '/vehicles/vehicle-logan',
@@ -133,6 +166,25 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
 
     await waitFor(() => {
       expect(times()).toBe(device === 'phone' ? onPhone : shown);
+    });
+    expect(images()).toEqual([]);
+  });
+
+  it('is shown as it is on the page of the day', async () => {
+    await openApp('/today', { as: 'OWNER' });
+    (await nextRequest('GET', '/api/v1/appointments')).flush(calendarOf([oddAppointment]));
+    (await nextRequest('GET', '/api/v1/reminders')).flush(pageOf([oddDue]));
+    // The jobs in progress, and the drafts.
+    const lists = await vi.waitFor(() => {
+      const requests = TestBed.inject(HttpTestingController).match(({ url }) => url === RECORDS);
+      expect(requests).toHaveLength(2);
+      return requests;
+    });
+    lists[0].flush(pageOf([oddRecord]));
+    lists[1].flush(pageOf([]));
+
+    await waitFor(() => {
+      expect(times()).toBe(11);
     });
     expect(images()).toEqual([]);
   });

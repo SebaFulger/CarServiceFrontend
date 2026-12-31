@@ -25,6 +25,7 @@ import { Texts } from '../../core/i18n/texts';
 import { PageTitle } from '../../core/layout/page-title';
 import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
+import { WaysBack } from '../../core/layout/ways-back';
 import { MenuItem, Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { ProblemMessage } from '../../shared/message/problem-message';
@@ -70,6 +71,7 @@ export class AppointmentSheet {
   private readonly overlays = inject(Overlays);
   private readonly router = inject(Router);
   private readonly visits = inject(Visits);
+  private readonly waysBack = inject(WaysBack);
 
   /** What is known stays while it is asked for again after a change. */
   protected readonly appointment = loader(
@@ -124,7 +126,10 @@ export class AppointmentSheet {
     const vehicleSheet = vehicle && `/vehicles/${vehicle.id}`;
     return vehicleSheet !== undefined && this.visits.isBehind(vehicleSheet)
       ? { address: vehicleSheet, name: this.t('vehicle.title') }
-      : { address: this.visits.lastAddressOf('/calendar'), name: this.t('calendar.title') };
+      : (this.waysBack.toOverview() ?? {
+          address: this.visits.lastAddressOf('/calendar'),
+          name: this.t('calendar.title'),
+        });
   });
 
   constructor() {

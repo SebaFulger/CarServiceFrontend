@@ -1,3 +1,5 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, currentUser, nextRequest, sessionOf } from '../testing/api';
@@ -32,6 +34,12 @@ describe('without a mouse', () => {
     await user.keyboard('ioana@atelier-nord.test{Tab}parola{Enter}');
     (await nextRequest('POST', '/api/v1/auth/login')).flush(sessionOf(currentUser('OWNER')));
 
+    await nextRequest('GET', '/api/v1/today');
+    // The two lists of open jobs. The list further down has the same address.
+    TestBed.inject(HttpTestingController).match(({ url }) => url === RECORDS);
+    await expectFocus(() => screen.getByRole('heading', { level: 1 }));
+    await tabTo(screen.getByRole('link', { name: 'Mașini' }));
+    await user.keyboard('{Enter}');
     (await nextRequest('GET', VEHICLES)).flush(pageOf([VEHICLE]));
     await expectFocus(heading('Mașini'));
     await tabTo(await screen.findByRole('searchbox'));

@@ -20,6 +20,9 @@ export class Formats {
   private readonly longDayFormat = computed(
     () => new Intl.DateTimeFormat(this.language.locale(), { ...LONG_DAY, timeZone: 'UTC' }),
   );
+  private readonly headingDayFormat = computed(
+    () => new Intl.DateTimeFormat(this.language.locale(), { ...HEADING_DAY, timeZone: 'UTC' }),
+  );
   private readonly weekDayFormat = computed(
     () => new Intl.DateTimeFormat(this.language.locale(), { ...DAY_OF_WEEK, timeZone: 'UTC' }),
   );
@@ -93,6 +96,12 @@ export class Formats {
   /** The same day with its weekday, to check a date at a glance. */
   longDay(day: string): string {
     return this.longDayFormat().format(new Date(day));
+  }
+
+  /** A day of this year as a heading: Marți, 12 ianuarie. */
+  dayAsHeading(day: string): string {
+    const text = this.headingDayFormat().format(new Date(day));
+    return text.charAt(0).toLocaleUpperCase(this.language.locale()) + text.slice(1);
   }
 
   /** A day among those of its week. */
@@ -217,3 +226,4 @@ const SHORT_DAY = { day: 'numeric', month: 'short', year: 'numeric' } as const;
 const DAY_OF_WEEK = { weekday: 'short', day: 'numeric', month: 'short' } as const;
 const MONTH = { month: 'long', year: 'numeric' } as const;
 const LONG_DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
+const HEADING_DAY = { weekday: 'long', day: 'numeric', month: 'long' } as const;

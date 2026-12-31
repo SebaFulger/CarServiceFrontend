@@ -11,6 +11,7 @@ const OWNERS: readonly Role[] = ['OWNER'];
 
 /** Who may do what the page is for, from the table of roles in `docs/architecture.md`. */
 const PAGES: Record<string, { readonly heading: string; readonly roles: readonly Role[] }> = {
+  today: { heading: 'Luni, 11 ianuarie', roles: EVERYONE },
   search: { heading: 'Caută', roles: EVERYONE },
   vehicles: { heading: 'Mașini', roles: EVERYONE },
   'vehicles/new': { heading: 'Mașină nouă', roles: EDITORS },
@@ -59,7 +60,7 @@ const PAGES: Record<string, { readonly heading: string; readonly roles: readonly
   'account/delete': { heading: 'Șterge contul', roles: EVERYONE },
   'no-access': { heading: 'Nu ai acces aici', roles: EVERYONE },
 };
-/** For people without an account. Everyone else is taken to their vehicles. */
+/** For people without an account. Everyone else is taken to their day. */
 const PUBLIC_PAGES: Record<string, string> = {
   '': 'Tot istoricul mașinii, după numărul de înmatriculare',
   'sign-in': 'Intră în cont',
@@ -93,6 +94,15 @@ function addressOf(path: string): string {
 }
 
 describe('routes', () => {
+  beforeEach(() => {
+    // One page is called after the day.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-11T08:00:00Z') });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   async function goTo(path: string): Promise<void> {
     await TestBed.inject(Router).navigateByUrl(addressOf(path));
   }
@@ -130,7 +140,7 @@ describe('routes', () => {
     }
     for (const path of Object.keys(PUBLIC_PAGES)) {
       await goTo(path);
-      expect(address()).toBe('/vehicles');
+      expect(address()).toBe('/today');
     }
     for (const [path, heading] of Object.entries(LINK_PAGES)) {
       await goTo(path);

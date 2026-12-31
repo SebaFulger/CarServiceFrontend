@@ -47,7 +47,7 @@ describe('SignIn', () => {
     (await nextRequest('POST', LOGIN)).flush(sessionOf(currentUser()));
 
     await waitFor(() => {
-      expect(address()).toBe('/vehicles');
+      expect(address()).toBe('/today');
     });
   });
 
@@ -118,7 +118,7 @@ describe('SignIn', () => {
     (await nextRequest('POST', LOGIN)).flush(sessionOf(currentUser()));
 
     await waitFor(() => {
-      expect(address()).toBe('/vehicles');
+      expect(address()).toBe('/today');
     });
   });
 

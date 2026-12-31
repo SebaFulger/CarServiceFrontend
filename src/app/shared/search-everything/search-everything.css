@@ -2,7 +2,7 @@
   display: block;
 }
 
-ion-icon {
+app-scannable ion-icon {
   position: absolute;
   top: calc((var(--size-search) - var(--font-size-icon)) / 2);
   inset-inline-start: var(--space-3);
@@ -45,6 +45,12 @@ a {
   text-decoration: none;
 }
 
+a ion-icon {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-icon);
+}
+
 a:hover,
 a[aria-selected='true'] {
   background: var(--color-accent-soft);
@@ -82,7 +88,7 @@ a[aria-selected='true'] {
   margin-bottom: var(--space-3);
 }
 
-:host(.over) ion-icon {
+:host(.over) app-scannable ion-icon {
   top: calc((var(--size-touch) - var(--font-size-icon)) / 2);
 }
 

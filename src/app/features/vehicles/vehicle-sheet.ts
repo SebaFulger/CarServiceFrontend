@@ -16,6 +16,7 @@ import { Texts } from '../../core/i18n/texts';
 import { PAGE_SIZE, pageIndex } from '../../core/layout/list-address';
 import { PageTitle } from '../../core/layout/page-title';
 import { Visits } from '../../core/layout/visits';
+import { WaysBack } from '../../core/layout/ways-back';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { Attachments } from '../../shared/attachments/attachments';
@@ -73,6 +74,7 @@ export class VehicleSheet {
   private readonly recordsApi = inject(ServiceRecordsApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
+  private readonly waysBack = inject(WaysBack);
 
   protected readonly vehicle = loader(this.id, (id) => this.vehiclesApi.get(id));
   protected readonly history = listLoader(
@@ -99,10 +101,13 @@ export class VehicleSheet {
   });
   protected readonly deletion = new Attempt();
 
-  protected readonly back = computed(() => ({
-    address: this.visits.lastAddressOf('/vehicles'),
-    name: this.t('vehicles.title'),
-  }));
+  protected readonly back = computed(
+    () =>
+      this.waysBack.toOverview() ?? {
+        address: this.visits.lastAddressOf('/vehicles'),
+        name: this.t('vehicles.title'),
+      },
+  );
 
   constructor() {
     addIcons({ addOutline, calendarOutline });

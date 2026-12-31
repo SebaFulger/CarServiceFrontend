@@ -12,10 +12,13 @@ import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { searchOutline } from 'ionicons/icons';
 import { loader } from '../../core/api/loader';
+import { SearchResults } from '../../core/api/models';
 import { SearchApi } from '../../core/api/search-api';
 import { Formats } from '../../core/i18n/formats';
+import { plain } from '../../core/i18n/plain';
 import { TextKey } from '../../core/i18n/text-key';
 import { ListSearches } from '../../core/layout/list-searches';
+import { Menu } from '../../core/layout/menu';
 import { Suggestions } from '../combobox/suggestions';
 import { toLine } from '../forms/validators';
 import { Plate } from '../plate/plate';
@@ -28,6 +31,8 @@ const SHORTEST = 2;
 interface Result {
   readonly address: string;
   readonly index: number;
+  /** Of a page of the app. */
+  readonly icon?: string;
   /** The car it is about. A plate says more than any name. */
   readonly plate?: string;
   readonly title: string;
@@ -40,7 +45,7 @@ interface Group {
 }
 
 /**
- * Finds vehicles, customers and work from anywhere. What is typed can be a name or a phone number, so it goes
+ * Finds vehicles, customers and work from anywhere, and on a phone the pages that its menu has no room for. What is typed can be a name or a phone number, so it goes
  * nowhere but into the request: not into the address, the title or the storage of the browser.
  */
 @Component({
@@ -58,6 +63,7 @@ export class SearchEverything extends Suggestions<Result> implements OnInit {
   private readonly router = inject(Router);
   private readonly searchApi = inject(SearchApi);
   private readonly formats = inject(Formats);
+  private readonly menu = inject(Menu);
 
   /** Long enough to be searched for. */
   protected readonly ready = computed(() => toLine(this.text()).length >= SHORTEST);
@@ -71,11 +77,22 @@ export class SearchEverything extends Suggestions<Result> implements OnInit {
     () => true,
   );
 
+  /** On a desktop they are all in the menu next to it. */
+  private readonly pages = computed(() => {
+    const typed = plain(toLine(this.search()));
+    return this.over()
+      ? []
+      : this.menu
+          .behindAccount()
+          .filter(({ name }) => ` ${plain(this.t(name))}`.includes(` ${typed}`));
+  });
+
   protected readonly groups = computed((): Group[] => {
-    const results = this.ready() ? this.found.data() : undefined;
-    if (results === undefined) {
+    if (!this.ready()) {
       return [];
     }
+    const nothing: SearchResults = { vehicles: [], customers: [], serviceRecords: [] };
+    const results = this.found.data() ?? nothing;
     let index = 0;
     const place = (result: Omit<Result, 'index'>): Result => ({ ...result, index: index++ });
     const groups: Group[] = [
@@ -105,6 +122,12 @@ export class SearchEverything extends Suggestions<Result> implements OnInit {
             title: description,
             detail: this.formats.day(serviceDate),
           }),
+        ),
+      },
+      {
+        heading: 'search.pages',
+        results: this.pages().map(({ address, name, icon }) =>
+          place({ address, icon, title: this.t(name) }),
         ),
       },
     ];
@@ -160,7 +183,8 @@ export class SearchEverything extends Suggestions<Result> implements OnInit {
   }
 
   protected override press(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && this.found.problem() !== undefined) {
+    const isLost = this.found.problem() !== undefined && this.active() === undefined;
+    if (event.key === 'Enter' && isLost) {
       event.preventDefault();
       this.found.reload();
     } else {

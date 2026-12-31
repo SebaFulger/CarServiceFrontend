@@ -1,0 +1,58 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+li {
+  border-bottom: var(--rule);
+}
+
+a {
+  display: grid;
+  /* Wide enough for every Romanian plate, so that the texts stand below each other. */
+  grid-template-columns: minmax(7.75rem, auto) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--size-row);
+  padding-block: var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a:hover {
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+}
+
+app-plate {
+  justify-self: start;
+}
+
+.what {
+  min-width: 0;
+}
+
+/* All of it is on the page of the job. */
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+  overflow-wrap: anywhere;
+}
+
+/* Enlarged text on a phone leaves no room for a column beside the plate. */
+@container (max-width: 17rem) {
+  a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

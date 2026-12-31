@@ -5,7 +5,6 @@ import { nextRequest } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { address, drawn } from '../../testing/open-app';
 import { arriveAt, install, letIn, openPhoneApp } from '../../testing/open-phone-app';
-import { pageOf } from '../../testing/records';
 
 const phone = new FakePhone('ios');
 
@@ -23,7 +22,7 @@ describe('a swipe from the edge of an iPhone', () => {
     phone.keep('lock.user-ioana', 'off');
     const user = await openPhoneApp();
     await letIn();
-    (await nextRequest('GET', '/api/v1/vehicles')).flush(pageOf([]));
+    await nextRequest('GET', '/api/v1/today');
     await user.click(await screen.findByRole('link', { name: 'Cont' }));
     await arriveAt('/account');
   }
@@ -36,7 +35,7 @@ describe('a swipe from the edge of an iPhone', () => {
     expect(phone.called('minimizeApp')).toEqual([]);
 
     swipe();
-    await arriveAt('/vehicles');
+    await arriveAt('/today');
   });
 
   it('does nothing behind the lock', async () => {

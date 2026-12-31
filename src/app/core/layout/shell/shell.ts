@@ -12,17 +12,7 @@ import {
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  albumsOutline,
-  calendarOutline,
-  carOutline,
-  clipboardOutline,
-  peopleOutline,
-  personCircleOutline,
-  personOutline,
-  storefrontOutline,
-  timeOutline,
-} from 'ionicons/icons';
+import { personCircleOutline } from 'ionicons/icons';
 import { ROLE_TEXTS } from '../../i18n/role-texts';
 import { Texts } from '../../i18n/texts';
 import { Overlays } from '../../overlays/overlays';
@@ -31,6 +21,7 @@ import { Session } from '../../session/session';
 import { UnsentFiles } from '../../../shared/attachments/unsent-files';
 import { KeptJobNotice } from '../../../shared/kept-job/kept-job';
 import { SearchEverything } from '../../../shared/search-everything/search-everything';
+import { Menu } from '../menu';
 import { Viewport } from '../viewport';
 
 /** Everything around the pages of someone who is signed in. */
@@ -51,6 +42,7 @@ import { Viewport } from '../viewport';
 })
 export class Shell {
   protected readonly session = inject(Session);
+  protected readonly menu = inject(Menu);
   protected readonly t = inject(Texts).t;
   protected readonly wide = inject(Viewport).wide;
   private readonly router = inject(Router);
@@ -63,17 +55,7 @@ export class Shell {
   });
 
   constructor() {
-    addIcons({
-      albumsOutline,
-      calendarOutline,
-      carOutline,
-      clipboardOutline,
-      peopleOutline,
-      personCircleOutline,
-      personOutline,
-      storefrontOutline,
-      timeOutline,
-    });
+    addIcons({ personCircleOutline });
     inject(Overlays).preload();
     this.measureTabs(inject(DestroyRef));
 

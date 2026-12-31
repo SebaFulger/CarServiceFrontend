@@ -5,7 +5,7 @@ import { ShopApi } from '../../core/api/shop-api';
 import { Formats } from '../../core/i18n/formats';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
-import { Viewport } from '../../core/layout/viewport';
+import { WaysBack } from '../../core/layout/ways-back';
 import { Session } from '../../core/session/session';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Page } from '../../shared/page/page';
@@ -68,7 +68,6 @@ export class ShopSheet {
   protected readonly t = inject(Texts).t;
   private readonly formats = inject(Formats);
   private readonly shopApi = inject(ShopApi);
-  private readonly wide = inject(Viewport).wide;
 
   /** What is known stays while it is asked for again, because only the logo has changed. */
   protected readonly shop = loader(
@@ -97,8 +96,5 @@ export class ShopSheet {
     this.shop.reload();
   }
 
-  /** Phones have no room for it in the menu, so there it opens from the account page. */
-  protected readonly back = computed(() =>
-    this.wide() ? undefined : { address: '/account', name: this.t('account.title') },
-  );
+  protected readonly back = inject(WaysBack).fromMenu;
 }

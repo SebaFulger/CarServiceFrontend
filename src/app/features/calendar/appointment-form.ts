@@ -37,6 +37,7 @@ import { Texts } from '../../core/i18n/texts';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { Viewport } from '../../core/layout/viewport';
 import { Visits } from '../../core/layout/visits';
+import { WaysBack } from '../../core/layout/ways-back';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
 import { closureOn, covers, openingOn } from '../../shared/appointments/open-days';
@@ -110,6 +111,7 @@ export class AppointmentForm {
   private readonly shopApi = inject(ShopApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
+  private readonly waysBack = inject(WaysBack);
   private readonly injector = inject(Injector);
   private readonly nameField = viewChild<ElementRef<HTMLInputElement>>('contactName');
   private readonly picker = viewChild(VehiclePicker);
@@ -258,9 +260,12 @@ export class AppointmentForm {
     if (id !== undefined) {
       return { address: `/appointments/${id}`, name: this.t('appointment.title') };
     }
-    return vehicleId === undefined
-      ? { address: this.visits.lastAddressOf('/calendar'), name: this.t('calendar.title') }
-      : { address: `/vehicles/${vehicleId}`, name: this.t('vehicle.title') };
+    return (
+      this.waysBack.toOverview() ??
+      (vehicleId === undefined
+        ? { address: this.visits.lastAddressOf('/calendar'), name: this.t('calendar.title') }
+        : { address: `/vehicles/${vehicleId}`, name: this.t('vehicle.title') })
+    );
   });
 
   private readonly creation = new Repeatable<CreateAppointmentRequest>();

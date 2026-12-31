@@ -72,7 +72,7 @@ describe('a photo that is taken without a signal', () => {
   }
 
   it('is kept on the phone, also when the access of a quarter of an hour is over', async () => {
-    loseConnection(await nextRequest('GET', '/api/v1/vehicles'));
+    loseConnection(await nextRequest('GET', '/api/v1/today'));
     vi.spyOn(Date, 'now').mockReturnValue(NOW + 15 * MINUTE);
     takePhoto();
 

@@ -36,7 +36,7 @@ describe('notifications', () => {
       refreshToken: 'refresh-2',
       user: person,
     });
-    await arriveAt('/vehicles');
+    await arriveAt('/today');
     return user;
   }
 
@@ -119,7 +119,7 @@ describe('notifications', () => {
     TestBed.resetTestingModule();
     document.body.replaceChildren();
     await openPhoneApp();
-    await arriveAt('/vehicles');
+    await arriveAt('/today');
     await eventually(() => {
       expect(registrations()).toBe(before + 1);
     });
@@ -249,9 +249,9 @@ describe('notifications', () => {
 
   it.each([
     [JOB, JOB],
-    ['/admin', '/vehicles'],
-    ['https://evil.test/service-records/x', '/vehicles'],
-    [undefined, '/vehicles'],
+    ['/admin', '/today'],
+    ['https://evil.test/service-records/x', '/today'],
+    [undefined, '/today'],
   ])('lead from %s to %s', async (path, page) => {
     await start();
     phone.tell('pushNotificationActionPerformed', { notification: { data: { path } } });

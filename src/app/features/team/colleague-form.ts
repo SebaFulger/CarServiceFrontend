@@ -7,6 +7,7 @@ import { Role, User } from '../../core/api/models';
 import { UsersApi } from '../../core/api/users-api';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
+import { FIRST_PAGE } from '../../core/layout/first-page';
 import { PageTitle } from '../../core/layout/page-title';
 import { UnsavedChanges } from '../../core/layout/unsaved-changes';
 import { Visits } from '../../core/layout/visits';
@@ -126,7 +127,7 @@ export class ColleagueForm {
     this.form.markAsPristine();
     if (stillOpen()) {
       // Owners who give up their role may no longer see the team.
-      const address = this.session.isOwner() ? this.back().address : '/vehicles';
+      const address = this.session.isOwner() ? this.back().address : FIRST_PAGE;
       await this.visits.returnTo(address, { replaceUrl: true });
     }
     await this.overlays.notify(message);

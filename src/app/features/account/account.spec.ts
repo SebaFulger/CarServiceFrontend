@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { screen, waitFor } from '@testing-library/dom';
+import { screen, waitFor, within } from '@testing-library/dom';
 import { bodyOf, currentUser, loseConnection, nextRequest, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, openApp, textOf } from '../../../testing/open-app';
@@ -38,25 +38,24 @@ describe('Account', () => {
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Dark' }).checked).toBe(true);
   });
 
-  it('leads to the shop details on a phone, where the menu has no room for them', async () => {
+  it.each<[Role, string[]]>([
+    ['OWNER', ['/customers', '/due', '/reports', '/job-templates', '/team', '/audit-log', '/shop']],
+    ['MECHANIC', ['/customers', '/due', '/shop']],
+    ['READ_ONLY', ['/customers', '/due', '/reports', '/shop']],
+  ])('leads %s to what the menu of a phone has no room for', async (as, pages) => {
     usePhone();
-    await openApp('/account', { as: 'MECHANIC' });
+    await openApp('/account', { as });
 
-    const shop = await screen.findByRole('link', { name: 'Date service' });
-    expect(shop.getAttribute('href')).toBe('/shop');
-    expect(screen.queryByRole('link', { name: 'Jurnal' })).toBeNull();
+    const more = await screen.findByRole('navigation', { name: 'Alte pagini' });
+    const links = within(more).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(pages);
   });
 
-  it('leads an owner with a phone to the team, the log and the usual jobs', async () => {
-    usePhone();
+  it('does not repeat the menu of a desktop', async () => {
     await openApp('/account', { as: 'OWNER' });
 
-    const log = await screen.findByRole('link', { name: 'Jurnal' });
-    expect(log.getAttribute('href')).toBe('/audit-log');
-    const team = screen.getByRole('link', { name: 'Echipă' });
-    expect(team.getAttribute('href')).toBe('/team');
-    const usual = screen.getByRole('link', { name: 'Lucrări obișnuite' });
-    expect(usual.getAttribute('href')).toBe('/job-templates');
+    await screen.findByRole('heading', { level: 1, name: 'Cont' });
+    expect(screen.queryByRole('navigation', { name: 'Alte pagini' })).toBeNull();
   });
 
   it('signs out', async () => {

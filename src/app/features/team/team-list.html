@@ -4,7 +4,7 @@
   </a>
 </ng-template>
 
-<app-page [heading]="t('team.title')" [action]="add">
+<app-page [heading]="t('team.title')" [back]="back()" [action]="add">
   <app-result-count class="visually-hidden" [results]="team" noun="count.people" />
 
   @if (team.problem(); as problem) {

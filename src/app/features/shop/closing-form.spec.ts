@@ -134,7 +134,7 @@ describe('ClosingForm', () => {
     );
 
     await waitFor(() => {
-      expect(address()).toBe('/vehicles');
+      expect(address()).toBe('/today');
     });
   });
 });
