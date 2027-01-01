@@ -1,4 +1,5 @@
 import { Location } from '@angular/common';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { screen } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
@@ -302,6 +303,41 @@ describe('notifications', () => {
       expect(request.request.headers.get('If-None-Match')).toBe('"one"');
     },
   );
+
+  it('say that they may be newer than the page, if there is no signal to ask', async () => {
+    const http = () => TestBed.inject(HttpTestingController);
+    const loseAll = async () => {
+      for (let tries = 0; tries < 20; tries++) {
+        http()
+          .match(({ url }) => url !== '/api/v1/offline-copy')
+          .filter(({ cancelled }) => !cancelled)
+          .forEach(loseConnection);
+        await new Promise((done) => setTimeout(done, 10));
+      }
+    };
+    await start();
+    const copy = { complete: true, vehicles: [], serviceRecords: [], jobTemplates: [] };
+    const headers = { ETag: '"one"' };
+    (await nextRequest('GET', '/api/v1/offline-copy')).flush(copy, { headers });
+    await eventually(() => {
+      expect([...phone.files.keys()].join()).toContain('/person.');
+    });
+    await loseAll();
+    expect(await screen.findByText(/^Fără semnal\. Date de la \d\d:\d\d\.$/)).toBeTruthy();
+
+    tap('/today');
+    loseConnection(await nextRequest('GET', '/api/v1/offline-copy'));
+    await loseAll();
+    expect(
+      await screen.findByText(/^Fără semnal\..* Notificarea poate fi mai nouă\.$/),
+    ).toBeTruthy();
+
+    // For a moment there is a signal, and the copy gets through.
+    tap('/today');
+    (await nextRequest('GET', '/api/v1/offline-copy')).flush(copy, { headers });
+    await loseAll();
+    expect(await screen.findByText(/^Fără semnal\. Date de la \d\d:\d\d\.$/)).toBeTruthy();
+  });
 
   it('open their page behind the lock when they start the app', async () => {
     phone.finger = 'userCancel';

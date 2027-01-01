@@ -1614,6 +1614,7 @@
   "offline": {
     "today": "Fără semnal. Date de la {{ time }}.",
     "earlier": "Fără semnal. Date din {{ moment }}.",
+    "behindNews": "Notificarea poate fi mai nouă.",
     "incomplete": "Pe telefon sunt doar mașinile modificate ultima dată. Restul le vezi când ai semnal."
   },
   "keptJob": {

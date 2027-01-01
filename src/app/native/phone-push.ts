@@ -50,6 +50,8 @@ export class PhonePush implements AppNotifications {
   private readonly allowed = signal(false);
   private readonly blocked = signal(false);
   private readonly heard = signal(0);
+  /** How often the copy had been confirmed when the last one came. */
+  private readonly confirmedBefore = signal<number | undefined>(undefined);
   /** The system may change it at any start. */
   private address?: string;
   private isKnown = true;
@@ -60,6 +62,7 @@ export class PhonePush implements AppNotifications {
   readonly on = computed(() => this.wish() === 'on' && this.allowed());
   readonly refused = this.blocked.asReadonly();
   readonly news = this.heard.asReadonly();
+  readonly copyMayBeBehind = computed(() => this.copy.confirmations() === this.confirmedBefore());
 
   /** Call it once, where effects can be made. */
   start(): void {
@@ -129,6 +132,7 @@ export class PhonePush implements AppNotifications {
 
   /** Whoever goes to the cellar now must not find there what stood in the calendar before. */
   private freshenCopy(): void {
+    this.confirmedBefore.set(this.copy.confirmations());
     const user = this.session.user();
     if (user !== undefined) {
       void this.copy.refresh(user, this.session.sitting);
@@ -219,6 +223,7 @@ export class PhonePush implements AppNotifications {
   /** Nobody is signed in. A server that has not heard of it yet may still send something. */
   private async leave(): Promise<void> {
     this.wish.set(null);
+    this.confirmedBefore.set(undefined);
     await this.hush();
   }
 

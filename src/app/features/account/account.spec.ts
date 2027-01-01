@@ -88,6 +88,7 @@ describe('Account', () => {
       openSettings.mockClear();
       const notifications: AppNotifications = {
         news: signal(0),
+        copyMayBeBehind: signal(false),
         on,
         refused,
         openSettings,

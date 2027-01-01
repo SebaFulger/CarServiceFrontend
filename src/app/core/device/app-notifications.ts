@@ -11,6 +11,8 @@ export interface AppNotifications {
    * may be out of date.
    */
   readonly news: Signal<number>;
+  /** One has come, and what this phone keeps for places without a signal may still be from before it. */
+  readonly copyMayBeBehind: Signal<boolean>;
   /** Resolves to what is true afterwards. Works without a signal: the server hears of it later. */
   turn(on: boolean): Promise<boolean>;
   openSettings(): void;

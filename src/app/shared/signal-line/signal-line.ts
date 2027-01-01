@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { APP_NOTIFICATIONS } from '../../core/device/app-notifications';
 import { OFFLINE_COPY } from '../../core/device/offline-copy';
 import { OUTBOX } from '../../core/device/outbox';
 import { Formats } from '../../core/i18n/formats';
@@ -33,6 +34,7 @@ export class SignalLine {
   protected readonly t = inject(Texts).t;
   private readonly formats = inject(Formats);
   private readonly copy = inject(OFFLINE_COPY);
+  private readonly notifications = inject(APP_NOTIFICATIONS);
   private readonly outbox = inject(OUTBOX);
   private readonly router = inject(Router);
   /** The line belongs to a page, which is made while the router is on its way there. */
@@ -48,9 +50,12 @@ export class SignalLine {
       return '';
     }
     const moment = new Date(asOf).toISOString();
-    return this.formats.dayOf(moment) === this.formats.day(this.formats.today())
-      ? this.t('offline.today', { time: this.formats.time(moment) })
-      : this.t('offline.earlier', { moment: this.formats.moment(moment) });
+    const age =
+      this.formats.dayOf(moment) === this.formats.day(this.formats.today())
+        ? this.t('offline.today', { time: this.formats.time(moment) })
+        : this.t('offline.earlier', { moment: this.formats.moment(moment) });
+    // Whoever has just opened "O programare s-a schimbat" would take the old time for the new one.
+    return this.notifications?.copyMayBeBehind() ? `${age} ${this.t('offline.behindNews')}` : age;
   });
 
   protected readonly waiting = computed(() => {

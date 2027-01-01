@@ -61,9 +61,12 @@ export class PhoneCopy implements OfflineCopy {
   private lastStep: Promise<unknown> = Promise.resolve();
 
   private readonly whole = signal(true);
+  private readonly confirmed = signal(0);
 
   readonly asOf = this.shown.asReadonly();
   readonly complete = this.whole.asReadonly();
+  /** Counts how often the server has sent a copy, or said that this one is still right. */
+  readonly confirmations = this.confirmed.asReadonly();
 
   /** Whoever was signed in here last, if their copy may still be read. */
   async remember(userId: string): Promise<CurrentUser | undefined> {
@@ -248,6 +251,7 @@ export class PhoneCopy implements OfflineCopy {
     etag: string | null,
     isOver: () => boolean,
   ): Promise<void> {
+    this.confirmed.update((count) => count + 1);
     const now = Date.now();
     const person = { user, etag, heardAt: this.clock.now(), notedAt: now, seenAt: now };
     return this.note(folder, person, isOver);

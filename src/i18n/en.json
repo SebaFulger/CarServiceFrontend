@@ -1614,6 +1614,7 @@
   "offline": {
     "today": "No signal. Data as of {{ time }}.",
     "earlier": "No signal. Data as of {{ moment }}.",
+    "behindNews": "The notification may be newer.",
     "incomplete": "Only the vehicles changed last are on the phone. You see the rest when you have a signal."
   },
   "keptJob": {
