@@ -47,7 +47,8 @@ describe('Formats', () => {
     expect(plain(english.money(1980))).toBe('RON 1,980.00');
     expect(plain(english.kilometres(142380))).toBe('142,380 km');
     expect(english.day('2026-12-18')).toBe('18 Dec 2026');
-    expect(english.period('2027-01-11', '2027-01-17')).toBe('11–17 January 2027');
+    // Some versions of the same browser put spaces around the line.
+    expect(english.period('2027-01-11', '2027-01-17')).toMatch(/^11\s?–\s?17 January 2027$/);
     expect(english.weekday('2027-01-12', 'short')).toBe('Tue');
   });
 

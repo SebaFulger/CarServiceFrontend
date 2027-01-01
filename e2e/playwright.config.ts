@@ -9,18 +9,27 @@ import { SITE, WEBKIT } from './support/stack';
 const ONCE_FOR_EACH_SIZE = ['day.spec.ts', 'week.spec.ts', '*accessibility.spec.ts'];
 /** These move the clock of the whole stack, which has to run with week/compose.yaml, so they run alone. */
 const MOVES_THE_CLOCK = process.env['E2E_CLOCK'] !== undefined;
+/** For each browser, because a list of its own replaces the one for all. */
+const NOT_NOW = MOVES_THE_CLOCK ? [] : ['**/week/**'];
 
 const PROJECTS = [
-  { name: 'chromium', use: devices['Desktop Chrome'] },
-  { name: 'chromium-phone', use: devices['Pixel 7'], testIgnore: ONCE_FOR_EACH_SIZE },
+  { name: 'chromium', use: devices['Desktop Chrome'], testIgnore: NOT_NOW },
+  {
+    name: 'chromium-phone',
+    use: devices['Pixel 7'],
+    testIgnore: [...ONCE_FOR_EACH_SIZE, ...NOT_NOW],
+  },
   // The slowest first, so that nobody waits for them alone in the end.
-  { name: 'webkit-phone', use: devices['iPhone 15'] },
-  { name: 'webkit', use: devices['Desktop Safari'], testIgnore: ONCE_FOR_EACH_SIZE },
+  { name: 'webkit-phone', use: devices['iPhone 15'], testIgnore: NOT_NOW },
+  {
+    name: 'webkit',
+    use: devices['Desktop Safari'],
+    testIgnore: [...ONCE_FOR_EACH_SIZE, ...NOT_NOW],
+  },
 ];
 
 export default defineConfig({
   testDir: MOVES_THE_CLOCK ? 'week' : '.',
-  testIgnore: MOVES_THE_CLOCK ? [] : 'week/**',
   workers: MOVES_THE_CLOCK ? 1 : undefined,
   outputDir: 'results',
   globalSetup: './support/stack.ts',
