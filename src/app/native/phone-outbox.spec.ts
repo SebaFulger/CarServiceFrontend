@@ -592,6 +592,8 @@ describe('PhoneOutbox', () => {
 
       expect(await app.outbox.sendAll()).toBe(true);
       expect(server.records.size).toBe(0);
+      // Or it is sent at once.
+      server.reachable = false;
       expect((await openedBy(VLAD)).entries()).toHaveLength(1);
     });
 
@@ -603,6 +605,8 @@ describe('PhoneOutbox', () => {
       expect((await saving).status).toBe(200);
 
       await expect(create(outbox)).rejects.toMatchObject({ error: { code: 'SESSION_ENDED' } });
+      // Or it is sent at once.
+      server.reachable = false;
       expect((await openedBy(VLAD)).entries()).toHaveLength(1);
     });
 
