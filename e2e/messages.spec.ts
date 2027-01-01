@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { Page } from '@playwright/test';
 import { Records } from './support/records';
 import { choose, openFromMenu, signIn } from './support/steps';
@@ -12,20 +12,25 @@ function dayIn(days: number): string {
   return new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** A customer who has agreed to emails, and one car of theirs. */
-async function addCustomer(records: Records, licensePlate: string, papers: object = {}) {
+/** A customer who has agreed to emails, unless something else is said, and one car of theirs. */
+async function addCustomer(
+  records: Records,
+  licensePlate: string,
+  papers: object = {},
+  ways: object = {},
+) {
   const email = `${randomUUID()}@example.test`;
   const consents = { emailConsent: true, smsConsent: false, marketingConsent: false };
-  const customer = { name: 'Zefira Țurcanu', phone: PHONE, email, ...consents };
+  const customer = { name: 'Zefira Țurcanu', phone: PHONE, email, ...consents, ...ways };
   const customerId = await records.add('customers', customer);
   const car = { licensePlate, brand: 'Dacia', model: 'Logan', customerId, ...papers };
   return { customerId, email, car, vehicleId: await records.add('vehicles', car) };
 }
 
-async function givePhone(records: Records, name: string): Promise<void> {
+async function givePhone(records: Records, name: string, phone = '0264 555 018'): Promise<void> {
   const shop = (await (await records.send('GET', '/shop')).json()) as { version: number };
   await records.send('PUT', '/shop', {
-    ...{ name, phone: '0264 555 018', currency: 'RON', language: 'RO', version: shop.version },
+    ...{ name, phone, currency: 'RON', language: 'RO', version: shop.version },
   });
 }
 
@@ -134,6 +139,91 @@ test('sends what the owner has seen, until the customer presses the link', async
   await main.getByRole('radio', { name: 'Toate' }).check();
   await expect(main.getByText('CJ 02 LUA')).toBeVisible();
   await expect(main).toContainText(/Clientul știe, email pe /);
+});
+
+test('sends an SMS to whoever prefers that, counts it, and none to a landline', async ({
+  page,
+  otherDevice,
+  mailbox,
+  shop,
+  records,
+}) => {
+  await givePhone(records, 'Atelier Țurcanu', '0900 123 456');
+  await signIn(page, shop.owner);
+  await page.goto('/shop/settings');
+  const messages = page.getByRole('group', { name: 'Mesaje către clienți' });
+  await expect(messages).toContainText('Cu un astfel de număr nu pleacă niciun mesaj.');
+  await expect(messages.getByRole('checkbox', { name: 'ITP' })).toBeDisabled();
+  await givePhone(records, 'Atelier Țurcanu');
+  await page.reload();
+  await expect(messages).toContainText('0 din 100 SMS-uri luna aceasta.');
+  await messages.getByRole('checkbox', { name: 'ITP' }).check();
+  await page.getByRole('button', { name: 'Salvează setările' }).click();
+  await expect(page.getByText('Setările au fost salvate.')).toBeVisible();
+
+  const digits = String(randomInt(1e7, 1e8));
+  const number = `+407${digits}`;
+  const day = dayIn(30);
+  const zefira = await addCustomer(
+    records,
+    'CJ 01 LUA',
+    { inspectionExpiresOn: day },
+    {
+      ...{ phone: `07${digits.slice(0, 2)} ${digits.slice(2, 5)}.${digits.slice(5)}` },
+      ...{ smsConsent: true, preferredChannel: 'SMS' },
+    },
+  );
+  const onlySms = { phone: '0264 555 019', emailConsent: false, smsConsent: true };
+  const ana = await addCustomer(records, 'CJ 02 LUA', { inspectionExpiresOn: day }, onlySms);
+
+  // The stack has no provider, and an SMS arrives as an email.
+  const inbox = `${number.slice(1)}@sms.invalid`;
+  const link = await mailbox.nextLinkTo(inbox);
+  const [sms, ...others] = await mailbox.allTo(inbox);
+  expect(others).toEqual([]);
+  const written = day.split('-').reverse().join('.');
+  expect(sms.text.trim().replace(/https?:\S+$/, '')).toBe(
+    `Atelier Turcanu: ITP-ul masinii CJ01LUA expira pe ${written}. Tel 0264555018. Stop: `,
+  );
+
+  await page.goto('/shop/settings');
+  await expect(messages).toContainText('1 din 100 SMS-uri luna aceasta.');
+  const main = page.getByRole('main');
+  await page.goto(`/vehicles/${zefira.vehicleId}`);
+  await expect(main).toContainText(/ITP.*Clientul știe, SMS pe /s);
+  await page.goto(`/customers/${zefira.customerId}`);
+  await expect(main).toContainText(new RegExp(`SMS trimis pe .*${escaped(number)}`, 's'));
+  await page.goto(`/customers/${ana.customerId}`);
+  await expect(main).toContainText('SMS-urile ajung doar la numere de mobil din România');
+  await expect(main).toContainText(/Numărul nu primește SMS-uri\. .*0264 555 019/s);
+
+  await otherDevice.goto(link);
+  await otherDevice.getByRole('button', { name: 'Nu mai vreau mesaje' }).click();
+  await expect(otherDevice.locator('body')).toContainText('Gata. Nu mai primești mesaje');
+  await page.goto(`/customers/${zefira.customerId}`);
+  await expect(main).toContainText('A oprit mesajele pe');
+  expect(await mailbox.allTo(zefira.email)).toEqual([]);
+});
+
+test('asks again for a consent when its address changes', async ({ page, shop, records }) => {
+  const { customerId } = await addCustomer(records, 'CJ 01 LUA', {}, { smsConsent: true });
+  await signIn(page, shop.owner);
+  await page.goto(`/customers/${customerId}/edit`);
+  const sms = page.getByRole('checkbox', { name: 'SMS despre mașină' });
+  const phone = page.getByRole('textbox', { name: 'Telefon' });
+  await phone.fill('+40 744.123.456');
+  await phone.press('Tab');
+  await expect(sms).toBeChecked();
+  await phone.fill('0755 111 222');
+  await phone.press('Tab');
+  await expect(sms).not.toBeChecked();
+  await expect(page.getByText(/^Telefonul s-a schimbat/)).toBeVisible();
+  await page.getByRole('button', { name: 'Salvează clientul' }).click();
+
+  const main = page.getByRole('main');
+  await expect(main).toContainText('0755 111 222');
+  await expect(main).toContainText('Email despre mașină, din');
+  await expect(main).not.toContainText('SMS despre mașină');
 });
 
 test('says after booking what the customer hears, and before cancelling', async ({
