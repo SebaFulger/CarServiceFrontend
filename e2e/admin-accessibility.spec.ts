@@ -18,7 +18,8 @@ for (const { locale, ...words } of [
       await page.getByRole('button', { name: words.signIn }).click();
       await page.getByRole('searchbox').fill(shop.name);
       await page.getByRole('searchbox').press('Enter');
-      await expect(page.getByRole('link')).toHaveCount(1);
+      await expect(page.getByRole('link', { name: shop.name })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'SMS' })).toBeVisible();
       await expectAccessible(page);
       await page.getByRole('link', { name: shop.name }).click();
       // Of the two forms, each with a reason of its own.
@@ -29,6 +30,10 @@ for (const { locale, ...words } of [
       await reason.press('Tab');
       await page.getByRole('main').getByRole('button').first().click();
       await expect(reason).toHaveAttribute('aria-invalid', 'true');
+      await expectAccessible(page);
+      await page.goBack();
+      await page.getByRole('link', { name: 'SMS' }).click();
+      await expect(reason).toBeVisible();
       await expectAccessible(page);
     });
   });

@@ -50,7 +50,16 @@ for (const { locale, ...words } of LANGUAGES) {
 
     test('the pages of links and accounts have no barriers', async ({ page, request, mailbox }) => {
       const heading = page.getByRole('heading', { level: 1 });
-      for (const address of ['/', '/sign-in', '/register', '/forgot-password']) {
+      for (const address of [
+        '/',
+        '/terms',
+        '/privacy',
+        '/data-processing',
+        '/cookies',
+        '/sign-in',
+        '/register',
+        '/forgot-password',
+      ]) {
         await page.goto(address);
         await expect(heading).toBeVisible();
         await expectAccessible(page);

@@ -60,6 +60,8 @@ address of the site and `E2E_MAIL_URL` that of Mailpit. The stack has to run in 
 admin is one row that `e2e/support/admin.ts` writes into its database, because no route of the API makes one.
 All tests share one address, and nginx takes 100 connections and three uploads at once from it. A browser opens six
 connections without HTTPS, so close the windows that a test no longer needs.
+What is in `e2e/alone/` switches something off for every shop, so it runs when all other tests are over, and only in
+Chromium.
 
 `e2e/speed/` measures how long the first visit takes on a phone: how long until a page is there and reacts, over 4G and slow
 4G, and what had to be loaded for it. The specification wants less than 3 s over 4G. Add a third file to the two above,
