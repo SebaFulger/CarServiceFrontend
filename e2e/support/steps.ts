@@ -1,4 +1,4 @@
-import { Download, Page } from '@playwright/test';
+import { Download, Locator, Page } from '@playwright/test';
 import { Photo } from './photos';
 import { expect, Person } from './test';
 
@@ -75,4 +75,9 @@ export async function chooseLogo(page: Page, button: string, logo: Photo): Promi
 export async function contentOf(file: Download): Promise<Buffer> {
   const parts = (await (await file.createReadStream()).toArray()) as Buffer[];
   return Buffer.concat(parts);
+}
+
+/** In the admin area. There is one for the access of a shop, and one for its messages. */
+export function reasonFor(page: Page, step: string): Locator {
+  return page.getByRole('group', { name: step }).getByRole('textbox', { name: 'Motivul' });
 }

@@ -1,4 +1,4 @@
-import { fillSignIn, signIn } from './support/steps';
+import { fillSignIn, reasonFor, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
 const CAR = { licensePlate: 'CJ 01 LUA', brand: 'Dacia', model: 'Logan' };
@@ -171,7 +171,7 @@ test('closes a shop everywhere at once, and it can come back', async ({
   await office.getByRole('searchbox').press('Enter');
   await expect(office.getByRole('status').getByText('1 service', { exact: true })).toBeAttached();
   await office.getByRole('link', { name: shop.name }).click();
-  await office.getByRole('textbox', { name: 'Motivul' }).fill('A scris proprietarul');
+  await reasonFor(office, 'Redeschide contul închis').fill('A scris proprietarul');
   await office.getByRole('button', { name: 'Redeschide contul închis' }).click();
   await expect(office.getByText(`${shop.name} poate intra din nou.`)).toBeAttached();
   await office.context().close();

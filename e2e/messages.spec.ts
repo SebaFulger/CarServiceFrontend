@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { Page } from '@playwright/test';
 import { Records } from './support/records';
-import { choose, openFromMenu, signIn } from './support/steps';
+import { choose, open, openFromMenu, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
 const PHONE = '0744 123 456';
@@ -78,7 +78,7 @@ test('sends what the owner has seen, until the customer presses the link', async
 }) => {
   const zefira = await addCustomer(records, 'CJ 01 LUA', { inspectionExpiresOn: dayIn(30) });
   await signIn(page, shop.owner);
-  await page.goto('/shop/settings');
+  await open(page, '/shop/settings');
   await expect(page.getByRole('checkbox', { name: 'ITP' })).toBeDisabled();
   await givePhone(records, shop.name);
   await page.reload();
@@ -114,7 +114,7 @@ test('sends what the owner has seen, until the customer presses the link', async
   for (const secret of ['Zefira', PHONE, 'CJ 01 LUA', 'CJ01LUA', shop.owner.fullName]) {
     await expect(shown).not.toContainText(secret);
   }
-  await page.goto(`/customers/${zefira.customerId}`);
+  await open(page, `/customers/${zefira.customerId}`);
   const main = page.getByRole('main');
   await expect(page.getByRole('heading', { name: 'Fișa clientului' })).toBeVisible();
   await expect(main).toContainText('Email despre mașină, din');
@@ -159,7 +159,7 @@ test('sends an SMS to whoever prefers that, counts it, and none to a landline', 
 }) => {
   await givePhone(records, 'Atelier Țurcanu', '0900 123 456');
   await signIn(page, shop.owner);
-  await page.goto('/shop/settings');
+  await open(page, '/shop/settings');
   const messages = page.getByRole('group', { name: 'Mesaje către clienți' });
   await expect(messages).toContainText('Cu un astfel de număr nu pleacă niciun mesaj.');
   await expect(messages.getByRole('checkbox', { name: 'ITP' })).toBeDisabled();
@@ -194,21 +194,21 @@ test('sends an SMS to whoever prefers that, counts it, and none to a landline', 
   expect(others).toEqual([]);
   expect(withoutToken(sms.text)).toBe(withoutToken(promised));
 
-  await page.goto('/shop/settings');
+  await open(page, '/shop/settings');
   await expect(messages).toContainText('1 din 100 SMS-uri luna aceasta.');
   const main = page.getByRole('main');
-  await page.goto(`/vehicles/${zefira.vehicleId}`);
+  await open(page, `/vehicles/${zefira.vehicleId}`);
   await expect(main).toContainText(/ITP.*Clientul știe, SMS pe /s);
-  await page.goto(`/customers/${zefira.customerId}`);
+  await open(page, `/customers/${zefira.customerId}`);
   await expect(main).toContainText(new RegExp(`SMS trimis pe .*${escaped(number)}`, 's'));
-  await page.goto(`/customers/${ana.customerId}`);
+  await open(page, `/customers/${ana.customerId}`);
   await expect(main).toContainText('iar numărul nu este de mobil din România.');
   await expect(main).toContainText(/Numărul nu primește SMS-uri\. .*0264 555 019/s);
 
   await otherDevice.goto(link);
   await otherDevice.getByRole('button', { name: 'Nu mai vreau mesaje' }).click();
   await expect(otherDevice.locator('body')).toContainText('Gata. Nu mai primești mesaje');
-  await page.goto(`/customers/${zefira.customerId}`);
+  await open(page, `/customers/${zefira.customerId}`);
   await expect(main).toContainText('A oprit mesajele pe');
   expect(await mailbox.allTo(zefira.email)).toEqual([]);
 });
@@ -216,7 +216,7 @@ test('sends an SMS to whoever prefers that, counts it, and none to a landline', 
 test('asks again for a consent when its address changes', async ({ page, shop, records }) => {
   const { customerId } = await addCustomer(records, 'CJ 01 LUA', {}, { smsConsent: true });
   await signIn(page, shop.owner);
-  await page.goto(`/customers/${customerId}/edit`);
+  await open(page, `/customers/${customerId}/edit`);
   const sms = page.getByRole('checkbox', { name: 'SMS despre mașină' });
   const phone = page.getByRole('textbox', { name: 'Telefon' });
   await phone.fill('+40 744.123.456');
@@ -243,7 +243,8 @@ test('says after booking what the customer hears, and before cancelling', async 
   await switchOn(records, ['APPOINTMENT']);
   const zefira = await addCustomer(records, 'CJ 01 LUA');
   await signIn(page, shop.owner);
-  await page.goto(
+  await open(
+    page,
     `/appointments/new?vehicleId=${zefira.vehicleId}&day=${dayIn(3)}&startTime=10:00`,
   );
   await page.getByRole('button', { name: 'Salvează programarea' }).click();
@@ -251,13 +252,13 @@ test('says after booking what the customer hears, and before cancelling', async 
   const main = page.getByRole('main');
   await expect(main).toContainText('Clientul primește un email în câteva minute.');
   const appointment = page.url();
-  await page.goto(`/customers/${zefira.customerId}/edit`);
+  await open(page, `/customers/${zefira.customerId}/edit`);
   await page.getByRole('checkbox', { name: 'Email despre mașină' }).uncheck();
   await page.getByRole('button', { name: 'Salvează clientul' }).click();
   await expect(main).toContainText('Nimic încă');
   await expect(main).toContainText(/Programare, .*Pleacă în câteva minute\./s);
 
-  await page.goto(appointment);
+  await open(page, appointment);
   await expect(page.getByRole('heading', { name: 'Programare', exact: true })).toBeVisible();
   await expect(main).toContainText('Clientul nu primește mesaje: nu și-a dat acordul. Sună-l.');
   await choose(page, 'Anulează');
@@ -289,12 +290,12 @@ test('says what a customer counts on when their appointment is moved, given to a
   await signIn(page, shop.owner);
   const main = page.getByRole('main');
   const told = main.locator('app-appointment-messages');
-  await page.goto(`/appointments/${appointment}`);
+  await open(page, `/appointments/${appointment}`);
   await expect(told).toContainText(/Email trimis pe .*@example\.test/s);
   await expect(told).not.toContainText('Sună');
 
   // Moved: they will hear of it, and count on the old time until then.
-  await page.goto(`/appointments/${appointment}/edit`);
+  await open(page, `/appointments/${appointment}/edit`);
   await page.getByLabel('De la').fill('12:00');
   await page.getByLabel('Până la').fill('13:00');
   await page.getByRole('button', { name: 'Salvează programarea' }).click();
@@ -317,7 +318,7 @@ test('says what a customer counts on when their appointment is moved, given to a
     ...{ day: dayIn(1), startTime: '12:00', endTime: '13:00', status: 'CONFIRMED', version },
     vehicleId: ana.vehicleId,
   });
-  await page.goto(`/appointments/${appointment}`);
+  await open(page, `/appointments/${appointment}`);
   await expect(told).toContainText(
     /Zefira Țurcanu știe de programarea din .*\. Sună și spune-i că nu mai este valabilă\. ?0744 123 456/s,
   );
@@ -350,7 +351,7 @@ test('tells to call when a message would come too late', async ({
   });
   await mailbox.nextLinkTo(zefira.email);
   await signIn(page, shop.owner);
-  await page.goto(`/appointments/${appointment}`);
+  await open(page, `/appointments/${appointment}`);
   const main = page.getByRole('main');
   await expect(main).toContainText(/Email trimis pe /);
   await choose(page, 'Anulează');
@@ -380,10 +381,10 @@ test('says on the pages of a car and of a customer what follows, and why nothing
   const coming = main.locator('app-upcoming-work');
   const line = (name: string) => coming.locator('dl > div').filter({ hasText: name });
 
-  await page.goto(`/vehicles/${zefira.vehicleId}`);
+  await open(page, `/vehicles/${zefira.vehicleId}`);
   await expect(line('ITP')).toContainText(/Clientul află pe .*, prin email\./);
   await expect(line('RCA')).not.toContainText('Clientul');
-  await page.goto(`/vehicles/${silent.vehicleId}`);
+  await open(page, `/vehicles/${silent.vehicleId}`);
   await expect(line('ITP')).toBeVisible();
   await expect(coming).not.toContainText('Clientul');
 
@@ -402,9 +403,9 @@ test('says on the pages of a car and of a customer what follows, and why nothing
   await otherDevice.getByRole('button', { name: 'Nu mai vreau mesaje' }).click();
   await expect(otherDevice.locator('body')).toContainText('Gata. Nu mai primești mesaje');
 
-  await page.goto(`/customers/${again.customerId}`);
+  await open(page, `/customers/${again.customerId}`);
   await expect(main).toContainText('A oprit mesajele pe');
-  await page.goto(`/customers/${again.customerId}/edit`);
+  await open(page, `/customers/${again.customerId}/edit`);
   await page.getByRole('checkbox', { name: 'Email despre mașină' }).check();
   await page.getByRole('button', { name: 'Salvează clientul' }).click();
   await expect(main).toContainText(
@@ -412,7 +413,7 @@ test('says on the pages of a car and of a customer what follows, and why nothing
   );
 
   await switchOn(records, []);
-  await page.reload();
+  await open(page, `/customers/${again.customerId}`);
   await expect(main).toContainText('Nu primește mesaje: service-ul nu trimite acum niciunul.');
 });
 

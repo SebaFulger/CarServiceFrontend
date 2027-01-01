@@ -1,6 +1,6 @@
 import { Page, Request } from '@playwright/test';
 import { Admin } from './support/admin';
-import { fillSignIn, openFromMenu, reopen, signIn } from './support/steps';
+import { fillSignIn, open, openFromMenu, reasonFor, reopen, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
 const CAR = { licensePlate: 'CJ 01 LUA', brand: 'Dacia', model: 'Logan' };
@@ -18,11 +18,6 @@ async function openShopOf(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('status').getByText('1 service', { exact: true })).toBeAttached();
   await page.getByRole('link', { name }).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-}
-
-/** There is one for the access of a shop, and one for its messages. */
-function reasonFor(page: Page, step: string) {
-  return page.getByRole('group', { name: step }).getByRole('textbox', { name: 'Motivul' });
 }
 
 test('locks a shop out of every open page, and lets it back in with everything', async ({
@@ -106,7 +101,7 @@ test('stops the messages of a shop and lets them go again, and the shop reads wh
     ...{ name: shop.name, phone: '0264 555 018', currency: 'RON', language: 'RO', version },
   });
   await signIn(owner, shop.owner);
-  await owner.goto('/shop/settings');
+  await open(owner, '/shop/settings');
   await owner.getByRole('checkbox', { name: 'ITP' }).check();
   await owner.getByRole('button', { name: 'Salvează setările' }).click();
   await expect(owner.getByText('Setările au fost salvate.')).toBeVisible();
@@ -125,12 +120,12 @@ test('stops the messages of a shop and lets them go again, and the shop reads wh
     ...{ emailConsent: true, smsConsent: false, marketingConsent: false },
   });
   await records.add('vehicles', { ...CAR, customerId, inspectionExpiresOn: day });
-  await owner.goto(`/customers/${customerId}`);
+  await open(owner, `/customers/${customerId}`);
   const main = owner.getByRole('main');
   await expect(main).toContainText(
     'Nu primește mesaje: administratorul platformei a oprit mesajele service-ului.',
   );
-  await owner.goto('/shop/settings');
+  await open(owner, '/shop/settings');
   await expect(main).toContainText('Administratorul platformei a oprit mesajele service-ului');
   await main.getByRole('link', { name: 'Vezi jurnalul' }).click();
   await expect(main).toContainText('a oprit mesajele service-ului către clienți');
@@ -142,7 +137,7 @@ test('stops the messages of a shop and lets them go again, and the shop reads wh
   await office.getByRole('button', { name: 'Pornește mesajele din nou' }).click();
   await expect(office.getByText(`${shop.name} trimite din nou mesaje.`)).toBeAttached();
   await mailbox.nextLinkTo(email);
-  await owner.goto('/shop/settings');
+  await open(owner, '/shop/settings');
   await expect(main.getByRole('checkbox', { name: 'ITP' })).toBeChecked();
   await expect(main).not.toContainText('Administratorul platformei');
 });
