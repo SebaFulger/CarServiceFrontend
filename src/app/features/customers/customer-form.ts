@@ -25,7 +25,7 @@ import { Field, FieldMessages } from '../../shared/forms/field';
 import { FieldControl } from '../../shared/forms/field-control';
 import { FormActions } from '../../shared/forms/form-actions';
 import { FormSkeleton } from '../../shared/forms/form-skeleton';
-import { isRomanianMobile, isSamePhone } from '../../shared/forms/phone-number';
+import { hasMobileNumber, isSamePhone } from '../../shared/forms/phone-number';
 import { SaveForm } from '../../shared/forms/save-form';
 import {
   email,
@@ -109,9 +109,7 @@ export class CustomerForm {
   private readonly phone = signal('');
   protected readonly phoneHint = computed(() => {
     const phone = this.phone();
-    return phone.trim() === '' || isRomanianMobile(phone)
-      ? undefined
-      : this.t('customer.notMobile');
+    return phone.trim() === '' || hasMobileNumber(phone) ? undefined : this.t('customer.notMobile');
   });
   /** Ticks that were taken away, because they belong to an address that is not there any more, as they were before. */
   private readonly taken = signal<Partial<Record<AddressConsent, boolean>>>({});

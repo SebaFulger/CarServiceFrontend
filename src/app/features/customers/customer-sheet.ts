@@ -19,7 +19,7 @@ import { Visits } from '../../core/layout/visits';
 import { WaysBack } from '../../core/layout/ways-back';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
-import { isRomanianMobile } from '../../shared/forms/phone-number';
+import { hasMobileNumber } from '../../shared/forms/phone-number';
 import { ItemActions } from '../../shared/item-actions/item-actions';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { BARRIER_TEXTS } from '../../shared/messages/barrier-texts';
@@ -121,7 +121,7 @@ export class CustomerSheet {
     return (
       smsConsentAt !== undefined &&
       phone !== undefined &&
-      !isRomanianMobile(phone) &&
+      !hasMobileNumber(phone) &&
       this.reach.data()?.barrier !== 'NO_MOBILE_NUMBER'
     );
   });
