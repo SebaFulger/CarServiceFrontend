@@ -36,15 +36,23 @@ describe('PhoneOutbox', () => {
     Object.assign(URL, { createObjectURL: () => 'blob:photo', revokeObjectURL: () => undefined });
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
+  function stopAll(): void {
     for (const app of apps.splice(0)) {
       app.kill();
     }
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+    stopAll();
   });
 
-  /** A phone in somebody's hand. The same person on the same phone finds what they have left. */
+  /**
+   * A phone in somebody's hand. The same person on the same phone finds what they have left. It runs the app once: one
+   * that went on would write its files anew while the next one reads them.
+   */
   async function appOf(user: CurrentUser): Promise<WorkApp> {
+    stopAll();
     const app = await openWorkApp(server);
     apps.push(app);
     await app.signIn(user);
