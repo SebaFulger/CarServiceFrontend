@@ -1,6 +1,16 @@
 import { HttpClient, HttpXsrfTokenExtractor } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, first, Observable, of, retry, switchMap, throwError, timer } from 'rxjs';
+import {
+  catchError,
+  first,
+  Observable,
+  of,
+  retry,
+  switchMap,
+  takeUntil,
+  throwError,
+  timer,
+} from 'rxjs';
 import { apiUrl, queryParams } from '../api/api-url';
 import { LoginRequest, SessionResponse } from '../api/models';
 import { isConnectionProblem, toProblem } from '../api/problem';
@@ -9,7 +19,7 @@ import type { Remembered, SessionKeeper } from './session-keeper';
 
 const RETRY_DELAY_MS = 1000;
 const LOOK_AGAIN_MS = 50;
-const MOST_LOOKS = 20;
+const LONGEST_WAIT_MS = 1000;
 
 /** The browser keeps the refresh token in a cookie that no script can read, and sends it by itself. */
 @Injectable({ providedIn: 'root' })
@@ -95,11 +105,9 @@ export class CookieSession implements SessionKeeper {
 
   /** Safari sends a new cookie at once, and shows it to the page some moments later. */
   private cookieIsVisible(): Observable<unknown> {
-    const isVisible = () => this.csrfToken.getToken() !== null;
-    return isVisible()
-      ? of(undefined)
-      : timer(LOOK_AGAIN_MS, LOOK_AGAIN_MS).pipe(
-          first((looks) => isVisible() || looks + 1 >= MOST_LOOKS),
-        );
+    return timer(0, LOOK_AGAIN_MS).pipe(
+      takeUntil(timer(LONGEST_WAIT_MS)),
+      first(() => this.csrfToken.getToken() !== null, undefined),
+    );
   }
 }
