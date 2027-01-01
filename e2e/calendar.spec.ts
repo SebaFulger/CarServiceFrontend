@@ -1,4 +1,5 @@
 import { Page } from '@playwright/test';
+import { Records } from './support/records';
 import { choose, open, signIn } from './support/steps';
 import { expect, test } from './support/test';
 
@@ -125,7 +126,7 @@ test('keeps an hour free that was only asked for, until one of them is confirmed
       startTime: '10:00',
       endTime: '11:00',
       status: 'REQUESTED',
-      mechanicId: await records.ownerId(),
+      mechanicId: await records.ownId(),
       contactName: name,
     });
   const [first, second] = [await asked('Radu Pop'), await asked('Maria Ionescu')];
@@ -145,6 +146,35 @@ test('keeps an hour free that was only asked for, until one of them is confirmed
   await open(page, `/appointments/${second}`);
   await page.getByRole('button', { name: 'Confirmă' }).click();
   await expect(page.getByRole('link', { name: 'Începe lucrarea' })).toBeVisible();
+});
+
+test('gives an hour to one of two people who book it at the same moment, a hundred times', async ({
+  request,
+  shop,
+  mechanic,
+  records,
+}) => {
+  const mechanicId = await records.ownId();
+  const colleague = new Records(request, mechanic);
+  await colleague.ownId();
+  const visit = (round: number, startTime: string, endTime: string) => ({
+    ...{ day: dayIn(1 + round), startTime, endTime, status: 'CONFIRMED', mechanicId },
+    contactName: shop.owner.fullName,
+  });
+  for (let round = 0; round < 100; round++) {
+    // Each second time the two only overlap.
+    const other: [string, string] = round % 2 === 0 ? ['10:00', '11:00'] : ['10:30', '11:30'];
+    const answers = await Promise.all([
+      records.ask('POST', '/appointments', visit(round, '10:00', '11:00')),
+      colleague.ask('POST', '/appointments', visit(round, ...other)),
+    ]);
+    const statuses = answers.map((answer) => answer.status());
+    expect(statuses.toSorted(), `Round ${round}`).toEqual([201, 409]);
+    const refused = answers.find((answer) => answer.status() === 409);
+    expect(await refused?.json()).toMatchObject({ code: 'MECHANIC_BUSY' });
+  }
+  const found = await records.send('GET', `/appointments?from=${dayIn(1)}&to=${dayIn(100)}`);
+  expect(((await found.json()) as { appointments: object[] }).appointments).toHaveLength(100);
 });
 
 test('closes the shop on a day and takes that back', async ({ page, shop }) => {
@@ -185,7 +215,7 @@ for (const timezoneId of ['Europe/Lisbon', 'Asia/Tokyo']) {
       shop,
       records,
     }) => {
-      const mechanicId = await records.ownerId();
+      const mechanicId = await records.ownId();
       await signIn(page, shop.owner);
       for (const sunday of [nextChange('march'), nextChange('october')]) {
         for (const day of [plus(sunday, -1), sunday]) {

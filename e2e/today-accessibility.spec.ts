@@ -24,7 +24,7 @@ for (const { locale, ...words } of [
         ...{ licensePlate: 'CJ 01 LUA', brand: 'Dacia', model: 'Logan' },
         ...{ customerId, inspectionExpiresOn: day },
       });
-      const mechanicId = await records.ownerId();
+      const mechanicId = await records.ownId();
       const hour = { day, startTime: '10:00', endTime: '11:00', vehicleId, notes: 'Zgomot' };
       await records.add('appointments', { ...hour, status: 'CONFIRMED', mechanicId });
       await records.add('appointments', { ...hour, status: 'REQUESTED' });

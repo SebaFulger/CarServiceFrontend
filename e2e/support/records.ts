@@ -25,8 +25,8 @@ export class Records {
     return ((await answer.json()) as { id: string }).id;
   }
 
-  /** The only one in a new shop who can be booked. */
-  async ownerId(): Promise<string> {
+  /** Of whoever signs in here. In a new shop that is the only one who can be booked. */
+  async ownId(): Promise<string> {
     return (await this.signIn()).user.id;
   }
 
@@ -53,14 +53,19 @@ export class Records {
 
   /** For what has no page, or what the page must not be asked about itself. */
   async send(method: string, path: string, data?: object): Promise<APIResponse> {
+    const answer = await this.ask(method, path, data);
+    expect(answer.ok(), `${method} ${path} gave ${answer.status()}`).toBe(true);
+    return answer;
+  }
+
+  /** As above, when the answer may also be a no. */
+  async ask(method: string, path: string, data?: object): Promise<APIResponse> {
     const { accessToken } = await this.signIn();
-    const answer = await this.request.fetch(`/api/v1${path}`, {
+    return this.request.fetch(`/api/v1${path}`, {
       method,
       headers: { Authorization: `Bearer ${accessToken}` },
       data,
     });
-    expect(answer.ok(), `${method} ${path} gave ${answer.status()}`).toBe(true);
-    return answer;
   }
 
   private async signIn(): Promise<NonNullable<typeof this.session>> {

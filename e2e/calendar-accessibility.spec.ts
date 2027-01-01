@@ -12,7 +12,7 @@ for (const { locale, ...words } of [
 
     test('the calendar and its forms have no barriers', async ({ page, shop, records }) => {
       const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format();
-      const mechanicId = await records.ownerId();
+      const mechanicId = await records.ownId();
       const vehicleId = await records.add('vehicles', {
         licensePlate: 'CJ 01 LUA',
         brand: 'Dacia',
