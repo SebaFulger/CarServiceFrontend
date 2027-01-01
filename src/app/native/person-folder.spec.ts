@@ -45,6 +45,21 @@ describe('PersonFolder', () => {
     expect(paths()).toEqual(['LIBRARY_NO_CLOUD/people/user-ioana/job.3']);
   });
 
+  it('deletes nothing any more once the app is stopped, or the next one would miss what it has just found', async () => {
+    const { key, folder } = await open();
+    await folder.write('job', new Blob(['Plăcuțe']));
+    phone.beforeWriting = () => {
+      folder.close();
+      return Promise.resolve();
+    };
+    await folder.write('job', new Blob(['Discuri']));
+    await folder.delete('job');
+
+    expect(paths()).toHaveLength(2);
+    const { folder: later } = await open(key);
+    expect(textOf(await later.read('job'))).toBe('Discuri');
+  });
+
   it('does not take one file for another', async () => {
     const { key, folder } = await open();
     await folder.write('job', new Blob(['Plăcuțe']));

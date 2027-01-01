@@ -62,7 +62,7 @@ export class PersonFolder {
     };
   }
 
-  /** The app ends. Nothing is written any more, as when the phone stops it, but everything stays. */
+  /** The app ends. Nothing is written or deleted any more, as when the phone stops it, and everything stays. */
   close(): void {
     this.closed.abort();
   }
@@ -157,6 +157,9 @@ export class PersonFolder {
 
   private async deleteOlder(name: string, last: number): Promise<void> {
     const old = (await this.files()).filter((file) => file.name === name && file.number <= last);
+    if (this.closed.signal.aborted) {
+      return;
+    }
     await Promise.all(
       old.map(({ file }) =>
         Filesystem.deleteFile({ path: `${this.path}/${file}`, directory }).catch(() => undefined),
