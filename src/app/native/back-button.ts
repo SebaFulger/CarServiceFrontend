@@ -2,14 +2,15 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Location } from '@angular/common';
 import { effect, inject, Injectable } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
-import { filter } from 'rxjs';
 import { pathOf } from '../core/layout/path-of';
 import { Overlays } from '../core/overlays/overlays';
 import { Session } from '../core/session/session';
 import { AppWindow } from './app-window';
 import { Outdated } from './outdated';
 import { PhoneLock } from './phone-lock';
+
+/** The web view says nothing if it has not gone back. The button must not wait for that for ever. */
+const PATIENCE_MS = 1000;
 
 /**
  * The back button or gesture of Android, and a swipe from the edge on iOS: first what lies on top of the page, then the
@@ -22,19 +23,20 @@ export class BackButton {
   private readonly session = inject(Session);
   private readonly lock = inject(PhoneLock);
   private readonly outdated = inject(Outdated);
-  private readonly router = inject(Router);
-  /** How many pages lie behind this one that the same person has opened since they came. */
-  private behind = 0;
+  /** Where in the history this person came in. What lies before it is of somebody else. */
+  private door = 0;
+  /** Until then going back has been asked for and may not have happened yet. */
+  private goingUntil = 0;
 
   /** Call it once, where effects can be made. */
   start(): void {
     effect(() => {
       // The history of the web view goes on for whoever comes next, and nobody can take anything out of it.
       this.session.status();
-      this.behind = 0;
+      this.door = this.place();
     });
-    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
-      this.count();
+    this.location.subscribe(() => {
+      this.goingUntil = 0;
     });
     const press = ({ canGoBack }: { canGoBack: boolean }) => {
       this.press(canGoBack);
@@ -52,26 +54,24 @@ export class BackButton {
       if (Capacitor.getPlatform() === 'android') {
         void App.minimizeApp();
       }
-    } else {
+    } else if (performance.now() >= this.goingUntil) {
+      // A second press would see the same page, and together they could lead past the door.
       letGoOfField();
+      this.goingUntil = performance.now() + PATIENCE_MS;
       this.location.back();
     }
   }
 
-  private count(): void {
-    const { trigger, previousNavigation, extras } = this.router.currentNavigation() ?? {};
-    if (trigger === 'popstate') {
-      this.behind = Math.max(0, this.behind - 1);
-    } else if (previousNavigation && extras?.replaceUrl !== true && !extras?.skipLocationChange) {
-      this.behind++;
-    }
+  /** The router numbers the entries of the history, and a number stays with its entry whatever replaces the page. */
+  private place(): number {
+    return (this.location.getState() as { ɵrouterPageId?: number } | null)?.ɵrouterPageId ?? 0;
   }
 
   /** Behind it are only pages of someone who has left, or from before they signed in. */
   private isDoor(): boolean {
     return this.session.status() === 'anonymous'
       ? ['', '/', '/sign-in'].includes(pathOf(this.location.path()))
-      : this.behind === 0;
+      : this.place() <= this.door;
   }
 }
 
