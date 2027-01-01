@@ -186,8 +186,9 @@ describe('CustomerSheet', () => {
 
     it('lists them with what became of each, in words', async () => {
       await open('READ_ONLY');
+      let count = 0;
       const failed = (reason: MessageReason, status: MessageStatus = 'SKIPPED') => ({
-        ...{ ...MESSAGE, id: reason, reason, status },
+        ...{ ...MESSAGE, id: `${reason} ${String(count++)}`, reason, status },
         ...{ recipient: undefined, sentAt: undefined },
       });
       const query = await answer([
@@ -199,6 +200,10 @@ describe('CustomerSheet', () => {
         },
         { ...MESSAGE, id: 'unknown', status: 'UNKNOWN', vehicle: undefined },
         { ...failed('ADDRESS_REFUSED', 'FAILED'), recipient: 'gresit@posta.test' },
+        { ...failed('ADDRESS_REFUSED', 'FAILED'), channel: 'SMS', recipient: '0264 555 018' },
+        failed('SHOP_LIMIT'),
+        { ...failed('SHOP_LIMIT'), channel: 'SMS' },
+        failed('NOT_ALLOWED'),
         failed('CHANGED'),
         failed('RESTORED'),
       ]);
@@ -209,6 +214,10 @@ describe('CustomerSheet', () => {
         'Schimb ulei, 11 feb. 2027CJ 12 STF Vlad Stănescu a vorbit cu clientul pe 12 ian. 2027, 10:00',
         'ITP, 11 feb. 2027 Nu știm dacă a ajuns. Sună clientul. stefan.turcanu@posta.test · 12 ian. 2027, 10:00',
         'ITP, 11 feb. 2027CJ 12 STF Adresa nu primește mesaje. Verific-o și sună clientul. gresit@posta.test · 12 ian. 2027, 00:00',
+        'ITP, 11 feb. 2027CJ 12 STF Numărul nu primește SMS-uri. Verifică-l și sună clientul. 0264 555 018 · 12 ian. 2027, 00:00',
+        'ITP, 11 feb. 2027CJ 12 STF Nu a plecat: service-ul trimisese deja prea multe mesaje în ziua aceea. Sună clientul. 12 ian. 2027, 00:00',
+        'ITP, 11 feb. 2027CJ 12 STF Nu a plecat: limita pentru SMS-uri sau pentru mesaje era atinsă. Sună clientul. 12 ian. 2027, 00:00',
+        'ITP, 11 feb. 2027CJ 12 STF Nu a plecat: service-ul nu avea voie să trimită mesaje atunci. Sună clientul. 12 ian. 2027, 00:00',
         'ITP, 11 feb. 2027CJ 12 STF Nu a mai plecat, pentru că între timp s-a schimbat ceva. 12 ian. 2027, 00:00',
         'ITP, 11 feb. 2027CJ 12 STF Nu a plecat: datele au fost readuse dintr-o copie și nu știm dacă îl primise deja. Sună clientul. 12 ian. 2027, 00:00',
       ]);

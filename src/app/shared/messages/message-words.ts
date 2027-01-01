@@ -34,6 +34,13 @@ const REASONS: Partial<Record<MessageReason, TextKey>> = {
   SHOP_LIMIT: 'messages.shopLimit',
   CUSTOMER_LIMIT: 'messages.customerLimit',
   RESTORED: 'messages.restored',
+  NOT_ALLOWED: 'messages.notAllowed',
+};
+
+/** What an SMS says in other words. Its limit may be that of a month, or the one for messages of any kind. */
+const SMS_REASONS: typeof REASONS = {
+  ADDRESS_REFUSED: 'messages.numberRefused',
+  SHOP_LIMIT: 'messages.smsLimit',
 };
 
 /** An appointment that was changed is announced after five minutes, so that people can correct themselves. */
@@ -81,7 +88,7 @@ export class MessageWords {
         return this.t(channel === 'SMS' ? 'messages.smsSent' : 'messages.emailSent', { moment });
       }
       default:
-        return this.t((reason && REASONS[reason]) ?? 'messages.skipped');
+        return this.t(whyNot(channel, reason) ?? 'messages.skipped');
     }
   }
 
@@ -93,6 +100,11 @@ export class MessageWords {
     }
     return this.t(status === 'WAITING' ? 'told.hearsOn' : 'told.knows', params);
   }
+}
+
+function whyNot(channel: ContactChannel, reason?: MessageReason): TextKey | undefined {
+  const ofSms = channel === 'SMS' && reason !== undefined ? SMS_REASONS[reason] : undefined;
+  return ofSms ?? (reason && REASONS[reason]);
 }
 
 /** Whether somebody has to call, because a message did not do it. */

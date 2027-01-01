@@ -245,6 +245,19 @@ describe('the settings of the shop', () => {
       ).toBe('/shop/edit');
     });
 
+    it('can only be switched off as long as calls to the shop cost extra', async () => {
+      await open(
+        { ...SENDING, notices: ['INSPECTION'], barrier: 'PREMIUM_NUMBER' },
+        { shop: { phone: '0900 123 456' } },
+      );
+
+      expect([box('ITP').disabled, box('RCA').disabled]).toEqual([false, true]);
+      expect(textOf(group())).toContain('Cu un astfel de număr nu pleacă niciun mesaj.');
+      expect(
+        screen.getByRole('link', { name: 'Schimbă telefonul service-ului' }).getAttribute('href'),
+      ).toBe('/shop/edit');
+    });
+
     it('can still be switched off when the phone is gone', async () => {
       const user = await open(
         { ...SENDING, notices: ['INSPECTION'] },
@@ -265,7 +278,9 @@ describe('the settings of the shop', () => {
         fields: { notices: 'INVALID_VALUE' },
       });
 
-      expect(textOf(await screen.findByRole('alert'))).toBe('Întâi pune telefonul service-ului.');
+      expect(textOf(await screen.findByRole('alert'))).toBe(
+        'Mesajele nu se pot porni: service-ul are nevoie de un telefon care nu începe cu 090.',
+      );
       expect(box('ITP').checked).toBe(true);
     });
   });

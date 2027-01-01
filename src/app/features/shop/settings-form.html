@@ -62,6 +62,11 @@
           <a class="link" routerLink="/customers">{{ t('notices.toCustomers') }}</a>
           @if (known.shop.phone === undefined) {
             <a class="link" routerLink="/shop/edit">{{ t('notices.phoneFirst') }}</a>
+          } @else if (known.settings.barrier === 'PREMIUM_NUMBER') {
+            <app-notice>
+              {{ t('notices.premium') }}
+              <a class="link" routerLink="/shop/edit">{{ t('notices.changePhone') }}</a>
+            </app-notice>
           }
           <p>{{ t('notices.daytime') }}</p>
           @if (known.settings.sms.limit > 0) {

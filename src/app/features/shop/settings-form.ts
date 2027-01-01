@@ -33,6 +33,7 @@ import { SaveForm } from '../../shared/forms/save-form';
 import { TimeControl } from '../../shared/forms/time-control';
 import { required } from '../../shared/forms/validators';
 import { ProblemMessage } from '../../shared/message/problem-message';
+import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { NoticeExamples } from './notice-examples';
 
@@ -59,6 +60,7 @@ const NOTICES = [
     FieldControl,
     FormActions,
     FormSkeleton,
+    Notice,
     Page,
     ProblemMessage,
     ReactiveFormsModule,
@@ -139,10 +141,10 @@ export class SettingsForm {
       ? this.formats.day(`${addMonths(this.formats.today(), 1).slice(0, 7)}-01`)
       : undefined;
   });
-  /** Somebody may have deleted the number of the shop meanwhile. */
+  /** Somebody may have deleted or changed the number of the shop meanwhile. */
   private readonly noticesRefused = signal(false);
   protected readonly explained = computed(() =>
-    this.noticesRefused() ? { VALIDATION_FAILED: this.t('notices.phoneFirst') } : {},
+    this.noticesRefused() ? { VALIDATION_FAILED: this.t('notices.phoneRefused') } : {},
   );
   protected readonly back = computed(
     () => this.waysBack.toOverview() ?? { address: '/shop', name: this.t('shop.title') },
@@ -155,7 +157,9 @@ export class SettingsForm {
       if (known !== undefined) {
         untracked(() => {
           this.fill(known.settings.openingHours);
-          this.fillNotices(known.settings.notices, known.shop.phone !== undefined);
+          const canBeCalled =
+            known.shop.phone !== undefined && known.settings.barrier !== 'PREMIUM_NUMBER';
+          this.fillNotices(known.settings.notices, canBeCalled);
         });
       }
     });
@@ -226,12 +230,12 @@ export class SettingsForm {
     this.lookAgain();
   }
 
-  /** Whoever gets a message has to be able to call. What is on already can still be switched off. */
-  private fillNotices(chosen: readonly NoticeKind[], hasPhone: boolean): void {
+  /** Whoever gets a message has to be able to call, for no more than usual. What is on already can still be switched off. */
+  private fillNotices(chosen: readonly NoticeKind[], canBeCalled: boolean): void {
     for (const { id } of NOTICES) {
       const box = this.notices.controls[id];
       box.reset(chosen.includes(id));
-      if (hasPhone || box.value) {
+      if (canBeCalled || box.value) {
         box.enable();
       } else {
         box.disable();

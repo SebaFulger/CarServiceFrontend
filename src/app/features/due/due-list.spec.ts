@@ -349,6 +349,19 @@ describe('whom to call', () => {
       await nextRequest('POST', TOLD);
     });
 
+    it('says when to try again after too many calls', async () => {
+      await openAndNote();
+      timers.pass();
+      refuse(await nextRequest('POST', TOLD), 429, 'RATE_LIMITED', {
+        headers: { 'Retry-After': '9000' },
+      });
+
+      expect(textOf(await screen.findByRole('alert'))).toBe(
+        'Nu s-a notat că ai vorbit despre CJ 12 STF. Prea multe cereri într-un timp scurt. Încearcă din nou peste 3 ore.',
+      );
+      expect(screen.getByRole('button', { name: TALKED })).toBeTruthy();
+    });
+
     it('sends it at once when the page is about to go, in a way that outlasts it', async () => {
       const network = fakeFetch();
       await openAndNote();
