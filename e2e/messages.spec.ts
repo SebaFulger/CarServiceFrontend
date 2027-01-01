@@ -203,7 +203,11 @@ test('sends an SMS to whoever prefers that, counts it, and none to a landline', 
   await expect(main).toContainText(new RegExp(`SMS trimis pe .*${escaped(number)}`, 's'));
   await open(page, `/customers/${ana.customerId}`);
   await expect(main).toContainText('iar numărul nu este de mobil din România.');
-  await expect(main).toContainText(/Numărul nu primește SMS-uri\. .*0264 555 019/s);
+  // It may have been planned after the other one, and a page that is open does not ask again.
+  await expect(async () => {
+    await open(page, `/customers/${ana.customerId}`);
+    await expect(main).toContainText(/Numărul nu primește SMS-uri\. .*0264 555 019/s);
+  }).toPass({ timeout: 30_000 });
 
   await otherDevice.goto(link);
   await otherDevice.getByRole('button', { name: 'Nu mai vreau mesaje' }).click();
