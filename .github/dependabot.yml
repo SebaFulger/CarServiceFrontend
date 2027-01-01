@@ -11,7 +11,7 @@ updates:
       npm-major: { patterns: ['*'], update-types: [major] }
   # Every day, because no scan knows the holes of nginx.
   - package-ecosystem: docker
-    directories: [/, /e2e/webkit]
+    directories: [/, /e2e/webkit, /e2e/week/clock]
     schedule: { interval: daily }
     groups:
       base-images: { patterns: ['*'], update-types: [minor, patch] }

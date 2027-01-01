@@ -112,21 +112,38 @@ jobs:
       - *checkout-web
       - *checkout-api
       - *set-up-node
-      - name: Install the browser tests
+      - &install-browser-tests
+        name: Install the browser tests
         working-directory: car-service-frontend l
         run: |
           corepack enable npm && npm ci --ignore-scripts
           npx playwright install --with-deps --only-shell chromium webkit
       - name: Build and check
-        run: '"CarService l/ci/check.sh"'
-      - name: Keep what the browsers saw
+        run: '"CarService l/ci/check.sh" stack'
+      - &keep-what-the-browsers-saw
+        name: Keep what the browsers saw
         # Pages and requests of shops that the check has made up and removed.
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-tests-${{ github.run_attempt }}
+          name: browser-tests-${{ github.job }}-${{ github.run_attempt }}
           path: car-service-frontend l/e2e/results
           if-no-files-found: ignore
           retention-days: 7
       - name: Scan the image
         run: '"CarService l/ci/scan.sh" image carservice-check-web'
+
+  # Next to the other, because it takes as long as all of that.
+  week:
+    name: Months in two shops
+    needs: api-commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - *checkout-web
+      - *checkout-api
+      - *set-up-node
+      - *install-browser-tests
+      - name: Build, and let the months pass
+        run: '"CarService l/ci/check.sh" week'
+      - *keep-what-the-browsers-saw
