@@ -15,17 +15,21 @@ export async function expectAccessible(page: Page): Promise<void> {
           .map(({ finished }) => finished.catch(() => undefined)),
       ),
     );
-    // A message at the edge of the screen fades in too, in a tree of its own that the line above does not reach.
-    await expect
-      .poll(() =>
-        page
-          .locator('ion-toast .toast-wrapper')
-          .evaluateAll((toasts) => toasts.map((toast) => getComputedStyle(toast).opacity)),
-      )
-      .not.toContainEqual(expect.stringMatching(/^0/));
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze();
+    // A message at the edge of the screen fades in and out, in a tree of its own that the line above does not reach.
+    const messages = () =>
+      page
+        .locator('ion-toast .toast-wrapper')
+        .evaluateAll((toasts) => toasts.map((toast) => getComputedStyle(toast).opacity));
+    let before: string[];
+    let violations: Awaited<ReturnType<AxeBuilder['analyze']>>['violations'];
+    do {
+      await expect.poll(messages).not.toContainEqual(expect.stringMatching(/^0/));
+      before = await messages();
+      ({ violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze());
+      // One that has begun to leave meanwhile was looked at when it was pale.
+    } while ((await messages()).join() !== before.join());
     const found = violations.map(
       ({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(' ')).join(', ')}`,
     );
