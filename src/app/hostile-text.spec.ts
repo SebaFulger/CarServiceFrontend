@@ -2,6 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { nextRequest } from '../testing/api';
+import { eventually } from '../testing/eventually';
 import { usePhone } from '../testing/media';
 import { openApp, textOf } from '../testing/open-app';
 import {
@@ -175,7 +176,7 @@ describe.each(['desktop', 'phone'])('what people have typed, on a %s', (device) 
     (await nextRequest('GET', '/api/v1/appointments')).flush(calendarOf([oddAppointment]));
     (await nextRequest('GET', '/api/v1/reminders')).flush(pageOf([oddDue]));
     // The jobs in progress, and the drafts.
-    const lists = await vi.waitFor(() => {
+    const lists = await eventually(() => {
       const requests = TestBed.inject(HttpTestingController).match(({ url }) => url === RECORDS);
       expect(requests).toHaveLength(2);
       return requests;

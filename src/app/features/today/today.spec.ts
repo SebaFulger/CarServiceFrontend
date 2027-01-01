@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { screen, waitFor, within } from '@testing-library/dom';
 import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
+import { eventually } from '../../../testing/eventually';
 import { CHANGE, FakeOutbox, NEW_JOB, WAITING_PHOTO } from '../../../testing/fake-outbox';
 import { holdMinutes } from '../../../testing/hold-minutes';
 import { holdTimers } from '../../../testing/hold-timers';
@@ -86,7 +87,7 @@ describe('the page of the day', () => {
   /** The two lists of open jobs differ only in their query. */
   async function answerJobs(started: ServiceRecordPage, drafts: ServiceRecordPage) {
     const http = TestBed.inject(HttpTestingController);
-    const queries = await vi.waitFor(() => {
+    const queries = await eventually(() => {
       const requests = http.match(({ url }) => url === RECORDS);
       expect(requests).toHaveLength(2);
       return requests.map((request) => {
@@ -565,7 +566,7 @@ describe('the page of the day', () => {
       loseConnection(await nextRequest('GET', CALENDAR));
       loseConnection(await nextRequest('GET', NUMBERS));
       loseConnection(
-        await vi.waitFor(() => {
+        await eventually(() => {
           const [first, second] = http.match(({ url }) => url === RECORDS);
           expect(second).toBeDefined();
           return first;
