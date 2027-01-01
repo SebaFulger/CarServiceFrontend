@@ -4,6 +4,7 @@ import { currentUser, nextRequest, refuse } from '../../testing/api';
 import { FakePhone } from '../../testing/fake-phone';
 import { arriveAt, install, letIn, openPhoneApp, phoneSession } from '../../testing/open-phone-app';
 import { Overlays } from '../core/overlays/overlays';
+import { Session } from '../core/session/session';
 
 const phone = new FakePhone('android');
 
@@ -108,6 +109,34 @@ describe('the back button of Android', () => {
       expect(left()).toBe(1);
     });
     await arriveAt('/today');
+  });
+
+  it('does not lead the next person back to the pages of the one before', async () => {
+    const user = await signedIn();
+    phone.hasCode = false;
+    void TestBed.inject(Session).signOut();
+    (await nextRequest('POST', '/api/v1/auth/mobile/logout')).flush(null);
+    await user.type(await screen.findByLabelText('Email'), 'dan@atelier-nord.test');
+    await user.type(screen.getByLabelText('Parolă'), 'o parola lunga');
+    await user.click(screen.getByRole('button', { name: 'Intră în cont' }));
+    const dan = { ...currentUser('MECHANIC'), id: 'user-dan' };
+    (await nextRequest('POST', '/api/v1/auth/mobile/login')).flush({
+      ...phoneSession('refresh-dan'),
+      user: dan,
+    });
+    await arriveAt('/today');
+    press();
+    await waitFor(() => {
+      expect(left()).toBe(1);
+    });
+    await arriveAt('/today');
+
+    // Their own pages are behind them as ever.
+    await user.click(await screen.findByRole('link', { name: 'Cont' }));
+    await arriveAt('/account');
+    press();
+    await arriveAt('/today');
+    expect(left()).toBe(1);
   });
 
   it('does not lead someone who has left back to pages that turn them away', async () => {
