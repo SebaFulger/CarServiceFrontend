@@ -187,6 +187,10 @@ export class Overlays {
         return withoutIonic();
       }
       mine.overlay = overlay;
+      const opener = document.activeElement;
+      overlay.addEventListener('didDismiss', () => {
+        giveFocusBack(overlay, opener);
+      });
       await overlay.present();
       // With enlarged text the message may have to be scrolled, also by those who use a keyboard.
       const message = overlay.querySelector<HTMLElement>('.alert-message');
@@ -209,6 +213,17 @@ export class Overlays {
       throw error;
     });
     return this.ionic;
+  }
+}
+
+/** Ionic would do this right afterwards, and scroll to where the focus is. Whoever stays on a page keeps their place in it. */
+function giveFocusBack(overlay: Overlay, opener: Element | null): void {
+  const { activeElement } = document;
+  if (
+    opener instanceof HTMLElement &&
+    (activeElement === document.body || overlay.contains(activeElement))
+  ) {
+    opener.focus({ preventScroll: true });
   }
 }
 

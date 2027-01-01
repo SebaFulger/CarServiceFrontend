@@ -42,7 +42,8 @@ export function configWith(
       provideRouter(
         routes,
         withComponentInputBinding(),
-        withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
+        // Only says where each page was scrolled to. `ScrollReturn` goes there.
+        withInMemoryScrolling(),
         withPreloading(PreloadWhenSignedIn),
         withNavigationErrorHandler((error) => {
           inject(NavigationFailure).handle(error);
