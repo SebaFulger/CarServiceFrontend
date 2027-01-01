@@ -6,7 +6,9 @@ import { SITE, WEBKIT } from './support/stack';
  * These take the longest, and what they look at depends on the size of the screen. So each runs on one desktop and on one
  * phone, which are of the two browsers. The whole suite should take less than five minutes.
  */
-const ONCE_FOR_EACH_SIZE = ['day.spec.ts', '*accessibility.spec.ts'];
+const ONCE_FOR_EACH_SIZE = ['day.spec.ts', 'week.spec.ts', '*accessibility.spec.ts'];
+/** These move the clock of the whole stack, which has to run with week/compose.yaml, so they run alone. */
+const MOVES_THE_CLOCK = process.env['E2E_CLOCK'] !== undefined;
 
 const PROJECTS = [
   { name: 'chromium', use: devices['Desktop Chrome'] },
@@ -17,7 +19,9 @@ const PROJECTS = [
 ];
 
 export default defineConfig({
-  testDir: '.',
+  testDir: MOVES_THE_CLOCK ? 'week' : '.',
+  testIgnore: MOVES_THE_CLOCK ? [] : 'week/**',
+  workers: MOVES_THE_CLOCK ? 1 : undefined,
   outputDir: 'results',
   globalSetup: './support/stack.ts',
   fullyParallel: true,

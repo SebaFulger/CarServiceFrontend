@@ -33,18 +33,21 @@ interface Fixtures {
   readonly noHiddenErrors: undefined;
 }
 
-async function openShop(
+export async function openShop(
   request: APIRequestContext,
   mailbox: Mailbox,
   owner: string,
+  { name, language }: { readonly name?: string; readonly language: 'RO' | 'EN' } = {
+    language: 'RO',
+  },
 ): Promise<Shop> {
   const id = randomUUID();
   const shop = {
-    name: `Service ${id}`,
+    name: name ?? `Service ${id}`,
     owner: { fullName: owner, email: `${id}@example.test`, password: randomUUID() },
   };
   const asked = await request.post('/api/v1/auth/register', {
-    data: { email: shop.owner.email, language: 'RO' },
+    data: { email: shop.owner.email, language },
   });
   expect(
     asked.status(),
@@ -53,10 +56,27 @@ async function openShop(
   const [, token] = (await mailbox.nextLinkTo(shop.owner.email)).split('#');
   const { fullName, password } = shop.owner;
   const confirmed = await request.post('/api/v1/auth/register/confirm', {
-    data: { token, shopName: shop.name, fullName, password, language: 'RO' },
+    data: { token, shopName: shop.name, fullName, password, language },
   });
   expect(confirmed.status(), 'Confirming the registration').toBe(204);
   return shop;
+}
+
+export async function hireMechanic(
+  request: APIRequestContext,
+  mailbox: Mailbox,
+  records: Records,
+  fullName: string,
+): Promise<Person> {
+  const email = `${randomUUID()}@example.test`;
+  const password = randomUUID();
+  await records.send('POST', '/invitations', { email, role: 'MECHANIC' });
+  const [, token] = (await mailbox.nextLinkTo(email)).split('#');
+  const accepted = await request.post('/api/v1/auth/invitations/accept', {
+    data: { token, fullName, password },
+  });
+  expect(accepted.status(), 'Accepting the invitation').toBe(204);
+  return { fullName, email, password };
 }
 
 export const test = base.extend<Fixtures>({
@@ -77,19 +97,7 @@ export const test = base.extend<Fixtures>({
   },
 
   mechanic: async ({ request, mailbox, records }, use) => {
-    const mechanic = {
-      fullName: 'Mihai Ionescu',
-      email: `${randomUUID()}@example.test`,
-      password: randomUUID(),
-    };
-    const { fullName, email, password } = mechanic;
-    await records.send('POST', '/invitations', { email, role: 'MECHANIC' });
-    const [, token] = (await mailbox.nextLinkTo(email)).split('#');
-    const accepted = await request.post('/api/v1/auth/invitations/accept', {
-      data: { token, fullName, password },
-    });
-    expect(accepted.status(), 'Accepting the invitation').toBe(204);
-    await use(mechanic);
+    await use(await hireMechanic(request, mailbox, records, 'Mihai Ionescu'));
   },
 
   // Playwright wants to see which fixtures this one uses, and it uses none.

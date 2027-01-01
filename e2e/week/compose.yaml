@@ -1,0 +1,31 @@
+# A clock that the test moves, for the API. Added after e2e/compose.yaml. The image is the one of a release, unchanged: a
+# library is put in front of the clock of the system from outside, so nothing of it can be released. The database keeps
+# the real time, and only the numbers of the last 30 days in /admin ask it.
+services:
+  clock:
+    build: '../car-service-frontend l/e2e/week/clock'
+    network_mode: none
+    init: true
+    volumes: ['clock:/clock']
+    mem_limit: 32m
+
+  api:
+    depends_on:
+      clock: { condition: service_healthy }
+    environment:
+      LD_PRELOAD: /clock/faketime.so
+      # Seconds from now on. Read again each second, so it can change while the API runs.
+      FAKETIME_TIMESTAMP_FILE: /clock/offset
+      FAKETIME_CACHE_DURATION: '1'
+      # Only what the calendar says. A timeout stays as long as it is.
+      FAKETIME_DONT_FAKE_MONOTONIC: '1'
+      FAKETIME_DISABLE_SHM: '1'
+      # On another day the certificate of that service is not valid.
+      APP_BREACHEDPASSWORDS_ENABLED: 'false'
+      # As on a server: between nine and eight, and on Sundays only about appointments.
+      APP_MESSAGES_FROMHOUR: '9'
+      APP_MESSAGES_TOHOUR: '20'
+    volumes: ['clock:/clock:ro']
+
+volumes:
+  clock:
