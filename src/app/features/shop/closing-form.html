@@ -1,0 +1,85 @@
+<app-page [heading]="t('closing.title')" [back]="back()">
+  <div class="consequences">
+    <div>
+      <section>
+        <p>{{ t('closing.about') }}</p>
+      </section>
+
+      <section>
+        <h2>{{ t('closing.now') }}</h2>
+        <ul class="points">
+          <li>{{ t('closing.nowTeam') }}</li>
+          <li>{{ t('closing.nowLinks') }}</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>{{ t('closing.month') }}</h2>
+        <ul class="points">
+          <li>{{ t('closing.monthKept') }}</li>
+          <li>{{ t('closing.monthEmail') }}</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>{{ t('closing.after') }}</h2>
+        <ul class="points numeric">
+          <li>{{ goes() }}</li>
+          <li>{{ t('closing.afterEmail') }}</li>
+        </ul>
+      </section>
+    </div>
+
+    <div>
+      <section>
+        <h2>{{ t('closing.exports') }}</h2>
+        <p>{{ t('closing.exportsAbout') }}</p>
+        <app-download
+          [label]="t('exports.customers')"
+          [fileName]="files.nameOf('exports.customersFile')"
+          [file]="files.customers"
+        />
+        <app-download
+          [label]="t('exports.vehicles')"
+          [fileName]="files.nameOf('exports.vehiclesFile')"
+          [file]="files.vehicles"
+        />
+        <app-download
+          [label]="t('exports.work')"
+          [fileName]="files.nameOf('exports.workFile')"
+          [file]="work"
+        />
+        <a class="link more" routerLink="/exports">{{ t('closing.period') }}</a>
+      </section>
+
+      <section>
+        <form [formGroup]="form" [appSaveForm]="close">
+          <fieldset>
+            <legend>{{ t('closing.confirm') }}</legend>
+            <!-- Tells a password manager whose password this is. -->
+            <input type="text" autocomplete="username" [value]="session.user()?.email" hidden />
+            <app-field [label]="t('password.current')">
+              <app-revealable>
+                <input
+                  class="control"
+                  type="password"
+                  formControlName="currentPassword"
+                  appControl
+                  autocomplete="current-password"
+                />
+              </app-revealable>
+            </app-field>
+          </fieldset>
+          <app-form-actions
+            [docked]="false"
+            [destructive]="true"
+            [label]="t('closing.button')"
+            [busyLabel]="t('closing.busy')"
+            [cancel]="back().address"
+            [answerLost]="t('closing.maybeDone')"
+          />
+        </form>
+      </section>
+    </div>
+  </div>
+</app-page>

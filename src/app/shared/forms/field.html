@@ -1,0 +1,19 @@
+@if (group()) {
+  <p class="label" [id]="labelId">{{ label() }}</p>
+} @else {
+  <label [for]="id" [class.visually-hidden]="labelHidden()">
+    {{ label() }}
+    @if (optional()) {
+      <span>{{ t('field.optional') }}</span>
+    }
+  </label>
+}
+
+<ng-content />
+
+@if (error(); as error) {
+  <p class="error" [id]="errorId">{{ error }}</p>
+}
+@if (hint(); as hint) {
+  <p [id]="hintId">{{ hint }}</p>
+}

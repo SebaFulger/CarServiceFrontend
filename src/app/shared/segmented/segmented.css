@@ -1,0 +1,57 @@
+/* Inside a form it is one of the fields, so it does not take the look of a heading there. */
+legend {
+  width: auto;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+  font-weight: var(--weight-label);
+}
+
+/* The lines between the options are gaps, so they stay in place when enlarged text makes the options wrap. */
+.options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  overflow: hidden;
+  border: var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--color-line);
+}
+
+label {
+  position: relative;
+  display: grid;
+  flex: auto;
+  place-items: center;
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  padding-inline: var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-strong);
+  text-align: center;
+  cursor: pointer;
+}
+
+label:hover {
+  color: var(--color-text);
+}
+
+label:has(:checked) {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+label:has(:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}

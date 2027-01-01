@@ -1,0 +1,139 @@
+<app-page [heading]="t('workSheet.title')" [back]="back()">
+  @if (changeable() && editable(); as record) {
+    <app-item-actions
+      pageActions
+      [heading]="formats.day(record.serviceDate)"
+      [subjectId]="unknownToServer() ? undefined : record.id"
+      [edit]="{ text: t('workSheet.edit'), address: '/service-records/' + record.id + '/edit' }"
+      [deleteText]="unknownToServer() ? undefined : t('workSheet.delete')"
+      [busy]="deletion.busy()"
+      (delete)="delete(record)"
+    />
+  }
+
+  @if (deletion.problem(); as problem) {
+    <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+  }
+
+  @if (record.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="record.reload()" />
+  } @else if (record.data(); as record) {
+    <a class="vehicle" [routerLink]="['/vehicles', record.vehicle.id]">
+      <app-plate [number]="record.vehicle.licensePlate" />
+      <span>{{ record.vehicle.brand }} {{ record.vehicle.model }}</span>
+    </a>
+    @if (locked()) {
+      <app-notice kind="info">{{ t('work.locked') }}</app-notice>
+    }
+    @if (waiting(); as entry) {
+      <app-waiting-entry class="note" [entry]="entry" />
+    }
+    <app-replaced-notes [recordId]="record.id" />
+    <dl class="facts numeric">
+      <div>
+        <dt>{{ t('work.status') }}</dt>
+        <dd><app-work-status [status]="record.status" /></dd>
+      </div>
+      <div>
+        <dt>{{ t('work.date') }}</dt>
+        <dd>{{ formats.longDay(record.serviceDate) }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('work.mileage') }}</dt>
+        <dd>{{ formats.kilometres(record.mileageKm) }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('work.who') }}</dt>
+        <dd>{{ record.mechanic.fullName }}</dd>
+      </div>
+      @if (record.customer; as customer) {
+        <div>
+          <dt>{{ t('work.customer') }}</dt>
+          <dd>
+            <a class="link" [routerLink]="['/customers', customer.id]">{{ customer.name }}</a>
+          </dd>
+        </div>
+      }
+      <div class="done">
+        <dt>{{ t('work.done') }}</dt>
+        <dd>{{ record.description }}</dd>
+      </div>
+      @if (record.warrantyNote; as warranty) {
+        <div>
+          <dt>{{ t('work.warranty') }}</dt>
+          <dd>{{ warranty }}</dd>
+        </div>
+      }
+    </dl>
+    <section class="lines numeric">
+      <h2>{{ t('lines.title') }}</h2>
+      @if (record.lines.length > 0) {
+        @if (wide()) {
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('lines.kind') }}</th>
+                <th class="what" scope="col">{{ t('lines.description') }}</th>
+                <th class="end" scope="col">{{ t('lines.quantity') }}</th>
+                <th class="end" scope="col">
+                  {{ t('lines.price', { currency: formats.currencyName() }) }}
+                </th>
+                <th class="end" scope="col">{{ t('lines.lineTotal') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of record.lines; track $index) {
+                <tr>
+                  <td class="fixed">{{ t(kindTexts[line.kind]) }}</td>
+                  <td>{{ line.description }}</td>
+                  <td class="end fixed">{{ formats.quantity(line.quantity) }}</td>
+                  <td class="end fixed">{{ formats.amount(line.unitPrice) }}</td>
+                  <td class="end fixed">
+                    {{ waiting() ? '' : formats.money(line.lineTotal) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <ul>
+            @for (line of record.lines; track $index) {
+              <li>
+                <span class="what">{{ line.description }}</span>
+                @if (!waiting()) {
+                  <strong>{{ formats.money(line.lineTotal) }}</strong>
+                }
+                <span class="how">
+                  {{ t(kindTexts[line.kind]) }}, {{ formats.quantity(line.quantity) }} ×
+                  {{ formats.money(line.unitPrice) }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      }
+      <p class="total">
+        @if (waiting()) {
+          <span>{{ t('outbox.totalLater') }}</span>
+        } @else {
+          <span>{{ t('work.total') }}</span>
+          <strong>{{ formats.money(record.total) }}</strong>
+        }
+      </p>
+    </section>
+    @if (place(); as place) {
+      <app-attachments [place]="place" />
+      @if (!waiting()) {
+        <app-share-links [vehicleId]="place.vehicleId" [plate]="place.plate" [work]="record" />
+      }
+    }
+  } @else {
+    <div class="waiting" aria-hidden="true">
+      <span class="skeleton skeleton-plate"></span>
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+    </div>
+    <p class="visually-hidden" role="status">{{ t('action.loading') }}</p>
+  }
+</app-page>

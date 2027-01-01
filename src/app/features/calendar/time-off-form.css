@@ -1,0 +1,16 @@
+.note {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.link {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}

@@ -1,0 +1,44 @@
+acme_issuer site {
+    uri ${ACME_DIRECTORY};
+    contact ${ACME_EMAIL};
+    state_path /var/lib/acme;
+    accept_terms_of_service;
+}
+acme_shared_zone zone=acme:1M;
+ssl_session_cache shared:tls:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+
+# Requests for any other name or for the bare address get no answer.
+server {
+    listen unix:/tmp/http.sock proxy_protocol default_server;
+    return 444;
+}
+server {
+    listen unix:/tmp/https.sock ssl proxy_protocol default_server;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen unix:/tmp/http.sock proxy_protocol;
+    server_name ${SITE_DOMAIN};
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen unix:/tmp/https.sock ssl proxy_protocol;
+    http2 on;
+    # Each stream holds memory while its answer waits for the browser.
+    http2_max_concurrent_streams 32;
+    server_name ${SITE_DOMAIN};
+
+    acme_certificate site;
+    ssl_certificate $acme_certificate;
+    ssl_certificate_key $acme_certificate_key;
+    # The certificate comes from a variable, which nginx would read again for every connection.
+    ssl_certificate_cache max=2;
+
+    include /etc/nginx/app.conf;
+}

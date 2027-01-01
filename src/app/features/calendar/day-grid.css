@@ -1,0 +1,192 @@
+/* The hours scroll below the names, which have to stay: a column without its name is of no use. */
+:host {
+  display: block;
+  max-height: calc(100dvh - 12.5rem);
+  min-height: 20rem;
+  overflow: auto;
+  border: var(--rule);
+  background: var(--color-surface);
+}
+
+.grid {
+  /* Half an hour has room for a time and a plate. */
+  --size-minute: 0.1rem;
+  --size-lane: 6.5rem;
+  --size-times: 3.5rem;
+  min-width: calc(var(--size-times) + var(--lanes-in-all) * var(--size-lane));
+}
+
+.heads {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-bar);
+  display: grid;
+  grid-template-columns: var(--columns);
+  padding-inline-start: var(--size-times);
+  border-bottom: var(--rule-strong);
+  background: var(--color-surface);
+}
+
+.heads p {
+  min-width: 0;
+  padding: var(--space-2);
+  border-inline-start: var(--rule);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.body {
+  position: relative;
+  height: calc(var(--minutes) * var(--size-minute));
+}
+
+.hours p {
+  height: calc(60 * var(--size-minute));
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.hours p:not(:first-child) {
+  border-top: var(--rule);
+}
+
+.hours span {
+  padding-inline-start: var(--space-2);
+}
+
+.hours .closed {
+  background: var(--color-surface-sunken);
+}
+
+.columns {
+  position: absolute;
+  inset: 0 0 0 var(--size-times);
+  display: grid;
+  grid-template-columns: var(--columns);
+  /* The empty hours below the list take clicks as well. */
+  pointer-events: none;
+}
+
+.slots {
+  display: grid;
+  grid-auto-rows: calc(30 * var(--size-minute));
+  border-inline-start: var(--rule);
+}
+
+/* It shows only under the mouse. */
+.slots a {
+  padding-inline: var(--space-2);
+  color: transparent;
+  font-size: var(--font-size-small);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.slots a:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+li {
+  grid-row: 1;
+  align-self: start;
+  width: calc(100% / var(--lanes));
+  height: calc(var(--length) * var(--size-minute));
+  margin-top: calc(var(--from) * var(--size-minute));
+  margin-inline-start: calc(100% * var(--lane) / var(--lanes));
+  padding: 1px 2px;
+  container-type: inline-size;
+  pointer-events: auto;
+}
+
+li a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-1);
+  overflow: hidden;
+  border: var(--rule-strong);
+  border-inline-start: 3px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  line-height: var(--leading-tight);
+  text-decoration: none;
+}
+
+li a:hover {
+  border-color: var(--color-accent);
+}
+
+li a:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Asked for, and not promised yet. */
+li .REQUESTED {
+  border-color: var(--color-warn);
+  border-style: dashed;
+}
+
+li .IN_SHOP {
+  background: var(--color-accent-soft);
+}
+
+li .DONE {
+  border-inline-start-color: var(--color-line-strong);
+  color: var(--color-text-muted);
+}
+
+.when {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.REQUESTED .when {
+  color: var(--color-warn);
+  font-weight: var(--weight-label);
+}
+
+app-appointment-subject {
+  flex: none;
+}
+
+/* How long it takes can be seen. Where it stands has to be read. */
+@container (max-width: 9rem) {
+  a:not(.CONFIRMED) .end {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+.notes {
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.off {
+  width: auto;
+  height: 100%;
+  margin: 0;
+  padding: var(--space-2);
+  border-inline-start: var(--rule);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.link {
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}

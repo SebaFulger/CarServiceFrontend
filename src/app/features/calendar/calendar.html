@@ -1,0 +1,162 @@
+<ng-template #book>
+  <a class="button" routerLink="/appointments/new" [queryParams]="booking()">
+    <ion-icon name="add-outline" aria-hidden="true" />{{ t('calendar.book') }}
+  </a>
+</ng-template>
+
+<app-page [heading]="t('calendar.title')" [action]="session.canEdit() ? book : undefined">
+  <div class="head">
+    <div class="view">
+      <app-segmented
+        [legend]="t('calendar.view')"
+        [legendHidden]="true"
+        [options]="views()"
+        [value]="shownView()"
+        (chosen)="choose($event)"
+      />
+      @if (session.isOwner()) {
+        <a class="link" routerLink="/time-off/new" [queryParams]="{ day: booking().day }">
+          {{ t('timeOff.title') }}
+        </a>
+      }
+    </div>
+    <div class="move">
+      <button
+        class="icon-button"
+        type="button"
+        [attr.aria-label]="t(names().previous)"
+        (click)="move(-1)"
+      >
+        <ion-icon name="chevron-back-outline" aria-hidden="true" />
+      </button>
+      <button
+        class="icon-button"
+        type="button"
+        [attr.aria-label]="t(names().next)"
+        (click)="move(1)"
+      >
+        <ion-icon name="chevron-forward-outline" aria-hidden="true" />
+      </button>
+      <h2 class="numeric">{{ title() }}</h2>
+      @if (!showsToday()) {
+        <button class="button button-quiet" type="button" (click)="show(undefined)">
+          {{ t('calendar.today') }}
+        </button>
+      }
+    </div>
+  </div>
+  <p class="visually-hidden" role="status">{{ title() }}. {{ found() }}</p>
+
+  @if (removal.problem(); as problem) {
+    <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+  }
+  @if (calendar.problem(); as problem) {
+    <app-problem-message
+      [problem]="problem"
+      [explained]="explained()"
+      (retry)="calendar.reload()"
+    />
+  } @else if (ready(); as calendar) {
+    @if (!calendar.complete) {
+      <app-notice kind="info">{{ t('calendar.incomplete') }}</app-notice>
+    }
+    @if (fromPhone()) {
+      <p class="none">{{ t('calendar.withoutHours') }}</p>
+    }
+    @switch (shownView()) {
+      @case ('day') {
+        @if (isClosed()) {
+          <div class="closed">
+            <p>
+              {{ t('calendar.closedOn') }}
+              {{ closure()?.notes }}
+            </p>
+            @if (session.isOwner() && closure(); as closure) {
+              <button class="link" type="button" (click)="remove(closure)">
+                {{ t('timeOff.delete') }}
+              </button>
+            }
+          </div>
+        }
+        @if (wide()) {
+          @if (hours(); as hours) {
+            <app-day-grid
+              [day]="shownDay()"
+              [shares]="shares()"
+              [hours]="hours"
+              [opening]="opening()"
+              [bookable]="bookable()"
+              (removed)="remove($event)"
+            />
+          }
+        } @else {
+          @if (nobodys(); as text) {
+            <button class="link nobodys" type="button" (click)="chooseMechanic('none')">
+              {{ text }}
+            </button>
+          }
+          @if (share(); as share) {
+            <label>
+              <span>{{ t('calendar.whose') }}</span>
+              <span class="select">
+                <select #box class="control" (change)="chooseMechanic(box.value)">
+                  @for (person of people(); track person.id) {
+                    <option [value]="person.id" [selected]="person.id === shown()">
+                      {{ person.name }}
+                    </option>
+                  }
+                </select>
+              </span>
+            </label>
+            <app-day-rows
+              [day]="shownDay()"
+              [share]="share"
+              [hours]="openTimes()"
+              [bookable]="bookable()"
+              (removed)="remove($event)"
+            />
+            @if (share.appointments.length === 0) {
+              <p class="none">{{ t('calendar.emptyDay') }}</p>
+            }
+          } @else {
+            <p class="none">{{ t('calendar.emptyDay') }}</p>
+          }
+        }
+        @if (fallenAway(); as entries) {
+          @if (entries.length > 0) {
+            <section>
+              <h3>{{ t('calendar.fallenAway') }}</h3>
+              <ul class="numeric">
+                @for (entry of entries; track entry.id) {
+                  <li><app-appointment-row [appointment]="entry" [withMechanic]="wide()" /></li>
+                }
+              </ul>
+            </section>
+          }
+        }
+      }
+      @case ('week') {
+        <app-week
+          [day]="shownDay()"
+          [calendar]="calendar"
+          [openingHours]="openingHours()"
+          [today]="today()"
+        />
+      }
+      @case ('month') {
+        <app-month
+          [day]="shownDay()"
+          [calendar]="calendar"
+          [openingHours]="openingHours()"
+          [today]="today()"
+        />
+      }
+    }
+  } @else {
+    <div class="waiting" aria-hidden="true">
+      @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+        <span class="skeleton"></span>
+      }
+    </div>
+  }
+</app-page>

@@ -1,0 +1,40 @@
+<app-page [heading]="t('outbox.title')" [back]="back">
+  @if (groups().length > 0) {
+    <p class="about">{{ t('outbox.about') }}</p>
+    @if (goes()) {
+      <button
+        class="button button-quiet"
+        type="button"
+        [attr.aria-disabled]="sending.busy() || null"
+        (click)="send()"
+      >
+        {{ sending.busy() ? t('outbox.sending') : t('outbox.sendNow') }}
+      </button>
+    }
+    @if (sending.problem(); as problem) {
+      <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+    }
+    @for (group of groups(); track group.heading) {
+      <section>
+        <h2>{{ t(group.heading) }}</h2>
+        <ul>
+          @for (item of group.entries; track item.entry.id) {
+            <li>
+              <a class="numeric" [routerLink]="item.address">
+                <app-plate [number]="item.entry.vehicle.licensePlate" />
+                <span class="what">
+                  <span class="kind">{{ item.kind }}, {{ item.since }}</span>
+                  <span class="text">{{ item.entry.text }}</span>
+                </span>
+              </a>
+              <app-waiting-entry [entry]="item.entry" />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else {
+    <app-message [heading]="t('outbox.emptyTitle')" [text]="t('outbox.emptyText')" />
+  }
+  <app-others-waiting />
+</app-page>

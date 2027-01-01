@@ -1,0 +1,14 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.link {
+  justify-self: start;
+  min-height: var(--size-touch);
+  margin-top: calc(-1 * var(--space-2));
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}

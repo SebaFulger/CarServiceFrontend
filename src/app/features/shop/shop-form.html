@@ -1,0 +1,142 @@
+<app-page [heading]="t('shop.editTitle')" [back]="back()">
+  @if (shop.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="shop.reload()" />
+  } @else if (shop.data()) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset>
+        <legend>{{ t('shop.shop') }}</legend>
+        <app-field [label]="t('shop.name')">
+          <input
+            class="control"
+            type="text"
+            formControlName="name"
+            appControl
+            autocomplete="organization"
+          />
+        </app-field>
+        <app-field [label]="t('shop.taxId')" [optional]="true">
+          <input
+            class="control numeric"
+            type="text"
+            formControlName="taxId"
+            appControl
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+          />
+        </app-field>
+        <app-field [label]="t('shop.phone')" [optional]="true" [messages]="phoneMessages">
+          <input
+            class="control numeric"
+            type="tel"
+            formControlName="phone"
+            appControl
+            autocomplete="tel"
+          />
+        </app-field>
+        <app-field [label]="t('shop.email')" [optional]="true" [messages]="emailMessages">
+          <input
+            class="control"
+            type="text"
+            inputmode="email"
+            formControlName="email"
+            appControl
+            autocomplete="email"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+        </app-field>
+        <app-field [label]="t('shop.website')" [optional]="true" [messages]="websiteMessages">
+          <input
+            class="control"
+            type="text"
+            inputmode="url"
+            formControlName="website"
+            appControl
+            autocomplete="url"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+        </app-field>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('shop.place') }}</legend>
+        <app-field [label]="t('shop.address')" [optional]="true">
+          <input
+            class="control"
+            type="text"
+            formControlName="address"
+            appControl
+            autocomplete="street-address"
+          />
+        </app-field>
+        <app-field [label]="t('shop.city')" [optional]="true">
+          <input
+            class="control"
+            type="text"
+            formControlName="city"
+            appControl
+            autocomplete="address-level2"
+          />
+        </app-field>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('shop.money') }}</legend>
+        <app-field [label]="t('shop.currency')" [hint]="t('shop.currencyHint')">
+          <span class="select">
+            <select class="control" formControlName="currency" appControl>
+              @for (currency of currencies; track currency) {
+                <option [value]="currency">{{ t(currencyTexts[currency]) }}</option>
+              }
+            </select>
+          </span>
+        </app-field>
+        <app-field
+          [label]="t('shop.labourRate')"
+          [optional]="true"
+          [hint]="t('shop.labourRateHint')"
+          [messages]="rateMessages"
+        >
+          <input
+            class="control numeric"
+            type="text"
+            inputmode="decimal"
+            formControlName="labourRate"
+            appControl
+            autocomplete="off"
+          />
+        </app-field>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('shop.documents') }}</legend>
+        <app-field [label]="t('shop.language')" [hint]="t('shop.languageHint')">
+          <span class="select">
+            <select class="control" formControlName="language" appControl>
+              @for (language of languages; track language) {
+                <option [value]="language">{{ t(languageTexts[language]) }}</option>
+              }
+            </select>
+          </span>
+        </app-field>
+        <app-field
+          [label]="t('shop.reportFooter')"
+          [optional]="true"
+          [hint]="t('shop.reportFooterHint')"
+        >
+          <textarea class="control" rows="3" formControlName="reportFooter" appControl></textarea>
+        </app-field>
+      </fieldset>
+
+      <app-form-actions
+        [label]="t('shop.save')"
+        [cancel]="back().address"
+        (reload)="shop.reload()"
+      />
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

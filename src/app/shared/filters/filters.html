@@ -1,0 +1,21 @@
+@if (!wide()) {
+  <div class="toolbar">
+    <button
+      class="button button-quiet"
+      type="button"
+      [attr.aria-controls]="id"
+      [attr.aria-expanded]="open()"
+      (click)="open.set(!open())"
+    >
+      <ion-icon name="options-outline" aria-hidden="true" />
+      {{ count() > 0 ? t('filters.some', { count: count() }) : t('filters.none') }}
+    </button>
+    <ng-content select="[besideFilters]" />
+  </div>
+}
+@if (wide() || open()) {
+  <div class="filters" [id]="id">
+    <app-period-fields [period]="period()" (chosen)="periodChosen.emit($event)" />
+    <ng-content />
+  </div>
+}

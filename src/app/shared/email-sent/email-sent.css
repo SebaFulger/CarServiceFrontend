@@ -1,0 +1,25 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--width-text);
+  overflow-wrap: anywhere;
+}
+
+p {
+  color: var(--color-text-muted);
+}
+
+.lead {
+  color: var(--color-text);
+  font-size: var(--font-size-control);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.ways .button {
+  flex: 1 1 10rem;
+}

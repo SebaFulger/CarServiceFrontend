@@ -1,0 +1,84 @@
+<ng-template #add>
+  <a class="button" routerLink="/team/new">
+    <ion-icon name="add-outline" aria-hidden="true" />{{ t('team.add') }}
+  </a>
+</ng-template>
+
+<app-page [heading]="t('team.title')" [back]="back()" [action]="add">
+  <app-result-count class="visually-hidden" [results]="team" noun="count.people" />
+
+  @if (team.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="team.reload()" />
+  } @else if (team.data(); as page) {
+    <div [attr.aria-busy]="team.loading()">
+      @if (wide()) {
+        <table class="table">
+          <thead>
+            <tr>
+              <th appSortHeader="FULL_NAME" [current]="sorting()" (sorted)="sortBy($event)">
+                {{ t('team.name') }}
+              </th>
+              <th scope="col">{{ t('team.email') }}</th>
+              <th scope="col">{{ t('team.role') }}</th>
+              <th scope="col">{{ t('team.state') }}</th>
+              <th
+                class="end"
+                appSortHeader="CREATED_AT"
+                [current]="sorting()"
+                (sorted)="sortBy($event)"
+              >
+                {{ t('team.added') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody class="numeric">
+            @for (colleague of page.items; track colleague.id) {
+              <tr appRowLink>
+                <td>
+                  <a class="name" [routerLink]="['/team', colleague.id]">{{ nameOf(colleague) }}</a>
+                </td>
+                <td>{{ colleague.email }}</td>
+                <td>{{ t(roleTexts[colleague.role]) }}</td>
+                <td [class.inactive]="!colleague.active">
+                  {{ colleague.active ? t('team.active') : t('team.inactive') }}
+                </td>
+                <td class="end fixed">{{ formats.dayOf(colleague.createdAt) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <ul class="rows">
+          @for (colleague of page.items; track colleague.id) {
+            <li>
+              <a class="row" [routerLink]="['/team', colleague.id]">
+                <span class="person">
+                  <strong>{{ nameOf(colleague) }}</strong>
+                  <span>{{ colleague.email }}</span>
+                </span>
+                <span class="role">
+                  {{ t(roleTexts[colleague.role]) }}
+                  @if (!colleague.active) {
+                    <span class="inactive">{{ t('team.inactive') }}</span>
+                  }
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    @if (page.totalItems === 1) {
+      <p class="alone">{{ t('team.alone') }}</p>
+    } @else {
+      <app-pager [page]="page" noun="count.people" />
+    }
+  } @else {
+    <ul class="rows" aria-hidden="true">
+      @for (row of skeletonRows; track row) {
+        <li class="row"><span class="skeleton"></span></li>
+      }
+    </ul>
+  }
+  <app-invitation-list />
+</app-page>

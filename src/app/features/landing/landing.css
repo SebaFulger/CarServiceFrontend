@@ -1,0 +1,117 @@
+.sign-in {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+.hero {
+  display: grid;
+  gap: var(--space-10);
+  padding-block: var(--space-7) var(--space-10);
+}
+
+h1 {
+  font-size: var(--font-size-hero);
+  letter-spacing: var(--tracking-hero);
+  line-height: var(--leading-hero);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: var(--width-text);
+  margin-block: var(--space-4) var(--space-6);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-section);
+}
+
+.ways {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.example {
+  min-width: 0;
+  padding: var(--space-5) var(--space-4) 0;
+  border: var(--rule);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.car {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.car p {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.example h2 {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-subject);
+}
+
+.about {
+  color: var(--color-text-muted);
+}
+
+.example h3 {
+  margin-top: var(--space-5);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-section);
+  font-size: var(--font-size-section);
+}
+
+.example app-history-entry:last-child {
+  border-bottom: 0;
+}
+
+.benefits {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: var(--rule-section);
+}
+
+.benefits h2 {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-search);
+}
+
+.benefits p {
+  max-width: var(--width-text);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-control);
+}
+
+@media (min-width: 60rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: center;
+    gap: var(--space-18);
+    padding-block: var(--space-14);
+  }
+
+  .lead {
+    margin-block: var(--space-5) var(--space-7);
+    font-size: var(--font-size-lead);
+  }
+
+  .ways {
+    display: flex;
+  }
+
+  .example {
+    padding: var(--space-6) var(--space-6) var(--space-1);
+  }
+
+  .benefits {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-10);
+  }
+}

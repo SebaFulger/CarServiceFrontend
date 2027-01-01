@@ -1,0 +1,55 @@
+:host {
+  display: inline-flex;
+  /* A long name next to it breaks. A plate that is cut off is of no use. */
+  flex: none;
+  align-items: center;
+  height: var(--size-plate);
+  padding-inline-end: var(--space-2);
+  border: 1.5px solid var(--plate-line);
+  border-radius: var(--radius);
+  background: var(--plate-bg);
+  color: var(--plate-text);
+  font-family: var(--font-plate);
+  font-size: var(--font-size-plate);
+  font-weight: var(--weight-plate);
+  letter-spacing: 0.045em;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+:host::before {
+  content: '';
+  align-self: stretch;
+  width: 0.5625rem;
+  margin-inline-end: var(--space-2);
+  background: var(--plate-band);
+}
+
+/* Beside a time in the narrow columns of a calendar. */
+:host(.small) {
+  height: var(--size-plate-small);
+  padding-inline-end: var(--space-1);
+  font-size: var(--font-size-meta);
+}
+
+:host(.small)::before {
+  width: 0.3125rem;
+  margin-inline-end: var(--space-1);
+}
+
+/* With enlarged text it may take two lines, like a square plate, rather than lose its end. */
+:host(.large) {
+  flex: 0 1 auto;
+  height: auto;
+  min-height: var(--size-plate-large);
+  padding-inline-end: var(--space-3);
+  border-width: 2px;
+  font-size: var(--font-size-plate-large);
+  white-space: normal;
+}
+
+:host(.large)::before {
+  width: 0.8125rem;
+  margin-inline-end: var(--space-3);
+}

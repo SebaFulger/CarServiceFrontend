@@ -1,0 +1,12 @@
+# Only what the build reads.
+*
+!nginx/
+!public/
+!src/
+!angular.json
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.app.json
+**/*.spec.ts
+src/testing/

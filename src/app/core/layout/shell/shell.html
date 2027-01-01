@@ -1,0 +1,42 @@
+<button class="skip button" type="button" (click)="content.focus()">{{ t('shell.skip') }}</button>
+
+<nav #tabs class="tabs" data-toast-above [attr.aria-label]="t('shell.navigation')">
+  @if (wide() && session.shop(); as shop) {
+    <p class="shop">
+      <strong>{{ shop.name }}</strong>
+      <span>{{ shop.city }}</span>
+    </p>
+  }
+  @if (wide()) {
+    <app-search-everything [over]="true" />
+  }
+  <ul>
+    @for (entry of wide() ? menu.all() : menu.onPhone(); track entry.address) {
+      <li>
+        <a [routerLink]="entry.address" routerLinkActive ariaCurrentWhenActive="page">
+          <ion-icon [name]="entry.icon" aria-hidden="true" />{{ t(entry.name) }}
+        </a>
+      </li>
+    }
+    <li class="me">
+      <a routerLink="/account" routerLinkActive ariaCurrentWhenActive="page">
+        <ion-icon name="person-circle-outline" aria-hidden="true" />
+        @if (wide()) {
+          <span class="who">
+            <span class="visually-hidden">{{ t('shell.account') }}</span>
+            {{ session.user()?.fullName }}
+            <small>{{ role() }}</small>
+          </span>
+        } @else {
+          {{ t('shell.account') }}
+        }
+      </a>
+    </li>
+  </ul>
+</nav>
+
+<main #content tabindex="-1">
+  <app-kept-job />
+  <app-unsent-files />
+  <router-outlet />
+</main>

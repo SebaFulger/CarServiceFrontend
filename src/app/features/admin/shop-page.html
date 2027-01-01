@@ -1,0 +1,53 @@
+<ng-template #list let-facts>
+  <dl class="facts numeric">
+    @for (fact of facts; track fact.name) {
+      <div>
+        <dt>{{ t(fact.name) }}</dt>
+        @if (shop()) {
+          <dd>{{ fact.value }}</dd>
+        } @else {
+          <dd class="skeleton" aria-hidden="true"></dd>
+        }
+      </div>
+    }
+  </dl>
+</ng-template>
+
+<app-page [heading]="shop()?.name ?? t('admin.shop')" [back]="back()">
+  @if (loaded.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="loaded.reload()" />
+  } @else {
+    <p class="visually-hidden" role="status">{{ shop() ? '' : t('action.loading') }}</p>
+    <div class="shop">
+      <div>
+        <ng-container
+          [ngTemplateOutlet]="list"
+          [ngTemplateOutletContext]="{ $implicit: facts() }"
+        />
+        <section>
+          <h2>{{ t('admin.messages') }}</h2>
+          <ng-container
+            [ngTemplateOutlet]="list"
+            [ngTemplateOutletContext]="{ $implicit: messageFacts() }"
+          />
+        </section>
+      </div>
+      @if (shop(); as known) {
+        <div>
+          <app-shop-step
+            [shop]="known"
+            [step]="access()"
+            [back]="back().address"
+            (found)="shop.set($event)"
+          />
+          <app-shop-step
+            [shop]="known"
+            [step]="messages()"
+            [back]="back().address"
+            (found)="shop.set($event)"
+          />
+        </div>
+      }
+    </div>
+  }
+</app-page>

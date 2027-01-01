@@ -1,0 +1,118 @@
+<app-page [heading]="t('account.title')">
+  @if (session.user(); as user) {
+    <div class="account">
+      @if (!wide()) {
+        <nav [attr.aria-label]="t('account.pages')">
+          <ul>
+            @for (entry of menu.behindAccount(); track entry.address) {
+              <li>
+                <a [routerLink]="entry.address">
+                  <ion-icon [name]="entry.icon" aria-hidden="true" />{{ t(entry.name) }}
+                </a>
+              </li>
+            }
+          </ul>
+        </nav>
+      }
+      <section>
+        <h2>{{ t('account.person') }}</h2>
+        <dl class="facts">
+          <div>
+            <dt>{{ t('account.name') }}</dt>
+            <dd>{{ user.fullName }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('account.email') }}</dt>
+            <dd>{{ user.email }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('account.role') }}</dt>
+            <dd>{{ t(roleTexts[user.role]) }}</dd>
+          </div>
+        </dl>
+        <div class="ways">
+          <a class="button button-quiet" routerLink="/account/name">{{
+            t('account.changeName')
+          }}</a>
+          <a class="button button-quiet" routerLink="/account/email">
+            {{ t('account.changeEmail') }}
+          </a>
+          <a class="button button-quiet" routerLink="/account/password">
+            {{ t('account.password') }}
+          </a>
+        </div>
+      </section>
+
+      <section class="device">
+        <h2>{{ t('account.device') }}</h2>
+        <app-language-switch />
+        <app-segmented
+          [legend]="t('theme.label')"
+          [options]="themes()"
+          [value]="theme.choice()"
+          (chosen)="theme.choose($event)"
+        />
+        @if (lock?.possible()) {
+          <label class="option">
+            <input #box type="checkbox" [checked]="lock?.on()" (change)="turnLock(box)" />
+            <span>
+              <strong>{{ t('lock.label') }}</strong>
+              @if (lock?.hidesScreen) {
+                <span>{{ t('lock.androidNote') }}</span>
+              }
+            </span>
+          </label>
+        } @else if (lock) {
+          <p>{{ t('lock.impossible') }}</p>
+        }
+        @if (notifications && session.canEdit()) {
+          <label class="option">
+            <input
+              #bell
+              type="checkbox"
+              [checked]="notifications.on()"
+              (change)="turnNotifications(bell)"
+            />
+            <span>
+              <strong>{{ t('push.label') }}</strong>
+              <span>{{ t('push.about') }}</span>
+            </span>
+          </label>
+          @if (notifications.refused()) {
+            <p>{{ t('push.refused') }}</p>
+            <button
+              class="button button-quiet"
+              type="button"
+              (click)="notifications.openSettings()"
+            >
+              {{ t('push.settings') }}
+            </button>
+          }
+        }
+        @if (outbox) {
+          <app-others-waiting />
+        }
+      </section>
+
+      <section class="leave">
+        @if (notSent()) {
+          <app-notice>{{ t('outbox.signOutFailed') }}</app-notice>
+        }
+        @if (signingOut.problem(); as problem) {
+          <app-notice>
+            {{ t('account.stillSignedIn', { problem: problemTexts.describe(problem) }) }}
+          </app-notice>
+        }
+        <button
+          class="button button-quiet"
+          type="button"
+          [attr.aria-disabled]="signingOut.busy() || null"
+          (click)="signOut()"
+        >
+          {{ signingOut.busy() ? t('account.signingOut') : t('account.signOut') }}
+        </button>
+        <a class="button button-danger" routerLink="/account/delete">{{ t('deletion.title') }}</a>
+      </section>
+    </div>
+  }
+</app-page>

@@ -1,0 +1,64 @@
+/* The bar above it on a phone already ends in a line. */
+.facts {
+  margin-top: calc(-1 * var(--space-2));
+  border-top: 0;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  min-height: var(--size-touch);
+}
+
+.facts + .more {
+  margin-top: var(--space-3);
+}
+
+.closing {
+  margin-top: var(--space-6);
+  color: var(--color-text-muted);
+}
+
+/* Easy to hit with a thumb, without pushing the lines of the sentence apart. */
+.closing .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}
+
+.missing {
+  color: var(--color-text-muted);
+}
+
+/* The text for reports may have several lines. */
+dd {
+  white-space: pre-line;
+}
+
+/* The buttons need the whole width of a phone. */
+.facts > .logo {
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.logo dd {
+  text-align: start;
+}
+
+.skeleton {
+  width: 9rem;
+  height: 1lh;
+}
+
+@media (min-width: 60rem) {
+  .facts {
+    margin-top: 0;
+    border-top: var(--rule-section);
+  }
+
+  .facts > .logo {
+    gap: var(--space-5);
+  }
+}

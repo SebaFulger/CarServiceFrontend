@@ -1,0 +1,195 @@
+<ng-template #book>
+  <a class="button" routerLink="/appointments/new">
+    <ion-icon name="add-outline" aria-hidden="true" />{{ t('calendar.book') }}
+  </a>
+</ng-template>
+
+<app-page [heading]="formats.dayAsHeading(day())" [action]="wide() && canBook() ? book : undefined">
+  <p class="visually-hidden" role="status">{{ ready() ? '' : t('action.loading') }}</p>
+
+  @if (failure(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="reload()" />
+  } @else if (!ready()) {
+    <div class="waiting" aria-hidden="true">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <span class="skeleton"></span>
+      }
+    </div>
+  } @else if (isNew()) {
+    <section class="start">
+      <h2>{{ t('today.start') }}</h2>
+      <ul>
+        @if (hoursMissing()) {
+          <li>
+            <a class="step" routerLink="/shop/settings">{{ t('today.setHours') }}</a>
+          </li>
+        }
+        <li>
+          <a class="step" routerLink="/vehicles/new">{{ t('today.firstVehicle') }}</a>
+        </li>
+      </ul>
+    </section>
+  } @else {
+    <div class="day">
+      <section class="appointments">
+        <h2>{{ ownOnly() ? t('today.mine') : t('today.everyones') }}</h2>
+        @if (calendar.problem(); as problem) {
+          <app-problem-message [problem]="problem" (retry)="calendar.reload()" />
+        } @else {
+          @if (calendar.data()?.complete === false) {
+            <app-notice kind="info">{{ t('calendar.incomplete') }}</app-notice>
+          }
+          @if (restText(); as text) {
+            <p class="rest">{{ text }}</p>
+          }
+          @if (ahead().length > 0) {
+            <ol class="numeric" [attr.aria-busy]="calendar.loading()">
+              @for (appointment of ahead(); track appointment.id) {
+                <li>
+                  <app-appointment-row
+                    [appointment]="appointment"
+                    [withMechanic]="!ownOnly()"
+                    [brief]="true"
+                  />
+                  @if (appointment.id === next()) {
+                    <a
+                      class="button"
+                      [routerLink]="workAddressOf(appointment)"
+                      [queryParams]="{ appointmentId: appointment.id }"
+                    >
+                      {{ t('appointment.start') }}
+                    </a>
+                  }
+                </li>
+              }
+            </ol>
+          } @else if (done().length > 0) {
+            <p class="none">{{ t('today.allDone') }}</p>
+          } @else {
+            @if (restText() === undefined) {
+              <p class="none">{{ t('today.empty') }}</p>
+            }
+            @if (hoursMissing()) {
+              <a class="link" routerLink="/shop/settings">{{ t('today.setHours') }}</a>
+            }
+            @if (!wide() && canBook()) {
+              <ng-container [ngTemplateOutlet]="book" />
+            }
+          }
+          @if (done().length > 0) {
+            <details>
+              <summary>{{ count('count.doneAppointments', done().length) }}</summary>
+              <ol class="numeric">
+                @for (appointment of done(); track appointment.id) {
+                  <li>
+                    <app-appointment-row
+                      [appointment]="appointment"
+                      [withMechanic]="!ownOnly()"
+                      [brief]="true"
+                    />
+                  </li>
+                }
+              </ol>
+            </details>
+          }
+          @if (takingProblem(); as text) {
+            <app-notice>{{ text }}</app-notice>
+          }
+          @if (nobodys().length > 0) {
+            <h3>{{ t('calendar.nobody') }}</h3>
+            <ol class="numeric">
+              @for (appointment of nobodys(); track appointment.id) {
+                <li>
+                  <app-appointment-row [appointment]="appointment" [brief]="true" />
+                  @if (canBook()) {
+                    <button
+                      class="button button-quiet"
+                      type="button"
+                      [attr.aria-label]="t('today.takeNamed', { time: appointment.startTime })"
+                      [attr.aria-disabled]="taking.busy() || null"
+                      (click)="take(appointment)"
+                    >
+                      {{ t('today.take') }}
+                    </button>
+                  }
+                </li>
+              }
+            </ol>
+          }
+        }
+      </section>
+
+      <div class="rest-of-day">
+        @if (jobs.problem(); as problem) {
+          <section>
+            <h2>{{ ownOnly() ? t('today.myWork') : t('today.openWork') }}</h2>
+            <app-problem-message [problem]="problem" (retry)="jobs.reload()" />
+          </section>
+        } @else if (openWork().length > 0) {
+          <section>
+            <h2>{{ ownOnly() ? t('today.myWork') : t('today.openWork') }}</h2>
+            <app-open-work [jobs]="openWork()" [withMechanic]="!ownOnly()" />
+            @if (moreWork().length > 0) {
+              <p class="more numeric">
+                {{ t('today.all') }}
+                @for (kind of moreWork(); track kind.noun) {
+                  <a class="link" routerLink="/service-records" [queryParams]="kind.query">
+                    {{ count(kind.noun, kind.total) }}
+                  </a>
+                }
+              </p>
+            }
+          </section>
+        }
+
+        @if (ownOnly()) {
+          @if (numbers.data(); as numbers) {
+            @if (numbers.vehiclesToCall > 0) {
+              <a class="link calls numeric" routerLink="/due">
+                {{ count('count.vehiclesToCall', numbers.vehiclesToCall) }}
+              </a>
+            }
+          }
+        } @else if (toCall.data(); as page) {
+          <section>
+            <h2>{{ t('due.title') }}</h2>
+            @if (page.totalItems === 0) {
+              <p class="none">{{ t('today.nobodyToCall') }}</p>
+            } @else {
+              @for (entry of page.items; track entry.vehicle.id) {
+                <app-due-row [entry]="entry">
+                  @if (session.canEdit()) {
+                    <app-call-note [vehicle]="entry.vehicle" />
+                  }
+                </app-due-row>
+              }
+              @if (page.totalItems > page.items.length) {
+                <a class="link numeric" routerLink="/due">
+                  {{ t('today.allToCall', { count: count('count.vehicles', page.totalItems) }) }}
+                </a>
+              }
+            }
+          </section>
+        }
+
+        @if (months(); as sentences) {
+          <section class="months numeric">
+            @for (sentence of sentences; track $index) {
+              <p>{{ sentence }}</p>
+            }
+            <a class="link" routerLink="/reports">{{ t('today.report') }}</a>
+          </section>
+        }
+
+        @if (numbersMissing()) {
+          <p class="none">
+            {{ t('today.numbersFailed') }}
+            <button class="link" type="button" (click)="reloadNumbers()">
+              {{ t('action.retry') }}
+            </button>
+          </p>
+        }
+      </div>
+    </div>
+  }
+</app-page>

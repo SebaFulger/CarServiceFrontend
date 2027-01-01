@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Where the camera puts a photo for Capacitor. -->
+    <external-files-path name="camera" path="Pictures/" />
+    <!-- What a person hands to another app. -->
+    <cache-path name="shared" path="shared/" />
+</paths>

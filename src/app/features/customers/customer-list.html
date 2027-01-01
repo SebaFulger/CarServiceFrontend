@@ -1,0 +1,114 @@
+<ng-template #add>
+  <a class="button" routerLink="/customers/new">
+    <ion-icon name="add-outline" aria-hidden="true" />{{ t('customers.add') }}
+  </a>
+</ng-template>
+
+<app-page
+  [heading]="t('customers.title')"
+  [back]="back()"
+  [action]="session.canEdit() ? add : undefined"
+>
+  <div class="tools">
+    <app-search-field [label]="t('customers.search')" [value]="q()" (searched)="search($event)" />
+    <app-segmented
+      [legend]="t('customers.which')"
+      [legendHidden]="true"
+      [options]="parts()"
+      [value]="inArchive() ? 'true' : 'false'"
+      (chosen)="show($event)"
+    />
+  </div>
+  <app-result-count class="visually-hidden" [results]="customers" noun="count.customers" />
+
+  @if (customers.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="customers.reload()" />
+  } @else if (customers.data(); as page) {
+    @if (page.totalItems > 0) {
+      <div class="results" [attr.aria-busy]="customers.loading()">
+        @if (wide()) {
+          <table class="table">
+            <thead>
+              <tr>
+                <th appSortHeader="NAME" [current]="sorting()" (sorted)="sortBy($event)">
+                  {{ t('customers.name') }}
+                </th>
+                <th scope="col">{{ t('customers.phone') }}</th>
+                <th scope="col">{{ t('customers.email') }}</th>
+                <th class="end" scope="col">{{ t('customers.vehicles') }}</th>
+                <th
+                  class="end"
+                  appSortHeader="CREATED_AT"
+                  [current]="sorting()"
+                  (sorted)="sortBy($event)"
+                >
+                  {{ t('customers.added') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="numeric">
+              @for (customer of page.items; track customer.id) {
+                <tr appRowLink>
+                  <td>
+                    <a class="name" [routerLink]="['/customers', customer.id]">
+                      {{ customer.name }}
+                    </a>
+                  </td>
+                  <td class="fixed">{{ customer.phone }}</td>
+                  <td>{{ customer.email }}</td>
+                  <td class="end fixed">{{ formats.whole(customer.vehicleCount) }}</td>
+                  <td class="end fixed">{{ formats.dayOf(customer.createdAt) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <app-sort-select [options]="sorts" [current]="sorting()" (sorted)="sortBy($event)" />
+          <ul class="rows">
+            @for (customer of page.items; track customer.id) {
+              <li>
+                <a class="row numeric" [routerLink]="['/customers', customer.id]">
+                  <span class="who">
+                    <strong>{{ customer.name }}</strong>
+                    <span>{{ customer.phone ?? customer.email }}</span>
+                  </span>
+                  <span class="vehicles">{{ count('count.vehicles', customer.vehicleCount) }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <app-pager [page]="page" noun="count.customers" />
+    } @else if (q().trim()) {
+      <app-message
+        [heading]="t('customers.noMatchTitle')"
+        [text]="
+          inArchive()
+            ? t('customers.noMatchArchived', { search: q() })
+            : t('customers.noMatchText', { search: q() })
+        "
+      >
+        <button class="button button-quiet" type="button" (click)="search('')">
+          {{ t('customers.clearSearch') }}
+        </button>
+      </app-message>
+    } @else if (inArchive()) {
+      <app-message
+        [heading]="t('customers.noneArchivedTitle')"
+        [text]="t('customers.noneArchivedText')"
+      />
+    } @else {
+      <app-message
+        [heading]="t('customers.emptyTitle')"
+        [text]="session.canEdit() ? t('customers.emptyText') : t('customers.emptyForReaders')"
+      />
+    }
+  } @else {
+    <ul class="rows waiting" aria-hidden="true">
+      @for (row of skeletonRows; track row) {
+        <li class="row"><span class="skeleton"></span></li>
+      }
+    </ul>
+  }
+</app-page>

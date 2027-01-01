@@ -1,0 +1,37 @@
+@if (problem(); as problem) {
+  <app-notice>
+    {{ problem }}
+    @if (stale()) {
+      <button class="link" type="button" (click)="reload.emit()">{{ t('action.reload') }}</button>
+    }
+    @if (uncertain()) {
+      <ng-content />
+    }
+  </app-notice>
+}
+@if (stranded()) {
+  <app-notice kind="info">{{ t('action.stranded') }}</app-notice>
+  @if (cancel(); as address) {
+    <button class="button button-large" type="button" (click)="visits.returnTo(address)">
+      {{ t('action.back') }}
+    </button>
+  }
+} @else {
+  <button
+    class="button button-large"
+    type="submit"
+    [class.button-danger]="destructive()"
+    [attr.aria-disabled]="busy() || null"
+  >
+    {{ busy() ? (busyLabel() ?? t('action.saving')) : label() }}
+  </button>
+  @if (wide() && cancel(); as address) {
+    <button
+      class="button button-large button-quiet"
+      type="button"
+      (click)="visits.returnTo(address)"
+    >
+      {{ t('action.cancel') }}
+    </button>
+  }
+}

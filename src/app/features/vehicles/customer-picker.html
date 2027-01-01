@@ -1,0 +1,69 @@
+@if (chosen(); as customer) {
+  <div class="chosen">
+    <output [id]="field.id">
+      <span class="numeric">
+        {{ customer.name }}
+        <span class="meta">{{ customer.phone }}</span>
+      </span>
+    </output>
+    <button #changeButton class="link" type="button" (click)="change()">
+      {{ t('picker.change') }}
+    </button>
+  </div>
+} @else {
+  <input
+    #box
+    appControl
+    class="control"
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    autocapitalize="words"
+    spellcheck="false"
+    aria-autocomplete="list"
+    [placeholder]="t('customerPicker.placeholder')"
+    [maxLength]="maxLength"
+    [attr.aria-controls]="listId"
+    [attr.aria-expanded]="open()"
+    [attr.aria-activedescendant]="active() === undefined ? null : optionId(active() ?? 0)"
+    [value]="text()"
+    (input)="type(box.value)"
+    (click)="show()"
+    (keydown)="press($event)"
+    (blur)="close(); left()"
+  />
+  <!-- Pressing an option must not take the focus from the input, or the list would close first. -->
+  <div class="popup" [hidden]="!open()" (mousedown)="$event.preventDefault()">
+    @if (items().length === 0) {
+      <p aria-hidden="true">{{ status() }}</p>
+    }
+    <ul role="listbox" [id]="listId" [attr.aria-label]="field.label()">
+      @for (customer of items(); track customer.id; let index = $index) {
+        <!-- The input keeps the focus and handles the keys, as the combobox pattern asks. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+        <li
+          role="option"
+          class="numeric"
+          [id]="optionId(index)"
+          [attr.aria-selected]="index === active()"
+          (click)="chooseFound(customer)"
+        >
+          {{ customer.name }}
+          <span class="meta">{{ customer.phone ?? customer.email }}</span>
+        </li>
+      }
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+      <li
+        role="option"
+        class="new"
+        [id]="optionId(items().length)"
+        [attr.aria-selected]="items().length === active()"
+        (click)="added.emit(typed())"
+      >
+        <ion-icon name="add-outline" aria-hidden="true" />
+        {{ typed() ? t('customerPicker.addTyped', { typed: typed() }) : t('customerPicker.add') }}
+      </li>
+    </ul>
+  </div>
+  <p class="visually-hidden" role="status">{{ status() }}</p>
+}

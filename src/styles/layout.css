@@ -1,0 +1,68 @@
+/* The page that the router has put into the shell fills the height, so that a dock can stand at its end. */
+app-shell main > router-outlet + * {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/*
+ * The bar at the bottom of a phone with the one thing people came to do, within reach of the thumb.
+ * On a desktop the same buttons stand in the page.
+ */
+.dock {
+  position: sticky;
+  /* The shell measures the navigation. */
+  bottom: var(--tabs-height, calc(var(--size-tabs) + var(--inset-bottom)));
+  z-index: var(--layer-dock);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--rule);
+  background: var(--color-surface);
+  /* With enlarged text the bar can end between two pixels, and a line of the page would show below it. */
+  box-shadow: 0 var(--space-1) var(--color-surface);
+}
+
+.dock .button {
+  width: 100%;
+  min-height: var(--size-action);
+  font-size: var(--font-size-control);
+}
+
+/* While someone fills in a form, saving takes the place of the navigation. */
+app-shell:has(form .dock) .tabs {
+  display: none;
+}
+
+form .dock {
+  bottom: 0;
+  padding-bottom: calc(var(--space-3) + var(--inset-bottom));
+}
+
+/* Whatever a phone scrolls to, such as a field with a mistake, must not end up under one of the bars. */
+@media (max-width: 59.99rem) {
+  html {
+    scroll-padding-block: calc(var(--size-bar) + var(--space-3) + var(--inset-top))
+      calc(var(--size-action) + var(--size-tabs) + var(--space-6) + var(--inset-bottom));
+  }
+}
+
+@media (min-width: 60rem) {
+  form .dock {
+    position: static;
+    display: flex;
+    gap: var(--space-3);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  form .dock .button {
+    width: auto;
+    padding-inline: var(--space-6);
+  }
+
+  app-shell:has(form .dock) .tabs {
+    display: flex;
+  }
+}

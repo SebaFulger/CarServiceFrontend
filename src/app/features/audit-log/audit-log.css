@@ -1,0 +1,86 @@
+app-pager {
+  margin-top: var(--space-3);
+}
+
+.single,
+.about,
+time,
+.details {
+  color: var(--color-text-muted);
+}
+
+.single {
+  margin-bottom: var(--space-3);
+}
+
+.about {
+  max-width: var(--width-text);
+  margin-top: var(--space-4);
+}
+
+.rows {
+  border-top: var(--rule);
+}
+
+.rows li {
+  padding-block: var(--space-3);
+  border-bottom: var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.rows time,
+.details {
+  font-size: var(--font-size-meta);
+}
+
+.rows .details li {
+  padding: 0;
+  border: 0;
+}
+
+/* Fields are named as in the middle of a sentence, and here they start one. */
+.details li::first-letter {
+  text-transform: uppercase;
+}
+
+strong {
+  font-weight: var(--weight-strong);
+}
+
+/* Easy to hit with a thumb, without pushing the lines of the sentence apart. */
+.deed:any-link {
+  padding-block: calc((var(--size-touch) - 1em) / 2);
+}
+
+.waiting li {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+@media (min-width: 60rem) {
+  .table td {
+    padding-block: var(--space-3);
+    vertical-align: top;
+  }
+
+  time {
+    color: inherit;
+  }
+
+  .what {
+    width: 60%;
+  }
+
+  .waiting {
+    border: var(--rule);
+    background: var(--color-surface);
+  }
+
+  .waiting li {
+    grid-template-columns: 9rem 1fr;
+    align-items: center;
+    min-height: var(--size-row);
+    padding: 0 var(--space-4);
+  }
+}

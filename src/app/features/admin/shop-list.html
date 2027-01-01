@@ -1,0 +1,109 @@
+<app-page [heading]="t('admin.shops')" [searchable]="false">
+  <div class="tools">
+    <app-search-field [label]="t('admin.search')" [value]="q()" (searched)="searchFor($event)" />
+    <app-segmented
+      [legend]="t('admin.state')"
+      [legendHidden]="true"
+      [options]="choices()"
+      [value]="choice()"
+      (chosen)="show($event)"
+    />
+  </div>
+  <app-result-count class="visually-hidden" [results]="shops" noun="count.shops" />
+
+  @if (shops.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="shops.reload()" />
+  } @else if (shops.data(); as page) {
+    @if (page.totalItems > 0) {
+      <div [attr.aria-busy]="shops.loading()">
+        @if (wide()) {
+          <table class="table">
+            <thead>
+              <tr>
+                <th appSortHeader="NAME" [current]="sorting()" (sorted)="sortBy($event)">
+                  {{ t('admin.shop') }}
+                </th>
+                <th scope="col">{{ t('admin.state') }}</th>
+                <th appSortHeader="CREATED_AT" [current]="sorting()" (sorted)="sortBy($event)">
+                  {{ t('admin.created') }}
+                </th>
+                <th scope="col">{{ t('admin.lastSignIn') }}</th>
+                <th class="end" scope="col">{{ t('admin.users') }}</th>
+                <th class="end" scope="col">{{ t('admin.customers') }}</th>
+                <th class="end" scope="col">{{ t('admin.vehicles') }}</th>
+                <th class="end" scope="col">{{ t('admin.jobs') }}</th>
+                <th class="end" scope="col">{{ t('admin.files') }}</th>
+              </tr>
+            </thead>
+            <tbody class="numeric">
+              @for (shop of page.items; track shop.id) {
+                <tr appRowLink>
+                  <td>
+                    <a class="name" [routerLink]="['/admin/shops', shop.id]">{{ shop.name }}</a>
+                  </td>
+                  <td class="fixed" [class.locked]="shop.state !== 'ACTIVE'">
+                    {{ t(stateTexts[shop.state]) }}
+                    @if (shop.messagesBlockedAt) {
+                      <span class="blocked">{{ t('admin.blocked') }}</span>
+                    }
+                  </td>
+                  <td class="fixed">{{ formats.dayOf(shop.createdAt) }}</td>
+                  <td class="fixed">
+                    {{
+                      shop.lastSignInAt
+                        ? formats.dayOf(shop.lastSignInAt)
+                        : t('admin.lastSignInUnknown')
+                    }}
+                  </td>
+                  <td class="end fixed">{{ formats.whole(shop.users) }}</td>
+                  <td class="end fixed">{{ formats.whole(shop.customers) }}</td>
+                  <td class="end fixed">{{ formats.whole(shop.vehicles) }}</td>
+                  <td class="end fixed">{{ formats.whole(shop.serviceRecords) }}</td>
+                  <td class="end fixed">{{ formats.fileSize(shop.storedBytes) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <app-sort-select [options]="sorts" [current]="sorting()" (sorted)="sortBy($event)" />
+          <ul class="rows">
+            @for (shop of page.items; track shop.id) {
+              <li>
+                <a class="row numeric" [routerLink]="['/admin/shops', shop.id]">
+                  <span class="who">
+                    <strong>{{ shop.name }}</strong>
+                    <span>
+                      {{ count('count.vehicles', shop.vehicles) }},
+                      {{ count('count.jobs', shop.serviceRecords) }}
+                    </span>
+                  </span>
+                  <span class="state" [class.locked]="shop.state !== 'ACTIVE'">
+                    {{ t(stateTexts[shop.state]) }}
+                    @if (shop.messagesBlockedAt) {
+                      <span class="blocked">{{ t('admin.blocked') }}</span>
+                    }
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <app-pager [page]="page" noun="count.shops" />
+    } @else if (q().trim() || chosenState()) {
+      <app-message [heading]="t('admin.noMatchTitle')" [text]="t('admin.noMatchText')">
+        <button class="button button-quiet" type="button" (click)="showAll()">
+          {{ t('admin.showAll') }}
+        </button>
+      </app-message>
+    } @else {
+      <app-message [heading]="t('admin.emptyTitle')" [text]="t('admin.emptyText')" />
+    }
+  } @else {
+    <ul class="rows waiting" aria-hidden="true">
+      @for (row of skeletonRows; track row) {
+        <li class="row"><span class="skeleton"></span></li>
+      }
+    </ul>
+  }
+</app-page>

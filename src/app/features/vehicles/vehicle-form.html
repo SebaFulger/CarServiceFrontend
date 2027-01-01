@@ -1,0 +1,218 @@
+<app-page
+  [heading]="id() === undefined ? t('vehicleForm.createTitle') : t('vehicleForm.editTitle')"
+  [back]="back()"
+>
+  @if (subject().problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="subject().reload()" />
+  } @else if (ready()) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset>
+        <legend>{{ t('vehicleForm.car') }}</legend>
+        <app-field [label]="t('vehicleForm.plate')" [messages]="plateMessages">
+          <app-scannable what="plate" (scanned)="scanned(form.controls.licensePlate, $event)">
+            <input
+              class="control capitals numeric"
+              type="text"
+              formControlName="licensePlate"
+              appControl
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+            />
+          </app-scannable>
+        </app-field>
+        <div class="pair">
+          <app-field [label]="t('vehicleForm.brand')">
+            <input
+              class="control"
+              type="text"
+              formControlName="brand"
+              appControl
+              autocomplete="off"
+              autocapitalize="words"
+            />
+          </app-field>
+          <app-field [label]="t('vehicleForm.model')">
+            <input
+              class="control"
+              type="text"
+              formControlName="model"
+              appControl
+              autocomplete="off"
+              autocapitalize="words"
+            />
+          </app-field>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('vehicleForm.customer') }}</legend>
+        @if (vehicle.data(); as vehicle) {
+          <div class="owner">
+            <p>{{ vehicle.customer?.name ?? t('vehicleForm.noCustomer') }}</p>
+            <a class="link" [routerLink]="['/vehicles', vehicle.id, 'owner']">
+              {{ vehicle.customer ? t('owner.title') : t('owner.firstTitle') }}
+            </a>
+          </div>
+        } @else {
+          <app-customer-fields
+            [choice]="choice"
+            [label]="t('vehicle.customer')"
+            [optional]="true"
+          />
+        }
+      </fieldset>
+
+      @if (!wide()) {
+        <button
+          class="button button-quiet more"
+          type="button"
+          aria-controls="vehicle-details"
+          [attr.aria-expanded]="detailsOpen()"
+          (click)="detailsOpen.set(!detailsOpen())"
+        >
+          {{ t('vehicleForm.more') }}
+          <ion-icon
+            [name]="detailsOpen() ? 'chevron-up-outline' : 'chevron-down-outline'"
+            aria-hidden="true"
+          />
+        </button>
+      }
+      <div class="details" id="vehicle-details" [hidden]="!wide() && !detailsOpen()">
+        <fieldset>
+          <legend>{{ t('vehicleForm.details') }}</legend>
+          <div>
+            <app-field
+              [label]="t('vehicleForm.vin')"
+              [optional]="true"
+              [hint]="vinHint()"
+              [messages]="vinMessages"
+            >
+              <app-scannable what="vin" (scanned)="scanned(form.controls.vin, $event)">
+                <input
+                  class="control capitals numeric"
+                  type="text"
+                  formControlName="vin"
+                  appControl
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                />
+              </app-scannable>
+            </app-field>
+            <div class="known" role="status">
+              @if (vinCheck.data()?.vehicle; as known) {
+                <p>{{ t('problem.vinTaken') }}</p>
+                <!-- In a new tab, because leaving this page would lose what was typed. -->
+                <a target="_blank" [routerLink]="['/vehicles', known.id]">
+                  <app-plate [number]="known.licensePlate" />
+                  <span>{{ known.brand }} {{ known.model }}</span>
+                </a>
+              }
+            </div>
+          </div>
+          <app-field [label]="t('vehicleForm.year')" [optional]="true" [messages]="yearMessages">
+            <input
+              class="control numeric"
+              type="text"
+              inputmode="numeric"
+              formControlName="year"
+              appControl
+              autocomplete="off"
+            />
+          </app-field>
+          <div class="pair">
+            <app-field
+              [label]="t('vehicle.mileage')"
+              [optional]="true"
+              [hint]="reasonNeeded() ? t('vehicleForm.newOdometer') : undefined"
+              [messages]="mileageMessages"
+            >
+              <input
+                class="control numeric"
+                type="text"
+                inputmode="numeric"
+                formControlName="mileageKm"
+                appControl
+                autocomplete="off"
+                (blur)="mileageTyped()"
+              />
+            </app-field>
+            <app-field [label]="t('vehicle.fuel')" [optional]="true">
+              <span class="select">
+                <select class="control" formControlName="fuel" appControl>
+                  <option value="">{{ t('vehicleForm.noFuel') }}</option>
+                  @for (fuel of fuels; track fuel) {
+                    <option [value]="fuel">{{ t(fuelTexts[fuel]) }}</option>
+                  }
+                </select>
+              </span>
+            </app-field>
+          </div>
+          @if (reasonNeeded()) {
+            <app-field
+              [label]="t('mileage.reason')"
+              [hint]="t('mileage.reasonHint')"
+              [messages]="reasonMessages"
+            >
+              <input
+                class="control"
+                type="text"
+                formControlName="mileageOverrideReason"
+                appControl
+                autocomplete="off"
+              />
+            </app-field>
+          }
+          <div class="pair">
+            <app-field [label]="t('vehicle.engine')" [optional]="true">
+              <input
+                class="control"
+                type="text"
+                formControlName="engine"
+                appControl
+                autocomplete="off"
+              />
+            </app-field>
+            <app-field [label]="t('vehicle.colour')" [optional]="true">
+              <input
+                class="control"
+                type="text"
+                formControlName="colour"
+                appControl
+                autocomplete="off"
+              />
+            </app-field>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>{{ t('vehicleForm.papers') }}</legend>
+          @for (paper of papers; track paper.name) {
+            <app-field [label]="t(paper.text)" [optional]="true" [messages]="dayMessages">
+              <input
+                class="control numeric"
+                type="date"
+                [formControlName]="paper.name"
+                appControl
+                appDay
+              />
+            </app-field>
+          }
+          <app-field [label]="t('vehicle.notes')" [optional]="true">
+            <textarea class="control" rows="3" formControlName="notes" appControl></textarea>
+          </app-field>
+        </fieldset>
+      </div>
+
+      <app-form-actions
+        [label]="t('vehicleForm.save')"
+        [cancel]="back().address"
+        [answerLost]="id() === undefined ? t('vehicleForm.maybeSaved') : undefined"
+        (reload)="vehicle.reload()"
+      />
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

@@ -1,0 +1,23 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+}
+
+p {
+  margin-inline-end: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.icon-button {
+  border: var(--rule);
+  background: var(--color-surface);
+}
+
+.icon-button[aria-disabled='true'] {
+  color: var(--color-text-muted);
+  opacity: 0.5;
+  cursor: default;
+}

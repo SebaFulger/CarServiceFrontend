@@ -1,0 +1,34 @@
+<header class="head">
+  @if (back(); as target) {
+    <a
+      class="icon-button"
+      [href]="target.address"
+      [attr.aria-label]="t('shell.backTo', { page: target.name })"
+      (click)="goBack($event, target)"
+    >
+      <ion-icon name="chevron-back-outline" aria-hidden="true" />
+    </a>
+  }
+  <h1 appPageHeading>{{ heading() }}</h1>
+  <ng-content select="[pageActions]" />
+  @if (wide()) {
+    <ng-container [ngTemplateOutlet]="action() ?? null" />
+  } @else if (searchable() && !back()) {
+    <a class="icon-button" routerLink="/search" [attr.aria-label]="t('search.label')">
+      <ion-icon name="search-outline" aria-hidden="true" />
+    </a>
+  }
+</header>
+
+@if (ofPhone) {
+  <app-signal-line />
+}
+<div class="content">
+  <ng-content />
+</div>
+
+@if (!wide() && action(); as template) {
+  <div class="dock" data-toast-above>
+    <ng-container [ngTemplateOutlet]="template" />
+  </div>
+}

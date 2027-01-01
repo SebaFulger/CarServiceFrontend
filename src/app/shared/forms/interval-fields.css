@@ -1,0 +1,11 @@
+/* Side by side as long as both names have room, with enlarged text one below the other. */
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 13ch)), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+input {
+  text-align: end;
+}

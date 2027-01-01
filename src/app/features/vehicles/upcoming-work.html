@@ -1,0 +1,101 @@
+<header>
+  <h2 #heading tabindex="-1">{{ t('upcoming.title') }}</h2>
+  @if (session.canEdit()) {
+    <a
+      class="link"
+      [routerLink]="['/vehicles', vehicle().id, 'maintenance', 'new']"
+      [attr.aria-label]="t('upcoming.addNamed')"
+    >
+      <ion-icon name="add-outline" aria-hidden="true" />{{ t('upcoming.add') }}
+    </a>
+  }
+</header>
+
+@if (stopping.problem(); as problem) {
+  <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+}
+@if (items().length > 0) {
+  <dl class="numeric" [attr.aria-busy]="loading()">
+    @for (item of items(); track item.id) {
+      <div>
+        <dt>{{ item.name }}</dt>
+        <dd>
+          @if (item.appointment; as appointment) {
+            <span class="visit">
+              <a class="link" [routerLink]="['/appointments', appointment.id]">{{ item.text }}</a>
+              &ngsp;
+              <app-appointment-state [status]="appointment.status" />
+            </span>
+          } @else {
+            <span [class.late]="item.isLate && item.job === undefined">{{ item.text }}</span>
+          }
+          @if (item.note; as note) {
+            <span class="note" [class.late]="item.isLate">{{ note }}</span>
+          }
+          @if (item.told; as told) {
+            <span class="note">{{ told }}</span>
+          }
+        </dd>
+        @if (item.job; as job) {
+          @if (session.canEdit()) {
+            @if (wide()) {
+              <dd class="ways">
+                <a
+                  class="link"
+                  [routerLink]="addressOf(job, 'interval')"
+                  [attr.aria-label]="
+                    t('upcoming.named', { action: t('upcoming.otherInterval'), name: job.name })
+                  "
+                >
+                  {{ t('upcoming.otherInterval') }}
+                </a>
+                <a
+                  class="link"
+                  [routerLink]="addressOf(job, 'done')"
+                  [attr.aria-label]="
+                    t('upcoming.named', { action: t('upcoming.doneElsewhere'), name: job.name })
+                  "
+                >
+                  {{ t('upcoming.doneElsewhere') }}
+                </a>
+                <button
+                  class="link"
+                  type="button"
+                  [attr.aria-label]="
+                    t('upcoming.named', { action: t('upcoming.stop'), name: job.name })
+                  "
+                  [attr.aria-disabled]="stopping.busy() || null"
+                  (click)="stop(job)"
+                >
+                  {{ t('upcoming.stop') }}
+                </button>
+              </dd>
+            } @else {
+              <dd class="ways">
+                <button
+                  class="icon-button"
+                  type="button"
+                  aria-haspopup="dialog"
+                  [attr.aria-label]="t('upcoming.more', { name: job.name })"
+                  (click)="openMenu(job)"
+                >
+                  <ion-icon name="ellipsis-vertical-outline" aria-hidden="true" />
+                </button>
+              </dd>
+            }
+          }
+        }
+      </div>
+    }
+  </dl>
+}
+@if (problem(); as problem) {
+  <app-problem-message [problem]="problem" (retry)="reload()" />
+} @else if (loading()) {
+  <div class="waiting" aria-hidden="true">
+    <span class="skeleton"></span>
+    <span class="skeleton"></span>
+  </div>
+} @else if (items().length === 0) {
+  <p class="none">{{ t('upcoming.empty') }}</p>
+}

@@ -1,0 +1,142 @@
+.note,
+.day > p {
+  color: var(--color-text-muted);
+}
+
+.day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-bottom: var(--rule);
+}
+
+/* In columns as long as there is room for a day and its two times, and with enlarged text below each other. */
+.day app-field {
+  flex: 1 1 5.5rem;
+}
+
+.day app-field .control {
+  padding-inline: var(--space-2);
+}
+
+.day > p,
+.day > span {
+  line-height: var(--size-control);
+}
+
+.day > p {
+  flex: 2 1 11rem;
+}
+
+label {
+  display: flex;
+  flex: 1 1 6rem;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-control);
+  cursor: pointer;
+}
+
+label input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+/* The language writes them small, and here each begins a line. */
+strong::first-letter {
+  text-transform: uppercase;
+}
+
+.about {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  max-width: var(--width-text);
+}
+
+.about .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+.about strong,
+.kind strong {
+  font-weight: var(--weight-strong);
+}
+
+.kinds {
+  border-top: var(--rule);
+}
+
+.kind {
+  padding-bottom: var(--space-4);
+  border-bottom: var(--rule);
+}
+
+.kind:has(input:disabled) label {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+/* Below the name, and not below its box. */
+.kind > div,
+.kind > details {
+  padding-inline-start: calc(1.25rem + var(--space-3));
+}
+
+.kind > div {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.kind details blockquote + blockquote {
+  margin-top: var(--space-2);
+}
+
+.kind p {
+  color: var(--color-text-muted);
+}
+
+blockquote {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-sunken);
+  overflow-wrap: anywhere;
+}
+
+summary {
+  padding-block: calc((var(--size-touch) - 1lh) / 2);
+  color: var(--color-accent);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+dl {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-2) var(--space-4);
+}
+
+dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+dd {
+  overflow-wrap: anywhere;
+}
+
+.mail {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface-sunken);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

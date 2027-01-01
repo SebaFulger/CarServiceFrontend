@@ -1,0 +1,54 @@
+form,
+section,
+fieldset {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+form,
+section {
+  max-width: var(--width-form);
+  margin: var(--space-7) auto 0;
+}
+
+h1 {
+  margin-bottom: var(--space-2);
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-title);
+}
+
+app-form-actions {
+  margin-top: var(--space-1);
+}
+
+.about {
+  color: var(--color-text-muted);
+}
+
+.forgot {
+  text-align: center;
+}
+
+.other {
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: var(--rule);
+  color: var(--color-text-muted);
+}
+
+/* Easy to hit with a thumb, without pushing the lines of the sentence apart. */
+.forgot .link,
+.other .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}
+
+@media (min-width: 60rem) {
+  form,
+  section {
+    margin-top: var(--space-18);
+  }
+}

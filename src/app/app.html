@@ -1,4 +1,14 @@
-<router-outlet>
-    <button (click)="logout()">Logout</button>
+<router-outlet (activate)="started.set(true)" />
 
-</router-outlet>
+@if (!started()) {
+  <main>
+    @if (obstacle(); as obstacle) {
+      <h1>{{ obstacle.heading }}</h1>
+      <app-message role="alert" [text]="obstacle.text">
+        <button class="button" type="button" (click)="retry()">{{ t('action.retry') }}</button>
+      </app-message>
+    } @else {
+      <p role="status">{{ t('app.starting') }}</p>
+    }
+  </main>
+}

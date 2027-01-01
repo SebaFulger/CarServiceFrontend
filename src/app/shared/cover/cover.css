@@ -1,0 +1,29 @@
+/* Lies over the whole app, also over a dialog. The layer is in `app.css`, because browsers have no such page. */
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-cover);
+  overflow: auto;
+  padding: calc(var(--space-6) + var(--inset-top)) calc(var(--space-4) + var(--inset-right))
+    calc(var(--space-6) + var(--inset-bottom)) calc(var(--space-4) + var(--inset-left));
+  background: var(--color-bg);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-4);
+  max-width: var(--width-form);
+  min-height: 100%;
+  margin-inline: auto;
+}
+
+h1 {
+  font-size: var(--font-size-title);
+}
+
+p {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-control);
+}

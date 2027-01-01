@@ -1,0 +1,4 @@
+server {
+    listen unix:/tmp/http.sock proxy_protocol;
+    include /etc/nginx/app.conf;
+}

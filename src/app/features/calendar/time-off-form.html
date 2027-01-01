@@ -1,0 +1,82 @@
+<app-page [heading]="t('timeOff.title')" [back]="back()">
+  @if (signalMissing() && !isBegun()) {
+    <app-message role="alert" [text]="t('timeOff.needsSignal')">
+      <button class="button button-quiet" type="button" (click)="calendar.reload()">
+        {{ t('action.retry') }}
+      </button>
+    </app-message>
+  } @else {
+    @if (signalMissing()) {
+      <app-notice>{{ t('timeOff.needsSignal') }}</app-notice>
+    }
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset>
+        <app-field
+          [label]="t('timeOff.who')"
+          [hint]="isShop() ? t('timeOff.shopHint') : undefined"
+          [messages]="whoMessages"
+        >
+          <span class="select">
+            <select class="control" formControlName="who" appControl>
+              <option value="" disabled>{{ t('timeOff.choose') }}</option>
+              <option [value]="shop">{{ t('timeOff.shop') }}</option>
+              @for (colleague of mechanics(); track colleague.id) {
+                <option [value]="colleague.id">{{ colleague.fullName }}</option>
+              }
+            </select>
+          </span>
+        </app-field>
+        @if (calendar.problem()) {
+          <p class="note" role="status">
+            {{ t('timeOff.failed') }}
+            <button class="link" type="button" (click)="calendar.reload()">
+              {{ t('action.retry') }}
+            </button>
+          </p>
+        }
+        <div class="pair">
+          <app-field
+            [label]="t('timeOff.from')"
+            [messages]="fromMessages"
+            [messageParams]="messageParams()"
+          >
+            <input
+              class="control numeric"
+              type="date"
+              formControlName="fromDay"
+              appControl
+              appDay
+            />
+          </app-field>
+          <app-field [label]="t('timeOff.to')" [messages]="toMessages">
+            <input class="control numeric" type="date" formControlName="toDay" appControl appDay />
+          </app-field>
+        </div>
+        @if (mechanic(); as mechanic) {
+          @if (toMove().length > 0) {
+            <div class="note">
+              <p>{{ t('timeOff.appointments', { name: mechanic.fullName }) }}</p>
+              <ul class="numeric">
+                @for (entry of toMove(); track entry.id) {
+                  <li>
+                    <!-- In a new tab, because leaving this page would lose what was typed. -->
+                    <a class="link" target="_blank" [routerLink]="['/appointments', entry.id]">
+                      {{ formats.dayOfWeek(entry.day) }}, {{ entry.startTime }}
+                      <app-appointment-subject [appointment]="entry" [small]="true" />
+                    </a>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        }
+      </fieldset>
+      <fieldset>
+        <app-field [label]="t('timeOff.notes')" [optional]="true" [hint]="t('timeOff.notesHint')">
+          <textarea class="control" rows="2" formControlName="notes" appControl></textarea>
+        </app-field>
+      </fieldset>
+      <app-form-actions [label]="t('timeOff.save')" [cancel]="back().address" />
+    </form>
+  }
+</app-page>

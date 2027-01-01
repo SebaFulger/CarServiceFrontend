@@ -1,0 +1,10 @@
+// ci/build-app.sh writes Built.xcconfig together with the page, so that both name the same version and server.
+APP_ID_SUFFIX =
+APP_VERSION = 1.0.0
+APP_BUILD = 10000
+LINK_HOST = app.carservice.example
+#include? "Built.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = ro.carservice.app$(APP_ID_SUFFIX)
+MARKETING_VERSION = $(APP_VERSION)
+CURRENT_PROJECT_VERSION = $(APP_BUILD)

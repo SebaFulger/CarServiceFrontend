@@ -1,0 +1,233 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-section);
+}
+
+h2 {
+  font-size: var(--font-size-section);
+}
+
+header span,
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.none {
+  color: var(--color-text-muted);
+}
+
+app-notice .link,
+.what .link {
+  display: block;
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.add {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-3);
+}
+
+.queue {
+  border-top: var(--rule);
+}
+
+.queue li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: var(--rule);
+}
+
+canvas,
+.blank {
+  flex: none;
+  width: var(--size-row);
+  height: var(--size-row);
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.blank {
+  display: grid;
+  place-items: center;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-icon);
+}
+
+.what {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.what strong {
+  font-weight: var(--weight-strong);
+}
+
+.what span {
+  color: var(--color-text-muted);
+}
+
+.what .failed {
+  color: var(--color-danger);
+  font-weight: var(--weight-label);
+}
+
+progress {
+  width: 100%;
+  height: var(--space-1);
+  accent-color: var(--color-accent);
+}
+
+.progress {
+  font-weight: var(--weight-label);
+}
+
+.progress:empty {
+  display: none;
+}
+
+.files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-5) var(--space-3);
+}
+
+.files li {
+  min-width: 0;
+}
+
+/* The whole photo can be seen after a tap. Here it only has to be recognised. */
+.view {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: var(--rule);
+  border-radius: var(--radius);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.view img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.view:has(img) {
+  place-content: stretch;
+}
+
+.view ion-icon {
+  font-size: var(--font-size-title);
+}
+
+.document {
+  padding: var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.document span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.about {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+}
+
+.about p {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.about strong {
+  color: var(--color-text);
+}
+
+.about .icon-button {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.files .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+.files .skeleton {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.pages [aria-disabled='true'] {
+  cursor: default;
+}
+
+@media (min-width: 60rem) {
+  .add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3) var(--space-5);
+  }
+
+  .hint {
+    align-self: center;
+  }
+
+  .files {
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  }
+}

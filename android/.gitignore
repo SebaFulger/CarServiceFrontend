@@ -1,0 +1,22 @@
+# Built by Gradle
+.gradle/
+build/
+.kotlin/
+*.apk
+*.aab
+
+# This machine only
+.idea/
+local.properties
+*.iml
+
+# Keys never lie next to the code
+*.jks
+*.keystore
+google-services.json
+
+# Written by ci/build-app.sh and "cap sync"
+app.properties
+capacitor-cordova-android-plugins/
+app/src/main/assets/
+app/src/main/res/xml/config.xml

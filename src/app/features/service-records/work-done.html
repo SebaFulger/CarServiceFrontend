@@ -1,0 +1,53 @@
+@if (types().offered().length > 0) {
+  <fieldset>
+    <legend>{{ t('workForm.types') }}</legend>
+    <p class="note">{{ t('workForm.typesHint') }}</p>
+    <div class="question" role="status">
+      @if (question(); as question) {
+        <p id="work-due">{{ question.text }}</p>
+        <button
+          class="button"
+          type="button"
+          aria-describedby="work-due"
+          (click)="answer(question.id, true)"
+        >
+          {{ t('workForm.wasDone') }}
+        </button>
+        <button
+          class="button button-quiet"
+          type="button"
+          aria-describedby="work-due"
+          (click)="answer(question.id, false)"
+        >
+          {{ t('workForm.notDone') }}
+        </button>
+      }
+    </div>
+    <div class="types">
+      @for (type of types().offered(); track type.id) {
+        <label class="option">
+          <input
+            #box
+            type="checkbox"
+            [value]="type.id"
+            [checked]="types().isTicked(type.id)"
+            [disabled]="types().full() && !types().isTicked(type.id)"
+            (change)="types().tick(type.id, box.checked)"
+          />
+          <span>{{ type.name }}</span>
+        </label>
+      }
+    </div>
+    @if (types().tooMany()) {
+      <p class="error" role="alert" tabindex="-1" data-mistake>{{ t('workForm.typesFull') }}</p>
+    } @else if (types().full()) {
+      <p class="note" role="status">{{ t('workForm.typesFull') }}</p>
+    }
+  </fieldset>
+} @else if (types().noneComesBack() && session.isOwner()) {
+  <p class="note">
+    {{ t('workForm.noneComesBack') }}
+    <!-- In a new tab, because leaving this page would lose what was typed. -->
+    <a class="link" routerLink="/job-templates" target="_blank">{{ t('workForm.toTemplates') }}</a>
+  </p>
+}

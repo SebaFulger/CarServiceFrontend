@@ -1,0 +1,28 @@
+/* One line for each thing that can be ticked, with what it means below its name. */
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  padding-block: var(--space-3);
+  border-bottom: var(--rule);
+  cursor: pointer;
+}
+
+.option input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.0625rem 0 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.option strong {
+  display: block;
+  font-weight: var(--weight-strong);
+}
+
+.option span span {
+  color: var(--color-text-muted);
+}

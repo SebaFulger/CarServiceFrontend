@@ -1,0 +1,61 @@
+app-search-field {
+  margin-bottom: var(--space-3);
+}
+
+app-pager {
+  margin-top: var(--space-3);
+}
+
+.plate-link {
+  display: inline-block;
+  border-radius: var(--radius);
+}
+
+.rows {
+  border-top: var(--rule);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 7.75rem 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 4.25rem;
+  border-bottom: var(--rule);
+}
+
+/* Keeps the room of the table heading, or of the sort menu on a phone. */
+.waiting::before {
+  content: '';
+  display: block;
+  height: var(--size-touch);
+  border-bottom: var(--rule);
+}
+
+.waiting {
+  border-top: 0;
+}
+
+/* The date is the first column to go when there is little room. */
+.added {
+  display: none;
+}
+
+@media (min-width: 75rem) {
+  .added {
+    display: table-cell;
+  }
+}
+
+@media (min-width: 60rem) {
+  .waiting {
+    border: var(--rule);
+    background: var(--color-surface);
+  }
+
+  .waiting .row {
+    grid-template-columns: 9rem 1fr;
+    min-height: var(--size-row);
+    padding-inline: var(--space-4);
+  }
+}

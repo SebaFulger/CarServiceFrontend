@@ -1,0 +1,29 @@
+:host {
+  padding: var(--space-7) var(--space-4) var(--space-14);
+}
+
+form,
+fieldset {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+form {
+  max-width: var(--width-form);
+  margin-inline: auto;
+}
+
+h1 {
+  font-size: var(--font-size-title);
+}
+
+.about {
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 60rem) {
+  :host {
+    padding-top: var(--space-18);
+  }
+}

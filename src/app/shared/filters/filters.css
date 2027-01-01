@@ -1,0 +1,9 @@
+.toolbar {
+  display: flex;
+  /* Enlarged text needs a line for each. */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}

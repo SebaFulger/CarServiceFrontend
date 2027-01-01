@@ -1,0 +1,32 @@
+.who {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.who app-field + app-field {
+  margin-top: var(--space-3);
+}
+
+.link {
+  justify-self: start;
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.closed {
+  color: var(--color-warn);
+  font-weight: var(--weight-label);
+}
+
+/* Takes no room without a text, but is still there for a screen reader to hear the next one. */
+.closed:empty {
+  position: absolute;
+}
+
+.note {
+  color: var(--color-text-muted);
+}

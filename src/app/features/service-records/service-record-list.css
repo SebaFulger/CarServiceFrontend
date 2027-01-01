@@ -1,0 +1,78 @@
+app-search-field {
+  margin-bottom: var(--space-3);
+}
+
+app-pager {
+  margin-top: var(--space-3);
+}
+
+app-sort-select {
+  flex: 1 1 8rem;
+}
+
+.rows {
+  border-top: var(--rule);
+}
+
+.waiting li {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-bottom: var(--rule);
+}
+
+/* The other columns take what their content needs. What was done gets the most of the rest. */
+.work {
+  width: 30%;
+}
+
+.mechanic {
+  width: 17%;
+}
+
+/* Long notes are cut here and shown in full on the page of the work itself. */
+.done {
+  display: -webkit-box;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The plate says which car it is. The model is the first column to go when there is little room. */
+.car {
+  display: none;
+}
+
+@media (min-width: 90rem) {
+  .car {
+    display: table-cell;
+    width: 15%;
+  }
+
+  .mechanic {
+    width: 14%;
+  }
+}
+
+@media (min-width: 60rem) {
+  .waiting {
+    border: var(--rule);
+    background: var(--color-surface);
+  }
+
+  .waiting::before {
+    content: '';
+    display: block;
+    height: var(--size-touch);
+    border-bottom: var(--rule);
+  }
+
+  .waiting li {
+    grid-template-columns: 9rem 1fr;
+    align-items: center;
+    min-height: var(--size-row);
+    padding: 0 var(--space-4);
+  }
+}

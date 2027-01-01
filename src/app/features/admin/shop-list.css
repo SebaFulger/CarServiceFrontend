@@ -1,0 +1,91 @@
+.tools {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+app-pager {
+  margin-top: var(--space-3);
+}
+
+.name {
+  color: inherit;
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.rows {
+  border-top: var(--rule);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-height: 4.25rem;
+  padding-block: var(--space-2);
+  border-bottom: var(--rule);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* Beside the state as long as a name has room to be read, above it with enlarged text. */
+.who {
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.who strong {
+  display: block;
+  font-weight: var(--weight-strong);
+}
+
+.who span,
+.state {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.state.locked,
+.table .locked {
+  color: var(--color-warn);
+  font-weight: var(--weight-strong);
+}
+
+.state .blocked,
+.table .blocked {
+  display: block;
+  color: var(--color-warn);
+}
+
+/* Keeps the room of the table heading, or of the sort menu on a phone. */
+.waiting::before {
+  content: '';
+  display: block;
+  height: var(--size-touch);
+  border-bottom: var(--rule);
+}
+
+.waiting {
+  border-top: 0;
+}
+
+@media (min-width: 60rem) {
+  .tools {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .waiting {
+    border: var(--rule);
+    background: var(--color-surface);
+  }
+
+  .waiting .row {
+    min-height: var(--size-row);
+    padding-inline: var(--space-4);
+  }
+}

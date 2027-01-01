@@ -1,0 +1,87 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+a {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--size-row);
+  padding-block: var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a:hover {
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+}
+
+.when {
+  line-height: var(--size-plate);
+  white-space: nowrap;
+}
+
+.when strong {
+  font-size: var(--font-size-control);
+}
+
+.when span,
+.meta {
+  color: var(--color-text-muted);
+}
+
+.what,
+.rest {
+  display: grid;
+  align-content: start;
+  align-items: start;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+
+/* All of it is on the page of the appointment. */
+.notes {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.notes.brief {
+  -webkit-line-clamp: 1;
+}
+
+/* A name without a plate stands on the line of the time. */
+.what > .line {
+  min-height: var(--size-plate);
+}
+
+/* Where there is room, who it is for and what to do stand beside the car, and more of the day fits on the screen. */
+@container (min-width: 34rem) {
+  .what {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--space-5);
+  }
+
+  .rest {
+    padding-top: calc((var(--size-plate) - 1lh) / 2);
+  }
+}
+
+/* Enlarged text on a phone leaves no room for a column beside the time. */
+@container (max-width: 13rem) {
+  a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

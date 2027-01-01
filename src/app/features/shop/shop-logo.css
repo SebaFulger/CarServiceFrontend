@@ -1,0 +1,40 @@
+:host {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+/* On paper, as it is printed: a dark logo without a background could not be seen in the dark theme. */
+img {
+  max-width: min(100%, 15rem);
+  max-height: 6rem;
+  padding: var(--space-2);
+  border: var(--rule);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+}
+
+p {
+  color: var(--color-text-muted);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.hint {
+  font-size: var(--font-size-meta);
+}
+
+/* Easy to hit with a thumb. */
+app-notice .link {
+  display: block;
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}

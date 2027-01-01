@@ -1,0 +1,94 @@
+<div
+  class="grid numeric"
+  [style.--columns]="template()"
+  [style.--minutes]="length()"
+  [style.--lanes-in-all]="lanes()"
+>
+  <div class="heads" aria-hidden="true">
+    @for (column of columns(); track column.share.mechanic?.id) {
+      <p>{{ column.share.mechanic?.fullName ?? t('calendar.nobody') }}</p>
+    }
+  </div>
+  <div class="body">
+    <div class="hours" aria-hidden="true">
+      @for (row of rows(); track row.time) {
+        <p [class.closed]="!row.isOpen">
+          <span>{{ row.time }}</span>
+        </p>
+      }
+    </div>
+    @if (bookable()) {
+      <div class="columns" aria-hidden="true">
+        @for (column of columns(); track column.share.mechanic?.id) {
+          <div class="slots">
+            @if (column.share.timeOff === undefined) {
+              @for (time of slots(); track time) {
+                <a
+                  tabindex="-1"
+                  routerLink="/appointments/new"
+                  [queryParams]="{
+                    day: day(),
+                    startTime: time,
+                    mechanicId: column.share.mechanic?.id,
+                  }"
+                >
+                  {{ time }}
+                </a>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+    <ol class="columns">
+      @for (entry of daysOff(); track entry.timeOff.id) {
+        <li class="off" [style.grid-column]="entry.column">
+          <p>
+            <span class="visually-hidden">{{ entry.mechanic }}:</span>
+            <strong>{{ t('calendar.off') }}</strong>
+          </p>
+          @if (entry.timeOff.notes; as notes) {
+            <p>{{ notes }}</p>
+          }
+          @if (session.isOwner()) {
+            <button class="link" type="button" (click)="removed.emit(entry.timeOff)">
+              {{ t('timeOff.delete') }}
+              <span class="visually-hidden">{{ entry.mechanic }}</span>
+            </button>
+          }
+        </li>
+      }
+      @for (block of blocks(); track block.appointment.id) {
+        <li
+          [style.grid-column]="block.column"
+          [style.--from]="block.from"
+          [style.--length]="block.length"
+          [style.--lane]="block.lane"
+          [style.--lanes]="block.lanes"
+        >
+          <a
+            [class]="block.appointment.status"
+            [routerLink]="['/appointments', block.appointment.id]"
+          >
+            <span class="when">
+              <span
+                >{{ block.appointment.startTime
+                }}<span class="end">–{{ block.appointment.endTime }}</span></span
+              >&ngsp;
+              <!-- Nearly all of them are confirmed, so only the rest says where it stands. Screen readers hear it always. -->
+              <span [class.visually-hidden]="block.appointment.status === 'CONFIRMED'">{{
+                t(statusTexts[block.appointment.status])
+              }}</span>
+            </span>
+            &ngsp;<app-appointment-subject [appointment]="block.appointment" [small]="true" />
+            &ngsp;<span class="visually-hidden">{{ block.mechanic }}</span>
+            &ngsp;
+            @if (block.appointment.notes; as notes) {
+              <span class="notes">{{ notes }}</span>
+            }
+          </a>
+        </li>
+      }
+    </ol>
+  </div>
+</div>
