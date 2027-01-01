@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { setTimeout } from 'node:timers/promises';
 import { Clock, startApi } from '../support/clock';
 import { askDatabase, containerOf, docker } from '../support/containers';
 import { Mailbox } from '../support/mailbox';
 import { Records } from '../support/records';
 import { expect, openShop, test } from '../support/test';
 
-const SHOPS = 5;
+const SHOPS = 10;
 /** In one day, as many as a new shop may send (ADR 0024). */
 const CARS = 30;
 const KILLS = 10;
@@ -57,22 +56,25 @@ test('a reminder comes once at most, however often the API dies, and who got non
     return found.split('\n').filter((line) => line !== '');
   };
   const api = await containerOf('api');
-  // At ten they leave. Each time the API dies some milliseconds after another few are on their way.
+  const mail = await containerOf('mail');
+  // At ten they leave. Each time the mail server stops answering while they do, and the API dies waiting for it.
   const clock = await Clock.startingAt('2027-03-01', '10:00');
+  const waitFor = (count: () => Promise<number>, least: number) =>
+    expect.poll(count, { intervals: [20], timeout: 60_000 }).toBeGreaterThanOrEqual(least);
+  const countSent = async () => (await inStates('SENT')).length;
+  const countUnknown = async () => (await inStates('UNKNOWN')).length;
   for (let kill = 1; kill <= KILLS; kill++) {
-    const enough = Math.min(everybody.length - 1, (everybody.length / (KILLS + 1)) * kill);
-    await expect
-      .poll(async () => (await inStates('SENT', 'UNKNOWN')).length, {
-        ...{ intervals: [20], timeout: 120_000 },
-      })
-      .toBeGreaterThanOrEqual(Math.floor(enough));
-    await setTimeout(Math.random() * 100);
-    await docker('kill', api);
+    await waitFor(countSent, (await countSent()) + 1);
+    await docker('pause', mail);
+    try {
+      await waitFor(countUnknown, kill);
+      await docker('kill', api);
+    } finally {
+      await docker('unpause', mail);
+    }
     await startApi();
   }
-  await expect
-    .poll(async () => (await inStates('SENT', 'UNKNOWN')).length, { timeout: 120_000 })
-    .toBe(everybody.length);
+  await waitFor(async () => (await countSent()) + (await countUnknown()), everybody.length);
   // The next day nothing is made up for either.
   await clock.moveTo('2027-03-02', '10:05');
   await clock.letTheJobsRun();
@@ -83,18 +85,15 @@ test('a reminder comes once at most, however often the API dies, and who got non
   }
   const sent = await inStates('SENT');
   const unknown = await inStates('UNKNOWN');
+  const twice = [...arrived.values()].filter((count) => count > 1).length;
+  process.stdout.write(
+    `${everybody.length} due, ${KILLS} kills, ${sent.length} sent, ${unknown.length} unknown, ${twice} came twice\n`,
+  );
   expect(sent.length + unknown.length).toBe(everybody.length);
-  expect([...arrived].filter(([, count]) => count > 1)).toEqual([]);
+  expect(twice).toBe(0);
   expect(sent.filter((address) => arrived.get(address) !== 1)).toEqual([]);
-  // One at a time is on its way, so each time at most one can be lost.
-  expect(unknown.length).toBeLessThanOrEqual(KILLS);
-  test.info().annotations.push({
-    type: 'result',
-    description: `${everybody.length} due, ${sent.length} sent, ${unknown.length} unknown, of which ${
-      unknown.filter((address) => arrived.get(address) === 1).length
-    } had arrived, ${KILLS} kills`,
-  });
-  process.stdout.write(`${test.info().annotations.at(-1)?.description}\n`);
+  // One at a time is on its way, so each time it is one that nobody can know about.
+  expect(unknown).toHaveLength(KILLS);
 
   for (const { records, people } of shops) {
     const answer = await records().send('GET', '/reminders?told=false&size=100');
