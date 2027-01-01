@@ -103,6 +103,22 @@ describe('Session', () => {
     expect(session.status()).toBe('authenticated');
   });
 
+  it('waits for a CSRF cookie that the browser shows late', async () => {
+    localStorage.setItem(HINT, 'open');
+    const session = TestBed.inject(Session);
+
+    (await nextRequest('GET', '/api/v1/auth/csrf')).flush(null);
+    await new Promise((later) => setTimeout(later, 120));
+    TestBed.inject(HttpTestingController).expectNone(REFRESH);
+    document.cookie = 'XSRF-TOKEN=csrf-2; path=/';
+    const refresh = await nextRequest('POST', REFRESH);
+    expect(refresh.request.headers.get('X-XSRF-TOKEN')).toBe('csrf-2');
+    refresh.flush(sessionOf(currentUser()));
+    await session.settled;
+
+    expect(session.status()).toBe('authenticated');
+  });
+
   it('replaces a stale CSRF cookie and tries once more', async () => {
     const session = returningUser();
 
