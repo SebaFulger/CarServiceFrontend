@@ -61,6 +61,13 @@ admin is one row that `e2e/support/admin.ts` writes into its database, because n
 All tests share one address, and nginx takes 100 connections and three uploads at once from it. A browser opens six
 connections without HTTPS, so close the windows that a test no longer needs.
 
+`e2e/speed/` measures how long the first visit takes on a phone: how long until a page is there and reacts, over 4G and slow
+4G, and what had to be loaded for it. The specification wants less than 3 s over 4G. Add a third file to the two above,
+`-f "../car-service-frontend l/e2e/speed/compose.yaml"`, and start it with
+`E2E_SLOWDOWN=4 npm run e2e`. The processor is made that many times slower: 4 is usual for a mid-range phone, and on a fast Mac
+6 is closer to one. `E2E_SECURE_URL` is the address if it is not `https://carservice.localhost:8443`. Nothing else may run
+meanwhile.
+
 `ci/verify.sh` runs all the checks of the code that the workflow runs. The web app is published together with the API, by
 the workflow in the repository of the API.
 

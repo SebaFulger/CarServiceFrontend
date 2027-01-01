@@ -4,6 +4,10 @@ export const SITE = process.env['E2E_URL'] ?? 'http://localhost:8480';
 export const MAILBOX = process.env['E2E_MAIL_URL'] ?? 'http://localhost:8425';
 /** Where WebKit is, if it runs in the container of webkit.sh. */
 export const WEBKIT = process.env['E2E_WEBKIT'];
+/** The same site as a server has it. Needs speed/compose.yaml. */
+export const SECURE_SITE = process.env['E2E_SECURE_URL'] ?? 'https://carservice.localhost:8443';
+/** How many times faster this machine is than a mid-range phone. Given only for the tests in speed/, see README.md. */
+export const SLOWDOWN = Number(process.env['E2E_SLOWDOWN']);
 
 /** Runs once before all tests, so that a missing stack is one clear message and not a failure of every test. */
 export default async function requireStack(): Promise<void> {

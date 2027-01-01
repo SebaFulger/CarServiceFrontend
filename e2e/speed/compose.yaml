@@ -1,0 +1,24 @@
+# The web app as a server serves it: over HTTPS, and so with HTTP/2. A browser gets many small files in a very different time
+# that way. Added with a third -f after e2e/compose.yaml. Paths start in the main folder of the API.
+services:
+  https:
+    extends: { file: compose.yaml, service: web }
+    # Exactly the one that is served over HTTP.
+    depends_on: [pebble]
+    image: ${COMPOSE_PROJECT_NAME}-web
+    build: !reset null
+    networks:
+      front: { aliases: [carservice.localhost] }
+    ports: !override ['127.0.0.1:${HTTPS_PORT:-8443}:8443']
+    environment:
+      SITE_SCHEME: https
+      SITE_DOMAIN: carservice.localhost
+      ACME_EMAIL: admin@carservice.test
+      ACME_DIRECTORY: https://pebble:14000/dir
+    volumes: ['./ci/check/pebble-ca.pem:/etc/ssl/certs/ca-certificates.crt:ro']
+    tmpfs: ['/var/lib/acme:uid=101']
+
+  # Gives out the certificate.
+  pebble:
+    extends: { file: ci/check/compose.yaml, service: pebble }
+    volumes: !override ['./ci/check/pebble.json:/pebble.json:ro']

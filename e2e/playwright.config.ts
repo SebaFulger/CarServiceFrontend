@@ -1,6 +1,6 @@
 import { platform } from 'node:process';
 import { defineConfig, devices } from '@playwright/test';
-import { SITE, WEBKIT } from './support/stack';
+import { SITE, SLOWDOWN, WEBKIT } from './support/stack';
 
 /**
  * These take the longest, and what they look at depends on the size of the screen. So each runs on one desktop and on one
@@ -9,8 +9,10 @@ import { SITE, WEBKIT } from './support/stack';
 const ONCE_FOR_EACH_SIZE = ['day.spec.ts', 'week.spec.ts', '*accessibility.spec.ts'];
 /** These move the clock of the whole stack, which has to run with week/compose.yaml, so they run alone. */
 const MOVES_THE_CLOCK = process.env['E2E_CLOCK'] !== undefined;
+/** These measure time, so nothing may run next to them. A phone is what they ask about, and only Chromium can be slowed down. */
+const MEASURES = SLOWDOWN > 0;
 /** For each browser, because a list of its own replaces the one for all. */
-const NOT_NOW = MOVES_THE_CLOCK ? [] : ['**/week/**'];
+const NOT_NOW = MOVES_THE_CLOCK || MEASURES ? [] : ['**/week/**', '**/speed/**'];
 
 const PROJECTS = [
   { name: 'chromium', use: devices['Desktop Chrome'], testIgnore: NOT_NOW },
@@ -29,8 +31,8 @@ const PROJECTS = [
 ];
 
 export default defineConfig({
-  testDir: MOVES_THE_CLOCK ? 'week' : '.',
-  workers: MOVES_THE_CLOCK ? 1 : undefined,
+  testDir: MOVES_THE_CLOCK ? 'week' : MEASURES ? 'speed' : '.',
+  workers: MOVES_THE_CLOCK || MEASURES ? 1 : undefined,
   outputDir: 'results',
   globalSetup: './support/stack.ts',
   fullyParallel: true,
@@ -46,6 +48,9 @@ export default defineConfig({
       WEBKIT === undefined ? undefined : { wsEndpoint: WEBKIT, exposeNetwork: '<loopback>' },
   },
   projects: PROJECTS.filter(({ name }) => {
+    if (MEASURES) {
+      return name === 'chromium-phone';
+    }
     const inWebKit = name.startsWith('webkit');
     return WEBKIT === undefined ? !inWebKit || platform !== 'darwin' : inWebKit;
   }),
