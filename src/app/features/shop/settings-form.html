@@ -74,6 +74,11 @@
               {{ t('notices.premium') }}
               <a class="link" routerLink="/shop/edit">{{ t('notices.changePhone') }}</a>
             </app-notice>
+          } @else if (known.settings.barrier === 'PAUSED') {
+            <app-notice kind="info">
+              {{ t('notices.paused') }}
+              <a class="link" routerLink="/due">{{ t('notices.toCalls') }}</a>
+            </app-notice>
           }
           @if (known.shop.phone === undefined) {
             <a class="link" routerLink="/shop/edit">{{ t('notices.phoneFirst') }}</a>

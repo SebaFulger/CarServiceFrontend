@@ -19,6 +19,7 @@ import { SortHeader } from '../../shared/table/sort-header';
 import { SortSelect } from '../../shared/table/sort-select';
 import { nextSorting, readSorting, SortOptions } from '../../shared/table/sorting';
 import { AdminClient } from './admin-client';
+import { FeatureList } from './feature-list';
 import { STATE_FILTERS, STATE_TEXTS } from './state-texts';
 
 const SORTS: SortOptions<AdminShopSort> = {
@@ -28,10 +29,14 @@ const SORTS: SortOptions<AdminShopSort> = {
 const EVERY_STATE = 'ALL';
 const STATES = Object.keys(STATE_TEXTS) as ShopState[];
 
-/** Which shops exist and how much they use. Nothing about their customers, vehicles, work or people. */
+/**
+ * What is switched off for everybody, and which shops exist and how much they use. Nothing about their customers, vehicles,
+ * work or people.
+ */
 @Component({
   selector: 'app-shop-list',
   imports: [
+    FeatureList,
     Message,
     Page,
     Pager,

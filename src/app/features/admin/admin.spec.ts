@@ -8,7 +8,7 @@ import { fakeFetch, FetchCall } from '../../../testing/fake-fetch';
 import { usePhone } from '../../../testing/media';
 import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { pageOf } from '../../../testing/records';
-import { AdminShop } from '../../core/api/models';
+import { AdminShop, FeatureState } from '../../core/api/models';
 import { AppRestart } from '../../core/layout/app-restart';
 import { Session } from '../../core/session/session';
 
@@ -42,6 +42,43 @@ const SUD: AdminShop = {
   lastSignInAt: undefined,
   version: 9,
 };
+
+/** Everything is on, and only uploads have been off before. */
+const FEATURES: FeatureState[] = [
+  { feature: 'REGISTRATION', enabled: true, changes: [] },
+  { feature: 'CUSTOMER_MESSAGES', enabled: true, changes: [] },
+  { feature: 'SMS', enabled: true, changes: [] },
+  {
+    feature: 'UPLOADS',
+    enabled: true,
+    changes: [
+      {
+        enabled: true,
+        reason: 'Stocarea merge din nou.',
+        changedAt: '2026-12-20T09:30:00Z',
+        changedBy: 'admin@carservice.test',
+      },
+      { enabled: false, reason: 'Stocarea nu răspunde.', changedAt: '2026-12-20T08:00:00Z' },
+    ],
+  },
+  { feature: 'PHONE_NOTIFICATIONS', enabled: true, changes: [] },
+];
+const WITHOUT_SMS = FEATURES.map((state): FeatureState =>
+  state.feature === 'SMS'
+    ? {
+        ...state,
+        enabled: false,
+        changes: [
+          {
+            enabled: false,
+            reason: 'Furnizorul trimite de două ori.',
+            changedAt: '2026-12-22T07:05:00Z',
+            changedBy: 'admin@carservice.test',
+          },
+        ],
+      }
+    : state,
+);
 
 describe('the admin area', () => {
   let network: ReturnType<typeof fakeFetch>;
@@ -79,6 +116,21 @@ describe('the admin area', () => {
     return user;
   }
 
+  function calledAt(path: string): FetchCall {
+    const call = network.all.find(({ url }) => url.pathname === path);
+    if (call === undefined) {
+      throw new Error(`Nobody has asked for ${path}`);
+    }
+    return call;
+  }
+
+  async function openFeature(feature: string, features = FEATURES): Promise<UserEvent> {
+    const user = await openApp(`/admin/features/${feature}`);
+    await enter(user);
+    (await network.next('GET', `${API}/features`)).answer(200, features);
+    return user;
+  }
+
   it('lets nobody in without an account of its own', async () => {
     const user = await openApp('/admin');
     const call = await signIn(user);
@@ -109,7 +161,8 @@ describe('the admin area', () => {
     expect(textOf(sud)).toContain('Închis');
     expect(textOf(sud)).toContain('Nu se știe');
 
-    const [login, list] = network.all;
+    const [login] = network.all;
+    const list = calledAt(`${API}/shops`);
     expect(login.headers.has('Authorization')).toBe(false);
     expect(list.headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
     expect(Object.fromEntries(list.url.searchParams)).toEqual({
@@ -399,5 +452,92 @@ describe('the admin area', () => {
     );
     expect(screen.queryByLabelText('Motivul')).toBeNull();
     expect(screen.getByRole('link', { name: /Service-uri/ }).getAttribute('href')).toBe('/admin');
+  });
+
+  describe('what is on or off for everybody', () => {
+    it('comes first, with what is off, since when and why', async () => {
+      await openList();
+      (await network.next('GET', `${API}/features`)).answer(200, WITHOUT_SMS);
+
+      const sms = await screen.findByRole('link', { name: /^SMS-uri/ });
+      expect(textOf(sms)).toBe(
+        'SMS-uri Oprit din 22 dec. 2026, 09:05 Furnizorul trimite de două ori.',
+      );
+      expect(textOf(screen.getByRole('link', { name: /^Service-uri noi/ }))).toMatch(
+        /^Service-uri noi ?Pornit$/,
+      );
+      const first = screen.getAllByRole('heading', { level: 2 }).map(textOf);
+      expect(first).toEqual(['Pornit sau oprit pentru toți', 'Service-uri']);
+    });
+
+    it('can be asked for again without the shops', async () => {
+      const user = await openList();
+      (await network.next('GET', `${API}/features`)).lose();
+      await user.click(await screen.findByRole('button', { name: 'Încearcă din nou' }));
+      (await network.next('GET', `${API}/features`)).answer(200, FEATURES);
+
+      expect(await screen.findByRole('link', { name: /^SMS-uri/ })).toBeTruthy();
+    });
+
+    it('is switched off only for a reason', async () => {
+      const user = await openFeature('SMS');
+      const button = await screen.findByRole('button', { name: 'Oprește pentru toți' });
+      expect(screen.getByText(/^Cine a acceptat și email primește email/)).toBeTruthy();
+      await user.click(button);
+      const reason = screen.getByLabelText('Motivul');
+      await waitFor(() => {
+        expect(mistakeIn(reason)).toBe('Completează acest câmp.');
+      });
+      await user.type(reason, 'Furnizorul trimite  de două ori.');
+      await user.click(button);
+
+      const call = await network.next('PUT', `${API}/features/SMS`);
+      expect(call.headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
+      expect(call.body).toEqual({ enabled: false, reason: 'Furnizorul trimite de două ori.' });
+      call.answer(200, WITHOUT_SMS[2]);
+      await waitFor(() => {
+        expect(address()).toBe('/admin');
+        expect(document.querySelector('ion-toast')?.message).toBe('SMS-uri: oprit pentru toți.');
+      });
+    });
+
+    it('is switched on again, and says who did what before', async () => {
+      const user = await openFeature('SMS', WITHOUT_SMS);
+      expect(textOf(await screen.findByRole('listitem'))).toMatch(
+        /^Oprit 22 dec\. 2026, 09:05 Furnizorul trimite de două ori\. ?admin@carservice\.test$/,
+      );
+      await user.type(screen.getByLabelText('Motivul'), 'Merge din nou.');
+      await user.click(screen.getByRole('button', { name: 'Pornește din nou' }));
+
+      const call = await network.next('PUT', `${API}/features/SMS`);
+      expect(call.body).toEqual({ enabled: true, reason: 'Merge din nou.' });
+    });
+
+    it('names an admin who is gone as that', async () => {
+      await openFeature('UPLOADS');
+
+      const [, first] = await screen.findAllByRole('listitem');
+      expect(textOf(first)).toContain('un cont de administrator care nu mai există');
+    });
+
+    it('looks how it is now after an answer got lost, and keeps the reason', async () => {
+      const user = await openFeature('SMS');
+      await user.type(await screen.findByLabelText('Motivul'), REASON);
+      await user.click(screen.getByRole('button', { name: 'Oprește pentru toți' }));
+      (await network.next('PUT', `${API}/features/SMS`)).lose();
+
+      await user.click(await screen.findByRole('button', { name: 'Vezi starea de acum' }));
+      (await network.next('GET', `${API}/features`)).answer(200, WITHOUT_SMS);
+      expect(await screen.findByText('Datele sunt cele de acum. Stare: Oprit.')).toBeTruthy();
+      expect(screen.getByLabelText<HTMLTextAreaElement>('Motivul').value).toBe(REASON);
+      expect(screen.getByRole('button', { name: 'Pornește din nou' })).toBeTruthy();
+    });
+
+    it('is not there under another name', async () => {
+      await openFeature('NOTHING');
+
+      expect(await screen.findByText('Nu am găsit ce ai căutat.')).toBeTruthy();
+      expect(screen.queryByLabelText('Motivul')).toBeNull();
+    });
   });
 });

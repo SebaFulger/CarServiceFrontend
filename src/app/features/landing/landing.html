@@ -6,11 +6,20 @@
       <h1 appPageHeading>{{ t('landing.heading') }}</h1>
       <p class="lead">{{ t('landing.lead') }}</p>
       <div class="ways">
-        <a class="button button-large" routerLink="/register">{{ t('landing.register') }}</a>
-        <a class="button button-large button-quiet" routerLink="/sign-in">
+        @if (available.registration()) {
+          <a class="button button-large" routerLink="/register">{{ t('landing.register') }}</a>
+        }
+        <a
+          class="button button-large"
+          routerLink="/sign-in"
+          [class.button-quiet]="available.registration()"
+        >
           {{ t('auth.signIn') }}
         </a>
       </div>
+      @if (!available.registration()) {
+        <p class="closed">{{ t('auth.registrationClosed') }}</p>
+      }
     </div>
 
     <section class="example" aria-labelledby="example">

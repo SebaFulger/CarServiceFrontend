@@ -9,6 +9,15 @@
         (editAddress)="sentTo.set(undefined)"
       />
     </section>
+  } @else if (!available.registration()) {
+    <section>
+      <h1 appPageHeading>{{ t('auth.registerTitle') }}</h1>
+      <p>{{ t('auth.registrationClosed') }}</p>
+      <p class="other">
+        {{ t('auth.haveAccount') }}
+        <a class="link" routerLink="/sign-in">{{ t('auth.signIn') }}</a>
+      </p>
+    </section>
   } @else {
     <form [formGroup]="form" [appSaveForm]="register">
       <h1 appPageHeading>{{ t('auth.registerTitle') }}</h1>

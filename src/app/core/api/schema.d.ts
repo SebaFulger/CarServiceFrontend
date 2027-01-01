@@ -4,6 +4,71 @@
  */
 
 export interface paths {
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the API and its database answer
+         * @description For a monitor outside of the server. 204 is the only good answer: without the database it is a 500, and without the API
+         *     a 502 from the proxy. Says nothing else, neither a version nor what is wrong. `HEAD` works as well.
+         */
+        get: operations["getHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What can be used right now
+         * @description So that a page can say so before somebody fills in a form or takes a photo. Ask when the page opens, and do not keep the
+         *     answer for longer than a minute. If this request fails, show the page as if everything were on: the operation itself
+         *     still refuses.
+         */
+        get: operations["getFeatures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/legal/{document}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Terms, privacy policy, processing agreement or cookies
+         * @description The text as it counts now, with the operator and the companies that work for it as this server is configured. The apps
+         *     show it from here too, so that an old app never shows an old text. Web pages, the same in the apps: `/terms`,
+         *     `/privacy`, `/data-processing`, `/cookies`.
+         */
+        get: operations["getLegalDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -19,6 +84,8 @@ export interface paths {
          *     nothing about the shop or the person is asked: anyone can name any address. The email that follows either has a
          *     link, valid for 48 hours, or says that the address already has an account. Every link that was sent works until
          *     one of them has been used. After three in an hour, no other email follows, but those three still work.
+         *
+         *     403 `REGISTRATION_CLOSED` while a platform admin has switched off new shops, whatever the email.
          */
         post: operations["registerShop"];
         delete?: never;
@@ -39,7 +106,8 @@ export interface paths {
         /**
          * The address behind a link for a new shop
          * @description Called from a button on the page behind the link, because mail scanners open links by themselves. 404
-         *     `LINK_NOT_VALID` also if the email has got an account in the meantime.
+         *     `LINK_NOT_VALID` also if the email has got an account in the meantime. 403 `REGISTRATION_CLOSED` while new shops are
+         *     switched off, before the link is looked at. It works again afterwards, if its 48 hours are not over.
          */
         post: operations["lookUpRegistration"];
         delete?: never;
@@ -60,7 +128,7 @@ export interface paths {
         /**
          * Create the shop and its first owner
          * @description The names and the password come from whoever reads the mailbox, and from nobody else. Does not sign in. 404 `LINK_NOT_VALID` also if the email has got an account in the meantime,
-         *     which is what the first of several links does to the others.
+         *     which is what the first of several links does to the others. 403 `REGISTRATION_CLOSED` as in `lookUpRegistration`.
          */
         post: operations["confirmRegistration"];
         delete?: never;
@@ -619,6 +687,27 @@ export interface paths {
          *     Of two numbers in one field neither may.
          */
         put: operations["updateShopSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shop/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Accept the terms and the processing agreement for the shop
+         * @description Roles: OWNER. For the version in `termsToAccept` of `CurrentUser`. Once is enough for a shop, whichever owner it was, and a
+         *     second time changes nothing. 409 `STALE_VERSION` if another version counts by now, or none: load the user again.
+         */
+        put: operations["acceptTerms"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1312,6 +1401,9 @@ export interface paths {
          *
          *     For every customer of this shop with the address that the message went to, or with the email or phone of its customer: it
          *     is a person who says no, whatever the shop has noted them as.
+         *
+         *     429 `RATE_LIMITED` also if another stop for the same shop takes too long. Some of the customers are stopped by then, and
+         *     the same link does the rest when it is pressed again.
          */
         post: operations["stopMessages"];
         delete?: never;
@@ -1533,7 +1625,8 @@ export interface paths {
          *     - 404 `VEHICLE_NOT_FOUND`, or `SERVICE_RECORD_NOT_FOUND` also if the job belongs to another vehicle.
          *     - 409 `STORAGE_FULL`: the shop has used its 5 GB, or more than 10 GB of its deleted files still wait for their 30
          *       days.
-         *     - 503 `UPLOADS_UNAVAILABLE`: the storage or the scanner does not answer, or is not configured.
+         *     - 503 `UPLOADS_UNAVAILABLE`: the storage or the scanner does not answer or is not configured, or a platform admin has
+         *       switched uploads off. An app keeps the photo and tries again later.
          *
          *     Renew the access token first if it has less than a minute left. nginx refuses an expired one while the file is
          *     still being sent, and Safari then reports a network error instead of the 401.
@@ -1999,10 +2092,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What can be switched off for everybody
+         * @description All of them, in the order of `Feature`. `enabled` says what an admin allows. A feature without its settings on the server,
+         *     such as SMS without a provider, stays off whatever this says.
+         */
+        get: operations["listFeatures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/features/{feature}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch a feature off or on for everybody
+         * @description Counts within 10 seconds on every instance, without a deploy. What is already so stays as it is, and the reason is not
+         *     noted then. If two admins differ at the same moment, the last one counts and both are in `changes`.
+         */
+        put: operations["switchFeature"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Features: {
+            /** @description Whether new shops can be made. */
+            registration: boolean;
+            /** @description Whether photos, documents and logos can be sent. Files that are there can be read either way. */
+            uploads: boolean;
+        };
+        /** @enum {string} */
+        LegalDocumentKind: "TERMS" | "PRIVACY" | "DATA_PROCESSING" | "COOKIES";
+        LegalDocument: {
+            document: components["schemas"]["LegalDocumentKind"];
+            /**
+             * Format: date
+             * @description The day from which this text counts.
+             */
+            version: string;
+            /**
+             * @description No lawyer has approved this version yet, or the server does not say who the operator is. The page says so above the text,
+             *     and nobody is asked to accept it.
+             */
+            draft: boolean;
+            title: string;
+            sections: components["schemas"]["LegalSection"][];
+        };
+        LegalSection: {
+            /** @description Left out for what stands before the first heading. */
+            heading?: string;
+            blocks: components["schemas"]["LegalBlock"][];
+        };
+        /**
+         * @description Plain text, never HTML. `PARAGRAPH` has `text`, `LIST` has `items`, `TABLE` has `header` and `rows`, each row with as many
+         *     cells as the header.
+         */
+        LegalBlock: {
+            kind: components["schemas"]["LegalBlockKind"];
+            text?: string;
+            items?: string[];
+            header?: string[];
+            rows?: string[][];
+        };
+        /** @enum {string} */
+        LegalBlockKind: "PARAGRAPH" | "LIST" | "TABLE";
+        AcceptTermsRequest: {
+            /** Format: date */
+            version: string;
+        };
+        /**
+         * @description What a platform admin can switch off for all shops at once.
+         *
+         *     - `REGISTRATION`: new shops. Off, `registerShop`, `lookUpRegistration` and `confirmRegistration` answer 403
+         *       `REGISTRATION_CLOSED`. Colleagues can still be invited.
+         *     - `CUSTOMER_MESSAGES`: all messages to customers. Off, every shop has the barrier `PAUSED`.
+         *     - `SMS`: off, as if the server had no provider. Who has agreed to email gets that.
+         *     - `UPLOADS`: off, as if the server had no storage for new files. Those that are there can be read.
+         *     - `PHONE_NOTIFICATIONS`: notifications to colleagues. Off, none leaves and none comes later. The pages have it all.
+         * @enum {string}
+         */
+        Feature: "REGISTRATION" | "CUSTOMER_MESSAGES" | "SMS" | "UPLOADS" | "PHONE_NOTIFICATIONS";
+        FeatureState: {
+            feature: components["schemas"]["Feature"];
+            /** @description True until somebody switches it off for the first time. */
+            enabled: boolean;
+            /** @description The last ten, newest first. */
+            changes: components["schemas"]["FeatureChange"][];
+        };
+        FeatureChange: {
+            enabled: boolean;
+            reason: string;
+            /** Format: date-time */
+            changedAt: string;
+            /** @description Email of the platform admin. Left out if the account is gone. */
+            changedBy?: string;
+        };
+        SwitchFeatureRequest: {
+            enabled: boolean;
+            /** @description Only platform admins read it. */
+            reason: string;
+        };
         ApiError: {
             /** Format: int32 */
             status: number;
@@ -2014,7 +2226,7 @@ export interface components {
             requestId: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "SHOP_CLOSED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "MAINTENANCE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "TIME_OFF_NOT_FOUND" | "ATTACHMENT_NOT_FOUND" | "SHARE_LINK_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "SHOP_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "MECHANIC_BUSY" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "STORAGE_FULL" | "FILE_NOT_ACCEPTED" | "EXPORT_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CLIENT_TOO_OLD" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR" | "UPLOADS_UNAVAILABLE";
+        ErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "SESSION_ENDED" | "FORBIDDEN" | "CSRF_FAILED" | "ACCOUNT_DISABLED" | "SHOP_SUSPENDED" | "SHOP_CLOSED" | "REGISTRATION_CLOSED" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "VEHICLE_NOT_FOUND" | "SERVICE_RECORD_NOT_FOUND" | "JOB_TEMPLATE_NOT_FOUND" | "MAINTENANCE_NOT_FOUND" | "APPOINTMENT_NOT_FOUND" | "TIME_OFF_NOT_FOUND" | "ATTACHMENT_NOT_FOUND" | "SHARE_LINK_NOT_FOUND" | "USER_NOT_FOUND" | "INVITATION_NOT_FOUND" | "SHOP_NOT_FOUND" | "LINK_NOT_VALID" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "EMAIL_TAKEN" | "LICENSE_PLATE_TAKEN" | "VIN_TAKEN" | "TEMPLATE_NAME_TAKEN" | "MECHANIC_BUSY" | "STALE_VERSION" | "LAST_OWNER" | "MILEAGE_CONFLICT" | "CURRENCY_LOCKED" | "STORAGE_FULL" | "FILE_NOT_ACCEPTED" | "EXPORT_TOO_LARGE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "CLIENT_TOO_OLD" | "TOO_MANY_ATTEMPTS" | "RATE_LIMITED" | "INTERNAL_ERROR" | "UPLOADS_UNAVAILABLE";
         FieldError: {
             /** @description JSON property, query parameter or path parameter, spelled as the client sent it. */
             field: string;
@@ -2047,6 +2259,12 @@ export interface components {
         };
         RegistrationPreview: {
             email: string;
+            /**
+             * Format: date
+             * @description The version of the terms and the processing agreement that the owner has to accept with a tick. Left out as long as the
+             *     texts are a draft: then the page only links to them.
+             */
+            termsVersion?: string;
         };
         ConfirmRegistrationRequest: {
             token: string;
@@ -2055,6 +2273,12 @@ export interface components {
             password: components["schemas"]["Password"];
             /** @description Of the shop to begin with. */
             language: components["schemas"]["Language"];
+            /**
+             * Format: date
+             * @description `termsVersion` of `RegistrationPreview`, if the owner has ticked it. Without it, or with another version than the one that
+             *     counts now, the shop is created as well, and the owner is asked after signing in (`termsToAccept`).
+             */
+            acceptedTerms?: string;
         };
         LinkRequest: {
             token: string;
@@ -2114,6 +2338,12 @@ export interface components {
             shop: components["schemas"]["ShopSummary"];
             /** Format: int32 */
             version: number;
+            /**
+             * Format: date
+             * @description Only for an owner whose shop has not accepted the terms and the processing agreement that count now: their version. Show
+             *     it until it is accepted (`acceptTerms`), and keep nobody from working meanwhile.
+             */
+            termsToAccept?: string;
         };
         UpdateCurrentUserRequest: {
             fullName: string;
@@ -2876,7 +3106,7 @@ export interface components {
          *     A shop has fewer for its first 14 days together, and both numbers are about those days until they are over.
          */
         SmsUsage: {
-            /** @description False if the server has no SMS provider. */
+            /** @description False if the server has no SMS provider, or if a platform admin has switched SMS off. */
             available: boolean;
             /**
              * Format: int32
@@ -2906,7 +3136,7 @@ export interface components {
              * @description -1 as long as nobody has saved any.
              */
             version: number;
-            /** @description Why this shop sends nothing at all, whatever `notices` says. One of the first two, or left out. */
+            /** @description Why this shop sends nothing at all, whatever `notices` says. One of the first three, or left out. */
             barrier?: components["schemas"]["MessageBarrier"];
         };
         UpdateShopSettingsRequest: {
@@ -3099,14 +3329,16 @@ export interface components {
          * @description Why no message reaches a customer. If several apply, the first in this list.
          *
          *     - `BLOCKED_BY_PLATFORM`: a platform admin has stopped all messages of this shop. `PREMIUM_NUMBER`: the phone of the shop
-         *       begins with `090`, so it sends none. These two are about the shop.
+         *       begins with `090`, so it sends none. `PAUSED`: a platform admin has switched messages off for all shops, for a time.
+         *       What waited before leaves afterwards, if it is still true. These three are about the shop.
          *     - `NO_CUSTOMER`: the appointment has no customer from the list.
          *     - `ARCHIVED`: the customer is.
          *     - `SWITCHED_OFF`: the shop does not send messages about this. For a customer: about nothing.
          *     - `STOPPED`: they used the link in a message. `NO_CONSENT`: they have not agreed to SMS or email.
          *     - `ADDRESS_REFUSED`: the email or number they agreed to was refused before. `NO_MOBILE_NUMBER`: their number cannot get an
-         *       SMS. `SMS_OFF`: they agreed only to SMS, and this server sends none. `NO_ADDRESS`: what they agreed to is missing.
-         *     - `LIMIT`: the shop or the customer has had too many today, or there is no SMS left this month.
+         *       SMS. `SMS_OFF`: they agreed only to SMS, and this server sends none, or none for now. `NO_ADDRESS`: what they agreed to is missing.
+         *     - `LIMIT`: the shop or the customer has had too many today, the shop has no SMS left this month, or all shops together
+         *       have used up the SMS of the day.
          *     - `TOO_LATE`: it would leave only when they have to be here already, or count on it.
          *     - `NOT_TOLD`: no message about this has reached them, and none follows. The list of messages says why, if there was one.
          *     - `NO_ANSWER`: the last message may have arrived or not.
@@ -3114,7 +3346,7 @@ export interface components {
          *     The last four are only about an appointment.
          * @enum {string}
          */
-        MessageBarrier: "BLOCKED_BY_PLATFORM" | "PREMIUM_NUMBER" | "NO_CUSTOMER" | "ARCHIVED" | "SWITCHED_OFF" | "STOPPED" | "NO_CONSENT" | "ADDRESS_REFUSED" | "NO_MOBILE_NUMBER" | "SMS_OFF" | "NO_ADDRESS" | "LIMIT" | "TOO_LATE" | "NOT_TOLD" | "NO_ANSWER";
+        MessageBarrier: "BLOCKED_BY_PLATFORM" | "PREMIUM_NUMBER" | "PAUSED" | "NO_CUSTOMER" | "ARCHIVED" | "SWITCHED_OFF" | "STOPPED" | "NO_CONSENT" | "ADDRESS_REFUSED" | "NO_MOBILE_NUMBER" | "SMS_OFF" | "NO_ADDRESS" | "LIMIT" | "TOO_LATE" | "NOT_TOLD" | "NO_ANSWER";
         /**
          * @description `REMINDER` comes the day before, or on the day itself, if they have heard nothing since.
          * @enum {string}
@@ -3578,7 +3810,7 @@ export interface components {
                 "application/json": components["schemas"]["ApiError"];
             };
         };
-        /** @description `FORBIDDEN`, `CSRF_FAILED`, `ACCOUNT_DISABLED`, `SHOP_SUSPENDED` or `SHOP_CLOSED` */
+        /** @description `FORBIDDEN`, `CSRF_FAILED`, `ACCOUNT_DISABLED`, `SHOP_SUSPENDED`, `SHOP_CLOSED` or `REGISTRATION_CLOSED` */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
@@ -3654,6 +3886,71 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Both answer */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getFeatures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Features */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Features"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getLegalDocument: {
+        parameters: {
+            query: {
+                language: components["schemas"]["Language"];
+            };
+            header?: never;
+            path: {
+                document: components["schemas"]["LegalDocumentKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalDocument"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     registerShop: {
         parameters: {
             query?: never;
@@ -3674,6 +3971,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Error"];
         };
     };
@@ -3699,6 +3997,7 @@ export interface operations {
                     "application/json": components["schemas"]["RegistrationPreview"];
                 };
             };
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
@@ -3723,6 +4022,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
@@ -4474,6 +4774,30 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ShopSettings"];
                 };
+            };
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    acceptTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
@@ -5446,6 +5770,7 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
             default: components["responses"]["Error"];
         };
     };
@@ -6426,6 +6751,54 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listFeatures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Features */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureState"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    switchFeature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feature: components["schemas"]["Feature"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchFeatureRequest"];
+            };
+        };
+        responses: {
+            /** @description As it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureState"];
+                };
+            };
             default: components["responses"]["Error"];
         };
     };

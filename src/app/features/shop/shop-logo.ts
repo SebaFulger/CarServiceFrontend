@@ -10,6 +10,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { arrival } from '../../core/api/arrival';
 import { Attempt } from '../../core/api/attempt';
+import { Available } from '../../core/api/available';
 import { FilesApi } from '../../core/api/files-api';
 import { Shop } from '../../core/api/models';
 import { passesByItself } from '../../core/api/problem';
@@ -33,18 +34,20 @@ import { Notice } from '../../shared/notice/notice';
     }
     @if (session.isOwner()) {
       <div class="ways">
-        <button
-          class="button button-quiet"
-          type="button"
-          [attr.aria-disabled]="change.busy() || null"
-          (click)="change.busy() || picker.click()"
-        >
-          {{
-            change.busy()
-              ? t('shop.logoSaving')
-              : t(shop().logoUrl ? 'shop.logoReplace' : 'shop.logoAdd')
-          }}
-        </button>
+        @if (available.uploads()) {
+          <button
+            class="button button-quiet"
+            type="button"
+            [attr.aria-disabled]="change.busy() || null"
+            (click)="change.busy() || picker.click()"
+          >
+            {{
+              change.busy()
+                ? t('shop.logoSaving')
+                : t(shop().logoUrl ? 'shop.logoReplace' : 'shop.logoAdd')
+            }}
+          </button>
+        }
         @if (shop().logoUrl) {
           <button
             class="button button-danger"
@@ -63,7 +66,7 @@ import { Notice } from '../../shared/notice/notice';
         accept="image/jpeg,image/png,image/webp"
         (change)="choose(picker)"
       />
-      <p class="hint">{{ t('shop.logoHint') }}</p>
+      <p class="hint">{{ t(available.uploads() ? 'shop.logoHint' : 'shop.logoOff') }}</p>
       @if (mistake(); as mistake) {
         <app-notice>
           {{ mistake }}
@@ -86,6 +89,7 @@ export class ShopLogo {
 
   protected readonly session = inject(Session);
   protected readonly t = inject(Texts).t;
+  protected readonly available = inject(Available);
   private readonly filesApi = inject(FilesApi);
   private readonly overlays = inject(Overlays);
   private readonly problemTexts = inject(ProblemTexts);
@@ -113,6 +117,12 @@ export class ShopLogo {
     return problem && passesByItself(problem) ? this.prepared() : undefined;
   });
   private asked = false;
+
+  constructor() {
+    if (this.session.isOwner()) {
+      this.available.ask();
+    }
+  }
 
   /** An address works for five minutes, and the phone may have been locked before the picture was loaded. */
   protected addressEnded(): void {

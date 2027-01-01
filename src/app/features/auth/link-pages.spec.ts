@@ -5,6 +5,7 @@ import { bodyOf, currentUser, loseConnection, nextRequest, refuse } from '../../
 import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { INVITATION } from '../../../testing/records';
 import { routes } from '../../app.routes';
+import { RegistrationPreview } from '../../core/api/models';
 
 const AUTH = '/api/v1/auth';
 const ME = '/api/v1/users/me';
@@ -22,9 +23,12 @@ function press(user: UserEvent, name: string): Promise<void> {
 }
 
 /** Goes behind the link of a registration and fills in everything but the password. */
-async function openRegistration(user: UserEvent, email = 'ioana@atelier-nord.test'): Promise<void> {
+async function openRegistration(
+  user: UserEvent,
+  changes: Partial<RegistrationPreview> = {},
+): Promise<void> {
   await user.click(await screen.findByRole('button', { name: 'Continuă' }));
-  (await nextRequest('POST', REGISTRATION)).flush({ email });
+  (await nextRequest('POST', REGISTRATION)).flush({ email: 'ioana@atelier-nord.test', ...changes });
   await user.type(await screen.findByLabelText('Numele service-ului'), 'Atelier  Nord ');
   await user.type(screen.getByLabelText('Numele tău'), 'Ioana Șerban');
 }
@@ -217,6 +221,17 @@ describe('ConfirmRegistration', () => {
 
     expect(await screen.findByRole('heading', { name: 'Linkul nu mai este bun' })).toBeTruthy();
     expect(screen.getByText(/cu acest link sau cu altul, poți intra/)).toBeTruthy();
+  });
+
+  it('says that the link works later, while no new shops are taken', async () => {
+    const user = await openApp('/confirm-registration#token-1');
+    await user.click(await screen.findByRole('button', { name: 'Continuă' }));
+    refuse(await nextRequest('POST', REGISTRATION), 403, 'REGISTRATION_CLOSED');
+
+    expect(textOf(await screen.findByRole('alert'))).toContain('Un link primit deja merge atunci');
+    await user.click(screen.getByRole('button', { name: 'Continuă' }));
+    (await nextRequest('POST', REGISTRATION)).flush({ email: 'ioana@atelier-nord.test' });
+    expect(await screen.findByLabelText('Numele service-ului')).toBeTruthy();
   });
 
   it('begins the shop in the language on the screen', async () => {

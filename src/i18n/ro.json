@@ -274,7 +274,8 @@
     "maintenanceNotFound": "Lucrarea nu mai este pe lista mașinii. Adaug-o din nou, dacă mai e nevoie.",
     "appointmentNotFound": "Programarea nu există sau a fost ștearsă.",
     "timeOffNotFound": "Zilele libere nu mai sunt în calendar. Poate le-a șters altcineva.",
-    "mechanicBusy": "Colegul are deja o mașină la ora asta."
+    "mechanicBusy": "Colegul are deja o mașină la ora asta.",
+    "registrationClosed": "Nu primim service-uri noi acum. Încearcă din nou mai târziu. Un link primit deja merge atunci, dacă nu au trecut 48 de ore."
   },
   "landing": {
     "title": "Istoricul mașinilor din service",
@@ -311,7 +312,8 @@
     "emailChanged": "Emailul este schimbat. Intră în cont cu adresa nouă.",
     "registerText": "Scrie emailul tău. Îți trimitem un link, iar pe pagina lui treci numele service-ului și îți alegi parola.",
     "sentAgain": "Am cerut încă un email. Merge linkul din oricare dintre ele.",
-    "shopClosed": "Contul service-ului este închis. Până pe {{ day }} îl putem redeschide, cu tot ce era în el: scrie la adresa din emailul trimis proprietarilor. După aceea se șterge definitiv."
+    "shopClosed": "Contul service-ului este închis. Până pe {{ day }} îl putem redeschide, cu tot ce era în el: scrie la adresa din emailul trimis proprietarilor. După aceea se șterge definitiv.",
+    "registrationClosed": "Nu primim service-uri noi acum. Revino mai târziu."
   },
   "emailSent": {
     "title": "Uită-te în email",
@@ -671,7 +673,7 @@
     "smsUsed": "{{ used }} din {{ limit }} SMS-uri până pe {{ day }}.",
     "smsParts": "Un SMS lung se numără ca două.",
     "smsLimit": "Limita a fost atinsă. Până atunci, cine a acceptat și email primește email, iar ceilalți nu primesc nimic.",
-    "smsOff": "SMS-urile nu sunt pornite pe acest server.",
+    "smsOff": "SMS-urile nu sunt pornite acum.",
     "smsOffMeaning": "Pleacă doar emailuri. Cine a acceptat numai SMS nu primește nimic.",
     "wholeEmail": "Vezi un email întreg",
     "asSms": "Cum arată ca SMS",
@@ -679,7 +681,9 @@
     "from": "De la",
     "subject": "Subiect",
     "replies": "Răspunsurile",
-    "noReplies": "Service-ul nu are un email, așa că nu ajung la tine."
+    "noReplies": "Service-ul nu are un email, așa că nu ajung la tine.",
+    "paused": "Mesajele către clienți sunt oprite o vreme, pentru toate service-urile. Ce aștepta să plece pleacă după ce pornesc din nou. Până atunci, sună-i tu pe cei de la „De sunat”.",
+    "toCalls": "Vezi pe cine suni"
   },
   "messages": {
     "title": "Mesaje",
@@ -749,9 +753,10 @@
     "noConsent": "nu și-a dat acordul",
     "refused": "adresa sau numărul lui nu funcționează",
     "notMobile": "a acceptat numai SMS, iar numărul nu este de mobil din România",
-    "smsOff": "a acceptat numai SMS, iar SMS-urile nu sunt pornite pe acest server",
+    "smsOff": "a acceptat numai SMS, iar SMS-urile nu sunt pornite acum",
     "noAddress": "lipsește emailul sau numărul pentru ce a acceptat",
-    "limit": "s-a atins limita de mesaje"
+    "limit": "s-a atins limita de mesaje",
+    "paused": "mesajele sunt oprite o vreme pentru toate service-urile"
   },
   "customers": {
     "title": "Clienți",
@@ -1150,7 +1155,8 @@
     "logoDeleted": "Sigla a fost ștearsă.",
     "logoDeleteTitle": "Ștergi sigla?",
     "logoDeleteText": "Rapoartele noi vor avea doar numele service-ului.",
-    "closeAbout": "Nu mai folosiți CarService?"
+    "closeAbout": "Nu mai folosiți CarService?",
+    "logoOff": "Acum nu se poate pune altă siglă. Încearcă mai târziu."
   },
   "account": {
     "title": "Cont",
@@ -1414,7 +1420,8 @@
     "lostElsewhere": "Pagina s-a închis înainte să termine de salvat. Posibil lipsă: {{ files }}.",
     "unsentElsewhere": "Pentru {{ plate }} nu sunt salvate încă: {{ files }}.",
     "see": "Vezi unde",
-    "keep": "Păstrează-l"
+    "keep": "Păstrează-l",
+    "off": "Acum nu se pot adăuga poze și documente. Cele salvate se văd în continuare."
   },
   "download": {
     "busy": "Se pregătește…",
@@ -1604,7 +1611,33 @@
     "reasonHint": "Proprietarii îl citesc în jurnalul lor, exact cum îl scrii aici.",
     "renewed": "Datele sunt cele de acum. Stare: {{ state }}.",
     "maybeDone": "Nu știm dacă s-a salvat. Uită-te la starea de acum înainte să încerci din nou.",
-    "look": "Vezi starea de acum"
+    "look": "Vezi starea de acum",
+    "platform": "Platforma",
+    "switches": "Pornit sau oprit pentru toți",
+    "on": "Pornit",
+    "off": "Oprit",
+    "offSince": "Oprit din {{ moment }}",
+    "switchOff": "Oprește pentru toți",
+    "switchOn": "Pornește din nou",
+    "switchedOff": "{{ name }}: oprit pentru toți.",
+    "switchedOn": "{{ name }}: pornit din nou.",
+    "within": "Se aplică în cel mult 10 secunde, pentru toate service-urile.",
+    "switchReasonHint": "Îl citesc doar administratorii platformei.",
+    "changes": "Ultimele schimbări",
+    "noChanges": "Nu a fost oprit niciodată.",
+    "formerAdmin": "un cont de administrator care nu mai există",
+    "feature": {
+      "registration": "Service-uri noi",
+      "registrationOff": "Nimeni nu mai poate face cont pentru un service nou. Linkurile trimise așteaptă și merg din nou după pornire, dacă nu au trecut 48 de ore. Colegii pot fi invitați în continuare.",
+      "messages": "Mesaje către clienți",
+      "messagesOff": "Niciun service nu mai trimite emailuri sau SMS-uri clienților, iar pe cine trebuie anunțat îl găsesc la „De sunat”. Ce aștepta pleacă după pornire, dacă mai este adevărat.",
+      "sms": "SMS-uri",
+      "smsOff": "Cine a acceptat și email primește email. Cine a acceptat numai SMS nu primește nimic și apare la „De sunat”.",
+      "uploads": "Poze și documente noi",
+      "uploadsOff": "Nu se mai pot adăuga poze, documente și sigle. Cele salvate se văd în continuare. Aplicațiile de pe telefon păstrează pozele noi și le trimit după pornire.",
+      "notifications": "Notificări pe telefon",
+      "notificationsOff": "Colegii nu mai primesc notificări. Cele pierdute nu vin nici după pornire, dar tot ce este nou se vede în aplicație."
+    }
   },
   "lock": {
     "locked": "Aplicația este blocată",

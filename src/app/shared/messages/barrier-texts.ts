@@ -8,6 +8,7 @@ import { TextKey } from '../../core/i18n/text-key';
 export const BARRIER_TEXTS: Partial<Record<MessageBarrier, TextKey>> = {
   BLOCKED_BY_PLATFORM: 'reach.blocked',
   PREMIUM_NUMBER: 'reach.premium',
+  PAUSED: 'reach.paused',
   NO_CUSTOMER: 'reach.noCustomer',
   ARCHIVED: 'reach.archived',
   SWITCHED_OFF: 'reach.switchedOff',

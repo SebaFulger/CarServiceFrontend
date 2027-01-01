@@ -30,6 +30,11 @@ h1 {
   gap: var(--space-3);
 }
 
+.closed {
+  margin-top: var(--space-4);
+  color: var(--color-text-muted);
+}
+
 .example {
   min-width: 0;
   padding: var(--space-5) var(--space-4) 0;

@@ -254,7 +254,7 @@ describe('CustomerSheet', () => {
         'why nothing reaches them although they have agreed',
         {},
         { barrier: 'SMS_OFF' },
-        'A acceptat: SMS despre mașină, din 1 dec. 2026Nu primește mesaje: a acceptat numai SMS, iar SMS-urile nu sunt pornite pe acest server.',
+        'A acceptat: SMS despre mașină, din 1 dec. 2026Nu primește mesaje: a acceptat numai SMS, iar SMS-urile nu sunt pornite acum.',
       ],
       [
         'once that a number of another kind gets no SMS',

@@ -157,7 +157,7 @@ describe('the settings of the shop', () => {
       expect(text).toContain(
         'Primesc mesaje doar clienții care au spus da. Se bifează pe pagina clientului.',
       );
-      expect(text).toContain('SMS-urile nu sunt pornite pe acest server.');
+      expect(text).toContain('SMS-urile nu sunt pornite acum.');
       expect(screen.queryByText('Întâi pune telefonul service-ului.')).toBeNull();
     });
 
@@ -238,6 +238,17 @@ describe('the settings of the shop', () => {
       expect(KINDS.map((name) => box(name).disabled)).toEqual([false, false, false, false, false]);
     });
 
+    it('says that they are paused for all shops, and whom to call meanwhile', async () => {
+      await open({ ...SENDING, barrier: 'PAUSED' });
+
+      expect(textOf(group())).toContain(
+        'Mesajele către clienți sunt oprite o vreme, pentru toate service-urile.',
+      );
+      expect(screen.getByRole('link', { name: 'Vezi pe cine suni' }).getAttribute('href')).toBe(
+        '/due',
+      );
+    });
+
     it('counts the SMS until the day that the server says, also on a server that sends none', async () => {
       await open({
         ...SETTINGS,
@@ -245,7 +256,7 @@ describe('the settings of the shop', () => {
       });
 
       expect(textOf(group())).toMatch(
-        /38 din 100 SMS-uri până pe 8 ian\. 2027\. ?SMS-urile nu sunt pornite pe acest server\. Pleacă doar emailuri\./,
+        /38 din 100 SMS-uri până pe 8 ian\. 2027\. ?SMS-urile nu sunt pornite acum\. Pleacă doar emailuri\./,
       );
     });
 
@@ -255,7 +266,7 @@ describe('the settings of the shop', () => {
         sms: { available: false, used: 0, limit: 0, countedUntil: '2027-01-08' },
       });
 
-      expect(textOf(group())).toContain('SMS-urile nu sunt pornite pe acest server.');
+      expect(textOf(group())).toContain('SMS-urile nu sunt pornite acum.');
       expect(textOf(group())).not.toContain('SMS-uri până pe');
     });
 

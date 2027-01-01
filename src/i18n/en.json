@@ -274,7 +274,8 @@
     "maintenanceNotFound": "This is no longer on the list of the vehicle. Add it again if it is still needed.",
     "appointmentNotFound": "This appointment does not exist or has been deleted.",
     "timeOffNotFound": "These days off are no longer in the calendar. Someone else may have deleted them.",
-    "mechanicBusy": "This colleague already has a vehicle at that time."
+    "mechanicBusy": "This colleague already has a vehicle at that time.",
+    "registrationClosed": "We are not taking new shops right now. Try again later. A link you already have works then, if 48 hours have not passed."
   },
   "landing": {
     "title": "Vehicle history for repair shops",
@@ -311,7 +312,8 @@
     "emailChanged": "Your email is changed. Sign in with the new address.",
     "registerText": "Enter your email. We send you a link, and on its page you add the name of the shop and choose your password.",
     "sentAgain": "We asked for another email. The link in any of them works.",
-    "shopClosed": "The shop’s account is closed. Until {{ day }} we can open it again, with everything that was in it: write to the address in the email we sent to the owners. After that it is deleted for good."
+    "shopClosed": "The shop’s account is closed. Until {{ day }} we can open it again, with everything that was in it: write to the address in the email we sent to the owners. After that it is deleted for good.",
+    "registrationClosed": "We are not taking new shops right now. Please come back later."
   },
   "emailSent": {
     "title": "Check your email",
@@ -671,7 +673,7 @@
     "smsUsed": "{{ used }} of {{ limit }} SMS until {{ day }}.",
     "smsParts": "A long SMS counts as two.",
     "smsLimit": "The limit has been reached. Until then, whoever has also agreed to email gets an email, and the others get nothing.",
-    "smsOff": "This server does not send SMS.",
+    "smsOff": "No SMS are sent at the moment.",
     "smsOffMeaning": "Only emails are sent. Whoever has agreed only to SMS gets nothing.",
     "wholeEmail": "See a whole email",
     "asSms": "How it looks as an SMS",
@@ -679,7 +681,9 @@
     "from": "From",
     "subject": "Subject",
     "replies": "Replies",
-    "noReplies": "The shop has no email address, so they do not reach you."
+    "noReplies": "The shop has no email address, so they do not reach you.",
+    "paused": "Messages to customers are paused for a while, for all shops. What was waiting to be sent leaves once they start again. Until then, call the people in “To call” yourself.",
+    "toCalls": "See whom to call"
   },
   "messages": {
     "title": "Messages",
@@ -749,9 +753,10 @@
     "noConsent": "they have not agreed to any",
     "refused": "their address or number does not work",
     "notMobile": "they agreed only to SMS, and the number is not a Romanian mobile one",
-    "smsOff": "they agreed only to SMS, and this server does not send any",
+    "smsOff": "they agreed only to SMS, and no SMS are sent at the moment",
     "noAddress": "the email or number for what they agreed to is missing",
-    "limit": "the limit for messages has been reached"
+    "limit": "the limit for messages has been reached",
+    "paused": "messages are paused for all shops for a while"
   },
   "customers": {
     "title": "Customers",
@@ -1150,7 +1155,8 @@
     "logoDeleted": "The logo was deleted.",
     "logoDeleteTitle": "Delete the logo?",
     "logoDeleteText": "New reports will only have the name of the shop.",
-    "closeAbout": "No longer using CarService?"
+    "closeAbout": "No longer using CarService?",
+    "logoOff": "The logo cannot be changed right now. Try again later."
   },
   "account": {
     "title": "Account",
@@ -1414,7 +1420,8 @@
     "lostElsewhere": "The page was closed before everything was saved. There may be {{ files }} missing.",
     "unsentElsewhere": "Not saved yet for {{ plate }}: {{ files }}.",
     "see": "See where",
-    "keep": "Keep it"
+    "keep": "Keep it",
+    "off": "Photos and documents cannot be added right now. The saved ones can still be seen."
   },
   "download": {
     "busy": "Getting ready…",
@@ -1604,7 +1611,33 @@
     "reasonHint": "The owners read it in their log, exactly as you write it here.",
     "renewed": "These are the details as of now. Status: {{ state }}.",
     "maybeDone": "We do not know whether it was saved. Look at the status as of now before you try again.",
-    "look": "See the status as of now"
+    "look": "See the status as of now",
+    "platform": "Platform",
+    "switches": "On or off for everyone",
+    "on": "On",
+    "off": "Off",
+    "offSince": "Off since {{ moment }}",
+    "switchOff": "Switch off for everyone",
+    "switchOn": "Switch on again",
+    "switchedOff": "{{ name }}: off for everyone.",
+    "switchedOn": "{{ name }}: on again.",
+    "within": "It takes effect within 10 seconds, for all shops.",
+    "switchReasonHint": "Only administrators of the platform read it.",
+    "changes": "Latest changes",
+    "noChanges": "It has never been switched off.",
+    "formerAdmin": "an administrator account that no longer exists",
+    "feature": {
+      "registration": "New shops",
+      "registrationOff": "Nobody can create an account for a new shop. Links that were sent wait, and work again once this is on, if 48 hours have not passed. Colleagues can still be invited.",
+      "messages": "Messages to customers",
+      "messagesOff": "No shop sends emails or SMS to its customers any more, and whoever has to be told is in “To call”. What was waiting leaves once this is on, if it is still true.",
+      "sms": "SMS",
+      "smsOff": "Whoever has also agreed to email gets an email. Whoever has agreed only to SMS gets nothing and shows up in “To call”.",
+      "uploads": "New photos and documents",
+      "uploadsOff": "No photos, documents or logos can be added. The saved ones can still be seen. The phone apps keep new photos and send them once this is on.",
+      "notifications": "Phone notifications",
+      "notificationsOff": "Colleagues get no notifications. Those that were missed do not come later either, but everything new can be seen in the app."
+    }
   },
   "lock": {
     "locked": "The app is locked",
