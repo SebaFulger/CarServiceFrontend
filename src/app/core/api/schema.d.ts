@@ -616,6 +616,7 @@ export interface paths {
          *     be able to reach whoever writes to them.
          *
          *     The same for a phone number that begins with `090`, however it is written: calls to it cost extra.
+         *     Of two numbers in one field neither may.
          */
         put: operations["updateShopSettings"];
         post?: never;
@@ -1177,6 +1178,95 @@ export interface paths {
          *     customers are not in it. Older than 24 months are deleted.
          */
         get: operations["listMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/appointments/{id}/outlook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What the customer of an appointment knows of it, and what they will hear
+         * @description Roles: any. For the page of one appointment. Worked out now, by the code that plans and sends the messages, and it changes
+         *     without a new version of the appointment. Whoever has saved the appointment asks again. 404 `APPOINTMENT_NOT_FOUND`.
+         */
+        get: operations["getAppointmentOutlook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/outlook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What the customer of a vehicle has heard of its papers and maintenance, and will hear
+         * @description Roles: any. For the page of the vehicle, next to `listMaintenance`. Only what its customer of now has heard counts. 404
+         *     `VEHICLE_NOT_FOUND`.
+         */
+        get: operations["getVehicleOutlook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{id}/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Whether messages reach a customer, and how
+         * @description Roles: any. 404 `CUSTOMER_NOT_FOUND`.
+         */
+        get: operations["getCustomerReach"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shop/settings/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every message that customers can get, as they get it
+         * @description Roles: OWNER. With the name, phone and language of the shop as they are now, and a made-up vehicle, day and
+         *     link. The words are those of the server, so this is what an owner agrees to. All kinds, also those that are off.
+         */
+        get: operations["getMessageExamples"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1862,95 +1952,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/appointments/{id}/outlook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-            };
-            cookie?: never;
-        };
-        /**
-         * What the customer of an appointment knows of it, and what they will hear
-         * @description Roles: any. For the page of one appointment. Worked out now, by the code that plans and sends the messages, and it changes
-         *     without a new version of the appointment. Whoever has saved the appointment asks again. 404 `APPOINTMENT_NOT_FOUND`.
-         */
-        get: operations["getAppointmentOutlook"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/vehicles/{id}/outlook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-            };
-            cookie?: never;
-        };
-        /**
-         * What the customer of a vehicle has heard of its papers and maintenance, and will hear
-         * @description Roles: any. For the page of the vehicle, next to `listMaintenance`. Only what its customer of now has heard counts. 404
-         *     `VEHICLE_NOT_FOUND`.
-         */
-        get: operations["getVehicleOutlook"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/customers/{id}/reach": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Whether messages reach a customer, and how
-         * @description Roles: any. 404 `CUSTOMER_NOT_FOUND`.
-         */
-        get: operations["getCustomerReach"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/shop/settings/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Every message that customers can get, as they get it
-         * @description Roles: OWNER. With the name, phone and language of the shop as they are now, and a made-up vehicle, day and
-         *     link. The words are those of the server, so this is what an owner agrees to. All kinds, also those that are off.
-         */
-        get: operations["getMessageExamples"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/admin/shops/{id}/messages/block": {
         parameters: {
             query?: never;
@@ -2318,6 +2319,8 @@ export interface components {
              *     SMS go only to Romanian mobile numbers. Without everything that is neither a digit nor a plus, `phone` has to be `07` and
              *     eight digits, or the same with `+4`, `004` or `4` before it. With any other number the consent is kept, and no SMS
              *     is sent.
+             *     People write two numbers into one field, such as "0744 123 456 / 0745 111 222". SMS go to the first mobile one. If some
+             *     digits belong to no number, none is sent.
              * @default false
              */
             smsConsent: boolean;
@@ -3101,6 +3104,111 @@ export interface components {
          * @enum {string}
          */
         MessageBarrier: "BLOCKED_BY_PLATFORM" | "PREMIUM_NUMBER" | "NO_CUSTOMER" | "ARCHIVED" | "SWITCHED_OFF" | "STOPPED" | "NO_CONSENT" | "ADDRESS_REFUSED" | "NO_MOBILE_NUMBER" | "SMS_OFF" | "NO_ADDRESS" | "LIMIT" | "TOO_LATE" | "NOT_TOLD" | "NO_ANSWER";
+        /**
+         * @description `REMINDER` comes the day before, or on the day itself, if they have heard nothing since.
+         * @enum {string}
+         */
+        AppointmentNews: "CONFIRMED" | "MOVED" | "CANCELLED" | "REMINDER";
+        AppointmentMessage: {
+            news: components["schemas"]["AppointmentNews"];
+            channel: components["schemas"]["ContactChannel"];
+            /**
+             * Format: date-time
+             * @description When it leaves at the earliest.
+             */
+            at: string;
+        };
+        /**
+         * @description **With `barrier` somebody has to call.** With both, a message comes, but too late or perhaps for the second time. Empty: the
+         *     customer knows what is true, or there is nothing to tell.
+         */
+        AnnouncementOutlook: {
+            message?: components["schemas"]["AppointmentMessage"];
+            barrier?: components["schemas"]["MessageBarrier"];
+        };
+        FormerCustomer: {
+            customer: components["schemas"]["CustomerSummary"];
+            /**
+             * Format: date
+             * @description The day that they were told, on the calendar of the shop.
+             */
+            day: string;
+        };
+        AppointmentOutlook: {
+            /**
+             * @description The time on which the customer of now counts because of a message, also if nobody can say whether that one arrived. Left out
+             *     if they were told none, or that it is cancelled.
+             */
+            announced?: components["schemas"]["AnnouncedTime"];
+            /** @description As the appointment is saved. Empty if it is over, or if it is only `REQUESTED`. */
+            now: components["schemas"]["AnnouncementOutlook"];
+            /**
+             * @description Who had the appointment before, was told a day by a message, and not that it is cancelled. Nothing is sent to them, so
+             *     somebody has to call. Each until that day is over, whatever has become of the appointment. Mostly empty.
+             */
+            formerCustomers: components["schemas"]["FormerCustomer"][];
+            /** @description What confirming it now would bring. Only if it is `REQUESTED` and ahead. */
+            ifConfirmed?: components["schemas"]["AnnouncementOutlook"];
+            /** @description What cancelling it now would bring. Only if it is `REQUESTED` or `CONFIRMED` and ahead. */
+            ifCancelled?: components["schemas"]["AnnouncementOutlook"];
+        };
+        AnnouncedTime: {
+            /** Format: date */
+            day: string;
+            startTime: components["schemas"]["TimeOfDay"];
+        };
+        /** @description The limits for messages can move it by some days. */
+        NextReminder: {
+            /**
+             * Format: date
+             * @description On the calendar of the shop.
+             */
+            day: string;
+            channel: components["schemas"]["ContactChannel"];
+        };
+        ReminderOutlook: {
+            kind: components["schemas"]["NoticeKind"];
+            /**
+             * Format: uuid
+             * @description For `MAINTENANCE`.
+             */
+            jobTemplateId?: string;
+            /** @description As in `listDueVehicles`. Left out if never. */
+            told?: components["schemas"]["Told"];
+            /** @description The first one that is not written down yet. Left out if none follows. */
+            next?: components["schemas"]["NextReminder"];
+        };
+        VehicleOutlook: {
+            /** @description One for each paper and each type of maintenance that has `told` or `next`. */
+            items: components["schemas"]["ReminderOutlook"][];
+        };
+        /** @description Either `channel` or `barrier`. The channel is the one that the next message is expected to take. */
+        CustomerReach: {
+            channel?: components["schemas"]["ContactChannel"];
+            barrier?: components["schemas"]["MessageBarrier"];
+            /**
+             * Format: date-time
+             * @description When somebody last stopped the messages of this shop who is noted as another customer with the same email or phone. Messages
+             *     still go out if this customer has agreed, so the page says to keep the consent only if they have asked for it. Left
+             *     out if there is nobody.
+             */
+            addressStoppedAt?: string;
+        };
+        MessageExample: {
+            notice: components["schemas"]["NoticeKind"];
+            /** @description Of the email. It is the sentence of this message. */
+            subject: string;
+            /** @description The whole text of the email, with line breaks. */
+            email: string;
+            /** @description The whole SMS. */
+            sms: string;
+        };
+        MessageExamples: {
+            /** @description Who an email is from. Answers go to the email of the shop. */
+            senderName: string;
+            /** @description Every sentence there is, in the order of `NoticeKind`. */
+            items: components["schemas"]["MessageExample"][];
+        };
         /** @description Nothing about the customer, because a message can reach the wrong phone. */
         MessageLink: {
             shopName: string;
@@ -3389,8 +3497,6 @@ export interface components {
              * @description Parts that were sent, which is what the provider bills.
              */
             smsLast30Days: number;
-            /** Format: int32 */
-            version: number;
             /**
              * Format: int64
              * @description Emails and SMS, also those without a clear answer.
@@ -3411,6 +3517,8 @@ export interface components {
              * @description When a platform admin stopped the messages of this shop to its customers. Left out if they may leave.
              */
             messagesBlockedAt?: string;
+            /** Format: int32 */
+            version: number;
         };
         AdminShopPage: {
             items: components["schemas"]["AdminShop"][];
@@ -3446,111 +3554,6 @@ export interface components {
             jobTemplates: components["schemas"]["JobTemplate"][];
             /** @description Of today and the next three days, at most 200. */
             appointments: components["schemas"]["Appointment"][];
-        };
-        /**
-         * @description `REMINDER` comes the day before, or on the day itself, if they have heard nothing since.
-         * @enum {string}
-         */
-        AppointmentNews: "CONFIRMED" | "MOVED" | "CANCELLED" | "REMINDER";
-        AppointmentMessage: {
-            news: components["schemas"]["AppointmentNews"];
-            channel: components["schemas"]["ContactChannel"];
-            /**
-             * Format: date-time
-             * @description When it leaves at the earliest.
-             */
-            at: string;
-        };
-        /**
-         * @description **With `barrier` somebody has to call.** With both, a message comes, but too late or perhaps for the second time. Empty: the
-         *     customer knows what is true, or there is nothing to tell.
-         */
-        AnnouncementOutlook: {
-            message?: components["schemas"]["AppointmentMessage"];
-            barrier?: components["schemas"]["MessageBarrier"];
-        };
-        FormerCustomer: {
-            customer: components["schemas"]["CustomerSummary"];
-            /**
-             * Format: date
-             * @description The day that they were told, on the calendar of the shop.
-             */
-            day: string;
-        };
-        AppointmentOutlook: {
-            /**
-             * @description The time on which the customer of now counts because of a message, also if nobody can say whether that one arrived. Left out
-             *     if they were told none, or that it is cancelled.
-             */
-            announced?: components["schemas"]["AnnouncedTime"];
-            /** @description As the appointment is saved. Empty if it is over, or if it is only `REQUESTED`. */
-            now: components["schemas"]["AnnouncementOutlook"];
-            /**
-             * @description Who had the appointment before, was told a day by a message, and not that it is cancelled. Nothing is sent to them, so
-             *     somebody has to call. Each until that day is over, whatever has become of the appointment. Mostly empty.
-             */
-            formerCustomers: components["schemas"]["FormerCustomer"][];
-            /** @description What confirming it now would bring. Only if it is `REQUESTED` and ahead. */
-            ifConfirmed?: components["schemas"]["AnnouncementOutlook"];
-            /** @description What cancelling it now would bring. Only if it is `REQUESTED` or `CONFIRMED` and ahead. */
-            ifCancelled?: components["schemas"]["AnnouncementOutlook"];
-        };
-        AnnouncedTime: {
-            /** Format: date */
-            day: string;
-            startTime: components["schemas"]["TimeOfDay"];
-        };
-        /** @description The limits for messages can move it by some days. */
-        NextReminder: {
-            /**
-             * Format: date
-             * @description On the calendar of the shop.
-             */
-            day: string;
-            channel: components["schemas"]["ContactChannel"];
-        };
-        ReminderOutlook: {
-            kind: components["schemas"]["NoticeKind"];
-            /**
-             * Format: uuid
-             * @description For `MAINTENANCE`.
-             */
-            jobTemplateId?: string;
-            /** @description As in `listDueVehicles`. Left out if never. */
-            told?: components["schemas"]["Told"];
-            /** @description The first one that is not written down yet. Left out if none follows. */
-            next?: components["schemas"]["NextReminder"];
-        };
-        VehicleOutlook: {
-            /** @description One for each paper and each type of maintenance that has `told` or `next`. */
-            items: components["schemas"]["ReminderOutlook"][];
-        };
-        /** @description Either `channel` or `barrier`. The channel is the one that the next message is expected to take. */
-        CustomerReach: {
-            channel?: components["schemas"]["ContactChannel"];
-            barrier?: components["schemas"]["MessageBarrier"];
-            /**
-             * Format: date-time
-             * @description When somebody last stopped the messages of this shop who is noted as another customer with the same email or phone. Messages
-             *     still go out if this customer has agreed, so the page says to keep the consent only if they have asked for it. Left
-             *     out if there is nobody.
-             */
-            addressStoppedAt?: string;
-        };
-        MessageExample: {
-            notice: components["schemas"]["NoticeKind"];
-            /** @description Of the email. It is the sentence of this message. */
-            subject: string;
-            /** @description The whole text of the email, with line breaks. */
-            email: string;
-            /** @description The whole SMS. */
-            sms: string;
-        };
-        MessageExamples: {
-            /** @description Who an email is from. Answers go to the email of the shop. */
-            senderName: string;
-            /** @description Every sentence there is, in the order of `NoticeKind`. */
-            items: components["schemas"]["MessageExample"][];
         };
     };
     responses: {
@@ -5291,6 +5294,99 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAppointmentOutlook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Outlook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentOutlook"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getVehicleOutlook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Outlook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleOutlook"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getCustomerReach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The way, or what is in it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerReach"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getMessageExamples: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageExamples"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     lookUpMessageLink: {
         parameters: {
             query?: never;
@@ -6260,99 +6356,6 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            default: components["responses"]["Error"];
-        };
-    };
-    getAppointmentOutlook: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Outlook */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppointmentOutlook"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            default: components["responses"]["Error"];
-        };
-    };
-    getVehicleOutlook: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Outlook */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehicleOutlook"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            default: components["responses"]["Error"];
-        };
-    };
-    getCustomerReach: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["Id"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The way, or what is in it */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CustomerReach"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            default: components["responses"]["Error"];
-        };
-    };
-    getMessageExamples: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Messages */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessageExamples"];
-                };
-            };
             default: components["responses"]["Error"];
         };
     };
