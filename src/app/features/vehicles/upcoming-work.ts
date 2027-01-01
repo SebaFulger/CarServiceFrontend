@@ -52,7 +52,7 @@ import { reminderDay } from './reminder-day';
 /** The calendar has no more than a year at once. */
 const MOST_DAYS = 365;
 
-/** The newest that the API gives at once. */
+/** The most that the API gives at once. One car never has that many that still matter. */
 const MESSAGES = 100;
 
 type Paper = 'INSPECTION' | 'INSURANCE' | 'ROAD_TAX';
@@ -114,12 +114,21 @@ export class UpcomingWork {
   );
   /** Whoever has the car now. What the one before them was told is of no use. */
   private readonly customer = loader(
-    computed(() => this.vehicle().customer?.id),
-    (customerId) =>
+    computed(
+      () => {
+        const { id, customer } = this.vehicle();
+        return customer && { vehicleId: id, customerId: customer.id };
+      },
+      {
+        equal: (one, other) =>
+          one?.vehicleId === other?.vehicleId && one?.customerId === other?.customerId,
+      },
+    ),
+    ({ vehicleId, customerId }) =>
       forkJoin({
         customer: this.customersApi.get(customerId),
         settings: this.shopApi.settings(),
-        messages: this.messagesApi.list({ customerId, size: MESSAGES }),
+        messages: this.messagesApi.list({ vehicleId, customerId, size: MESSAGES }),
       }),
   );
   /** All of them fail together without a signal, so it is said once. */
@@ -250,8 +259,7 @@ export class UpcomingWork {
       return undefined;
     }
     const messages = known.messages.items.filter(
-      (message) =>
-        message.kind === kind && message.vehicle?.id === this.vehicle().id && isAboutIt(message),
+      (message) => message.kind === kind && isAboutIt(message),
     );
     // The server counts one that has arrived before one that nobody knows about.
     const last =
@@ -264,9 +272,7 @@ export class UpcomingWork {
     const { channel } = reachOf(known.customer, known.settings, kind);
     const today = this.formats.today();
     const day = dueOn === undefined ? undefined : reminderDay(kind, dueOn, today);
-    // Of a company with many cars there may be older ones, and then nobody can say that this is still to come.
-    const isAll = known.messages.totalItems <= known.messages.items.length;
-    if (channel === undefined || day === undefined || messages.length > 0 || !isAll) {
+    if (channel === undefined || day === undefined || messages.length > 0) {
       return undefined;
     }
     const how = this.words.how(channel);

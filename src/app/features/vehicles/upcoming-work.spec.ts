@@ -277,11 +277,9 @@ describe('what is coming up for a car', () => {
       {
         customer = {},
         notices = SENDING.notices,
-        totalItems,
       }: {
         customer?: Partial<Customer>;
         notices?: readonly NoticeKind[];
-        totalItems?: number;
       } = {},
       items: readonly Maintenance[] = [],
     ): Promise<string[]> {
@@ -295,8 +293,11 @@ describe('what is coming up for a car', () => {
         notices: [...notices],
       });
       const asked = await nextRequest('GET', '/api/v1/messages');
-      expect(queryOf(asked)).toEqual({ customerId: 'customer-stefan', size: '100' });
-      asked.flush(pageOf(messages, { totalItems }));
+      // A former owner of the car may have had some as well.
+      expect(queryOf(asked)).toEqual({
+        ...{ vehicleId: 'vehicle-logan', customerId: 'customer-stefan', size: '100' },
+      });
+      asked.flush(pageOf(messages));
       await drawn();
       return lines();
     }
@@ -338,11 +339,6 @@ describe('what is coming up for a car', () => {
         about({ aboutOn: '2027-01-19' }),
         'Clientul află în curând, prin email.',
       ],
-      [
-        'was about another car',
-        about({ vehicle: { ...VEHICLE, id: 'vehicle-other' } }),
-        'Clientul află în curând, prin email.',
-      ],
     ])('is not mistaken about a message that %s', async (_what, message, text) => {
       const [inspection] = await openKnown([message]);
 
@@ -352,7 +348,6 @@ describe('what is coming up for a car', () => {
     it.each<[string, Parameters<typeof openKnown>[1]]>([
       ['they have not agreed', { customer: { emailConsentAt: undefined } }],
       ['the shop does not send them', { notices: ['APPOINTMENT'] }],
-      ['there are more messages than it knows', { totalItems: 101 }],
     ])('promises nothing when %s', async (_why, known) => {
       const found = await openKnown([], known);
 

@@ -614,6 +614,8 @@ export interface paths {
          * Change opening hours and messages to customers
          * @description Roles: OWNER. A shop without a phone number cannot switch messages on: `INVALID_VALUE` on `notices`, because a customer has to
          *     be able to reach whoever writes to them.
+         *
+         *     The same for a phone number that begins with `090`, however it is written: calls to it cost extra.
          */
         put: operations["updateShopSettings"];
         post?: never;
@@ -1149,6 +1151,8 @@ export interface paths {
          * Note that somebody has spoken to the customer
          * @description Roles: OWNER, MECHANIC. For everything that `listDueVehicles` shows for this vehicle now. It goes into the log of messages
          *     as `PHONE`, and no more messages follow about the same thing. Doing it again changes nothing.
+         *
+         *     429 `RATE_LIMITED` if the shop has noted 1,000 things in the last 24 hours.
          */
         post: operations["markCustomerTold"];
         delete?: never;
@@ -2169,6 +2173,9 @@ export interface components {
             preferredChannel?: components["schemas"]["ContactChannel"];
             /**
              * @description May get messages about their vehicles by SMS. The time is kept from when it was first given.
+             *     SMS go only to Romanian mobile numbers. Without everything that is neither a digit nor a plus, `phone` has to be `07` and
+             *     eight digits, or the same with `+4`, `004` or `4` before it. With any other number the consent is kept, and no SMS
+             *     is sent.
              * @default false
              */
             smsConsent: boolean;
@@ -2183,7 +2190,13 @@ export interface components {
              */
             marketingConsent: boolean;
         };
-        /** @description Same field rules as `CreateCustomerRequest`. */
+        /**
+         * @description Same field rules as `CreateCustomerRequest`.
+         *     **A consent belongs to the address that was there.** With another `email` or another `phone` the one for it ends, unless this
+         *     request has it as true: then it was given again, for the new address, and its time is that of this request. So a client takes
+         *     the tick away when somebody changes the address, and the person ticks it again. A phone that is only written in another way
+         *     is the same one.
+         */
         UpdateCustomerRequest: {
             name: string;
             phone?: components["schemas"]["Phone"];
@@ -2710,6 +2723,10 @@ export interface components {
             opens: components["schemas"]["TimeOfDay"];
             closes: components["schemas"]["TimeOfDay"];
         };
+        /**
+         * @description `used` and `limit` are the true numbers also if `available` is false. From `used` equal to `limit` on, customers who
+         *     agreed to email get that, and the others nothing until the first of the next month.
+         */
         SmsUsage: {
             /** @description False if the server has no SMS provider. */
             available: boolean;
@@ -2718,7 +2735,10 @@ export interface components {
              * @description Parts this month, on the calendar of the shop.
              */
             used: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Parts a month. A message has one or two.
+             */
             limit: number;
         };
         ShopSettings: {
@@ -2732,6 +2752,8 @@ export interface components {
              * @description -1 as long as nobody has saved any.
              */
             version: number;
+            /** @description Why this shop sends nothing at all, whatever `notices` says. One of the first two, or left out. */
+            barrier?: components["schemas"]["MessageBarrier"];
         };
         UpdateShopSettingsRequest: {
             /** @description One for each weekday at most, or `INVALID_VALUE` on `openingHours[1].weekday`. `closes` has to be after `opens`. */
@@ -2858,9 +2880,12 @@ export interface components {
         /**
          * @description Why it is `FAILED`: `ADDRESS_REFUSED`, `GAVE_UP`. Why it is `SKIPPED`: `CHANGED`, it was no longer true; `STOPPED`, no consent
          *     any more; `SHOP_LIMIT`, `CUSTOMER_LIMIT`; `RESTORED`, it may have been sent before the database was restored.
+         *
+         *     `ADDRESS_REFUSED` is also a number that cannot get an SMS. `SHOP_LIMIT` is also the limit for SMS, of the shop for a
+         *     month or of all shops for a day, if the customer has not agreed to email.
          * @enum {string}
          */
-        MessageReason: "ADDRESS_REFUSED" | "GAVE_UP" | "CHANGED" | "STOPPED" | "SHOP_LIMIT" | "CUSTOMER_LIMIT" | "RESTORED";
+        MessageReason: "ADDRESS_REFUSED" | "GAVE_UP" | "CHANGED" | "STOPPED" | "SHOP_LIMIT" | "CUSTOMER_LIMIT" | "RESTORED" | "NOT_ALLOWED";
         CustomerMessage: {
             /** Format: uuid */
             id: string;
@@ -2870,13 +2895,22 @@ export interface components {
              * @description The day it is about.
              */
             aboutOn: string;
+            /** @description While it is `WAITING`, the one that is expected. It is chosen again when the message leaves. */
             channel: components["schemas"]["ContactChannel"];
             status: components["schemas"]["MessageStatus"];
+            /**
+             * @description `NOT_ALLOWED` is `SKIPPED`: a platform admin has stopped the messages of the shop or suspended it, or its phone begins
+             *     with `090`. The customer does not know, so somebody has to call.
+             */
             reason?: components["schemas"]["MessageReason"];
             /** @description Left out if it was deleted. */
             vehicle?: components["schemas"]["VehicleSummary"];
             jobTemplate?: components["schemas"]["JobTemplateSummary"];
-            /** @description The number or address that was used. */
+            /**
+             * @description The number or address that was used.
+             *     Of an SMS it is `+40` and nine digits, however the number is written on the customer. One that cannot get an SMS is
+             *     there as it was typed.
+             */
             recipient?: string;
             /** @description The colleague who called. */
             by?: components["schemas"]["MechanicSummary"];
@@ -2901,6 +2935,26 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        /**
+         * @description Why no message reaches a customer. If several apply, the first in this list.
+         *
+         *     - `BLOCKED_BY_PLATFORM`: a platform admin has stopped all messages of this shop. `PREMIUM_NUMBER`: the phone of the shop
+         *       begins with `090`, so it sends none. These two are about the shop.
+         *     - `NO_CUSTOMER`: the appointment has no customer from the list.
+         *     - `ARCHIVED`: the customer is.
+         *     - `SWITCHED_OFF`: the shop does not send messages about this. For a customer: about nothing.
+         *     - `STOPPED`: they used the link in a message. `NO_CONSENT`: they have not agreed to SMS or email.
+         *     - `ADDRESS_REFUSED`: the email or number they agreed to was refused before. `NO_MOBILE_NUMBER`: their number cannot get an
+         *       SMS. `SMS_OFF`: they agreed only to SMS, and this server sends none. `NO_ADDRESS`: what they agreed to is missing.
+         *     - `LIMIT`: the shop or the customer has had too many today, or there is no SMS left this month.
+         *     - `TOO_LATE`: it would leave only when they have to be here already, or count on it.
+         *     - `NOT_TOLD`: no message about this has reached them, and none follows. The list of messages says why, if there was one.
+         *     - `NO_ANSWER`: the last message may have arrived or not.
+         *
+         *     The last four are only about an appointment.
+         * @enum {string}
+         */
+        MessageBarrier: "BLOCKED_BY_PLATFORM" | "PREMIUM_NUMBER" | "NO_CUSTOMER" | "ARCHIVED" | "SWITCHED_OFF" | "STOPPED" | "NO_CONSENT" | "ADDRESS_REFUSED" | "NO_MOBILE_NUMBER" | "SMS_OFF" | "NO_ADDRESS" | "LIMIT" | "TOO_LATE" | "NOT_TOLD" | "NO_ANSWER";
         /** @description Nothing about the customer, because a message can reach the wrong phone. */
         MessageLink: {
             shopName: string;
@@ -2936,7 +2990,11 @@ export interface components {
             vehiclesToCall: number;
             /** @description From the first day until today, counted as in `getWorkReport`. */
             thisMonth?: components["schemas"]["JobsAndTotal"];
-            /** @description The same days of the month before. On the 31st that may be the 28th. */
+            /**
+             * @description The same days of the month before. On the 31st that may be the 28th.
+             *     The last day that counts has the same number as today, or is the last one of that month if it is shorter: 12
+             *     December on 12 January, and 28 February on 31 March.
+             */
             lastMonth?: components["schemas"]["JobsAndTotal"];
         };
         MonthOfWork: {
@@ -4945,6 +5003,8 @@ export interface operations {
             query?: {
                 customerId?: string;
                 appointmentId?: string;
+                /** @description Also those that a former owner of the vehicle got. */
+                vehicleId?: string;
                 status?: components["schemas"]["MessageStatus"];
                 /** @description Zero-based. A page past the end is empty, not an error. */
                 page?: components["parameters"]["Page"];
