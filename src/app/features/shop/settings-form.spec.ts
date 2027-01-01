@@ -3,10 +3,29 @@ import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, nextRequest, refuse } from '../../../testing/api';
 import { address, mistakeIn, openApp, textOf } from '../../../testing/open-app';
 import { SENDING, SETTINGS, SHOP } from '../../../testing/records';
-import { ApiShopSettings, Shop } from '../../core/api/models';
+import { ApiShopSettings, MessageExamples, NoticeKind, Shop } from '../../core/api/models';
 import { LanguageCode } from '../../core/i18n/language';
 
 const URL = '/api/v1/shop/settings';
+const EXAMPLES_URL = `${URL}/messages`;
+
+const example = (notice: NoticeKind, sentence: string): MessageExamples['items'][number] => ({
+  notice,
+  subject: sentence,
+  email: `${sentence}\n\nAtelier Nord\nTel 0264 555 018\n\nDacă nu mai vrei: https://carservice.ro/m#xxx\n`,
+  sms: `Atelier Nord: ${sentence} Stop: https://carservice.ro/m#xxx`,
+});
+const EXAMPLES: MessageExamples = {
+  senderName: 'Atelier Nord prin CarService',
+  items: [
+    example('APPOINTMENT', 'Te așteptăm vineri.'),
+    example('APPOINTMENT', 'Programarea este anulată.'),
+    example('INSPECTION', 'ITP-ul expiră.'),
+    example('INSURANCE', 'RCA-ul expiră.'),
+    example('ROAD_TAX', 'Rovinieta expiră.'),
+    example('MAINTENANCE', 'Se apropie schimbul de ulei.'),
+  ],
+};
 
 describe('the settings of the shop', () => {
   async function open(
@@ -16,6 +35,7 @@ describe('the settings of the shop', () => {
     const user = await openApp('/shop/settings', { as: 'OWNER', language });
     (await nextRequest('GET', URL)).flush(settings);
     (await nextRequest('GET', '/api/v1/shop')).flush({ ...SHOP, ...shop });
+    (await nextRequest('GET', EXAMPLES_URL)).flush(EXAMPLES);
     await screen.findByRole('checkbox', { name: language === 'en' ? 'Monday' : 'luni' });
     return user;
   }
@@ -141,56 +161,81 @@ describe('the settings of the shop', () => {
       expect(screen.queryByText('Întâi pune telefonul service-ului.')).toBeNull();
     });
 
-    it('shows each of them as a customer gets it', async () => {
+    it('shows each of them in the words of the server, also as an SMS', async () => {
       await open();
 
-      expect(sentencesOf('Programări')).toEqual([
-        'Te așteptăm vineri 29.01.2027 la 10:00 cu B123ABC.',
-        'Te așteptăm mâine, 29.01.2027, la 10:00 cu B123ABC.',
-        'Programarea pentru B123ABC s-a mutat pe vineri 29.01.2027 la 10:00.',
-        'Programarea din 29.01.2027, ora 10:00, pentru B123ABC este anulată.',
+      expect(KINDS.map(sentencesOf)).toEqual([
+        ['Te așteptăm vineri.', 'Programarea este anulată.'],
+        ['ITP-ul expiră.'],
+        ['RCA-ul expiră.'],
+        ['Rovinieta expiră.'],
+        ['Se apropie schimbul de ulei.'],
       ]);
-      expect(sentencesOf('ITP')).toEqual(['ITP-ul mașinii B123ABC expiră pe 29.01.2027.']);
-      expect(sentencesOf('RCA')).toEqual(['RCA-ul mașinii B123ABC expiră pe 29.01.2027.']);
-      expect(sentencesOf('Rovinietă')).toEqual(['Rovinieta mașinii B123ABC expiră pe 29.01.2027.']);
-      expect(sentencesOf('Lucrări care se repetă')).toEqual([
-        'B123ABC se apropie de Schimb ulei (29.01.2027 sau 152.500 km).',
-        'B123ABC a trecut de Schimb ulei (25.12.2026).',
+      const texts = screen.getByText('Cum arată ca SMS', {
+        selector: '[aria-label$="Programări"]',
+      });
+      expect(
+        [...(texts.closest('details')?.querySelectorAll('blockquote') ?? [])].map(textOf),
+      ).toEqual([
+        'Atelier Nord: Te așteptăm vineri. Stop: https://carservice.ro/m#xxx',
+        'Atelier Nord: Programarea este anulată. Stop: https://carservice.ro/m#xxx',
       ]);
     });
 
-    it('shows a whole email, with the name of the shop as the server cleans it', async () => {
-      await open(SETTINGS, {
-        shop: { name: 'Auto-Moto.ro  S.R.L.', phone: '0744/118.203', address: 'Str. Fabricii 12' },
-      });
+    it('shows a whole email', async () => {
+      await open(SETTINGS, { shop: { email: 'nord@posta.test' } });
 
       const details = screen.getByText('Vezi un email întreg').closest('details');
-      expect(details).not.toBeNull();
       expect([...(details?.querySelectorAll('dd') ?? [])].map(textOf)).toEqual([
-        'Auto-Moto ro S R L prin CarService',
-        'Service-ul nu are un email, așa că nu ajung la tine.',
-        'ITP-ul mașinii B123ABC expiră pe 29.01.2027.',
+        'Atelier Nord prin CarService',
+        'nord@posta.test',
+        'ITP-ul expiră.',
       ]);
-      expect(
-        [...(details?.querySelectorAll('.mail p') ?? [])].map(({ textContent }) =>
-          textContent.trim(),
-        ),
-      ).toEqual([
-        'ITP-ul mașinii B123ABC expiră pe 29.01.2027.',
-        'Auto-Moto ro S R L\nStr Fabricii 12, Cluj-Napoca\nTel 0744 118 203',
-        'Primești acest mesaj pentru că i-ai spus service-ului Auto-Moto ro S R L că îți poate scrie pe email. Dacă nu mai vrei: https://…/m#…',
-      ]);
+      expect(details?.querySelector('.mail')?.textContent).toBe(
+        'ITP-ul expiră.\n\nAtelier Nord\nTel 0264 555 018\n\nDacă nu mai vrei: https://carservice.ro/m#xxx\n',
+      );
     });
 
-    it.each<[LanguageCode, 'RO' | 'EN', string, string]>([
-      ['en', 'RO', 'ITP inspection', 'ITP-ul mașinii B123ABC expiră pe 29.01.2027.'],
-      ['ro', 'EN', 'ITP', 'The ITP inspection of B123ABC expires on 29 Jan 2027.'],
-    ])('shows them in the language of the shop to an owner who reads %s', async (...row) => {
-      const [language, ofShop, name, sentence] = row;
+    it.each<[LanguageCode, 'RO' | 'EN']>([
+      ['en', 'RO'],
+      ['ro', 'EN'],
+    ])('says to a screen reader that reads %s which language they are in', async (...row) => {
+      const [language, ofShop] = row;
       await open(SETTINGS, { shop: { language: ofShop }, language });
 
-      expect(sentencesOf(name)).toEqual([sentence]);
-      expect(screen.getAllByText(sentence)[0].lang).toBe(ofShop.toLowerCase());
+      for (const words of document.querySelectorAll<HTMLElement>('blockquote, .mail')) {
+        expect(words.lang).toBe(ofShop.toLowerCase());
+      }
+      expect(document.querySelectorAll('blockquote')).toHaveLength(12);
+    });
+
+    it('says so when they could not be loaded, and tries again', async () => {
+      const user = await openApp('/shop/settings', { as: 'OWNER' });
+      (await nextRequest('GET', URL)).flush(SETTINGS);
+      (await nextRequest('GET', '/api/v1/shop')).flush(SHOP);
+      refuse(await nextRequest('GET', EXAMPLES_URL), 500, 'INTERNAL_ERROR');
+
+      expect(await screen.findByText(/^Nu am putut încărca mesajele așa cum/)).toBeTruthy();
+      expect(day('luni').checked).toBe(true);
+      expect(sentencesOf('ITP')).toEqual([]);
+      await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+      (await nextRequest('GET', EXAMPLES_URL)).flush(EXAMPLES);
+      await waitFor(() => {
+        expect(sentencesOf('ITP')).toEqual(['ITP-ul expiră.']);
+      });
+    });
+
+    it('says that a platform admin has stopped them, and where to read why', async () => {
+      await open({ ...SENDING, barrier: 'BLOCKED_BY_PLATFORM' });
+
+      expect(textOf(group())).toContain(
+        'Administratorul platformei a oprit mesajele service-ului către clienți. Motivul este în jurnal.',
+      );
+      expect(screen.getByRole('link', { name: 'Vezi jurnalul' }).getAttribute('href')).toBe(
+        '/audit-log',
+      );
+      // What they have chosen counts again once the messages may leave.
+      expect(KINDS.map((name) => box(name).disabled)).toEqual([false, false, false, false, false]);
     });
 
     it('counts the SMS of the month, also on a server that sends none', async () => {

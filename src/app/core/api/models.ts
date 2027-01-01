@@ -128,6 +128,14 @@ export type DueVehicleQuery = Query<'listDueVehicles'>;
 export type NoticeKind = Schemas['NoticeKind'];
 export type Told = Schemas['Told'];
 
+export type AnnouncementOutlook = Schemas['AnnouncementOutlook'];
+export type AppointmentOutlook = Schemas['AppointmentOutlook'];
+export type CustomerReach = Schemas['CustomerReach'];
+export type FormerCustomer = Schemas['FormerCustomer'];
+export type MessageBarrier = Schemas['MessageBarrier'];
+export type MessageExamples = Schemas['MessageExamples'];
+export type ReminderOutlook = Schemas['ReminderOutlook'];
+export type VehicleOutlook = Schemas['VehicleOutlook'];
 export type CustomerMessage = Schemas['CustomerMessage'];
 export type CustomerMessagePage = Schemas['CustomerMessagePage'];
 export type MessageKind = Schemas['MessageKind'];

@@ -184,7 +184,6 @@ export function calendarOf(
 /** The morning of the appointment above, for an owner. */
 export const TODAY: Today = {
   day: '2027-01-12',
-  openJobs: { count: 1, oldestDay: '2026-12-18' },
   vehiclesToCall: 7,
   thisMonth: { jobs: 34, total: 28450 },
   lastMonth: { jobs: 31, total: 25900 },

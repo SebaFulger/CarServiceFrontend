@@ -176,7 +176,7 @@ export class MaintenanceForm {
   });
   protected readonly last = computed(() => {
     const item = this.item();
-    if (item === undefined) {
+    if (item?.lastDoneOn === undefined) {
       return undefined;
     }
     const day = this.formats.day(item.lastDoneOn);

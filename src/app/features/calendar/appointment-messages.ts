@@ -1,32 +1,30 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin, map, of } from 'rxjs';
-import { CustomersApi } from '../../core/api/customers-api';
 import { loader } from '../../core/api/loader';
-import { Appointment } from '../../core/api/models';
+import {
+  AnnouncementOutlook,
+  Appointment,
+  AppointmentOutlook,
+  MessageBarrier,
+} from '../../core/api/models';
 import { MessagesApi } from '../../core/api/messages-api';
-import { ShopApi } from '../../core/api/shop-api';
 import { Formats } from '../../core/i18n/formats';
 import { Texts } from '../../core/i18n/texts';
 import { onReturn } from '../../core/layout/on-return';
 import { Session } from '../../core/session/session';
+import { BARRIER_TEXTS } from '../../shared/messages/barrier-texts';
 import { MessageRows } from '../../shared/messages/message-rows';
 import { MessageWords } from '../../shared/messages/message-words';
-import { Barrier, BARRIER_TEXTS, reachOf } from '../../shared/messages/reach';
 import { PhoneLink } from '../../shared/phone-link/phone-link';
 
 /** The most that the API gives at once. One appointment never has that many. */
 const ALL = 100;
 
-interface Outlook {
-  readonly text: string;
-  /** Nothing leaves, so somebody has to call. */
-  readonly call: boolean;
-  /** An owner can change that in the settings. */
-  readonly isOff?: boolean;
-}
+/** What a sentence is about: the appointment as it is, or what would follow if somebody did this now. */
+type Case = 'now' | 'ifConfirmed' | 'ifCancelled';
 
-/** What the customer has heard of an appointment, and what they will. */
+/** What the customer has heard of an appointment, and what they will. All of it is what the server says. */
 @Component({
   selector: 'app-appointment-messages',
   imports: [MessageRows, PhoneLink, RouterLink],
@@ -38,18 +36,32 @@ interface Outlook {
         <button class="link" type="button" (click)="known.reload()">{{ t('action.retry') }}</button>
       </p>
     } @else {
-      @if (outlook() || told().length > 0) {
+      @if (isAnything()) {
         <h2>{{ t('appointment.messages') }}</h2>
       }
-      <div class="outlook" role="status">
-        @if (outlook(); as outlook) {
-          <p>{{ outlook.text }}</p>
-          @if (outlook.call && phone(); as phone) {
-            <app-phone-link class="numeric" [phone]="phone" />
-          }
-          @if (outlook.isOff && session.isOwner()) {
-            <a class="link" routerLink="/shop/settings">{{ t('notices.title') }}</a>
-          }
+      <div role="status">
+        @if (sentence() || countsOn()) {
+          <div class="outlook">
+            <p>{{ countsOn() }} {{ sentence() }}</p>
+            @if (shown()?.barrier !== undefined) {
+              @if (phone(); as phone) {
+                <app-phone-link class="numeric" [phone]="phone" />
+              }
+            }
+            @if (shown()?.barrier === 'SWITCHED_OFF' && session.isOwner()) {
+              <a class="link" routerLink="/shop/settings">{{ t('notices.title') }}</a>
+            }
+          </div>
+        }
+        @for (former of formerCustomers(); track former.customer.id) {
+          <div class="outlook">
+            <p>
+              {{ t('reach.former', { name: former.customer.name, day: formats.day(former.day) }) }}
+            </p>
+            @if (former.customer.phone; as phone) {
+              <app-phone-link class="numeric" [phone]="phone" />
+            }
+          </div>
         }
       </div>
       @if (told().length > 0) {
@@ -65,80 +77,63 @@ export class AppointmentMessages {
 
   protected readonly session = inject(Session);
   protected readonly t = inject(Texts).t;
-  private readonly formats = inject(Formats);
+  protected readonly formats = inject(Formats);
   private readonly words = inject(MessageWords);
   private readonly messagesApi = inject(MessagesApi);
-  private readonly customersApi = inject(CustomersApi);
-  private readonly shopApi = inject(ShopApi);
 
   /** With each change of the appointment another message may be due, and what was true before it is not shown any more. */
   protected readonly known = loader(
     this.appointment,
     ({ id, version, customer }) =>
       forkJoin({
-        messages: this.messagesApi.list({ appointmentId: id, size: ALL }),
-        settings: this.shopApi.settings(),
-        customer: customer === undefined ? of(undefined) : this.customersApi.get(customer.id),
+        outlook: this.messagesApi.ofAppointment(id),
+        // Whoever had the appointment before has messages too, and they are not about the customer of now.
+        messages:
+          customer === undefined
+            ? of({ items: [] })
+            : this.messagesApi.list({ appointmentId: id, customerId: customer.id, size: ALL }),
       }).pipe(map((facts) => ({ ...facts, version }))),
     ({ version }) => version === this.appointment().version,
   );
-  private readonly messages = computed(() => this.known.data()?.messages.items ?? []);
-  /** Without what the line above says already, and without what does not leave after all. */
+  private readonly outlook = computed(
+    (): AppointmentOutlook | undefined => this.known.data()?.outlook,
+  );
+  /** The sentence says what still waits. */
   protected readonly told = computed(() =>
-    this.messages().filter(
-      ({ status, kind }) =>
-        status !== 'WAITING' ||
-        (kind === 'APPOINTMENT_REMINDER' && this.appointment().status === 'CONFIRMED'),
-    ),
+    (this.known.data()?.messages.items ?? []).filter(({ status }) => status !== 'WAITING'),
   );
-  /** Whether they count on it because of us. Nobody can say that a message without an answer did not arrive. */
-  private readonly hasHeard = computed(() =>
-    this.messages().some(({ status }) => status === 'SENT' || status === 'UNKNOWN'),
+  protected readonly formerCustomers = computed(() => this.outlook()?.formerCustomers ?? []);
+  /** As long as it is not promised, what promising it would bring. */
+  protected readonly shown = computed(
+    (): AnnouncementOutlook | undefined => this.outlook()?.ifConfirmed ?? this.outlook()?.now,
   );
-  private readonly reach = computed(() => {
-    const known = this.known.data();
-    return known && reachOf(known.customer, known.settings, 'APPOINTMENT');
+  protected readonly sentence = computed(() => {
+    const outlook = this.outlook();
+    return this.say(this.shown(), outlook?.ifConfirmed === undefined ? 'now' : 'ifConfirmed');
   });
+  /** They still count on another time than the one above, and nobody else on this page says so. */
+  protected readonly countsOn = computed(() => {
+    const announced = this.outlook()?.announced;
+    const { day, startTime, status } = this.appointment();
+    const isTrue =
+      status !== 'CANCELLED' && announced?.day === day && announced.startTime === startTime;
+    return announced === undefined || isTrue || announced.day < this.formats.today()
+      ? ''
+      : this.t('reach.countsOn', {
+          day: this.formats.day(announced.day),
+          time: announced.startTime,
+        });
+  });
+  protected readonly isAnything = computed(
+    () =>
+      this.sentence() !== '' ||
+      this.countsOn() !== '' ||
+      this.formerCustomers().length > 0 ||
+      this.told().length > 0,
+  );
   protected readonly phone = computed(() => {
     const { customer, contactPhone } = this.appointment();
     return customer?.phone ?? contactPhone;
-  });
-
-  protected readonly outlook = computed((): Outlook | undefined => {
-    const { status } = this.appointment();
-    const reach = this.reach();
-    const isAhead = status === 'REQUESTED' || status === 'CONFIRMED' || status === 'CANCELLED';
-    if (reach === undefined || !isAhead || this.hasPassed()) {
-      return undefined;
-    }
-    if (status === 'CANCELLED' && !this.hasHeard()) {
-      return { text: this.t('reach.cancelledSilently'), call: true };
-    }
-    if (reach.channel === undefined) {
-      const { barrier } = reach;
-      return {
-        text: this.nothing(barrier),
-        call: true,
-        isOff: barrier === 'off' || barrier === 'allOff',
-      };
-    }
-    if (status === 'REQUESTED') {
-      const how = this.words.how(reach.channel);
-      return { text: this.t('reach.afterConfirming', { how }), call: false };
-    }
-    const next = this.messages().find(
-      (message) => message.kind === 'APPOINTMENT' && message.status === 'WAITING',
-    );
-    if (next?.dueAt !== undefined) {
-      const how = this.words.how(next.channel);
-      return {
-        text: this.words.isSoon(next.dueAt)
-          ? this.t('reach.soon', { how })
-          : this.t('reach.later', { how, moment: this.formats.moment(next.dueAt) }),
-        call: false,
-      };
-    }
-    return this.hasHeard() ? undefined : { text: this.t('reach.notTold'), call: true };
   });
 
   constructor() {
@@ -150,30 +145,66 @@ export class AppointmentMessages {
 
   /** What the customer will hear if the appointment is cancelled now, for whoever is about to do that. */
   ifCancelled(): string {
-    const reach = this.reach();
-    if (reach === undefined) {
-      return this.t('reach.notKnown');
-    }
-    if (this.hasPassed()) {
-      return this.t('reach.tooLate');
-    }
-    if (!this.hasHeard()) {
-      return this.t('reach.cancelledSilently');
-    }
-    return reach.channel === undefined
-      ? this.nothing(reach.barrier)
-      : this.t('reach.cancelled', { how: this.words.how(reach.channel) });
+    const outlook = this.outlook();
+    return outlook === undefined
+      ? this.t('reach.notKnown')
+      : this.say(outlook.ifCancelled, 'ifCancelled');
   }
 
-  private nothing(barrier: Barrier): string {
-    // Whoever switched off all of them did not leave out the appointments.
-    const why = barrier === 'allOff' ? 'reach.off' : BARRIER_TEXTS[barrier];
-    return this.t('reach.nothing', { why: this.t(why) });
+  private say(outlook: AnnouncementOutlook | undefined, about: Case): string {
+    const { message, barrier } = outlook ?? {};
+    return [
+      message && this.promise(message, about),
+      barrier && this.obstacle(barrier, about, message !== undefined),
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
 
-  private hasPassed(): boolean {
-    const { day, startTime } = this.appointment();
-    const today = this.formats.today();
-    return day < today || (day === today && startTime <= this.formats.timeNow());
+  private promise(
+    { news, channel, at }: NonNullable<AnnouncementOutlook['message']>,
+    about: Case,
+  ): string {
+    const how = this.words.how(channel);
+    const when = this.words.isSoon(at)
+      ? this.t('reach.soon')
+      : this.t('reach.onMoment', { moment: this.formats.moment(at) });
+    switch (about) {
+      case 'ifConfirmed':
+        return this.t('reach.ifConfirmed', { how });
+      case 'ifCancelled':
+        return this.t('reach.ifCancelled', { how, when });
+      case 'now':
+        return this.t(news === 'REMINDER' ? 'reach.reminder' : 'reach.gets', { how, when });
+    }
+  }
+
+  /** All of them end with a call, because that is what a barrier means. */
+  private obstacle(barrier: MessageBarrier, about: Case, comesAnyway: boolean): string {
+    switch (barrier) {
+      case 'TOO_LATE':
+        return this.t(comesAnyway ? 'reach.maybeTooLate' : 'reach.tooLate');
+      case 'NO_ANSWER':
+        return this.t('reach.noAnswer');
+      case 'NOT_TOLD':
+        return this.t(this.notTold(about));
+      case 'SWITCHED_OFF':
+        return this.t('reach.nothing', { why: this.t('reach.off') });
+      default: {
+        const why = BARRIER_TEXTS[barrier];
+        return why === undefined
+          ? this.t('reach.call')
+          : this.t('reach.nothing', { why: this.t(why) });
+      }
+    }
+  }
+
+  private notTold(about: Case) {
+    if (about === 'ifCancelled') {
+      return 'reach.cancelledSilently';
+    }
+    return this.appointment().status === 'CANCELLED'
+      ? 'reach.cancellationNotTold'
+      : 'reach.notTold';
   }
 }

@@ -241,7 +241,9 @@ export class AppointmentSheet {
       text: [
         this.t('appointment.cancelText'),
         this.messages()?.ifCancelled() ?? this.t('reach.notKnown'),
-      ].join(' '),
+      ]
+        .filter(Boolean)
+        .join(' '),
       confirm: this.t('appointment.cancelConfirm'),
       cancel: this.t('appointment.keep'),
       destructive: true,

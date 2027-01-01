@@ -82,6 +82,8 @@ const ACTIONS: Partial<Record<string, TextKey>> = {
   SUSPENDED: 'log.did.suspended',
   REACTIVATED: 'log.did.reactivated',
   CLOSED: 'log.did.closed',
+  MESSAGES_BLOCKED: 'log.did.blockedMessages',
+  MESSAGES_ALLOWED: 'log.did.allowedMessages',
 } satisfies Record<AuditAction, TextKey>;
 
 /** The fields of the API as people call them, in the middle of a sentence. A newer one may know more. */

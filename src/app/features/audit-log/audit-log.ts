@@ -49,6 +49,8 @@ const KINDS: readonly { readonly action: AuditAction; readonly text: TextKey }[]
   { action: 'CLOSED', text: 'log.kind.closed' },
   { action: 'SUSPENDED', text: 'log.kind.suspended' },
   { action: 'REACTIVATED', text: 'log.kind.reactivated' },
+  { action: 'MESSAGES_BLOCKED', text: 'log.kind.blockedMessages' },
+  { action: 'MESSAGES_ALLOWED', text: 'log.kind.allowedMessages' },
 ];
 
 /** The pages of what the log is about. */

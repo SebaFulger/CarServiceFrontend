@@ -60,13 +60,19 @@
         <div class="about">
           <p>{{ t('notices.about') }}</p>
           <a class="link" routerLink="/customers">{{ t('notices.toCustomers') }}</a>
-          @if (known.shop.phone === undefined) {
-            <a class="link" routerLink="/shop/edit">{{ t('notices.phoneFirst') }}</a>
+          @if (known.settings.barrier === 'BLOCKED_BY_PLATFORM') {
+            <app-notice>
+              {{ t('notices.blocked') }}
+              <a class="link" routerLink="/audit-log">{{ t('notices.toLog') }}</a>
+            </app-notice>
           } @else if (known.settings.barrier === 'PREMIUM_NUMBER') {
             <app-notice>
               {{ t('notices.premium') }}
               <a class="link" routerLink="/shop/edit">{{ t('notices.changePhone') }}</a>
             </app-notice>
+          }
+          @if (known.shop.phone === undefined) {
+            <a class="link" routerLink="/shop/edit">{{ t('notices.phoneFirst') }}</a>
           }
           <p>{{ t('notices.daytime') }}</p>
           @if (known.settings.sms.limit > 0) {
@@ -85,6 +91,14 @@
             </p>
           }
         </div>
+        @if (examples.problem()) {
+          <app-notice kind="info">
+            {{ t('notices.examplesFailed') }}
+            <button class="link" type="button" (click)="examples.reload()">
+              {{ t('action.retry') }}
+            </button>
+          </app-notice>
+        }
         <div class="kinds">
           @for (kind of kinds(); track kind.id) {
             <div class="kind">
@@ -99,10 +113,21 @@
               </label>
               <div [id]="kind.id + '-about'">
                 <p>{{ t(kind.when) }}</p>
-                @for (sentence of kind.sentences; track $index) {
-                  <blockquote class="numeric" [lang]="language()">{{ sentence }}</blockquote>
+                @for (message of kind.messages; track $index) {
+                  <blockquote class="numeric" [lang]="language()">{{ message.subject }}</blockquote>
                 }
               </div>
+              @if (kind.messages.length > 0) {
+                <details>
+                  <!-- Its name says of what, where several are read out one after the other. -->
+                  <summary [attr.aria-label]="t('notices.asSms') + ', ' + t(kind.name)">
+                    {{ t('notices.asSms') }}
+                  </summary>
+                  @for (message of kind.messages; track $index) {
+                    <blockquote class="numeric" [lang]="language()">{{ message.sms }}</blockquote>
+                  }
+                </details>
+              }
             </div>
           }
         </div>
@@ -112,7 +137,7 @@
             <dl class="numeric">
               <div>
                 <dt>{{ t('notices.from') }}</dt>
-                <dd [lang]="language()">{{ email.from }}</dd>
+                <dd [lang]="language()">{{ examples.data()?.senderName }}</dd>
               </div>
               <div>
                 <dt>{{ t('notices.replies') }}</dt>
@@ -123,11 +148,7 @@
                 <dd [lang]="language()">{{ email.subject }}</dd>
               </div>
             </dl>
-            <div class="mail numeric" [lang]="language()">
-              @for (paragraph of email.text; track $index) {
-                <p>{{ paragraph }}</p>
-              }
-            </div>
+            <p class="mail numeric" [lang]="language()">{{ email.email }}</p>
           </details>
         }
       </fieldset>

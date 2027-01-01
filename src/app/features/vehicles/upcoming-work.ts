@@ -17,21 +17,20 @@ import {
   ellipsisVerticalOutline,
   notificationsOffOutline,
 } from 'ionicons/icons';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { AppointmentsApi } from '../../core/api/appointments-api';
 import { Attempt } from '../../core/api/attempt';
-import { CustomersApi } from '../../core/api/customers-api';
 import { loader } from '../../core/api/loader';
 import { MaintenanceApi } from '../../core/api/maintenance-api';
 import { MessagesApi } from '../../core/api/messages-api';
 import {
   Appointment,
-  CustomerMessage,
   JobTemplateSummary,
   Maintenance,
+  NoticeKind,
+  ReminderOutlook,
   Vehicle,
 } from '../../core/api/models';
-import { ShopApi } from '../../core/api/shop-api';
 import { addDays, daysBetween } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
@@ -45,17 +44,10 @@ import { AppointmentState } from '../../shared/appointments/appointment-state';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Notice } from '../../shared/notice/notice';
 import { MessageWords } from '../../shared/messages/message-words';
-import { reachOf } from '../../shared/messages/reach';
 import { formatPlate } from '../../shared/plate/format-plate';
-import { reminderDay } from './reminder-day';
 
 /** The calendar has no more than a year at once. */
 const MOST_DAYS = 365;
-
-/** The most that the API gives at once. One car never has that many that still matter. */
-const MESSAGES = 100;
-
-type Paper = 'INSPECTION' | 'INSURANCE' | 'ROAD_TAX';
 
 /** One line of what is ahead of a car. */
 interface Upcoming {
@@ -94,8 +86,6 @@ export class UpcomingWork {
   private readonly maintenanceApi = inject(MaintenanceApi);
   private readonly appointmentsApi = inject(AppointmentsApi);
   private readonly messagesApi = inject(MessagesApi);
-  private readonly customersApi = inject(CustomersApi);
-  private readonly shopApi = inject(ShopApi);
   private readonly words = inject(MessageWords);
   private readonly overlays = inject(Overlays);
   private readonly router = inject(Router);
@@ -112,28 +102,14 @@ export class UpcomingWork {
       return this.appointmentsApi.calendar({ vehicleId, from, to: addDays(from, MOST_DAYS) });
     },
   );
-  /** Whoever has the car now. What the one before them was told is of no use. */
-  private readonly customer = loader(
-    computed(
-      () => {
-        const { id, customer } = this.vehicle();
-        return customer && { vehicleId: id, customerId: customer.id };
-      },
-      {
-        equal: (one, other) =>
-          one?.vehicleId === other?.vehicleId && one?.customerId === other?.customerId,
-      },
-    ),
-    ({ vehicleId, customerId }) =>
-      forkJoin({
-        customer: this.customersApi.get(customerId),
-        settings: this.shopApi.settings(),
-        messages: this.messagesApi.list({ vehicleId, customerId, size: MESSAGES }),
-      }),
+  /** What the customer knows of it and will hear. Without one there is nobody to tell. */
+  private readonly outlook = loader(
+    computed(() => (this.vehicle().customer === undefined ? undefined : this.vehicle().id)),
+    (id) => this.messagesApi.ofVehicle(id),
   );
   /** All of them fail together without a signal, so it is said once. */
   protected readonly problem = computed(
-    () => this.plan.problem() ?? this.visits.problem() ?? this.customer.problem(),
+    () => this.plan.problem() ?? this.visits.problem() ?? this.outlook.problem(),
   );
   protected readonly loading = computed(() => this.plan.loading() || this.visits.loading());
   protected readonly stopping = new Attempt();
@@ -199,7 +175,7 @@ export class UpcomingWork {
   protected reload(): void {
     this.plan.reload();
     this.visits.reload();
-    this.customer.reload();
+    this.outlook.reload();
   }
 
   private appointments(): Upcoming[] {
@@ -223,7 +199,7 @@ export class UpcomingWork {
   private papers(): Upcoming[] {
     const { inspectionExpiresOn, insuranceExpiresOn, roadTaxExpiresOn } = this.vehicle();
     const today = this.formats.today();
-    const papers: [Paper, TextKey, string | undefined][] = [
+    const papers: [NoticeKind, TextKey, string | undefined][] = [
       ['INSPECTION', 'vehicle.inspection', inspectionExpiresOn],
       ['INSURANCE', 'vehicle.insurance', insuranceExpiresOn],
       ['ROAD_TAX', 'vehicle.roadTax', roadTaxExpiresOn],
@@ -238,58 +214,46 @@ export class UpcomingWork {
         id: name,
         name: this.t(name),
         text: this.t(isLate ? 'vehicle.expired' : 'vehicle.validUntil', { day }),
-        told: this.toldAbout({ kind, dueOn: until }, ({ aboutOn }) => aboutOn === until),
+        told: this.toldAbout(kind),
         isLate,
         day: until,
       };
     });
   }
 
-  /** What the customer has heard of something, or else when they will. Nothing if that is not going to happen. */
+  /** What the customer has heard of something, and when they will hear of it next. Nothing if that is not going to happen. */
   private toldAbout(
-    {
-      kind,
-      dueOn,
-      estimated,
-    }: { kind: Paper | 'MAINTENANCE'; dueOn?: string; estimated?: boolean },
-    isAboutIt: (message: CustomerMessage) => boolean,
+    kind: NoticeKind,
+    { jobTemplate, estimated }: Partial<Maintenance> = {},
   ): string | undefined {
-    const known = this.customer.data();
-    if (known === undefined) {
-      return undefined;
+    const { told, next } =
+      this.outlook
+        .data()
+        ?.items.find((item) => item.kind === kind && item.jobTemplateId === jobTemplate?.id) ?? {};
+    const lines = [told && this.words.told(told), next && this.hears(next, told, estimated)];
+    return lines.filter(Boolean).join(' ') || undefined;
+  }
+
+  private hears(
+    { channel, day }: NonNullable<ReminderOutlook['next']>,
+    told: ReminderOutlook['told'],
+    estimated = false,
+  ): string {
+    const params = { how: this.words.how(channel), day: this.formats.day(day) };
+    if (told !== undefined) {
+      return this.t('told.hearsAgain', params);
     }
-    const messages = known.messages.items.filter(
-      (message) => message.kind === kind && isAboutIt(message),
-    );
-    // The server counts one that has arrived before one that nobody knows about.
-    const last =
-      messages.find(({ status }) => status === 'SENT' || status === 'WAITING') ??
-      messages.find(({ status }) => status === 'UNKNOWN');
-    if (last !== undefined) {
-      const { status, channel, dueAt, sentAt, createdAt } = last;
-      return this.words.told({ status, channel, at: dueAt ?? sentAt ?? createdAt });
+    if (day === this.formats.today()) {
+      return this.t('told.hearsSoon', params);
     }
-    const { channel } = reachOf(known.customer, known.settings, kind);
-    const today = this.formats.today();
-    const day = dueOn === undefined ? undefined : reminderDay(kind, dueOn, today);
-    if (channel === undefined || day === undefined || messages.length > 0) {
-      return undefined;
-    }
-    const how = this.words.how(channel);
-    if (day === today) {
-      return this.t('told.hearsSoon', { how });
-    }
-    return this.t(estimated ? 'told.hearsAround' : 'told.hearsOn', {
-      how,
-      day: this.formats.day(day),
-    });
+    return this.t(estimated ? 'told.hearsAround' : 'told.hearsOn', params);
   }
 
   private describe(item: Maintenance): Upcoming {
-    const { jobTemplate, nextDueKm, nextDueOn, dueOn } = item;
+    const { jobTemplate, lastDoneOn, nextDueKm, nextDueOn, dueOn } = item;
     const mileage = nextDueKm === undefined ? undefined : this.formats.kilometres(nextDueKm);
     const day = nextDueOn === undefined ? undefined : this.formats.day(nextDueOn);
-    let text = this.t('upcoming.unknown');
+    let text = this.t(lastDoneOn === undefined ? 'upcoming.fromNext' : 'upcoming.unknown');
     if (mileage !== undefined && day !== undefined) {
       text = this.t('upcoming.both', { mileage, day });
     } else if (mileage !== undefined) {
@@ -302,13 +266,7 @@ export class UpcomingWork {
       name: jobTemplate.name,
       text,
       note: this.noteOn(item),
-      told: this.toldAbout(
-        { kind: 'MAINTENANCE', dueOn, estimated: item.estimated },
-        // What was said before it was done the last time was about that time.
-        (message) =>
-          message.jobTemplate?.id === jobTemplate.id &&
-          message.createdAt.slice(0, 10) > item.lastDoneOn,
-      ),
+      told: this.toldAbout('MAINTENANCE', item),
       isLate: dueOn !== undefined && dueOn <= this.formats.today(),
       day: dueOn,
       job: jobTemplate,

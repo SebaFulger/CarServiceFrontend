@@ -45,11 +45,6 @@ export class Language {
     this.storage.write('language', language);
   }
 
-  /** Fetches the texts of a language that is not the one on the screen. */
-  async load(language: ApiLanguage): Promise<void> {
-    await firstValueFrom(this.transloco.load(codeOf(language)), { defaultValue: undefined });
-  }
-
   /** For a page that belongs to a shop and not to this device. What was chosen here is not forgotten. */
   async show(language: ApiLanguage): Promise<void> {
     await this.use(codeOf(language));

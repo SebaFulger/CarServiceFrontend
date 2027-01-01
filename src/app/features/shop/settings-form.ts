@@ -9,15 +9,16 @@ import {
 } from '@angular/core';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom, forkJoin, switchMap } from 'rxjs';
+import { firstValueFrom, forkJoin } from 'rxjs';
 import { Work } from '../../core/api/attempt';
 import { loader } from '../../core/api/loader';
+import { MessagesApi } from '../../core/api/messages-api';
 import { NoticeKind, OpeningHours, Weekday } from '../../core/api/models';
 import { toProblem } from '../../core/api/problem';
 import { ShopApi } from '../../core/api/shop-api';
 import { addMonths, WEEKDAYS, weekOf } from '../../core/i18n/days';
 import { Formats } from '../../core/i18n/formats';
-import { codeOf, Language } from '../../core/i18n/language';
+import { codeOf } from '../../core/i18n/language';
 import { NOTICE_TEXTS } from '../../core/i18n/notice-texts';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
@@ -35,7 +36,6 @@ import { required } from '../../shared/forms/validators';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
-import { NoticeExamples } from './notice-examples';
 
 /** What a day begins with that was closed until now. */
 const USUAL = { opens: '08:00', closes: '17:00' };
@@ -75,9 +75,8 @@ const NOTICES = [
 export class SettingsForm {
   protected readonly t = inject(Texts).t;
   private readonly formats = inject(Formats);
-  private readonly languages = inject(Language);
-  private readonly examples = inject(NoticeExamples);
   private readonly shopApi = inject(ShopApi);
+  private readonly messagesApi = inject(MessagesApi);
   private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
   private readonly waysBack = inject(WaysBack);
@@ -107,29 +106,27 @@ export class SettingsForm {
 
   protected readonly known = loader(
     () => 'settings',
-    () =>
-      forkJoin({ settings: this.shopApi.settings(), shop: this.shopApi.get() }).pipe(
-        // A customer reads the language of the shop, whatever the owner has on the screen.
-        switchMap(async (known) => {
-          await this.languages.load(known.shop.language);
-          return known;
-        }),
-      ),
+    () => forkJoin({ settings: this.shopApi.settings(), shop: this.shopApi.get() }),
   );
+  /** In the words of the server, because an owner agrees to what really is sent. */
+  protected readonly examples = loader(
+    () => 'examples',
+    () => this.messagesApi.examples(),
+  );
+  /** A customer reads the language of the shop, whatever the owner has on the screen. */
   protected readonly language = computed(() => codeOf(this.known.data()?.shop.language ?? 'RO'));
   protected readonly kinds = computed(() => {
-    const shop = this.known.data()?.shop;
-    const today = this.formats.today();
+    const items = this.examples.data()?.items ?? [];
     return NOTICES.map((notice) => ({
       ...notice,
       name: NOTICE_TEXTS[notice.id],
-      sentences: shop === undefined ? [] : this.examples.sentencesOf(notice.id, shop, today),
+      messages: items.filter((message) => message.notice === notice.id),
     }));
   });
-  protected readonly email = computed(() => {
-    const shop = this.known.data()?.shop;
-    return shop && this.examples.email('INSPECTION', shop, this.formats.today());
-  });
+  /** One is enough: of the others only the sentence is different. */
+  protected readonly email = computed(() =>
+    this.examples.data()?.items.find(({ notice }) => notice === 'INSPECTION'),
+  );
   protected readonly usage = computed(() => {
     const { used = 0, limit = 0 } = this.known.data()?.settings.sms ?? {};
     return { used: this.formats.whole(used), limit: this.formats.whole(limit) };

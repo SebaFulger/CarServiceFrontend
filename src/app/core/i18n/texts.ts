@@ -1,6 +1,6 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { Language, LanguageCode } from './language';
+import { Language } from './language';
 import { CountKey, TextKey } from './text-key';
 
 type Params = Record<string, string | number>;
@@ -20,11 +20,7 @@ export class Texts {
    * Numbers are written the way the language writes them. There is no key for a value that the API has learned since
    * this version of an app was made, and that shows as "other" (ADR 0020).
    */
-  readonly t = (key: TextKey | undefined, params: Params = {}): string =>
-    this.say(this.language.current(), key, params);
-
-  /** The same in a language that may not be the one on the screen. Load it first, see `Language`. */
-  say(language: LanguageCode, key: TextKey | undefined, params: Params = {}): string {
+  readonly t = (key: TextKey | undefined, params: Params = {}): string => {
     const written = Object.entries(params).map(([name, value]) => [
       name,
       typeof value === 'number' ? this.number().format(value) : value,
@@ -32,9 +28,9 @@ export class Texts {
     return this.transloco.translate(
       key ?? 'app.unknown',
       Object.fromEntries(written) as Record<string, string>,
-      language,
+      this.language.current(),
     );
-  }
+  };
 
   /** A number with its noun: 1 mașină, 7 mașini, 143 de mașini. */
   readonly count = (key: CountKey, count: number): string => {

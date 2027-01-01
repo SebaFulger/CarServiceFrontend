@@ -69,6 +69,16 @@ describe('AuditLog', () => {
       },
     ],
     [
+      'Administratorul CarService a oprit mesajele service-ului către clienți Motiv: Scrie unor străini',
+      {
+        actor: 'PLATFORM_ADMIN',
+        user: undefined,
+        action: 'MESSAGES_BLOCKED',
+        subject: 'SHOP',
+        reason: 'Scrie unor străini',
+      },
+    ],
+    [
       'Vlad Stănescu a modificat o mașină la câți kilometri se reface: necompletat → 15.000 km la câte luni se reface: 12 luni → 24 de luni ziua în care s-a făcut: necompletat → 20 dec. 2026 kilometrajul de atunci: necompletat → 141.000 km s-au schimbat: lucrarea obișnuită',
       {
         subject: 'VEHICLE',

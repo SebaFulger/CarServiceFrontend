@@ -1,11 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/dom';
 import { loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
-import { address, openApp, linesOf, textOf } from '../../../testing/open-app';
-import { CUSTOMER, MESSAGE, NO_VEHICLES, pageOf, SENDING, VEHICLE } from '../../../testing/records';
+import { address, drawn, openApp, linesOf, textOf } from '../../../testing/open-app';
+import { CUSTOMER, MESSAGE, NO_VEHICLES, pageOf, VEHICLE } from '../../../testing/records';
 import {
   Customer,
   CustomerMessage,
+  CustomerReach,
   MessageReason,
   MessageStatus,
   Role,
@@ -242,24 +243,64 @@ describe('CustomerSheet', () => {
       expect(await screen.findByText('Niciun mesaj încă.')).toBeTruthy();
     });
 
-    it.each<[string, Partial<Customer>, string]>([
+    it.each<[string, Partial<Customer>, CustomerReach, string]>([
       [
         'that they have stopped them',
         { smsConsentAt: undefined, messagesStoppedAt: '2027-03-02T22:30:00Z' },
+        { barrier: 'STOPPED' },
         'A acceptat: Nimic încă A oprit mesajele pe 3 mar. 2027.',
       ],
       [
         'why nothing reaches them although they have agreed',
         {},
+        { barrier: 'SMS_OFF' },
         'A acceptat: SMS despre mașină, din 1 dec. 2026Nu primește mesaje: a acceptat numai SMS, iar SMS-urile nu sunt pornite pe acest server.',
       ],
-    ])('says next to the consents %s', async (_what, rest, text) => {
+      [
+        'once that a number of another kind gets no SMS',
+        { phone: '0264 555 018' },
+        { barrier: 'NO_MOBILE_NUMBER' },
+        'A acceptat: SMS despre mașină, din 1 dec. 2026Nu primește mesaje: a acceptat numai SMS, iar numărul nu este de mobil din România.',
+      ],
+      [
+        'that a number of another kind gets no SMS, although emails arrive',
+        { phone: '0264 555 018', emailConsentAt: '2026-12-01T08:00:00Z' },
+        { channel: 'EMAIL' },
+        'A acceptat: SMS despre mașină, din 1 dec. 2026Email despre mașină, din 1 dec. 2026SMS-urile ajung doar la numere de mobil din România, ca 0744 123 456.',
+      ],
+      [
+        'that somebody with the same address wants none',
+        {},
+        { channel: 'SMS', addressStoppedAt: '2027-03-02T22:30:00Z' },
+        'A acceptat: SMS despre mașină, din 1 dec. 2026Cineva cu aceeași adresă a oprit mesajele pe 3 mar. 2027. Lasă acordul doar dacă ți-a cerut omul.',
+      ],
+      [
+        'nothing of that where there is no consent to keep',
+        { smsConsentAt: undefined },
+        { barrier: 'NO_CONSENT', addressStoppedAt: '2027-03-02T22:30:00Z' },
+        'A acceptat: Nimic încă',
+      ],
+      [
+        'nothing where all is well',
+        {},
+        { channel: 'SMS' },
+        'A acceptat: SMS despre mașină, din 1 dec. 2026',
+      ],
+    ])('says next to the consents %s', async (_what, rest, reach, text) => {
       await open('MECHANIC', { ...CUSTOMER, ...rest });
-      (await nextRequest('GET', '/api/v1/shop/settings')).flush(SENDING);
+      (await nextRequest('GET', `${CUSTOMER_URL}/reach`)).flush(reach);
 
       await waitFor(() => {
         expect(facts()).toContain(text);
       });
+    });
+
+    it('does not guess why, as long as there is no answer', async () => {
+      await open('MECHANIC');
+      loseConnection(await nextRequest('GET', `${CUSTOMER_URL}/reach`));
+      await drawn();
+
+      expect(facts()).toContain('A acceptat: SMS despre mașină, din 1 dec. 2026');
     });
   });
 });

@@ -88,6 +88,9 @@
                   {{ t('customer.stopped', { day: formats.dayOf(since) }) }}
                 </p>
               }
+              @if (addressStopped(); as text) {
+                <p class="unreached">{{ text }}</p>
+              }
               @if (notMobile()) {
                 <p class="unreached">{{ t('customer.notMobile') }}</p>
               }
