@@ -1,0 +1,12 @@
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+
+/* Easy to hit with a thumb. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}

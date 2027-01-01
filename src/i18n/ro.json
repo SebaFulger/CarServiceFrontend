@@ -1481,6 +1481,23 @@
     "missing": "Pagina merge doar cu linkul întreg din mesaj. Dacă ai reîncărcat-o, deschide linkul din nou.",
     "dead": "Linkul nu este întreg sau nu mai este bun. Dacă mai primești mesaje, sună la numărul din mesaj."
   },
+  "legal": {
+    "title": "Termeni și date personale",
+    "terms": "Termeni de utilizare",
+    "privacy": "Confidențialitate",
+    "dataProcessing": "Prelucrarea datelor",
+    "cookies": "Cookie-uri",
+    "newTab": "se deschide separat",
+    "draft": "Ciornă. Textul nu a fost verificat încă de un avocat.",
+    "version": "Valabil din {{ day }}",
+    "accept": "Accept termenii de utilizare și acordul de prelucrare a datelor, în numele service-ului.",
+    "acceptFirst": "Citește cele două texte și bifează aici ca să faci contul.",
+    "barTitle": "Citește și acceptă termenii pentru service",
+    "bar": "Până atunci poți lucra ca de obicei.",
+    "acceptButton": "Accept pentru service",
+    "accepted": "Ai acceptat termenii în numele service-ului.",
+    "changed": "Textele s-au schimbat între timp, așa că nu s-a salvat nimic. Citește varianta de acum."
+  },
   "exports": {
     "title": "Descarcă datele",
     "about": "Fișiere CSV, care se deschid în Excel sau LibreOffice. Au în ele datele clienților, așa că păstrează-le doar cât ai nevoie. Fiecare descărcare apare în jurnal.",

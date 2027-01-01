@@ -69,14 +69,18 @@ const PUBLIC_PAGES: Record<string, string> = {
 };
 const EMAIL = 'Deschide linkul din email';
 /**
- * Behind the links in emails, for customers, and in the store of Google. Open to everyone, whoever is signed in.
- * Here without a token.
+ * Behind the links in emails, for customers, and in the store of Google, and the legal texts. Open to everyone, whoever is
+ * signed in. Here without a token.
  */
 const LINK_PAGES: Record<string, string> = {
   'confirm-registration': EMAIL,
   'confirm-email': EMAIL,
   'reset-password': EMAIL,
   'accept-invitation': EMAIL,
+  terms: 'Termeni de utilizare',
+  privacy: 'Confidențialitate',
+  'data-processing': 'Prelucrarea datelor',
+  cookies: 'Cookie-uri',
   'delete-account': 'Cum îți ștergi contul CarService',
   s: 'Deschide din nou linkul',
   m: 'Deschide din nou linkul',

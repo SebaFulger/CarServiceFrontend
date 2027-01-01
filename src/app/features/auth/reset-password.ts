@@ -29,7 +29,7 @@ import { LinkOutcome } from './link-outcome';
     SaveForm,
   ],
   template: `
-    <app-public-page>
+    <app-public-page [hasForm]="true">
       @if (link.state() === 'ready') {
         <form [formGroup]="form" [appSaveForm]="save">
           <h1 appPageHeading>{{ t('reset.title') }}</h1>

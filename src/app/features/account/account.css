@@ -8,6 +8,11 @@ h2 {
   font-size: var(--font-size-section);
 }
 
+/* The list of links brings its own space. */
+.legal h2 {
+  border-bottom: var(--rule-section);
+}
+
 /* What the bar at the bottom of a phone has no room for. */
 nav ul {
   border-top: var(--rule-section);
@@ -78,6 +83,7 @@ nav ion-icon {
     flex-wrap: wrap;
   }
 
+  .legal,
   .leave {
     grid-column: 1 / -1;
     justify-items: start;

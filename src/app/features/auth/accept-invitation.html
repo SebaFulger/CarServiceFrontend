@@ -1,4 +1,4 @@
-<app-public-page>
+<app-public-page [hasForm]="true">
   @if (link.state() !== 'ready') {
     <app-link-outcome kind="invitation" />
   } @else if (invitation(); as invitation) {
@@ -21,6 +21,7 @@
           [fullName]="form.controls.fullName"
           [password]="form.controls.password"
         />
+        <app-legal-links [documents]="documents" [apart]="true" />
       </fieldset>
       <app-form-actions
         [docked]="false"

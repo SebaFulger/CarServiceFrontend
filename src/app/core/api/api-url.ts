@@ -7,6 +7,11 @@ export function apiUrl(path: string, id?: string): string {
   return environment.apiBaseUrl + path + item;
 }
 
+/** A page of the website. Inside an app it opens in the browser of the phone. */
+export function websiteUrl(path: string): string {
+  return new URL(path, new URL(environment.apiBaseUrl, location.origin)).href;
+}
+
 /** Leaves out what is not set. `HttpParams` would send the text "undefined". */
 export function queryParams(
   query: Record<string, string | number | boolean | undefined>,

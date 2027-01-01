@@ -1,4 +1,4 @@
-<app-public-page>
+<app-public-page [hasForm]="true">
   @if (link.state() !== 'ready') {
     <app-link-outcome kind="registration" />
   } @else if (registration(); as registration) {
@@ -26,6 +26,23 @@
           [fullName]="form.controls.fullName"
           [password]="form.controls.password"
         />
+        <div class="terms">
+          @if (registration.termsVersion) {
+            <app-field
+              #terms
+              [label]="t('legal.accept')"
+              [labelHidden]="true"
+              [messages]="termsMessages"
+            >
+              <label class="option" [for]="terms.id">
+                <input type="checkbox" formControlName="acceptedTerms" appControl />
+                <!-- The field has the name already. -->
+                <span aria-hidden="true">{{ t('legal.accept') }}</span>
+              </label>
+            </app-field>
+          }
+          <app-legal-links [documents]="documents" [apart]="true" />
+        </div>
       </fieldset>
       <app-form-actions
         [docked]="false"

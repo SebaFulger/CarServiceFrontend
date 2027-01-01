@@ -9,6 +9,7 @@ import { EmailLink } from '../../core/session/email-link';
 import { FormActions } from '../../shared/forms/form-actions';
 import { SaveForm } from '../../shared/forms/save-form';
 import { maxLength, newPassword, required, toLine } from '../../shared/forms/validators';
+import { LegalLinks } from '../../shared/legal/legal-links';
 import { PublicPage } from '../../shared/public-page/public-page';
 import { LinkOutcome } from './link-outcome';
 import { NewAccountFields } from './new-account-fields';
@@ -21,6 +22,7 @@ import { NewAccountFields } from './new-account-fields';
   selector: 'app-accept-invitation',
   imports: [
     FormActions,
+    LegalLinks,
     LinkOutcome,
     NewAccountFields,
     PageHeading,
@@ -38,6 +40,8 @@ export class AcceptInvitation {
   private readonly authApi = inject(AuthApi);
 
   protected readonly roleTexts = ROLE_TEXTS;
+  /** The shop has accepted them. A colleague only has to be able to read them. */
+  protected readonly documents = ['TERMS', 'PRIVACY'] as const;
   protected readonly invitation = linkedSignal<number, InvitationPreview | undefined>({
     source: this.link.count,
     computation: () => undefined,

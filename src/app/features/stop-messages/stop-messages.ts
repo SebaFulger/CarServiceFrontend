@@ -11,6 +11,7 @@ import { keepFromSearch } from '../../core/layout/keep-from-search';
 import { PageHeading } from '../../core/layout/page-heading';
 import { EmailLink } from '../../core/session/email-link';
 import { LanguageSwitch } from '../../shared/language-switch/language-switch';
+import { LegalFoot } from '../../shared/legal/legal-foot';
 import { Message } from '../../shared/message/message';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Notice } from '../../shared/notice/notice';
@@ -21,7 +22,7 @@ import { Notice } from '../../shared/notice/notice';
  */
 @Component({
   selector: 'app-stop-messages',
-  imports: [LanguageSwitch, Message, Notice, PageHeading, ProblemMessage],
+  imports: [LanguageSwitch, LegalFoot, Message, Notice, PageHeading, ProblemMessage],
   templateUrl: './stop-messages.html',
   styleUrl: './stop-messages.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

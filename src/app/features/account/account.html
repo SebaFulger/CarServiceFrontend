@@ -94,6 +94,11 @@
         }
       </section>
 
+      <section class="legal">
+        <h2>{{ t('legal.title') }}</h2>
+        <app-legal-links />
+      </section>
+
       <section class="leave">
         @if (notSent()) {
           <app-notice>{{ t('outbox.signOutFailed') }}</app-notice>

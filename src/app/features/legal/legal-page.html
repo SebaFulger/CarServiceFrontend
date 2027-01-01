@@ -1,0 +1,84 @@
+<app-public-page>
+  @if (session.user()) {
+    <a class="link back" headerLink routerLink="/account">
+      {{ t('shell.backTo', { page: t('account.title') }) }}
+    </a>
+  }
+  <article>
+    <h1 appPageHeading>{{ text.data()?.title ?? t(pages[document()].name) }}</h1>
+    @if (text.problem(); as problem) {
+      <app-problem-message [problem]="problem" (retry)="text.reload()" />
+    } @else if (text.data(); as text) {
+      @if (text.draft) {
+        <p class="draft">{{ t('legal.draft') }}</p>
+      }
+      <p class="version numeric">{{ t('legal.version', { day: formats.day(text.version) }) }}</p>
+      @for (section of text.sections; track $index) {
+        <section>
+          @if (section.heading) {
+            <h2>{{ section.heading }}</h2>
+          }
+          @for (block of section.blocks; track $index) {
+            @switch (block.kind) {
+              @case ('PARAGRAPH') {
+                <p>{{ block.text }}</p>
+              }
+              @case ('LIST') {
+                <ul class="list">
+                  @for (item of block.items; track $index) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              }
+              @case ('TABLE') {
+                @if (wide()) {
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        @for (name of block.header; track $index) {
+                          <th scope="col">{{ name }}</th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of block.rows; track $index) {
+                        <tr>
+                          @for (cell of row; track $index) {
+                            <td>{{ cell }}</td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                } @else {
+                  <!-- Columns have no room on a phone, least of all with enlarged text. -->
+                  <ul class="rows">
+                    @for (row of block.rows; track $index) {
+                      <li>
+                        <dl>
+                          @for (cell of row; track $index) {
+                            <div>
+                              <dt>{{ block.header?.[$index] }}</dt>
+                              <dd>{{ cell }}</dd>
+                            </div>
+                          }
+                        </dl>
+                      </li>
+                    }
+                  </ul>
+                }
+              }
+            }
+          }
+        </section>
+      }
+    } @else {
+      <p class="visually-hidden" role="status">{{ t('action.loading') }}</p>
+      <div class="waiting" aria-hidden="true">
+        <span class="skeleton"></span>
+        <span class="skeleton"></span>
+        <span class="skeleton"></span>
+      </div>
+    }
+  </article>
+</app-public-page>

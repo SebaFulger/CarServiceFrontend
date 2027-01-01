@@ -4,6 +4,7 @@ import { OUTBOX } from './core/device/outbox';
 import { TextKey } from './core/i18n/text-key';
 import { ON_DEMAND } from './core/layout/preload-when-signed-in';
 import { unsavedChangesGuard } from './core/layout/unsaved-changes';
+import { LEGAL_DOCUMENTS, LEGAL_PAGES } from './shared/legal/legal-pages';
 import { roleGuard, settledGuard, signedInGuard, signedOutGuard } from './core/session/guards';
 
 export const routes: Routes = [
@@ -64,6 +65,13 @@ export const routes: Routes = [
     data: { [ON_DEMAND]: true },
     loadComponent: async () => (await import('./features/account/deletion-info')).DeletionInfo,
   },
+  ...LEGAL_DOCUMENTS.map((document) => ({
+    path: LEGAL_PAGES[document].address.slice(1),
+    title: LEGAL_PAGES[document].name,
+    canActivate: [settledGuard],
+    data: { document, [ON_DEMAND]: true },
+    loadComponent: async () => (await import('./features/legal/legal-page')).LegalPage,
+  })),
   {
     path: 's',
     title: 'shared.title' satisfies TextKey,

@@ -14,6 +14,9 @@ export type Role = Schemas['Role'];
 export type ApiLanguage = Schemas['Language'];
 export type SortDirection = Schemas['SortDirection'];
 
+export type LegalDocument = Schemas['LegalDocument'];
+export type LegalDocumentKind = Schemas['LegalDocumentKind'];
+export type AcceptTermsRequest = Schemas['AcceptTermsRequest'];
 export type Features = Schemas['Features'];
 
 export type RegisterRequest = Schemas['RegisterRequest'];

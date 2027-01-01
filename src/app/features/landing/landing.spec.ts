@@ -56,6 +56,22 @@ describe('Landing', () => {
     expect(screen.getByRole('link', { name: 'Creează cont pentru service' })).toBeTruthy();
   });
 
+  it('leads to the legal texts', async () => {
+    await openApp('/');
+
+    const links = await screen.findByRole('navigation', { name: 'Termeni și date personale' });
+    expect(
+      within(links)
+        .getAllByRole('link')
+        .map((link) => [textOf(link), link.getAttribute('href')]),
+    ).toEqual([
+      ['Termeni de utilizare', '/terms'],
+      ['Confidențialitate', '/privacy'],
+      ['Prelucrarea datelor', '/data-processing'],
+      ['Cookie-uri', '/cookies'],
+    ]);
+  });
+
   it('takes someone who is signed in straight to their day', async () => {
     await openApp('/', { as: 'MECHANIC' });
 

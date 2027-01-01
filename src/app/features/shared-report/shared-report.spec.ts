@@ -82,7 +82,7 @@ describe('SharedReport', () => {
     await drawn();
 
     TestBed.inject(HttpTestingController).verify();
-    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Meniu principal' })).toBeNull();
     expect(textOf(document.body)).not.toContain('Ioana Șerban');
     expect(localStorage.getItem('carservice.session')).toBe('open');
     expect(address()).toBe('/s');

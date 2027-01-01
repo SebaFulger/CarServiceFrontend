@@ -1481,6 +1481,23 @@
     "missing": "This page only works with the whole link from the message. If you have reloaded it, open the link again.",
     "dead": "The link is not complete or no longer works. If you still get messages, call the number in the message."
   },
+  "legal": {
+    "title": "Terms and personal data",
+    "terms": "Terms of use",
+    "privacy": "Privacy",
+    "dataProcessing": "Data processing",
+    "cookies": "Cookies",
+    "newTab": "opens separately",
+    "draft": "Draft. No lawyer has checked this text yet.",
+    "version": "Valid from {{ day }}",
+    "accept": "I accept the terms of use and the data processing agreement on behalf of the shop.",
+    "acceptFirst": "Read the two texts and tick here to create the account.",
+    "barTitle": "Read and accept the terms for the shop",
+    "bar": "You can work as usual until then.",
+    "acceptButton": "Accept for the shop",
+    "accepted": "You have accepted the terms on behalf of the shop.",
+    "changed": "The texts have changed meanwhile, so nothing was saved. Read the ones that count now."
+  },
   "exports": {
     "title": "Download the data",
     "about": "CSV files that open in Excel or LibreOffice. They contain your customers’ details, so keep them only as long as you need them. Every download appears in the log.",

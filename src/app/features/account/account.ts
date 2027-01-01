@@ -18,6 +18,7 @@ import { Theme, THEME_CHOICES } from '../../core/theme/theme';
 import { Uploads } from '../../shared/attachments/uploads';
 import { NotedCalls } from '../../shared/due/noted-calls';
 import { LanguageSwitch } from '../../shared/language-switch/language-switch';
+import { LegalLinks } from '../../shared/legal/legal-links';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { Segmented } from '../../shared/segmented/segmented';
@@ -26,7 +27,16 @@ import { OthersWaiting } from '../../shared/waiting/others-waiting';
 /** The person who is signed in, and how the app looks on this device. */
 @Component({
   selector: 'app-account',
-  imports: [IonIcon, LanguageSwitch, Notice, OthersWaiting, Page, RouterLink, Segmented],
+  imports: [
+    IonIcon,
+    LanguageSwitch,
+    LegalLinks,
+    Notice,
+    OthersWaiting,
+    Page,
+    RouterLink,
+    Segmented,
+  ],
   templateUrl: './account.html',
   styleUrl: './account.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
