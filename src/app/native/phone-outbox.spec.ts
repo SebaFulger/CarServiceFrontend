@@ -685,10 +685,11 @@ describe('PhoneOutbox', () => {
       server.records.clear();
       server.now = () => later + 2 * DAY;
       outbox.retry(outbox.entries()[0].id);
+      // The entry goes once the answer is here, and that is after the server has the job.
       await eventually(() => {
-        expect(server.records.size).toBe(1);
+        expect(outbox.entries()).toEqual([]);
       });
-      expect(outbox.entries()).toEqual([]);
+      expect(server.records.size).toBe(1);
     });
 
     it('it counts from the first time, because the server does so too', async () => {
