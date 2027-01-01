@@ -704,7 +704,7 @@
     "smsLimit": "Nu a plecat: limita pentru SMS-uri sau pentru mesaje era atinsă. Sună clientul.",
     "customerLimit": "Nu a plecat: clientul primise deja prea multe mesaje în ziua aceea. Sună-l.",
     "restored": "Nu a plecat: datele au fost readuse dintr-o copie și nu știm dacă îl primise deja. Sună clientul.",
-    "notAllowed": "Nu a plecat: service-ul nu avea voie să trimită mesaje atunci. Sună clientul.",
+    "notAllowed": "Nu a plecat: service-ul nu putea trimite mesaje atunci. Sună clientul.",
     "skipped": "Nu a plecat. Sună clientul.",
     "more": "Vezi mai multe",
     "newest": "Mai vechi de atât nu se văd aici."

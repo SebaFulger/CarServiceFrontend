@@ -704,7 +704,7 @@
     "smsLimit": "It did not leave: the limit for SMS or for messages had been reached. Call the customer.",
     "customerLimit": "It did not leave: the customer had already had too many messages that day. Call them.",
     "restored": "It did not leave: the data was restored from a copy, and we do not know whether it had arrived before. Call the customer.",
-    "notAllowed": "It did not leave: the shop was not allowed to send messages at that time. Call the customer.",
+    "notAllowed": "It did not leave: the shop could not send messages at that time. Call the customer.",
     "skipped": "It did not leave. Call the customer.",
     "more": "See more",
     "newest": "Older ones are not shown here."

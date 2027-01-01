@@ -218,7 +218,7 @@ describe('CustomerSheet', () => {
         'ITP, 11 feb. 2027CJ 12 STF Numărul nu primește SMS-uri. Verifică-l și sună clientul. 0264 555 018 · 12 ian. 2027, 00:00',
         'ITP, 11 feb. 2027CJ 12 STF Nu a plecat: service-ul trimisese deja prea multe mesaje în ziua aceea. Sună clientul. 12 ian. 2027, 00:00',
         'ITP, 11 feb. 2027CJ 12 STF Nu a plecat: limita pentru SMS-uri sau pentru mesaje era atinsă. Sună clientul. 12 ian. 2027, 00:00',
-        'ITP, 11 feb. 2027CJ 12 STF Nu a plecat: service-ul nu avea voie să trimită mesaje atunci. Sună clientul. 12 ian. 2027, 00:00',
+        'ITP, 11 feb. 2027CJ 12 STF Nu a plecat: service-ul nu putea trimite mesaje atunci. Sună clientul. 12 ian. 2027, 00:00',
         'ITP, 11 feb. 2027CJ 12 STF Nu a mai plecat, pentru că între timp s-a schimbat ceva. 12 ian. 2027, 00:00',
         'ITP, 11 feb. 2027CJ 12 STF Nu a plecat: datele au fost readuse dintr-o copie și nu știm dacă îl primise deja. Sună clientul. 12 ian. 2027, 00:00',
       ]);
