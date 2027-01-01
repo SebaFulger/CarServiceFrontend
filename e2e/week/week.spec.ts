@@ -290,6 +290,10 @@ async function openTheShop(garage: Garage): Promise<void> {
     await expect(kind).not.toBeChecked();
     await kind.check();
   }
+  // Ten for the first 14 days, and 100 a month after that.
+  await expect(messages).toContainText(
+    garage.say('0 din 10 SMS-uri până pe 15 mar. 2027', '0 of 10 SMS until 15 Mar 2027'),
+  );
   await expectAccessible(owner);
   await garage.button(owner, 'Salvează setările', 'Save settings').click();
   await expect(

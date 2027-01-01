@@ -1,6 +1,7 @@
-# A clock that the test moves, for the API. Added after e2e/compose.yaml. The image is the one of a release, unchanged: a
-# library is put in front of the clock of the system from outside, so nothing of it can be released. The database keeps
-# the real time, and only the numbers of the last 30 days in /admin ask it.
+# A clock that the test moves, for the API. Added with a third -f after e2e/compose.yaml. Then the tests in this folder run
+# with: E2E_CLOCK=1 npm run e2e
+# The image is the one of a release, unchanged: a library is put in front of the clock of the system from outside, so
+# nothing of it can be released. The database keeps the real time, and only the numbers of the last 30 days in /admin ask it.
 services:
   clock:
     build: '../car-service-frontend l/e2e/week/clock'
