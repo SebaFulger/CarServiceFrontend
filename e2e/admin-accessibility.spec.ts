@@ -21,7 +21,8 @@ for (const { locale, ...words } of [
       await expect(page.getByRole('link')).toHaveCount(1);
       await expectAccessible(page);
       await page.getByRole('link', { name: shop.name }).click();
-      const reason = page.getByRole('textbox', { name: words.reason });
+      // Of the two forms, each with a reason of its own.
+      const reason = page.getByRole('textbox', { name: words.reason }).first();
       await expect(reason).toBeVisible();
       await expectAccessible(page);
       await reason.fill('ab');

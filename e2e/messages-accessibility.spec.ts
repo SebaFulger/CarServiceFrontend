@@ -7,12 +7,20 @@ test.describe.configure({ timeout: 120_000 });
 for (const { locale, ...words } of [
   {
     ...{ locale: 'ro-RO', language: 'RO', password: 'Parolă', signIn: 'Intră în cont' },
-    ...{ whole: 'Vezi un email întreg', stop: 'Nu mai vreau mesaje', done: /^Gata\./ },
+    ...{
+      whole: /Vezi un email întreg|Cum arată ca SMS/,
+      stop: 'Nu mai vreau mesaje',
+      done: /^Gata\./,
+    },
     ...{ talked: /^Am vorbit cu clientul/, undo: /^Anulează, /, start: 'De aici începi' },
   },
   {
     ...{ locale: 'en-GB', language: 'EN', password: 'Password', signIn: 'Sign in' },
-    ...{ whole: 'See a whole email', stop: 'No more messages', done: /^Done\./ },
+    ...{
+      whole: /See a whole email|How it looks as an SMS/,
+      stop: 'No more messages',
+      done: /^Done\./,
+    },
     ...{ talked: /^I spoke to the customer/, undo: /^Undo, /, start: 'Start here' },
   },
 ]) {
@@ -34,7 +42,11 @@ for (const { locale, ...words } of [
       await expect(page.getByRole('heading', { name: words.start })).toBeVisible();
       const main = page.getByRole('main');
       await page.goto('/shop/settings');
-      await main.getByText(words.whole).click();
+      // One of each kind as an SMS, and a whole email.
+      await expect(main.getByText(words.whole)).toHaveCount(6);
+      for (const example of await main.getByText(words.whole).all()) {
+        await example.click();
+      }
       await expectAccessible(page);
 
       const { version } = (await (await records.send('GET', '/shop')).json()) as {
@@ -51,9 +63,10 @@ for (const { locale, ...words } of [
         notices: ['APPOINTMENT', 'INSPECTION', 'INSURANCE', 'ROAD_TAX', 'MAINTENANCE'],
       });
       const email = `${randomUUID()}@example.test`;
-      const consents = { emailConsent: true, smsConsent: false, marketingConsent: false };
+      // To a landline goes no SMS, and the pages say so.
+      const consents = { emailConsent: true, smsConsent: true, marketingConsent: false };
       const customerId = await records.add('customers', {
-        ...{ name: 'Ana Pop', phone: '0744 123 456', email },
+        ...{ name: 'Ana Pop', phone: '0264 555 019', email, preferredChannel: 'SMS' },
         ...consents,
       });
       const car = { licensePlate: 'CJ 01 LUA', brand: 'Dacia', model: 'Logan' };

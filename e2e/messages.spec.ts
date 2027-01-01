@@ -34,6 +34,25 @@ async function givePhone(records: Records, name: string, phone = '0264 555 018')
   });
 }
 
+async function switchOn(records: Records, notices: readonly string[]): Promise<void> {
+  const settings = await records.send('GET', '/shop/settings');
+  const { version, openingHours } = (await settings.json()) as {
+    version: number;
+    openingHours: object[];
+  };
+  await records.send('PUT', '/shop/settings', { version, openingHours, notices });
+}
+
+/** What is shown about a made-up car, for the one of a test. */
+function ofCar(text: string): string {
+  return text.trim().replace('B123ABC', 'CJ01LUA');
+}
+
+/** The one in the settings leads nowhere. */
+function withoutToken(text: string): string {
+  return text.trim().replace(/\/m#[\w-]{22}/g, '/m#');
+}
+
 /** Everything that a page leaves behind in its browser. */
 function tracesOf(page: Page): Promise<string> {
   return page.evaluate(() =>
@@ -69,10 +88,8 @@ test('sends what the owner has seen, until the customer presses the link', async
     await expect(box).not.toBeChecked();
   }
   await messages.getByText('Vezi un email întreg').click();
-  const promised = (await messages.locator('.mail p').allTextContents()).map((text) =>
-    text.trim().replace('B123ABC', 'CJ01LUA'),
-  );
-  const [sender] = await messages.locator('dd').allTextContents();
+  const promised = ofCar(await messages.locator('.mail').innerText());
+  const [sender, , subject] = await messages.locator('dd').allTextContents();
   await messages.getByRole('checkbox', { name: 'ITP' }).check();
   await messages.getByRole('checkbox', { name: 'RCA' }).check();
   await page.getByRole('button', { name: 'Salvează setările' }).click();
@@ -82,16 +99,8 @@ test('sends what the owner has seen, until the customer presses the link', async
   const token = address.split('#')[1];
   const [email, ...others] = await mailbox.allTo(zefira.email);
   expect(others).toEqual([]);
-  expect(email.from).toBe(sender);
-  expect(email.subject).toBe(promised[0]);
-  // The page has made up the address of the link, and nothing else.
-  const [why, link] = promised[2].split('https:');
-  expect(link).toBe('//…/m#…');
-  expect(email.text.trim()).toMatch(
-    new RegExp(
-      `^${[promised[0], promised[1], why].map(escaped).join('\n\n')}https?://\\S+/m#\\S+$`,
-    ),
-  );
+  expect([email.from, email.subject]).toEqual([sender, ofCar(subject)]);
+  expect(withoutToken(email.text)).toBe(withoutToken(promised));
 
   const requests: string[] = [];
   otherDevice.on('request', (request) => {
@@ -157,6 +166,8 @@ test('sends an SMS to whoever prefers that, counts it, and none to a landline', 
   await givePhone(records, 'Atelier Țurcanu');
   await page.reload();
   await expect(messages).toContainText('0 din 100 SMS-uri luna aceasta.');
+  await messages.getByLabel('Cum arată ca SMS, ITP').click();
+  const promised = ofCar(await messages.getByText(/^Atelier Turcanu: ITP/).innerText());
   await messages.getByRole('checkbox', { name: 'ITP' }).check();
   await page.getByRole('button', { name: 'Salvează setările' }).click();
   await expect(page.getByText('Setările au fost salvate.')).toBeVisible();
@@ -181,10 +192,7 @@ test('sends an SMS to whoever prefers that, counts it, and none to a landline', 
   const link = await mailbox.nextLinkTo(inbox);
   const [sms, ...others] = await mailbox.allTo(inbox);
   expect(others).toEqual([]);
-  const written = day.split('-').reverse().join('.');
-  expect(sms.text.trim().replace(/https?:\S+$/, '')).toBe(
-    `Atelier Turcanu: ITP-ul masinii CJ01LUA expira pe ${written}. Tel 0264555018. Stop: `,
-  );
+  expect(withoutToken(sms.text)).toBe(withoutToken(promised));
 
   await page.goto('/shop/settings');
   await expect(messages).toContainText('1 din 100 SMS-uri luna aceasta.');
@@ -194,7 +202,7 @@ test('sends an SMS to whoever prefers that, counts it, and none to a landline', 
   await page.goto(`/customers/${zefira.customerId}`);
   await expect(main).toContainText(new RegExp(`SMS trimis pe .*${escaped(number)}`, 's'));
   await page.goto(`/customers/${ana.customerId}`);
-  await expect(main).toContainText('SMS-urile ajung doar la numere de mobil din România');
+  await expect(main).toContainText('iar numărul nu este de mobil din România.');
   await expect(main).toContainText(/Numărul nu primește SMS-uri\. .*0264 555 019/s);
 
   await otherDevice.goto(link);
@@ -232,13 +240,7 @@ test('says after booking what the customer hears, and before cancelling', async 
   records,
 }) => {
   await givePhone(records, shop.name);
-  const { version, openingHours } = (await (
-    await records.send('GET', '/shop/settings')
-  ).json()) as {
-    version: number;
-    openingHours: object[];
-  };
-  await records.send('PUT', '/shop/settings', { version, openingHours, notices: ['APPOINTMENT'] });
+  await switchOn(records, ['APPOINTMENT']);
   const zefira = await addCustomer(records, 'CJ 01 LUA');
   await signIn(page, shop.owner);
   await page.goto(
@@ -260,9 +262,158 @@ test('says after booking what the customer hears, and before cancelling', async 
   await expect(main).toContainText('Clientul nu primește mesaje: nu și-a dat acordul. Sună-l.');
   await choose(page, 'Anulează');
   const question = page.getByRole('alertdialog');
-  await expect(question).toContainText(
-    'Clientul nu a primit niciun mesaj despre programare, așa că nu îi scriem nici despre anulare.',
+  await expect(question).toContainText('Clientul nu primește mesaje: nu și-a dat acordul. Sună-l.');
+});
+
+test('says what a customer counts on when their appointment is moved, given to another one and cancelled', async ({
+  page,
+  mailbox,
+  shop,
+  records,
+}) => {
+  await givePhone(records, shop.name);
+  const zefira = await addCustomer(records, 'CJ 01 LUA');
+  const ana = await addCustomer(
+    records,
+    'CJ 02 LUA',
+    {},
+    { name: 'Ana Pop', phone: '0722 555 018' },
   );
+  const appointment = await records.add('appointments', {
+    ...{ day: dayIn(1), startTime: '10:00', endTime: '11:00', status: 'CONFIRMED' },
+    vehicleId: zefira.vehicleId,
+  });
+  // Nobody has heard of the one for tomorrow, so the reminder leaves at once, and not five minutes after the change.
+  await switchOn(records, ['APPOINTMENT']);
+  await mailbox.nextLinkTo(zefira.email);
+  await signIn(page, shop.owner);
+  const main = page.getByRole('main');
+  const told = main.locator('app-appointment-messages');
+  await page.goto(`/appointments/${appointment}`);
+  await expect(told).toContainText(/Email trimis pe .*@example\.test/s);
+  await expect(told).not.toContainText('Sună');
+
+  // Moved: they will hear of it, and count on the old time until then.
+  await page.goto(`/appointments/${appointment}/edit`);
+  await page.getByLabel('De la').fill('12:00');
+  await page.getByLabel('Până la').fill('13:00');
+  await page.getByRole('button', { name: 'Salvează programarea' }).click();
+  await expect(told).toContainText(/Clientul știe de programarea din .*, ora 10:00\./);
+  await expect(told).toContainText('Clientul primește un email în câteva minute.');
+  await choose(page, 'Anulează');
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText(
+    'Clientul primește un email în câteva minute că s-a anulat.',
+  );
+  await question.getByRole('button', { name: 'Păstreaz-o' }).click();
+
+  // The wrong car: nobody writes to Zefira that it is not hers any more.
+  const { version } = (await (
+    await records.send('GET', `/appointments/${appointment}`)
+  ).json()) as {
+    version: number;
+  };
+  await records.send('PUT', `/appointments/${appointment}`, {
+    ...{ day: dayIn(1), startTime: '12:00', endTime: '13:00', status: 'CONFIRMED', version },
+    vehicleId: ana.vehicleId,
+  });
+  await page.goto(`/appointments/${appointment}`);
+  await expect(told).toContainText(
+    /Zefira Țurcanu știe de programarea din .*\. Sună și spune-i că nu mai este valabilă\. ?0744 123 456/s,
+  );
+  await expect(told).not.toContainText('@example.test');
+
+  await choose(page, 'Anulează');
+  await question.getByRole('button', { name: 'Anulează programarea' }).click();
+  await expect(main).toContainText('Anulată');
+  await expect(told).toContainText('Zefira Țurcanu știe de programarea din');
+});
+
+test('tells to call when a message would come too late', async ({
+  page,
+  mailbox,
+  shop,
+  records,
+}) => {
+  const [hour, minute] = new Intl.DateTimeFormat('en-GB', {
+    ...{ timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' },
+  })
+    .format(Date.now() + 4 * 60_000)
+    .split(':');
+  test.skip(hour === '00' || hour === '23', 'An appointment ends on the day on which it begins');
+  await givePhone(records, shop.name);
+  await switchOn(records, ['APPOINTMENT']);
+  const zefira = await addCustomer(records, 'CJ 01 LUA');
+  const appointment = await records.add('appointments', {
+    ...{ day: dayIn(0), startTime: `${hour}:${minute}`, endTime: '23:59', status: 'CONFIRMED' },
+    vehicleId: zefira.vehicleId,
+  });
+  await mailbox.nextLinkTo(zefira.email);
+  await signIn(page, shop.owner);
+  await page.goto(`/appointments/${appointment}`);
+  const main = page.getByRole('main');
+  await expect(main).toContainText(/Email trimis pe /);
+  await choose(page, 'Anulează');
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText('Un mesaj ar ajunge prea târziu. Sună clientul.');
+  await question.getByRole('button', { name: 'Anulează programarea' }).click();
+  await expect(main).toContainText(`Clientul știe de programarea din`);
+  await expect(main).toContainText('Clientul nu a primit niciun mesaj că s-a anulat. Sună-l.');
+});
+
+test('says on the pages of a car and of a customer what follows, and why nothing does', async ({
+  page,
+  otherDevice,
+  mailbox,
+  shop,
+  records,
+}) => {
+  await givePhone(records, shop.name);
+  await switchOn(records, ['INSPECTION']);
+  const papers = { inspectionExpiresOn: dayIn(40), insuranceExpiresOn: dayIn(40) };
+  const zefira = await addCustomer(records, 'CJ 01 LUA', papers);
+  // The same person, noted twice.
+  const again = await addCustomer(records, 'CJ 02 LUA', {}, { email: zefira.email });
+  const silent = await addCustomer(records, 'CJ 03 LUA', papers, { emailConsent: false });
+  await signIn(page, shop.owner);
+  const main = page.getByRole('main');
+  const coming = main.locator('app-upcoming-work');
+  const line = (name: string) => coming.locator('dl > div').filter({ hasText: name });
+
+  await page.goto(`/vehicles/${zefira.vehicleId}`);
+  await expect(line('ITP')).toContainText(/Clientul află pe .*, prin email\./);
+  await expect(line('RCA')).not.toContainText('Clientul');
+  await page.goto(`/vehicles/${silent.vehicleId}`);
+  await expect(line('ITP')).toBeVisible();
+  await expect(coming).not.toContainText('Clientul');
+
+  // Something is due, and they say no to all of it with the link.
+  const due = { inspectionExpiresOn: dayIn(20) };
+  await records.add('vehicles', {
+    ...{
+      licensePlate: 'CJ 04 LUA',
+      brand: 'Dacia',
+      model: 'Duster',
+      customerId: zefira.customerId,
+    },
+    ...due,
+  });
+  await otherDevice.goto(await mailbox.nextLinkTo(zefira.email));
+  await otherDevice.getByRole('button', { name: 'Nu mai vreau mesaje' }).click();
+  await expect(otherDevice.locator('body')).toContainText('Gata. Nu mai primești mesaje');
+
+  await page.goto(`/customers/${again.customerId}`);
+  await expect(main).toContainText('A oprit mesajele pe');
+  await page.goto(`/customers/${again.customerId}/edit`);
+  await page.getByRole('checkbox', { name: 'Email despre mașină' }).check();
+  await page.getByRole('button', { name: 'Salvează clientul' }).click();
+  await expect(main).toContainText(
+    /Cineva cu aceeași adresă a oprit mesajele pe .*\. Lasă acordul/,
+  );
+
+  await switchOn(records, []);
+  await page.reload();
+  await expect(main).toContainText('Nu primește mesaje: service-ul nu trimite acum niciunul.');
 });
 
 test('notes a call after five seconds, takes it back, and keeps it when the page is closed', async ({

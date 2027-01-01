@@ -20,6 +20,11 @@ async function openShopOf(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
+/** There is one for the access of a shop, and one for its messages. */
+function reasonFor(page: Page, step: string) {
+  return page.getByRole('group', { name: step }).getByRole('textbox', { name: 'Motivul' });
+}
+
 test('locks a shop out of every open page, and lets it back in with everything', async ({
   page: owner,
   context,
@@ -46,7 +51,7 @@ test('locks a shop out of every open page, and lets it back in with everything',
   await openShopOf(office, shop.name);
   await expect(office.getByRole('main')).not.toContainText(shop.owner.email);
   await expect(office.getByRole('main')).not.toContainText(shop.owner.fullName);
-  await office.getByRole('textbox', { name: 'Motivul' }).fill('Trimite linkuri false');
+  await reasonFor(office, 'Suspendă accesul').fill('Trimite linkuri false');
   await office.getByRole('button', { name: 'Suspendă accesul' }).click();
   // Back in the list, where the search is still the same.
   await expect(office.getByRole('main')).toContainText('Suspendat');
@@ -66,7 +71,7 @@ test('locks a shop out of every open page, and lets it back in with everything',
   await expect(customer.getByRole('heading', { name: 'Linkul nu mai este bun' })).toBeVisible();
 
   await office.getByRole('link', { name: shop.name }).click();
-  await office.getByRole('textbox', { name: 'Motivul' }).fill('Lămurit la telefon');
+  await reasonFor(office, 'Redeschide accesul').fill('Lămurit la telefon');
   await office.getByRole('button', { name: 'Redeschide accesul' }).click();
   await expect(office.getByText(`${shop.name} poate intra din nou.`)).toBeAttached();
   await signIn(owner, shop.owner);
@@ -85,6 +90,61 @@ test('locks a shop out of every open page, and lets it back in with everything',
   await expect(log).not.toContainText(admin.email);
   await office.context().close();
   await customer.context().close();
+});
+
+test('stops the messages of a shop and lets them go again, and the shop reads why', async ({
+  page: owner,
+  otherDevice: office,
+  mailbox,
+  shop,
+  records,
+  admin,
+}) => {
+  test.setTimeout(60_000);
+  const { version } = (await (await records.send('GET', '/shop')).json()) as { version: number };
+  await records.send('PUT', '/shop', {
+    ...{ name: shop.name, phone: '0264 555 018', currency: 'RON', language: 'RO', version },
+  });
+  await signIn(owner, shop.owner);
+  await owner.goto('/shop/settings');
+  await owner.getByRole('checkbox', { name: 'ITP' }).check();
+  await owner.getByRole('button', { name: 'Salvează setările' }).click();
+  await expect(owner.getByText('Setările au fost salvate.')).toBeVisible();
+
+  await enterAsAdmin(office, admin);
+  await openShopOf(office, shop.name);
+  await reasonFor(office, 'Oprește mesajele').fill('Scrie unor străini');
+  await office.getByRole('button', { name: 'Oprește mesajele' }).click();
+  await expect(office.getByRole('heading', { name: 'Service-uri' })).toBeVisible();
+  await expect(office.getByRole('main')).toContainText('mesaje oprite');
+
+  const email = `${shop.owner.email.split('@')[0]}-client@example.test`;
+  const day = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
+  const customerId = await records.add('customers', {
+    ...{ name: 'Ana Pop', phone: '0744 123 456', email },
+    ...{ emailConsent: true, smsConsent: false, marketingConsent: false },
+  });
+  await records.add('vehicles', { ...CAR, customerId, inspectionExpiresOn: day });
+  await owner.goto(`/customers/${customerId}`);
+  const main = owner.getByRole('main');
+  await expect(main).toContainText(
+    'Nu primește mesaje: administratorul platformei a oprit mesajele service-ului.',
+  );
+  await owner.goto('/shop/settings');
+  await expect(main).toContainText('Administratorul platformei a oprit mesajele service-ului');
+  await main.getByRole('link', { name: 'Vezi jurnalul' }).click();
+  await expect(main).toContainText('a oprit mesajele service-ului către clienți');
+  await expect(main).toContainText('Scrie unor străini');
+  expect(await mailbox.allTo(email)).toEqual([]);
+
+  await office.getByRole('link', { name: shop.name }).click();
+  await reasonFor(office, 'Pornește mesajele din nou').fill('Au dovedit acordurile');
+  await office.getByRole('button', { name: 'Pornește mesajele din nou' }).click();
+  await expect(office.getByText(`${shop.name} trimite din nou mesaje.`)).toBeAttached();
+  await mailbox.nextLinkTo(email);
+  await owner.goto('/shop/settings');
+  await expect(main.getByRole('checkbox', { name: 'ITP' })).toBeChecked();
+  await expect(main).not.toContainText('Administratorul platformei');
 });
 
 test('an admin and an owner in one browser know nothing of each other', async ({
