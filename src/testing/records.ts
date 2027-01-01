@@ -229,7 +229,7 @@ export const SETTINGS: ApiShopSettings = {
     (weekday) => ({ weekday, opens: '08:00', closes: '17:00' }),
   ),
   notices: [],
-  sms: { available: false, used: 0, limit: 100 },
+  sms: { available: false, used: 0, limit: 100, countedUntil: '2027-02-01' },
   version: -1,
 };
 

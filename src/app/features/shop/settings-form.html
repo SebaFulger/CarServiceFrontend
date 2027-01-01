@@ -75,11 +75,11 @@
             <a class="link" routerLink="/shop/edit">{{ t('notices.phoneFirst') }}</a>
           }
           <p>{{ t('notices.daytime') }}</p>
-          @if (known.settings.sms.limit > 0) {
+          @if (usage(); as usage) {
             <p class="numeric">
-              <strong>{{ t('notices.smsUsed', usage()) }}</strong>
-              @if (smsAgainOn(); as day) {
-                {{ t('notices.smsLimit', { day }) }}
+              <strong>{{ t('notices.smsUsed', usage) }}</strong>
+              @if (smsUsedUp()) {
+                {{ t('notices.smsLimit') }}
               } @else if (known.settings.sms.available) {
                 {{ t('notices.smsParts') }}
               }

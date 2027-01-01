@@ -238,32 +238,41 @@ describe('the settings of the shop', () => {
       expect(KINDS.map((name) => box(name).disabled)).toEqual([false, false, false, false, false]);
     });
 
-    it('counts the SMS of the month, also on a server that sends none', async () => {
-      await open({ ...SETTINGS, sms: { available: false, used: 38, limit: 100 } });
+    it('counts the SMS until the day that the server says, also on a server that sends none', async () => {
+      await open({
+        ...SETTINGS,
+        sms: { available: false, used: 38, limit: 100, countedUntil: '2027-01-08' },
+      });
 
       expect(textOf(group())).toMatch(
-        /38 din 100 SMS-uri luna aceasta\. ?SMS-urile nu sunt pornite pe acest server\. Pleacă doar emailuri\./,
+        /38 din 100 SMS-uri până pe 8 ian\. 2027\. ?SMS-urile nu sunt pornite pe acest server\. Pleacă doar emailuri\./,
       );
     });
 
     it('counts nothing where there is nothing to use', async () => {
-      await open({ ...SETTINGS, sms: { available: false, used: 0, limit: 0 } });
+      await open({
+        ...SETTINGS,
+        sms: { available: false, used: 0, limit: 0, countedUntil: '2027-01-08' },
+      });
 
       expect(textOf(group())).toContain('SMS-urile nu sunt pornite pe acest server.');
-      expect(textOf(group())).not.toContain('luna aceasta');
+      expect(textOf(group())).not.toContain('SMS-uri până pe');
     });
 
     it.each([
       [38, 'Un SMS lung se numără ca două.'],
       [
         100,
-        'Limita a fost atinsă. Până pe 1 ian. 2027, cine a acceptat și email primește email, iar ceilalți nu primesc nimic.',
+        'Limita a fost atinsă. Până atunci, cine a acceptat și email primește email, iar ceilalți nu primesc nimic.',
       ],
     ])('says what it means that %i of 100 are used', async (used, meaning) => {
-      await open({ ...SETTINGS, sms: { available: true, used, limit: 100 } });
+      await open({
+        ...SETTINGS,
+        sms: { available: true, used, limit: 100, countedUntil: '2027-01-08' },
+      });
 
       const text = textOf(group());
-      expect(text).toContain(`${String(used)} din 100 SMS-uri luna aceasta. ${meaning}`);
+      expect(text).toContain(`${String(used)} din 100 SMS-uri până pe 8 ian. 2027. ${meaning}`);
       expect(text).not.toContain('SMS-urile nu sunt pornite');
     });
 

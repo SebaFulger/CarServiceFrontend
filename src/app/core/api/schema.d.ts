@@ -2319,6 +2319,7 @@ export interface components {
              *     SMS go only to Romanian mobile numbers. Without everything that is neither a digit nor a plus, `phone` has to be `07` and
              *     eight digits, or the same with `+4`, `004` or `4` before it. With any other number the consent is kept, and no SMS
              *     is sent.
+             *     The zero in brackets, as in "+40 (0)744 123 456", does no harm.
              *     People write two numbers into one field, such as "0744 123 456 / 0745 111 222". SMS go to the first mobile one. If some
              *     digits belong to no number, none is sent.
              * @default false
@@ -2870,7 +2871,9 @@ export interface components {
         };
         /**
          * @description `used` and `limit` are the true numbers also if `available` is false. From `used` equal to `limit` on, customers who
-         *     agreed to email get that, and the others nothing until the first of the next month.
+         *     agreed to email get that, and the others nothing until `countedUntil`.
+         *
+         *     A shop has fewer for its first 14 days together, and both numbers are about those days until they are over.
          */
         SmsUsage: {
             /** @description False if the server has no SMS provider. */
@@ -2885,6 +2888,12 @@ export interface components {
              * @description Parts a month. A message has one or two.
              */
             limit: number;
+            /**
+             * Format: date
+             * @description The day from which both numbers are about a new time, on the calendar of the shop: the first of the next month, or for a new
+             *     shop the day on which its first 14 days are over. From then on they are about the month that this day is in.
+             */
+            countedUntil: string;
         };
         ShopSettings: {
             /** @description By weekday. A day without an entry is closed. Monday to Friday, 08:00 to 17:00, until somebody changes them. */
@@ -3031,7 +3040,8 @@ export interface components {
          *     any more; `SHOP_LIMIT`, `CUSTOMER_LIMIT`; `RESTORED`, it may have been sent before the database was restored.
          *
          *     `ADDRESS_REFUSED` is also a number that cannot get an SMS. `SHOP_LIMIT` is also the limit for SMS, of the shop for a
-         *     month or of all shops for a day, if the customer has not agreed to email.
+         *     month or of all shops for a day, if the customer has not agreed to email. When all shops together have used up the day,
+         *     a reminder of a paper or of work stays `WAITING` instead, with the time at which there is room again, if that is not too late.
          * @enum {string}
          */
         MessageReason: "ADDRESS_REFUSED" | "GAVE_UP" | "CHANGED" | "STOPPED" | "SHOP_LIMIT" | "CUSTOMER_LIMIT" | "RESTORED" | "NOT_ALLOWED";
@@ -3048,8 +3058,9 @@ export interface components {
             channel: components["schemas"]["ContactChannel"];
             status: components["schemas"]["MessageStatus"];
             /**
-             * @description `NOT_ALLOWED` is `SKIPPED`: a platform admin has stopped the messages of the shop or suspended it, or its phone begins
-             *     with `090`. The customer does not know, so somebody has to call.
+             * @description `NOT_ALLOWED` is `SKIPPED`: a platform admin has stopped the messages of the shop or suspended it, its phone begins
+             *     with `090`, or the server sends no SMS any more and the customer cannot be written to in another way. The customer does
+             *     not know, so somebody has to call.
              */
             reason?: components["schemas"]["MessageReason"];
             /** @description Left out if it was deleted. */
@@ -3509,7 +3520,8 @@ export interface components {
             messagesRefusedLast30Days: number;
             /**
              * Format: int64
-             * @description Who used the link in a message. From the log, so a consent that is ticked again does not hide it.
+             * @description How many customers the link in a message has stopped. It counts stops and not people: whoever is noted three times with the
+             *     same address counts as three. From the log, so a consent that is ticked again does not hide it.
              */
             customersStoppedLast30Days: number;
             /**

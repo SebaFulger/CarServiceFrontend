@@ -250,7 +250,7 @@ describe('the admin area', () => {
       name: 'Mesaje către clienți, în ultimele 30 de zile',
     });
     expect(textOf(numbers.closest('section') ?? document.body)).toMatch(
-      /Trimise2\.310 ?SMS, cum le socotește furnizorul1\.250 ?Adrese sau numere care nu merg41 ?Clienți care au spus că nu mai vor7$/,
+      /Trimise2\.310 ?SMS, cum le socotește furnizorul1\.250 ?Adrese sau numere care nu merg41 ?Opriri cu linkul din mesaj7$/,
     );
 
     await user.type(within(access()).getByLabelText('Motivul'), 'Altceva.');

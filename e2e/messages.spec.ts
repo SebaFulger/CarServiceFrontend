@@ -165,7 +165,7 @@ test('sends an SMS to whoever prefers that, counts it, and none to a landline', 
   await expect(messages.getByRole('checkbox', { name: 'ITP' })).toBeDisabled();
   await givePhone(records, 'Atelier Țurcanu');
   await page.reload();
-  await expect(messages).toContainText('0 din 100 SMS-uri luna aceasta.');
+  await expect(messages).toContainText(/0 din 10 SMS-uri până pe /);
   await messages.getByLabel('Cum arată ca SMS, ITP').click();
   const promised = ofCar(await messages.getByText(/^Atelier Turcanu: ITP/).innerText());
   await messages.getByRole('checkbox', { name: 'ITP' }).check();
@@ -195,7 +195,7 @@ test('sends an SMS to whoever prefers that, counts it, and none to a landline', 
   expect(withoutToken(sms.text)).toBe(withoutToken(promised));
 
   await open(page, '/shop/settings');
-  await expect(messages).toContainText('1 din 100 SMS-uri luna aceasta.');
+  await expect(messages).toContainText(/1 din 10 SMS-uri până pe /);
   const main = page.getByRole('main');
   await open(page, `/vehicles/${zefira.vehicleId}`);
   await expect(main).toContainText(/ITP.*Clientul știe, SMS pe /s);
