@@ -12,27 +12,49 @@
   border-bottom: var(--rule);
 }
 
-/* In columns as long as there is room for a day and its two times, and with enlarged text below each other. */
-.day app-field {
-  flex: 1 1 5.5rem;
+/* Beside the day as long as a time has room there, and with enlarged text below it. */
+.times {
+  display: flex;
+  flex: 1 1 min-content;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-1);
 }
 
-.day app-field .control {
+.until {
+  display: flex;
+  flex: 1 1 min-content;
+  gap: var(--space-1);
+}
+
+/*
+ * At least as wide as the browser makes a time, which depends on the clock of the phone ("17:00" or "5:00 PM") and on the
+ * size of its text.
+ */
+.times app-field {
+  flex: 1 1 min-content;
+  min-width: 5.5rem;
+}
+
+.times .control {
+  width: auto;
+  min-width: 100%;
   padding-inline: var(--space-2);
 }
 
+/* Not by the height of the line, which Android enlarges with the text. */
 .day > p,
-.day > span {
-  line-height: var(--size-control);
+.until > span {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-control);
 }
 
 .day > p {
-  flex: 2 1 11rem;
+  flex: 1 1 11rem;
 }
 
 label {
   display: flex;
-  flex: 1 1 6rem;
   align-items: center;
   gap: var(--space-3);
   min-height: var(--size-control);
@@ -45,6 +67,12 @@ label input {
   height: 1.25rem;
   margin: 0;
   accent-color: var(--color-accent);
+}
+
+/* Room for the longest name, so that the times of all days are in line. Android enlarges only what `ch` goes by. */
+.day label {
+  flex: none;
+  min-width: calc(1.25rem + var(--space-3) + 10ch);
 }
 
 /* The language writes them small, and here each begins a line. */

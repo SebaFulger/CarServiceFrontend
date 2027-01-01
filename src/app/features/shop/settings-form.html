@@ -19,34 +19,38 @@
                 <strong>{{ names()[index] }}</strong>
               </label>
               @if (open()[index]) {
-                <app-field
-                  [label]="t('hours.from', { day: names()[index] })"
-                  [labelHidden]="true"
-                  [messages]="opensMessages"
-                >
-                  <input
-                    class="control numeric"
-                    type="time"
-                    formControlName="opens"
-                    appControl
-                    appTime
-                    (change)="opensTyped(index)"
-                  />
-                </app-field>
-                <span aria-hidden="true">–</span>
-                <app-field
-                  [label]="t('hours.to', { day: names()[index] })"
-                  [labelHidden]="true"
-                  [messages]="closesMessages"
-                >
-                  <input
-                    class="control numeric"
-                    type="time"
-                    formControlName="closes"
-                    appControl
-                    appTime
-                  />
-                </app-field>
+                <div class="times">
+                  <app-field
+                    [label]="t('hours.from', { day: names()[index] })"
+                    [labelHidden]="true"
+                    [messages]="opensMessages"
+                  >
+                    <input
+                      class="control numeric"
+                      type="time"
+                      formControlName="opens"
+                      appControl
+                      appTime
+                      (change)="opensTyped(index)"
+                    />
+                  </app-field>
+                  <div class="until">
+                    <span aria-hidden="true">–</span>
+                    <app-field
+                      [label]="t('hours.to', { day: names()[index] })"
+                      [labelHidden]="true"
+                      [messages]="closesMessages"
+                    >
+                      <input
+                        class="control numeric"
+                        type="time"
+                        formControlName="closes"
+                        appControl
+                        appTime
+                      />
+                    </app-field>
+                  </div>
+                </div>
               } @else {
                 <p>{{ t('hours.closed') }}</p>
               }

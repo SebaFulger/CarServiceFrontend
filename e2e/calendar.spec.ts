@@ -209,6 +209,36 @@ test('opens on Saturdays once the owner says so', async ({ page, shop }) => {
   await expect(page.getByRole('checkbox', { name: 'duminică' })).not.toBeChecked();
 });
 
+test('shows whole opening hours with enlarged text, whatever the clock of the phone', async ({
+  page,
+  shop,
+}) => {
+  await signIn(page, shop.owner);
+  await open(page, '/shop/settings');
+  await expect(page.getByLabel('luni, de la')).toBeVisible();
+  // Android enlarges the text and nothing else. Every size of a text is one of these.
+  await page.evaluate(() => {
+    const { style } = document.documentElement;
+    const sizes = getComputedStyle(document.documentElement);
+    for (const name of [...sizes].filter((property) => property.startsWith('--font-size'))) {
+      style.setProperty(name, `calc(${sizes.getPropertyValue(name)} * 1.8)`);
+    }
+  });
+
+  const cutOff = await page.locator('input[type=time]').evaluateAll((fields: HTMLInputElement[]) =>
+    fields
+      .map((field) => {
+        const given = field.offsetWidth;
+        // The browser knows how long a time is, with AM and PM if the phone has them.
+        field.style.width = 'max-content';
+        field.style.minWidth = '0';
+        return { given, needed: field.offsetWidth };
+      })
+      .filter(({ given, needed }) => given < needed),
+  );
+  expect(cutOff).toEqual([]);
+});
+
 for (const timezoneId of ['Europe/Lisbon', 'Asia/Tokyo']) {
   test.describe(`in a browser in ${timezoneId}`, () => {
     test.use({ timezoneId });
