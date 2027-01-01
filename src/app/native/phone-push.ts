@@ -73,6 +73,7 @@ export class PhonePush implements AppNotifications {
     });
     void PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
       const { path = '' } = notification.data as { readonly path?: string };
+      this.freshenCopy();
       if (pathOf(this.router.url) === path) {
         // The router stays where it is, and the page with it.
         this.heard.update((count) => count + 1);
@@ -81,6 +82,7 @@ export class PhonePush implements AppNotifications {
       }
     });
     void PushNotifications.addListener('pushNotificationReceived', () => {
+      this.freshenCopy();
       this.heard.update((count) => count + 1);
     });
     // The person comes twice at a start: as the phone remembers them, and then from the server.
@@ -123,6 +125,14 @@ export class PhonePush implements AppNotifications {
 
   openSettings(): void {
     void PhoneSystem.openNotificationSettings();
+  }
+
+  /** Whoever goes to the cellar now must not find there what stood in the calendar before. */
+  private freshenCopy(): void {
+    const user = this.session.user();
+    if (user !== undefined) {
+      void this.copy.refresh(user, this.session.sitting);
+    }
   }
 
   private next<Result>(step: () => Promise<Result>): Promise<Result> {

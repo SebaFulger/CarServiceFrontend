@@ -285,6 +285,24 @@ describe('notifications', () => {
     expect(TestBed.inject(Location).path()).toBe(APPOINTMENT);
   });
 
+  it.each(['pushNotificationReceived', 'pushNotificationActionPerformed'])(
+    'bring the copy for places without a signal up to date as well: %s',
+    async (event) => {
+      await start();
+      const copy = { complete: true, vehicles: [], serviceRecords: [], jobTemplates: [] };
+      const headers = { ETag: '"one"' };
+      (await nextRequest('GET', '/api/v1/offline-copy')).flush(copy, { headers });
+      await eventually(() => {
+        expect([...phone.files.keys()].join()).toContain('/person.');
+      });
+      await later();
+      phone.tell(event, { data: { path: '/today' }, notification: { data: { path: '/today' } } });
+
+      const request = await nextRequest('GET', '/api/v1/offline-copy');
+      expect(request.request.headers.get('If-None-Match')).toBe('"one"');
+    },
+  );
+
   it('open their page behind the lock when they start the app', async () => {
     phone.finger = 'userCancel';
     await startWithYes('on');
