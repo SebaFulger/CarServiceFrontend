@@ -2,6 +2,7 @@ import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { filter, firstValueFrom } from 'rxjs';
 import { currentUser } from '../../testing/api';
+import { eventually } from '../../testing/eventually';
 import { FakePhone } from '../../testing/fake-phone';
 import { FakeWorkServer } from '../../testing/fake-work-server';
 import { APPOINTMENT, RECORD, VEHICLE } from '../../testing/records';
@@ -562,15 +563,16 @@ describe('saving through the queue', () => {
     await app.signIn(VLAD);
     // The camera opens.
     app.unsentNote.expectPhoto('/service-records/of-vlad');
-    const written = () => [...phone.files.keys()].some((path) => path.includes('page-files'));
-    await vi.waitFor(() => {
+    const written = () =>
+      [...phone.files.keys()].some((path) => path.includes('user-vlad/page-files'));
+    await eventually(() => {
       expect(written()).toBe(true);
     });
     app.kill();
 
     app = await openWorkApp(server);
     await app.signIn(VLAD);
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(app.unsentNote.lostPages()).toEqual(['/service-records/of-vlad']);
     });
   });
@@ -628,12 +630,12 @@ describe('saving through the queue', () => {
     let arrive: () => void = () => undefined;
     server.delays = () => new Promise((resolve) => (arrive = resolve));
     const making = create();
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(outbox().waitingJobs()).toHaveLength(1);
     });
     const [{ shown: job }] = outbox().waitingJobs();
     void addPhoto(job.id);
-    const photo = await vi.waitFor(async () => {
+    const photo = await eventually(async () => {
       const [first] = await outbox().photosFor(VEHICLE.id, job.id);
       expect(first).toBeDefined();
       return first;

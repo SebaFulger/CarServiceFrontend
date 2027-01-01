@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { eventually } from '../../testing/eventually';
 import { FakePhone } from '../../testing/fake-phone';
 
 const phone = new FakePhone('android');
@@ -19,7 +20,7 @@ describe('what a page writes down before the phone stops the app', () => {
   const files = () =>
     phone.called('writeFile').filter(({ path }) => String(path).includes('page-job'));
   const until = (count: number) =>
-    vi.waitFor(() => {
+    eventually(() => {
       expect(files()).toHaveLength(count);
     });
 
@@ -28,7 +29,7 @@ describe('what a page writes down before the phone stops the app', () => {
     const left = vi.fn();
     memory.leaving.subscribe(left);
 
-    await vi.waitFor(() => {
+    await eventually(() => {
       phone.tell('pause');
       expect(left).toHaveBeenCalled();
     });
@@ -61,7 +62,7 @@ describe('what a page writes down before the phone stops the app', () => {
     memory.write('job', { text: 'Schimb' });
     await until(1);
     phone.beforeWriting = () => Promise.resolve();
-    await vi.waitFor(() => {
+    await eventually(() => {
       memory.write('job', { text: 'Schimb' });
       expect(files()).toHaveLength(2);
     });
@@ -75,7 +76,7 @@ describe('what a page writes down before the phone stops the app', () => {
     const memory = await open();
     memory.write('job');
 
-    await vi.waitFor(async () => {
+    await eventually(async () => {
       expect((await open()).left()).toEqual({});
     });
   });
