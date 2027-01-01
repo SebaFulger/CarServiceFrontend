@@ -18,13 +18,19 @@
             autocapitalize="words"
           />
         </app-field>
-        <app-field [label]="t('customer.phone')" [optional]="true" [messages]="phoneMessages">
+        <app-field
+          [label]="t('customer.phone')"
+          [optional]="true"
+          [messages]="phoneMessages"
+          [hint]="phoneHint()"
+        >
           <input
             class="control numeric"
             type="tel"
             formControlName="phone"
             appControl
             autocomplete="off"
+            (change)="phoneTyped()"
           />
         </app-field>
         <app-field [label]="t('customer.email')" [optional]="true" [messages]="emailMessages">
@@ -37,6 +43,7 @@
             autocomplete="off"
             autocapitalize="none"
             spellcheck="false"
+            (change)="emailTyped()"
           />
         </app-field>
         <app-field [label]="t('customerForm.channel')" [optional]="true">
@@ -69,6 +76,11 @@
               {{ t('customerForm.stopped', { day: formats.dayOf(since) }) }}
             </p>
           }
+          <div role="status">
+            @for (text of asksAgain(); track text) {
+              <p class="stopped">{{ text }}</p>
+            }
+          </div>
         </div>
         <div class="consents">
           @for (consent of consents; track consent.name) {

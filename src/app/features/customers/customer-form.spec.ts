@@ -1,7 +1,9 @@
 import { screen, waitFor } from '@testing-library/dom';
+import { UserEvent } from '@testing-library/user-event';
 import { bodyOf, keyOf, loseConnection, nextRequest, refuse } from '../../../testing/api';
 import { address, openApp, textOf } from '../../../testing/open-app';
 import { CUSTOMER } from '../../../testing/records';
+import { Customer } from '../../core/api/models';
 
 const CUSTOMERS = '/api/v1/customers';
 const CUSTOMER_URL = `${CUSTOMERS}/customer-stefan`;
@@ -25,9 +27,9 @@ describe('CustomerForm', () => {
     return user;
   }
 
-  async function openEdit() {
+  async function openEdit(rest: Partial<Customer> = {}) {
     const user = await openApp('/customers/customer-stefan/edit', { as: 'MECHANIC' });
-    (await nextRequest('GET', CUSTOMER_URL)).flush(CUSTOMER);
+    (await nextRequest('GET', CUSTOMER_URL)).flush({ ...CUSTOMER, ...rest });
     await screen.findByLabelText('Numele persoanei sau al firmei');
     return user;
   }
@@ -64,6 +66,99 @@ describe('CustomerForm', () => {
     expect(textOf(hint ?? document.body)).toBe(
       'Bifează doar ce a spus clientul că vrea. Păstrăm și data. A oprit mesajele pe 3 mar. 2027. Bifează doar dacă ți-a cerut el.',
     );
+  });
+
+  it('says that no SMS reaches a landline or a number from abroad, once it is typed', async () => {
+    const user = await openNew();
+    const hint = 'SMS-urile ajung doar la numere de mobil din România, ca 0744 123 456.';
+    const phone = input(/^Telefon/);
+    await user.type(phone, '0264 555 01');
+    expect(screen.queryByText(hint)).toBeNull();
+    await user.type(phone, '8{Tab}');
+
+    const shown = await screen.findByText(hint);
+    expect(phone.getAttribute('aria-describedby')).toBe(shown.id);
+    await user.clear(phone);
+    await user.type(phone, '+40 744 118 203{Tab}');
+    await waitFor(() => {
+      expect(screen.queryByText(hint)).toBeNull();
+    });
+  });
+
+  it('says it at once of a number that is there already', async () => {
+    await openEdit({ phone: '+49 151 23456789' });
+
+    expect(await screen.findByText(/^SMS-urile ajung doar la numere de mobil/)).toBeTruthy();
+  });
+
+  describe('takes away the tick of a consent', () => {
+    const CHANGED = {
+      phone: /^Telefonul s-a schimbat, iar acordul pentru SMS era pentru cel vechi\./,
+      email: /^Emailul s-a schimbat, iar acordul era pentru cel vechi\./,
+    };
+    const BOTH = { emailConsentAt: '2026-12-01T08:00:00Z' };
+
+    async function retype(user: UserEvent, label: RegExp, value: string): Promise<void> {
+      await user.clear(input(label));
+      await user.type(input(label), `${value}{Tab}`);
+    }
+
+    it('when its address changes, each on its own, and sends it only if it is ticked again', async () => {
+      const user = await openEdit(BOTH);
+      await retype(user, /^Telefon/, '0755 111 222');
+      await waitFor(() => {
+        expect(consent(/SMS despre mașină/).checked).toBe(false);
+      });
+      expect(consent(/Email despre mașină/).checked).toBe(true);
+      const why = await screen.findByText(CHANGED.phone);
+      expect(why.closest('[role=status]')).not.toBeNull();
+      expect(screen.queryByText(CHANGED.email)).toBeNull();
+
+      await retype(user, /^Email (?!despre)/, 'alt@posta.test');
+      expect(await screen.findByText(CHANGED.email)).toBeTruthy();
+      await user.click(consent(/Email despre mașină/));
+      await user.click(save());
+
+      expect(bodyOf(await nextRequest('PUT', CUSTOMER_URL))).toMatchObject({
+        ...{ phone: '0755 111 222', smsConsent: false },
+        ...{ email: 'alt@posta.test', emailConsent: true },
+      });
+    });
+
+    it('but not when the same number is only written in another way', async () => {
+      const user = await openEdit();
+      await retype(user, /^Telefon/, '+40.744.118.203');
+
+      expect(consent(/SMS despre mașină/).checked).toBe(true);
+      expect(screen.queryByText(CHANGED.phone)).toBeNull();
+    });
+
+    it('and gives back what was there with the old address, also an empty one', async () => {
+      const user = await openEdit(BOTH);
+      await user.click(consent(/Email despre mașină/));
+      for (const [phone, email] of [
+        ['0755 111 222', 'alt@posta.test'],
+        ['0744 118 203', 'stefan.turcanu@posta.test'],
+      ]) {
+        await retype(user, /^Telefon/, phone);
+        await retype(user, /^Email (?!despre)/, email);
+      }
+
+      await waitFor(() => {
+        expect(screen.queryByText(CHANGED.phone)).toBeNull();
+      });
+      expect(consent(/SMS despre mașină/).checked).toBe(true);
+      expect(consent(/Email despre mașină/).checked).toBe(false);
+    });
+
+    it('and not again while the new address is corrected', async () => {
+      const user = await openEdit();
+      await retype(user, /^Telefon/, '0755 111 22');
+      await user.click(consent(/SMS despre mașină/));
+      await retype(user, /^Telefon/, '0755 111 222');
+
+      expect(consent(/SMS despre mașină/).checked).toBe(true);
+    });
   });
 
   it('shows what is there, and sends all of it with the version', async () => {

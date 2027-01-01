@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -17,6 +25,7 @@ import { Field, FieldMessages } from '../../shared/forms/field';
 import { FieldControl } from '../../shared/forms/field-control';
 import { FormActions } from '../../shared/forms/form-actions';
 import { FormSkeleton } from '../../shared/forms/form-skeleton';
+import { isRomanianMobile, isSamePhone } from '../../shared/forms/phone-number';
 import { SaveForm } from '../../shared/forms/save-form';
 import {
   email,
@@ -41,6 +50,14 @@ const CONSENTS = [
     about: 'customerForm.marketingAbout',
   },
 ] as const satisfies readonly { name: string; text: TextKey; about: TextKey }[];
+
+/** What is given for one address, and what is said when that has changed. */
+const ASKS_AGAIN = {
+  smsConsent: 'customerForm.phoneChanged',
+  emailConsent: 'customerForm.emailChanged',
+} as const satisfies Partial<Record<(typeof CONSENTS)[number]['name'], TextKey>>;
+
+type AddressConsent = keyof typeof ASKS_AGAIN;
 
 /** Adds a customer, or changes the one in the address. */
 @Component({
@@ -88,6 +105,22 @@ export class CustomerForm {
     marketingConsent: false,
   });
 
+  /** What was typed the last time that somebody left the field. */
+  private readonly phone = signal('');
+  protected readonly phoneHint = computed(() => {
+    const phone = this.phone();
+    return phone.trim() === '' || isRomanianMobile(phone)
+      ? undefined
+      : this.t('customer.notMobile');
+  });
+  /** Ticks that were taken away, because they belong to an address that is not there any more, as they were before. */
+  private readonly taken = signal<Partial<Record<AddressConsent, boolean>>>({});
+  protected readonly asksAgain = computed(() =>
+    (Object.keys(ASKS_AGAIN) as AddressConsent[])
+      .filter((name) => this.taken()[name] === true)
+      .map((name) => this.t(ASKS_AGAIN[name])),
+  );
+
   protected readonly customer = loader(this.id, (id) => this.customersApi.get(id));
 
   protected readonly back = computed(() => {
@@ -104,14 +137,27 @@ export class CustomerForm {
     effect(() => {
       const customer = this.customer.data();
       if (customer !== undefined) {
+        this.taken.set({});
         this.form.reset({
           ...customer,
           smsConsent: customer.smsConsentAt !== undefined,
           emailConsent: customer.emailConsentAt !== undefined,
           marketingConsent: customer.marketingConsentAt !== undefined,
         });
+        this.phone.set(customer.phone ?? '');
       }
     });
+  }
+
+  protected phoneTyped(): void {
+    const phone = this.form.controls.phone.value;
+    this.phone.set(phone);
+    this.followAddress('smsConsent', isSamePhone(phone, this.customer.data()?.phone ?? ''));
+  }
+
+  protected emailTyped(): void {
+    const email = toLine(this.form.controls.email.value);
+    this.followAddress('emailConsent', email === (this.customer.data()?.email ?? ''));
   }
 
   protected readonly save: Work = async (stillOpen) => {
@@ -130,6 +176,20 @@ export class CustomerForm {
       await this.overlays.notify(this.t('customerForm.saved', { name: saved.name }));
     }
   };
+
+  /**
+   * A consent was given for the address that was there. With another one the server would take a tick for a new consent,
+   * so somebody has to set it again. With the old address back, it is as it was.
+   */
+  private followAddress(name: AddressConsent, isSame: boolean): void {
+    const before = this.taken()[name];
+    if (this.customer.data() === undefined || isSame === (before === undefined)) {
+      return;
+    }
+    const box = this.form.controls[name];
+    this.taken.update((taken) => ({ ...taken, [name]: isSame ? undefined : box.value }));
+    box.setValue(before ?? false);
+  }
 
   private request(): CreateCustomerRequest {
     const { smsConsent, emailConsent, marketingConsent, ...typed } = this.form.getRawValue();

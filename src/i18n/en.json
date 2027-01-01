@@ -800,7 +800,8 @@
     "exportFile": "Customer data {{ day }}.json",
     "exportTooLarge": "There is too much data for a single file. Download the work orders by period, under “Download the data”.",
     "stopped": "Stopped the messages on {{ day }}.",
-    "unreached": "Gets no messages: {{ why }}."
+    "unreached": "Gets no messages: {{ why }}.",
+    "notMobile": "SMS only reach Romanian mobile numbers, such as 0744 123 456."
   },
   "customerForm": {
     "createTitle": "New customer",
@@ -812,6 +813,8 @@
     "consents": "What they agree to receive",
     "consentsHint": "Tick only what the customer said they want. We keep the date as well.",
     "stopped": "They stopped the messages on {{ day }}. Tick only if they have asked you to.",
+    "phoneChanged": "The phone number has changed, and the consent for texts was for the old one. Tick it again only if the customer wants texts on the new one as well.",
+    "emailChanged": "The email address has changed, and the consent was for the old one. Tick it again only if the customer wants messages at the new one as well.",
     "messagesAbout": "About appointments, papers that expire and work that is coming up.",
     "marketingAbout": "Discounts and promotions. The app does not send them, it only remembers the answer.",
     "notesHint": "The whole team sees them, and the customer may ask for a copy.",

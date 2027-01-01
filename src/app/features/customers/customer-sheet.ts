@@ -19,6 +19,7 @@ import { Visits } from '../../core/layout/visits';
 import { WaysBack } from '../../core/layout/ways-back';
 import { Overlays } from '../../core/overlays/overlays';
 import { Session } from '../../core/session/session';
+import { isRomanianMobile } from '../../shared/forms/phone-number';
 import { ItemActions } from '../../shared/item-actions/item-actions';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { Barrier, BARRIER_TEXTS, reachOf } from '../../shared/messages/reach';
@@ -108,6 +109,11 @@ export class CustomerSheet {
     return barrier === undefined || SAID_ELSEWHERE.includes(barrier)
       ? undefined
       : this.t('customer.unreached', { why: this.t(BARRIER_TEXTS[barrier]) });
+  });
+  /** They have agreed to SMS, and none can go to that number. Also if they get emails meanwhile. */
+  protected readonly notMobile = computed(() => {
+    const { smsConsentAt, phone } = this.customer.data() ?? {};
+    return smsConsentAt !== undefined && phone !== undefined && !isRomanianMobile(phone);
   });
   protected readonly change = new Attempt();
 

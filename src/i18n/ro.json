@@ -800,7 +800,8 @@
     "exportFile": "Date client {{ day }}.json",
     "exportTooLarge": "Sunt prea multe date pentru un singur fișier. Descarcă lucrările pe perioade, din „Descarcă datele”.",
     "stopped": "A oprit mesajele pe {{ day }}.",
-    "unreached": "Nu primește mesaje: {{ why }}."
+    "unreached": "Nu primește mesaje: {{ why }}.",
+    "notMobile": "SMS-urile ajung doar la numere de mobil din România, ca 0744 123 456."
   },
   "customerForm": {
     "createTitle": "Client nou",
@@ -812,6 +813,8 @@
     "consents": "Ce acceptă să primească",
     "consentsHint": "Bifează doar ce a spus clientul că vrea. Păstrăm și data.",
     "stopped": "A oprit mesajele pe {{ day }}. Bifează doar dacă ți-a cerut el.",
+    "phoneChanged": "Telefonul s-a schimbat, iar acordul pentru SMS era pentru cel vechi. Bifează-l din nou doar dacă clientul vrea SMS-uri și la cel nou.",
+    "emailChanged": "Emailul s-a schimbat, iar acordul era pentru cel vechi. Bifează-l din nou doar dacă clientul vrea mesaje și la cel nou.",
     "messagesAbout": "Despre programări, acte care expiră și lucrări care se apropie.",
     "marketingAbout": "Reduceri și promoții. Aplicația nu le trimite, doar ține minte răspunsul.",
     "notesHint": "Le vede toată echipa, iar clientul poate cere o copie.",
