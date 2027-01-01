@@ -133,7 +133,7 @@ jobs:
       - name: Scan the image
         run: '"CarService l/ci/scan.sh" image carservice-check-web'
 
-  # Next to the other, because it takes as long as all of that.
+  # Next to the other, because it takes twelve minutes.
   week:
     name: Months in two shops
     needs: api-commit
