@@ -3,13 +3,7 @@ import { UserEvent } from '@testing-library/user-event';
 import { loseConnection, nextRequest, queryOf, refuse } from '../../../testing/api';
 import { usePhone } from '../../../testing/media';
 import { address, drawn, openApp, textOf } from '../../../testing/open-app';
-import {
-  APPOINTMENT,
-  calendarOf,
-  NO_RECORDS,
-  OIL_DUE,
-  VEHICLE,
-} from '../../../testing/records';
+import { APPOINTMENT, calendarOf, NO_RECORDS, OIL_DUE, VEHICLE } from '../../../testing/records';
 import {
   Appointment,
   Maintenance,
