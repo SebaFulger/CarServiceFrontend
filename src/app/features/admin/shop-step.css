@@ -1,0 +1,27 @@
+form,
+fieldset {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+legend {
+  width: 100%;
+  margin-bottom: var(--space-4);
+  padding: 0 0 var(--space-2);
+  border-bottom: var(--rule-section);
+  font-size: var(--font-size-section);
+  font-weight: var(--weight-heading);
+}
+
+/* Easy to hit with a thumb. */
+app-form-actions .link {
+  display: block;
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}

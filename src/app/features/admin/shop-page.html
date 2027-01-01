@@ -1,50 +1,52 @@
+<ng-template #list let-facts>
+  <dl class="facts numeric">
+    @for (fact of facts; track fact.name) {
+      <div>
+        <dt>{{ t(fact.name) }}</dt>
+        @if (shop()) {
+          <dd>{{ fact.value }}</dd>
+        } @else {
+          <dd class="skeleton" aria-hidden="true"></dd>
+        }
+      </div>
+    }
+  </dl>
+</ng-template>
+
 <app-page [heading]="shop()?.name ?? t('admin.shop')" [back]="back()">
   @if (loaded.problem(); as problem) {
     <app-problem-message [problem]="problem" (retry)="loaded.reload()" />
   } @else {
     <p class="visually-hidden" role="status">{{ shop() ? '' : t('action.loading') }}</p>
     <div class="shop">
-      <dl class="facts numeric">
-        @for (fact of facts(); track fact.name) {
-          <div>
-            <dt>{{ t(fact.name) }}</dt>
-            @if (shop()) {
-              <dd>{{ fact.value }}</dd>
-            } @else {
-              <dd class="skeleton" aria-hidden="true"></dd>
-            }
-          </div>
-        }
-      </dl>
-
-      @if (shop(); as shop) {
-        <form [formGroup]="form" [appSaveForm]="save">
-          <fieldset>
-            <legend>{{ t(step().title) }}</legend>
-            @if (renewed()) {
-              <app-notice kind="info">
-                {{ t('admin.renewed', { state: t(stateTexts[shop.state]) }) }}
-              </app-notice>
-            }
-            <p>{{ t(step().about) }}</p>
-            <app-field [label]="t('admin.reason')" [hint]="t('admin.reasonHint')">
-              <textarea class="control" formControlName="reason" appControl></textarea>
-            </app-field>
-          </fieldset>
-          @if (loading.problem(); as problem) {
-            <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
-          }
-          <app-form-actions
-            [docked]="false"
-            [destructive]="step().suspends"
-            [label]="t(step().button)"
-            [cancel]="back().address"
-            [answerLost]="t('admin.maybeDone')"
-            (reload)="reload()"
-          >
-            <button class="link" type="button" (click)="reload()">{{ t('admin.look') }}</button>
-          </app-form-actions>
-        </form>
+      <div>
+        <ng-container
+          [ngTemplateOutlet]="list"
+          [ngTemplateOutletContext]="{ $implicit: facts() }"
+        />
+        <section>
+          <h2>{{ t('admin.messages') }}</h2>
+          <ng-container
+            [ngTemplateOutlet]="list"
+            [ngTemplateOutletContext]="{ $implicit: messageFacts() }"
+          />
+        </section>
+      </div>
+      @if (shop(); as known) {
+        <div>
+          <app-shop-step
+            [shop]="known"
+            [step]="access()"
+            [back]="back().address"
+            (found)="shop.set($event)"
+          />
+          <app-shop-step
+            [shop]="known"
+            [step]="messages()"
+            [back]="back().address"
+            (found)="shop.set($event)"
+          />
+        </div>
       }
     </div>
   }

@@ -43,6 +43,9 @@
                   </td>
                   <td class="fixed" [class.locked]="shop.state !== 'ACTIVE'">
                     {{ t(stateTexts[shop.state]) }}
+                    @if (shop.messagesBlockedAt) {
+                      <span class="blocked">{{ t('admin.blocked') }}</span>
+                    }
                   </td>
                   <td class="fixed">{{ formats.dayOf(shop.createdAt) }}</td>
                   <td class="fixed">
@@ -76,6 +79,9 @@
                   </span>
                   <span class="state" [class.locked]="shop.state !== 'ACTIVE'">
                     {{ t(stateTexts[shop.state]) }}
+                    @if (shop.messagesBlockedAt) {
+                      <span class="blocked">{{ t('admin.blocked') }}</span>
+                    }
                   </span>
                 </a>
               </li>

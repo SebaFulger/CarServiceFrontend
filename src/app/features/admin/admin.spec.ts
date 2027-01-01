@@ -238,11 +238,62 @@ describe('the admin area', () => {
     expect(textOf(link)).toBe('Atelier Nord 401 mașini, 1.240 de lucrări Activ');
   });
 
+  /** The form about who may sign in. The other one is about messages. */
+  const access = () =>
+    screen.getByRole('group', { name: /^(Suspendă|Redeschide)/ }).closest('form') ?? document.body;
+  const messages = () =>
+    screen.getByRole('group', { name: /mesajele/ }).closest('form') ?? document.body;
+
+  it('shows what a shop has sent, and stops its messages for a reason in words', async () => {
+    const user = await openShop(NORD);
+    const numbers = screen.getByRole('heading', {
+      name: 'Mesaje către clienți, în ultimele 30 de zile',
+    });
+    expect(textOf(numbers.closest('section') ?? document.body)).toMatch(
+      /Trimise2\.310 ?SMS, cum le socotește furnizorul1\.250 ?Adrese sau numere care nu merg41 ?Clienți care au spus că nu mai vor7$/,
+    );
+
+    await user.type(within(access()).getByLabelText('Motivul'), 'Altceva.');
+    await user.type(within(messages()).getByLabelText('Motivul'), REASON);
+    await user.click(screen.getByRole('button', { name: 'Oprește mesajele' }));
+    const call = await network.next('POST', `${API}/shops/shop-nord/messages/block`);
+    expect(call.body).toEqual({ reason: REASON, version: 5 });
+    call.answer(200, { ...NORD, messagesBlockedAt: '2027-01-02T08:00:00Z', version: 6 });
+
+    (await network.next('GET', `${API}/shops`)).answer(
+      200,
+      pageOf([{ ...NORD, messagesBlockedAt: '2027-01-02T08:00:00Z', version: 6 }]),
+    );
+    expect(await screen.findByText('mesaje oprite')).toBeTruthy();
+    await waitFor(() => {
+      expect(document.querySelector('ion-toast')?.message).toBe(
+        'Atelier Nord nu mai trimite mesaje.',
+      );
+    });
+  });
+
+  it('lets a shop write again, and looks how it is now after an answer got lost', async () => {
+    const user = await openShop({ ...NORD, messagesBlockedAt: '2027-01-02T08:00:00Z' });
+    expect(textOf(document.body)).toContain('Oprite pe2 ian. 2027');
+    await user.type(within(messages()).getByLabelText('Motivul'), 'Au dovedit acordurile.');
+    await user.click(screen.getByRole('button', { name: 'Pornește mesajele din nou' }));
+    const call = await network.next('POST', `${API}/shops/shop-nord/messages/allow`);
+    expect(call.body).toEqual({ reason: 'Au dovedit acordurile.', version: 5 });
+    call.lose();
+
+    await user.click(
+      await within(messages()).findByRole('button', { name: 'Vezi starea de acum' }),
+    );
+    (await network.next('GET', `${API}/shops/shop-nord`)).answer(200, { ...NORD, version: 6 });
+    expect(await screen.findByRole('button', { name: 'Oprește mesajele' })).toBeTruthy();
+    expect(screen.queryByText(/^Oprite pe/)).toBeNull();
+  });
+
   it('suspends a shop for a reason in words', async () => {
     const user = await openShop(NORD);
     const button = screen.getByRole('button', { name: 'Suspendă accesul' });
     await user.click(button);
-    const reason = screen.getByLabelText('Motivul');
+    const reason = within(access()).getByLabelText('Motivul');
     await waitFor(() => {
       expect(mistakeIn(reason)).toBe('Completează acest câmp.');
     });
@@ -265,7 +316,7 @@ describe('the admin area', () => {
   it('opens a closed shop again', async () => {
     const user = await openShop(SUD);
     expect(textOf(document.body)).toContain('Închis pe10 dec. 2026');
-    await user.type(screen.getByLabelText('Motivul'), 'Au cerut-o pe email.');
+    await user.type(within(access()).getByLabelText('Motivul'), 'Au cerut-o pe email.');
     await user.click(screen.getByRole('button', { name: 'Redeschide contul închis' }));
 
     const call = await network.next('POST', `${API}/shops/shop-sud/reactivate`);
@@ -274,7 +325,7 @@ describe('the admin area', () => {
 
   it('keeps the reason when the shop has changed meanwhile, and shows how it is now', async () => {
     const user = await openShop(NORD);
-    await user.type(screen.getByLabelText('Motivul'), REASON);
+    await user.type(within(access()).getByLabelText('Motivul'), REASON);
     await user.click(screen.getByRole('button', { name: 'Suspendă accesul' }));
     refuse(await network.next('POST', `${API}/shops/shop-nord/suspend`), 409, 'STALE_VERSION');
 
@@ -292,20 +343,22 @@ describe('the admin area', () => {
 
   it('keeps the reason through the end of a session', async () => {
     const user = await openShop(NORD);
-    await user.type(screen.getByLabelText('Motivul'), REASON);
+    await user.type(within(access()).getByLabelText('Motivul'), REASON);
     await user.click(screen.getByRole('button', { name: 'Suspendă accesul' }));
     refuse(await network.next('POST', `${API}/shops/shop-nord/suspend`), 401, 'UNAUTHENTICATED');
 
     await screen.findByText(/Sesiunea de administrator ține o oră/);
     await enter(user);
     (await network.next('GET', `${API}/shops/shop-nord`)).answer(200, NORD);
-    const reason = await screen.findByLabelText<HTMLTextAreaElement>('Motivul');
+    const reason = await within(
+      await screen.findByRole('group', { name: 'Suspendă accesul' }),
+    ).findByLabelText<HTMLTextAreaElement>('Motivul');
     expect(reason.value).toBe(REASON);
   });
 
   it('looks how the shop is now after an answer got lost, and keeps the reason if that fails too', async () => {
     const user = await openShop(NORD);
-    await user.type(screen.getByLabelText('Motivul'), REASON);
+    await user.type(within(access()).getByLabelText('Motivul'), REASON);
     await user.click(screen.getByRole('button', { name: 'Suspendă accesul' }));
     (await network.next('POST', `${API}/shops/shop-nord/suspend`)).lose();
     await screen.findByText(/Nu știm dacă s-a salvat/);
@@ -314,7 +367,7 @@ describe('the admin area', () => {
     await user.click(look);
     (await network.next('GET', `${API}/shops/shop-nord`)).lose();
     await screen.findByText(/Nu ajungem la server/);
-    expect(screen.getByLabelText<HTMLTextAreaElement>('Motivul').value).toBe(REASON);
+    expect(within(access()).getByLabelText<HTMLTextAreaElement>('Motivul').value).toBe(REASON);
 
     await user.click(look);
     const now = await network.next('GET', `${API}/shops/shop-nord`);

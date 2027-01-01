@@ -55,6 +55,12 @@ app-pager {
   font-weight: var(--weight-strong);
 }
 
+.state .blocked,
+.table .blocked {
+  display: block;
+  color: var(--color-warn);
+}
+
 /* Keeps the room of the table heading, or of the sort menu on a phone. */
 .waiting::before {
   content: '';

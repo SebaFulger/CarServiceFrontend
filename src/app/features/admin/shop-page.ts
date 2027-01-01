@@ -2,76 +2,84 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   inject,
   input,
   linkedSignal,
-  signal,
-  viewChild,
 } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
-import { Attempt, Work } from '../../core/api/attempt';
+import { NgTemplateOutlet } from '@angular/common';
 import { loader } from '../../core/api/loader';
 import { ShopState } from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
-import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { Visits } from '../../core/layout/visits';
-import { Overlays } from '../../core/overlays/overlays';
-import { Field } from '../../shared/forms/field';
-import { FieldControl } from '../../shared/forms/field-control';
-import { FormActions } from '../../shared/forms/form-actions';
-import { SaveForm } from '../../shared/forms/save-form';
-import { reason, required, toLine } from '../../shared/forms/validators';
 import { ProblemMessage } from '../../shared/message/problem-message';
-import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { AdminClient } from './admin-client';
+import { ShopStep, Step } from './shop-step';
 import { STATE_TEXTS } from './state-texts';
 
-/** What can be done about a shop in each state. */
-const STEPS: Record<
-  ShopState,
-  { title: TextKey; about: TextKey; button: TextKey; done: TextKey; suspends: boolean }
-> = {
+/** What can be done about the access to a shop in each state. */
+const ACCESS: Record<ShopState, Step> = {
   ACTIVE: {
+    about: 'access',
     title: 'admin.suspend',
-    about: 'admin.suspendAbout',
+    meaning: 'admin.suspendAbout',
     button: 'admin.suspend',
     done: 'admin.suspendDone',
-    suspends: true,
+    takes: true,
+    send: (client, id, body) => client.suspend(id, body),
   },
   SUSPENDED: {
+    about: 'access',
     title: 'admin.reopen',
-    about: 'admin.reopenAbout',
+    meaning: 'admin.reopenAbout',
     button: 'admin.reopen',
     done: 'admin.reopenDone',
-    suspends: false,
+    takes: false,
+    send: (client, id, body) => client.reactivate(id, body),
   },
   CLOSED: {
+    about: 'access',
     title: 'admin.reopenClosed',
-    about: 'admin.reopenClosedAbout',
+    meaning: 'admin.reopenClosedAbout',
     button: 'admin.reopenClosed',
     done: 'admin.reopenDone',
-    suspends: false,
+    takes: false,
+    send: (client, id, body) => client.reactivate(id, body),
   },
 };
 
-/** One shop as far as an admin may know it, and the one thing they can do: lock it out or let it back in. */
+const BLOCK: Step = {
+  about: 'messages',
+  title: 'admin.block',
+  meaning: 'admin.blockAbout',
+  button: 'admin.block',
+  done: 'admin.blockDone',
+  takes: true,
+  send: (client, id, body) => client.blockMessages(id, body),
+};
+
+const ALLOW: Step = {
+  about: 'messages',
+  title: 'admin.allow',
+  meaning: 'admin.allowAbout',
+  button: 'admin.allow',
+  done: 'admin.allowDone',
+  takes: false,
+  send: (client, id, body) => client.allowMessages(id, body),
+};
+
+interface Fact {
+  readonly name: TextKey;
+  /** Not known yet, if it is missing. */
+  readonly value: string | undefined;
+}
+
+/** One shop as far as an admin may know it, and what they can do: lock it out or let it back in, and the same for its messages. */
 @Component({
   selector: 'app-shop-page',
-  imports: [
-    Field,
-    FieldControl,
-    FormActions,
-    Notice,
-    Page,
-    ProblemMessage,
-    ReactiveFormsModule,
-    SaveForm,
-  ],
+  imports: [NgTemplateOutlet, Page, ProblemMessage, ShopStep],
   templateUrl: './shop-page.html',
   styleUrl: './shop-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,18 +87,18 @@ const STEPS: Record<
 export class ShopPage {
   readonly id = input.required<string>();
 
-  protected readonly formats = inject(Formats);
-  protected readonly problemTexts = inject(ProblemTexts);
+  private readonly formats = inject(Formats);
   protected readonly t = inject(Texts).t;
   private readonly client = inject(AdminClient);
-  private readonly overlays = inject(Overlays);
   private readonly visits = inject(Visits);
 
-  protected readonly stateTexts = STATE_TEXTS;
   protected readonly loaded = loader(this.id, (id) => this.client.shop(id));
   protected readonly shop = linkedSignal(() => this.loaded.data());
-  protected readonly step = computed(() => STEPS[this.shop()?.state ?? 'ACTIVE']);
-  protected readonly facts = computed((): { name: TextKey; value: string | undefined }[] => {
+  protected readonly access = computed(() => ACCESS[this.shop()?.state ?? 'ACTIVE']);
+  protected readonly messages = computed(() =>
+    this.shop()?.messagesBlockedAt === undefined ? BLOCK : ALLOW,
+  );
+  protected readonly facts = computed((): Fact[] => {
     const shop = this.shop();
     const { formats, t } = this;
     return [
@@ -110,58 +118,24 @@ export class ShopPage {
       { name: 'admin.vehicles', value: shop && formats.whole(shop.vehicles) },
       { name: 'admin.jobs', value: shop && formats.whole(shop.serviceRecords) },
       { name: 'admin.files', value: shop && formats.fileSize(shop.storedBytes) },
+    ];
+  });
+  /** Of the last 30 days. Many refused addresses, or many people who say no, are how a shop shows that it writes to strangers. */
+  protected readonly messageFacts = computed((): Fact[] => {
+    const shop = this.shop();
+    const { formats } = this;
+    return [
+      ...(shop?.messagesBlockedAt
+        ? [{ name: 'admin.blockedAt' as const, value: formats.dayOf(shop.messagesBlockedAt) }]
+        : []),
+      { name: 'admin.sent', value: shop && formats.whole(shop.messagesSentLast30Days) },
       { name: 'admin.sms', value: shop && formats.whole(shop.smsLast30Days) },
+      { name: 'admin.refused', value: shop && formats.whole(shop.messagesRefusedLast30Days) },
+      { name: 'admin.stopped', value: shop && formats.whole(shop.customersStoppedLast30Days) },
     ];
   });
   protected readonly back = computed(() => ({
     address: this.visits.lastAddressOf('/admin'),
     name: this.t('admin.shops'),
   }));
-
-  protected readonly form = inject(NonNullableFormBuilder).group({
-    reason: ['', [required, reason]],
-  });
-  private readonly saveForm = viewChild(SaveForm);
-  protected readonly loading = new Attempt({ endsWithPage: true });
-  /** What is on the screen has just been loaded again, so the state may be another one than before. */
-  protected readonly renewed = signal(false);
-
-  constructor() {
-    effect(() => {
-      this.form.controls.reason.setValue(this.client.reasons.get(this.id()) ?? '');
-    });
-    this.form.controls.reason.valueChanges.subscribe((text) => {
-      this.client.reasons.set(this.id(), text);
-    });
-  }
-
-  protected readonly save: Work = async (stillOpen) => {
-    const shop = this.shop();
-    if (shop === undefined) {
-      return;
-    }
-    const { suspends, done } = this.step();
-    const body = { reason: toLine(this.form.getRawValue().reason), version: shop.version };
-    await firstValueFrom(
-      suspends ? this.client.suspend(shop.id, body) : this.client.reactivate(shop.id, body),
-    );
-    this.form.markAsPristine();
-    this.client.reasons.delete(shop.id);
-    if (stillOpen()) {
-      await this.visits.returnTo(this.back().address, { replaceUrl: true });
-    }
-    await this.overlays.notify(this.t(done, { name: shop.name }));
-  };
-
-  /** Someone else has changed the shop, or an answer got lost. The reason stays. */
-  protected async reload(): Promise<void> {
-    await this.loading.run(async (stillOpen) => {
-      const shop = await firstValueFrom(this.client.shop(this.id()));
-      if (stillOpen()) {
-        this.shop.set(shop);
-        this.renewed.set(true);
-        this.saveForm()?.forget();
-      }
-    });
-  }
 }

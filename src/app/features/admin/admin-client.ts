@@ -33,7 +33,7 @@ export class AdminClient implements OnDestroy {
   readonly expired = signal(false);
   /** What was searched for. Not in the address, as in every other list. */
   readonly search = signal('');
-  /** Reasons that were typed and not sent yet, by shop. They outlast a session that ends in between. */
+  /** Reasons that were typed and not sent yet, by shop and by what they are for. They outlast a session that ends in between. */
   readonly reasons = new Map<string, string>();
 
   ngOnDestroy(): void {
@@ -76,6 +76,18 @@ export class AdminClient implements OnDestroy {
 
   reactivate(id: string, body: ChangeShopStateRequest): Observable<AdminShop> {
     return this.send<AdminShop>('POST', `/admin/shops/${encodeURIComponent(id)}/reactivate`, {
+      body,
+    });
+  }
+
+  blockMessages(id: string, body: ChangeShopStateRequest): Observable<AdminShop> {
+    return this.send<AdminShop>('POST', `/admin/shops/${encodeURIComponent(id)}/messages/block`, {
+      body,
+    });
+  }
+
+  allowMessages(id: string, body: ChangeShopStateRequest): Observable<AdminShop> {
+    return this.send<AdminShop>('POST', `/admin/shops/${encodeURIComponent(id)}/messages/allow`, {
       body,
     });
   }
