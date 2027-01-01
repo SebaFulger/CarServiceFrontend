@@ -221,6 +221,18 @@ async function pick(garage: Garage, page: Page, plate: string): Promise<void> {
 const save = (garage: Garage, page: Page) =>
   garage.button(page, 'Salvează programarea', 'Save the appointment').click();
 
+/** A phone shows the day of one mechanic at a time. */
+async function openDay(garage: Garage, page: Page, day: string, whose: string): Promise<void> {
+  await open(page, `/calendar?day=${day}`);
+  const choice = page
+    .getByRole('main')
+    .getByRole('combobox', { name: garage.say('Mecanic', 'Mechanic') });
+  if ((page.viewportSize()?.width ?? 0) < 600) {
+    const mechanic = choice.getByRole('option', { name: whose });
+    await choice.selectOption(await mechanic.getAttribute('value'));
+  }
+}
+
 async function expectVisit(garage: Garage, page: Page, time: string): Promise<void> {
   await expect(garage.heading(page, 'Programare', 'Appointment')).toBeVisible();
   await expect(page.getByRole('main')).toContainText(time);
@@ -352,8 +364,13 @@ async function takeInTheStranger(garage: Garage): Promise<void> {
   await garage.link(mechanic, 'Începe lucrarea', 'Start the work').click();
   await expect(main).toContainText(garage.note);
   await changeOil(garage, mechanic, { mileage: '120000', price: '404.25' });
-  await open(mechanic, '/calendar?day=2027-03-03');
-  await expect(main).toContainText(garage.say('Gata', 'Done'));
+  await openDay(garage, mechanic, '2027-03-03', colleague.fullName);
+  await expect(
+    main
+      .getByRole('listitem')
+      .filter({ hasText: plateAsShown(radu.plate) })
+      .first(),
+  ).toContainText(garage.say('Gata', 'Done'));
 }
 
 /** In 12 months or after 10,000 km, whichever comes first. He agrees to emails, and comes again on Monday. */
@@ -612,7 +629,7 @@ async function stopMessages(garage: Garage): Promise<void> {
     garage.say('A oprit mesajele pe 8 mar. 2027.', 'Stopped the messages on 8 Mar 2027.'),
   );
   await expectAccessible(owner);
-  await open(owner, '/calendar?day=2027-03-08');
+  await openDay(garage, owner, '2027-03-08', garage.say('Fără mecanic', 'No mechanic'));
   await main
     .getByRole('link', { name: plateAsShown(radu.plate) })
     .first()
@@ -748,13 +765,11 @@ async function freeTheDayOfTheMechanic(garage: Garage): Promise<void> {
   );
   await expectAccessible(owner);
 
-  await open(owner, '/calendar?day=2027-05-26');
-  const visit = main.getByRole('link', { name: plateAsShown(dan.plate) });
-  const whose = garage.box(owner, 'Mecanic', 'Mechanic');
-  if (await whose.isVisible()) {
-    await whose.selectOption({ label: colleague.fullName });
-  }
-  await visit.first().click();
+  await openDay(garage, owner, '2027-05-26', colleague.fullName);
+  await main
+    .getByRole('link', { name: plateAsShown(dan.plate) })
+    .first()
+    .click();
   await garage.choose(owner, 'Anulează', 'Cancel appointment');
   const question = owner.getByRole('alertdialog');
   await expect(question).toContainText(
@@ -765,6 +780,7 @@ async function freeTheDayOfTheMechanic(garage: Garage): Promise<void> {
   );
   await expectAccessible(owner);
   await question.getByRole('button', { name: garage.say('Păstreaz-o', 'Keep it') }).click();
+  await expect(question).toBeHidden();
   await garage.choose(owner, 'Mută', 'Move');
   await garage.box(owner, 'De la', 'From').fill('11:00');
   await garage.box(owner, 'Mecanic', 'Mechanic').selectOption({ label: shop.owner.fullName });
@@ -781,9 +797,7 @@ async function freeTheDayOfTheMechanic(garage: Garage): Promise<void> {
   await garage.box(owner, 'Cine', 'Who').selectOption({ label: colleague.fullName });
   await garage.button(owner, 'Salvează zilele libere', 'Save the days off').click();
   await expect(garage.heading(owner, 'Calendar', 'Calendar')).toBeVisible();
-  if (await whose.isVisible()) {
-    await whose.selectOption({ label: colleague.fullName });
-  }
+  await openDay(garage, owner, '2027-05-26', colleague.fullName);
   await expect(main).toContainText(garage.say('Liber', 'Off'));
   await expectAccessible(owner);
 }
