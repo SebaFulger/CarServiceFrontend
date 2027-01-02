@@ -9,6 +9,8 @@ const SHOPS = 10;
 /** In one day, as many as a new shop may send (ADR 0024). */
 const CARS = 30;
 const KILLS = 10;
+/** Together with the kills this leaves a third of them for afterwards, so no kill can come too late. */
+const SENT_BEFORE_EACH = 20;
 
 test.setTimeout(900_000);
 
@@ -56,25 +58,40 @@ test('a reminder comes once at most, however often the API dies, and who got non
     return found.split('\n').filter((line) => line !== '');
   };
   const api = await containerOf('api');
-  const mail = await containerOf('mail');
-  // At ten they leave. Each time the mail server stops answering while they do, and the API dies waiting for it.
-  const clock = await Clock.startingAt('2027-03-01', '10:00');
-  const waitFor = (count: () => Promise<number>, least: number) =>
-    expect.poll(count, { intervals: [20], timeout: 60_000 }).toBeGreaterThanOrEqual(least);
-  const countSent = async () => (await inStates('SENT')).length;
-  const countUnknown = async () => (await inStates('UNKNOWN')).length;
-  for (let kill = 1; kill <= KILLS; kill++) {
-    await waitFor(countSent, (await countSent()) + 1);
-    await docker('pause', mail);
-    try {
-      await waitFor(countUnknown, kill);
+  const gate = await containerOf('gate');
+  const inGate = (command: string) => docker('exec', gate, 'sh', '-c', command);
+  /** Held in turns before the mail server has heard of the message, and after it has taken it. See gate.mjs. */
+  const isTaken = (kill: number) => kill % 2 === 0;
+  const run = randomUUID();
+  const holdNext = (kill: number) =>
+    inGate(
+      `echo "${run}/${kill} ${SENT_BEFORE_EACH} ${isTaken(kill) ? 'after' : 'before'}" >/tmp/plan`,
+    );
+  const openGate = () => inGate('rm -f /tmp/plan');
+
+  let clock: Clock;
+  try {
+    await holdNext(1);
+    // At ten they leave.
+    clock = await Clock.startingAt('2027-03-01', '10:00');
+    for (let kill = 1; kill <= KILLS; kill++) {
+      await expect
+        .poll(() => inGate('cat /tmp/held 2>/dev/null || true'), { timeout: 60_000 })
+        .toBe(`${run}/${kill}`);
       await docker('kill', api);
-    } finally {
-      await docker('unpause', mail);
+      // One at a time is on its way, so each time it is one that nobody can know about.
+      expect(await inStates('SENT')).toHaveLength(kill * SENT_BEFORE_EACH);
+      expect(await inStates('UNKNOWN')).toHaveLength(kill);
+      await (kill < KILLS ? holdNext(kill + 1) : openGate());
+      await startApi();
     }
-    await startApi();
+  } finally {
+    // The next test needs its messages.
+    await openGate();
   }
-  await waitFor(async () => (await countSent()) + (await countUnknown()), everybody.length);
+  await expect
+    .poll(async () => (await inStates('SENT', 'UNKNOWN')).length, { timeout: 60_000 })
+    .toBe(everybody.length);
   // The next day nothing is made up for either.
   await clock.moveTo('2027-03-02', '10:05');
   await clock.letTheJobsRun();
@@ -92,8 +109,10 @@ test('a reminder comes once at most, however often the API dies, and who got non
   expect(sent.length + unknown.length).toBe(everybody.length);
   expect(twice).toBe(0);
   expect(sent.filter((address) => arrived.get(address) !== 1)).toEqual([]);
-  // One at a time is on its way, so each time it is one that nobody can know about.
   expect(unknown).toHaveLength(KILLS);
+  // Nobody can tell them apart but this test: some have arrived, and the others never will.
+  const taken = Array.from({ length: KILLS }, (_, index) => index + 1).filter(isTaken);
+  expect(unknown.filter((address) => arrived.get(address) === 1)).toHaveLength(taken.length);
 
   for (const { records, people } of shops) {
     const answer = await records().send('GET', '/reminders?told=false&size=100');

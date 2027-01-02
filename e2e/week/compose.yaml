@@ -10,15 +10,34 @@ services:
     volumes: ['clock:/clock']
     mem_limit: 32m
 
+  # The way to the mail server. killed.spec.ts holds messages in it, see gate.mjs.
+  gate:
+    image: node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+    command: [node, /gate.mjs]
+    init: true
+    user: node
+    networks: [services]
+    volumes: ['../car-service-frontend l/e2e/week/gate.mjs:/gate.mjs:ro']
+    healthcheck:
+      test: [CMD, nc, -z, 127.0.0.1, '1025']
+      interval: 1m
+      start_period: 30s
+      start_interval: 1s
+    mem_limit: 128m
+
   api:
     depends_on:
       clock: { condition: service_healthy }
+      gate: { condition: service_healthy }
     environment:
+      SPRING_MAIL_HOST: gate
+      # Two minutes instead of ten seconds. So the API is certainly still waiting when a slow machine gets to killing it.
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT: '120000'
       LD_PRELOAD: /clock/faketime.so
       # Seconds from now on. Read again each second, so it can change while the API runs.
       FAKETIME_TIMESTAMP_FILE: /clock/offset
       FAKETIME_CACHE_DURATION: '1'
-      # Only what the calendar says. A timeout stays as long as it is.
+      # Only what the calendar says. No timeout passes sooner.
       FAKETIME_DONT_FAKE_MONOTONIC: '1'
       FAKETIME_DISABLE_SHM: '1'
       # On another day the certificate of that service is not valid.
