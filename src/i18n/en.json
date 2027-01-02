@@ -268,7 +268,7 @@
     "shareLinkNotFound": "The link no longer exists. It may have expired, or someone else has stopped it.",
     "shopClosed": "The account of this shop is closed. It can be opened again until the date in the email that the owners received: write to the address in that email.",
     "shopNotFound": "This shop no longer exists. It may have been deleted for good in the meantime.",
-    "outboxFull": "100 photos are already waiting on the phone. Send them first, when you have a signal.",
+    "outboxFull": "100 photos are already waiting on the phone. You can add more once some of them have been sent.",
     "phoneFull": "This could not be saved, because the phone has no room left. Delete something on it and try again.",
     "maybeSent": "We tried to send this several times and do not know whether it arrived. First look on the page of the vehicle. If it is there already, delete it here. If not, send it again.",
     "maintenanceNotFound": "This is no longer on the list of the vehicle. Add it again if it is still needed.",
@@ -1717,6 +1717,7 @@
     "newWaits": "Saved on the phone. It goes by itself when you have a signal.",
     "changeWaits": "The changes are on the phone. They go by themselves when you have a signal.",
     "photoWaits": "On the phone. It goes by itself when you have a signal.",
+    "photoHeldUp": "On the phone. Photos and documents cannot be sent right now. It goes by itself once they can be sent again, and you do not have to do anything.",
     "totalLater": "The total comes after sending",
     "mileage": "The mileage does not fit the vehicle. Correct it, or ask an owner to save the work order.",
     "mileageOwner": "The mileage does not fit the vehicle. Correct it, or write down why it is like that.",
@@ -1755,6 +1756,7 @@
     "signOutTitle": "Still to send: {{ count }}",
     "signOutLeave": "Delete and sign out",
     "signOutFailed": "Not everything has gone. Try again when you have a signal, or sign out without the rest.",
+    "signOutHeldUp": "Photos and documents cannot be sent right now, although you have a signal. If you stay signed in, they go by themselves once they can be sent again. If you sign out, they are deleted from the phone.",
     "clockWrong": "The clock of the phone is wrong. For dates we use the time of the server."
   },
   "deletion": {

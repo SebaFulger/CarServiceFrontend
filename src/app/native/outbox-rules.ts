@@ -24,7 +24,6 @@ const MAYBE_SENT: Problem = { code: 'MAYBE_SENT', fieldErrors: [] };
 /** They concern everything that waits, not the entry that has met them. */
 const NOT_NOW: readonly string[] = [
   'RATE_LIMITED',
-  'UPLOADS_UNAVAILABLE',
   'UNAUTHENTICATED',
   'SESSION_ENDED',
   'CLIENT_TOO_OLD',
@@ -51,13 +50,17 @@ export const EMPTY: Queue = { entries: [], notes: [], arrived: new Map() };
 const MAY_HAVE_ARRIVED: readonly State[] = ['sent', 'unclear'];
 
 /** What an answer says about the entry that was sent. */
-export type Verdict = 'refused' | 'stale' | 'unclear' | 'later' | 'not-now';
+/** `no-photos` holds up every photo, maybe for days, and nothing else. */
+export type Verdict = 'refused' | 'stale' | 'unclear' | 'later' | 'no-photos' | 'not-now';
 
 export function verdictOn(error: HttpErrorResponse): Verdict {
   const problem = toProblem(error);
   // None, or one that nobody can read although its status is good.
   if (error.status < 400 || NOT_NOW.includes(problem.code)) {
     return 'not-now';
+  }
+  if (problem.code === 'UPLOADS_UNAVAILABLE') {
+    return 'no-photos';
   }
   if (error.status >= 500 && problem.code !== 'STORAGE_FULL') {
     return 'later';
@@ -139,13 +142,13 @@ export function closeNotes(queue: Queue, recordId: string): Queue {
  * The first that can go. The entries of one job go one after the other, and a photo after its job. The jobs of one car
  * keep their order as well: the server would refuse the older one for its kilometres once the newer one is there.
  *
- * @param isPassed The server has just failed at it, so it has to wait for the next round.
+ * @param isPassed The server has just failed at it or takes no photos, so it has to wait for the next round.
  */
-export function nextToSend(queue: Queue, isPassed: (id: string) => boolean): Entry | undefined {
+export function nextToSend(queue: Queue, isPassed: (entry: Entry) => boolean): Entry | undefined {
   return queue.entries.find(
     (entry) =>
       (entry.state === 'waits' || entry.state === 'sent') &&
-      !isPassed(entry.id) &&
+      !isPassed(entry) &&
       (entry.kind === 'photo' || !isBehindPassed(queue, entry, isPassed)) &&
       (entry.kind === 'new' ||
         ((entry.recordId === undefined || !isWaitingId(realId(queue, entry.recordId))) &&
@@ -241,6 +244,21 @@ export function failed(queue: Queue, id: string, problem: Problem, now: number):
     : put(queue, { ...entry, failingSince });
 }
 
+/**
+ * The server takes no photos at the moment and has done nothing with this one, so it waits as if it had never been tried,
+ * for as long as it takes. If an answer to an earlier try got lost, that stays open: the server says the same about a photo
+ * that it has.
+ *
+ * @param isFirst It was not tried before.
+ */
+export function heldUp(queue: Queue, id: string, isFirst: boolean): Queue {
+  const entry = find(queue, id);
+  if (entry === undefined || (!isFirst && entry.failingSince === undefined)) {
+    return queue;
+  }
+  return put(queue, { ...entry, ...(isFirst ? UNUSED : { failingSince: undefined }) });
+}
+
 export function unclear(queue: Queue, id: string, problem: Problem): Queue {
   const entry = find(queue, id);
   return entry === undefined ? queue : put(queue, { ...entry, state: 'unclear', problem });
@@ -261,10 +279,13 @@ export function resume(queue: Queue, isKept: (id: string) => boolean): Queue {
   return tidy({ ...queue, entries });
 }
 
-function isBehindPassed(queue: Queue, entry: Entry, isPassed: (id: string) => boolean): boolean {
+function isBehindPassed(queue: Queue, entry: Entry, isPassed: (entry: Entry) => boolean): boolean {
   return queue.entries.some(
-    ({ id, kind, order, vehicle }) =>
-      kind !== 'photo' && order < entry.order && vehicle.id === entry.vehicle.id && isPassed(id),
+    (other) =>
+      other.kind !== 'photo' &&
+      other.order < entry.order &&
+      other.vehicle.id === entry.vehicle.id &&
+      isPassed(other),
   );
 }
 

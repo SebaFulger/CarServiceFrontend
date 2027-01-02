@@ -305,6 +305,148 @@ describe('PhoneOutbox', () => {
     });
   });
 
+  /** An admin has switched them off, or the storage does not answer. */
+  describe('while the server takes no photos', () => {
+    const uploads = () => server.log.filter((line) => line.includes('/uploads/')).length;
+
+    beforeEach(() => {
+      server.refuses = ({ url }) =>
+        url.includes('/uploads/') ? { status: 503, code: 'UPLOADS_UNAVAILABLE' } : undefined;
+    });
+
+    it('sends every job all the same, and tries one of the photos and not each', async () => {
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      await photo(app.outbox);
+      await create(app.outbox, { description: 'Discuri' });
+      await photo(app.outbox);
+      await create(app.outbox, { description: 'Filtru' });
+      app.comeBack();
+
+      expect(await app.outbox.sendAll()).toBe(false);
+      expect(descriptions()).toEqual(['Discuri', 'Filtru']);
+      expect(app.outbox.entries()).toMatchObject([
+        { kind: 'photo', state: 'queued', isHeldUp: true, editable: true },
+        { kind: 'photo', state: 'queued', isHeldUp: true, editable: true },
+      ]);
+      // One for each time that somebody has asked: the signal that is back, and the button.
+      expect(uploads()).toBeLessThanOrEqual(2);
+
+      server.refuses = () => undefined;
+      expect(await app.outbox.sendAll()).toBe(true);
+      expect(server.photos).toHaveLength(2);
+    });
+
+    it('sends a job that was made on the phone, and its photos to that job once they can go', async () => {
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      const job = bodyOf(await create(app.outbox));
+      await photo(app.outbox, job.id);
+      app.comeBack();
+      await app.outbox.sendAll();
+      expect(server.records.size).toBe(1);
+      expect(app.outbox.entries()).toMatchObject([{ recordId: 'record-1', isHeldUp: true }]);
+
+      // Days later, after a start.
+      server.refuses = () => undefined;
+      const later = await openedBy(VLAD);
+      expect(await later.sendAll()).toBe(true);
+      expect(server.photos).toMatchObject([{ serviceRecordId: 'record-1' }]);
+    });
+
+    it('sends no photo in vain with each job, and tries again after the usual pauses', async () => {
+      const { outbox } = await appOf(VLAD);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+      const answer = await photo(outbox);
+      expect(answer.status).toBe(200);
+      expect(uploads()).toBe(1);
+      for (let count = 0; count < 3; count++) {
+        expect((await create(outbox)).status).toBe(201);
+      }
+      expect((await photo(outbox)).status).toBe(200);
+      expect(uploads()).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(5000);
+      await eventually(() => {
+        expect(uploads()).toBe(2);
+      });
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(uploads()).toBe(2);
+      server.refuses = () => undefined;
+      await vi.advanceTimersByTimeAsync(10_000);
+      await eventually(() => {
+        expect(server.photos).toHaveLength(2);
+        expect(outbox.entries()).toEqual([]);
+      });
+    });
+
+    it('sends the jobs first as long as photos were refused the last time', async () => {
+      const app = await appOf(VLAD);
+      await photo(app.outbox);
+      await app.goToCellar();
+      await create(app.outbox);
+      server.log.length = 0;
+      app.comeBack();
+      await app.outbox.sendAll();
+
+      expect(server.log.slice(0, 2)).toEqual([
+        'POST /service-records',
+        'POST /uploads/attachments',
+      ]);
+    });
+
+    it('lets one of them be given up alone, because nothing of it has arrived', async () => {
+      const { outbox } = await appOf(VLAD);
+      await photo(outbox);
+      await photo(outbox);
+
+      expect(await outbox.giveUp(outbox.entries()[0].id)).toBe(true);
+      expect(outbox.entries()).toHaveLength(1);
+    });
+
+    it('keeps a photo for as long as that lasts, without asking anybody', async () => {
+      const first = await appOf(VLAD);
+      await photo(first.outbox);
+      first.kill();
+      const later = Date.now() + 40 * 24 * 60 * 60_000;
+      vi.spyOn(Date, 'now').mockReturnValue(later);
+      server.refuses = () => undefined;
+      const outbox = await openedBy(VLAD);
+
+      expect(await outbox.sendAll()).toBe(true);
+      expect(server.photos).toHaveLength(1);
+    });
+
+    it('does not take a photo twice whose answer got lost before', async () => {
+      const app = await appOf(VLAD);
+      const { refuses } = server;
+      server.refuses = () => undefined;
+      server.loses = () => uploads() > 0;
+      await photo(app.outbox);
+      expect(server.photos).toHaveLength(1);
+      server.loses = () => false;
+      server.refuses = refuses;
+      expect(await app.outbox.sendAll()).toBe(false);
+      expect(app.outbox.entries()).toMatchObject([{ isHeldUp: true, editable: false }]);
+
+      server.refuses = () => undefined;
+      expect(await app.outbox.sendAll()).toBe(true);
+      expect(server.photos).toHaveLength(1);
+    });
+
+    it('gets a new copy once the jobs are on the server, although photos still wait', async () => {
+      const app = await appOf(VLAD);
+      await app.goToCellar();
+      await photo(app.outbox);
+      await create(app.outbox);
+      app.comeBack();
+      const refresh = vi.spyOn(app.copy, 'refresh');
+      await app.outbox.sendAll();
+
+      expect(refresh).toHaveBeenCalled();
+    });
+  });
+
   it('changes a job that was never sent instead of sending it twice', async () => {
     const app = await appOf(VLAD);
     await app.goToCellar();

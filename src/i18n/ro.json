@@ -268,7 +268,7 @@
     "shareLinkNotFound": "Linkul nu mai există. Poate a expirat sau l-a oprit altcineva.",
     "shopClosed": "Contul acestui service este închis. Până la data din emailul primit de proprietari se poate redeschide: scrie la adresa din acel email.",
     "shopNotFound": "Service-ul nu mai există. Poate a fost șters definitiv între timp.",
-    "outboxFull": "Pe telefon așteaptă deja 100 de poze. Trimite-le întâi, când ai semnal.",
+    "outboxFull": "Pe telefon așteaptă deja 100 de poze. Mai poți adăuga după ce pleacă din ele.",
     "phoneFull": "Nu s-a putut salva, pentru că telefonul nu mai are loc. Șterge ceva de pe el și încearcă din nou.",
     "maybeSent": "Am încercat de mai multe ori să trimitem asta și nu știm dacă a ajuns. Caută întâi pe pagina mașinii. Dacă e deja acolo, șterge-o de aici. Dacă nu, trimite din nou.",
     "maintenanceNotFound": "Lucrarea nu mai este pe lista mașinii. Adaug-o din nou, dacă mai e nevoie.",
@@ -1717,6 +1717,7 @@
     "newWaits": "Salvată pe telefon. Pleacă singură când ai semnal.",
     "changeWaits": "Modificările sunt pe telefon. Pleacă singure când ai semnal.",
     "photoWaits": "Pe telefon. Pleacă singură când ai semnal.",
+    "photoHeldUp": "Pe telefon. Acum nu se pot trimite poze și documente. Pleacă singură după ce se poate din nou, nu ai nimic de făcut.",
     "totalLater": "Totalul vine după trimitere",
     "mileage": "Kilometrajul nu se potrivește cu mașina. Corectează-l, sau roagă un proprietar să salveze lucrarea.",
     "mileageOwner": "Kilometrajul nu se potrivește cu mașina. Corectează-l, sau scrie de ce este așa.",
@@ -1755,6 +1756,7 @@
     "signOutTitle": "Încă de trimis: {{ count }}",
     "signOutLeave": "Șterge și ieși din cont",
     "signOutFailed": "Nu a plecat tot. Încearcă din nou când ai semnal, sau ieși fără ce a rămas.",
+    "signOutHeldUp": "Pozele și documentele nu se pot trimite acum, deși ai semnal. Dacă rămâi în cont, pleacă singure după ce se poate din nou. Dacă ieși, se șterg de pe telefon.",
     "clockWrong": "Ceasul telefonului nu merge bine. Pentru date folosim ora serverului."
   },
   "deletion": {

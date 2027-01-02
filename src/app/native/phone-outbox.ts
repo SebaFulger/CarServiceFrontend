@@ -100,6 +100,11 @@ export class PhoneOutbox implements Outbox {
   private asked = 0;
   private pauses = 0;
   private timer?: ReturnType<typeof setTimeout>;
+  /** The server takes no photos at the moment, and everything else. That may last for days (ADR 0030). */
+  private readonly photosHeldUp = signal(false);
+  private photoPauses = 0;
+  /** As long as it runs no photo is tried, or each job that is saved would send the same one in vain again. */
+  private photoTimer?: ReturnType<typeof setTimeout>;
 
   /** Not while a form still waits for the answer: nobody has left it to the queue yet. */
   readonly entries = computed(() =>
@@ -153,6 +158,8 @@ export class PhoneOutbox implements Outbox {
   /** Nobody is signed in any more. The files stay, unless the folder is deleted. */
   close(): void {
     clearTimeout(this.timer);
+    this.letPhotosTry();
+    this.photosHeldUp.set(false);
     const stay = this.stay();
     this.stay.set(undefined);
     this.sending.set(undefined);
@@ -164,6 +171,12 @@ export class PhoneOutbox implements Outbox {
 
   /** Tries now: a signal is back, or the app came to the front. */
   wake(): void {
+    this.letPhotosTry();
+    this.goOn();
+  }
+
+  /** There is something new to send. */
+  private goOn(): void {
     clearTimeout(this.timer);
     this.pauses = 0;
     void this.run();
@@ -390,7 +403,7 @@ export class PhoneOutbox implements Outbox {
       await this.apply(stay, files, rule).catch((error: unknown) => {
         this.report(error);
       });
-      this.wake();
+      this.goOn();
     }
   }
 
@@ -445,7 +458,7 @@ export class PhoneOutbox implements Outbox {
       return tellThatFull(error);
     }
     if (this.isHere(stay)) {
-      this.wake();
+      this.goOn();
     }
     if (!this.isHere(stay) || this.copy.asOf() !== undefined) {
       // It lies in the folder of the person, and goes when there is a signal, or when they are back.
@@ -500,7 +513,9 @@ export class PhoneOutbox implements Outbox {
     let pause: number | undefined = 0;
     try {
       const files = await this.filesOf(stay);
+      const hasJobs = () => files.queue().entries.some(({ kind }) => kind !== 'photo');
       const hadWork = files.queue().entries.length > 0 && this.isHere(stay);
+      const hadJobs = hasJobs();
       pause = hadWork ? await this.round(stay, files) : undefined;
       if (asked === this.asked) {
         // Nothing more happens for now, and one that stands behind another has not had its turn.
@@ -510,7 +525,9 @@ export class PhoneOutbox implements Outbox {
       if (hadWork && isEmpty && this.isHere(stay)) {
         this.pauses = 0;
       }
-      if (((hadWork && isEmpty) || stay.isCopyBehind) && this.isHere(stay)) {
+      // Photos that are held up stay for days, and the copy knows nothing of photos anyway.
+      const isDone = isEmpty || (this.photosHeldUp() && hadJobs && !hasJobs());
+      if (((hadWork && isDone) || stay.isCopyBehind) && this.isHere(stay)) {
         stay.isCopyBehind = false;
         void this.copy.refresh(stay.user, stay.sitting);
       }
@@ -537,11 +554,18 @@ export class PhoneOutbox implements Outbox {
       return 0;
     }
     const failures = new Map<string, number>();
-    const isPassed = (id: string) => (failures.get(id) ?? 0) > MOST_JOINS;
+    const hasFailed = (id: string) => (failures.get(id) ?? 0) > MOST_JOINS;
+    const isPassed = ({ id, kind }: Entry) =>
+      hasFailed(id) || (kind === 'photo' && this.photoTimer !== undefined);
+    const isPassedOrPhoto = (entry: Entry) => entry.kind === 'photo' || isPassed(entry);
     while (this.isHere(stay)) {
-      const entry = rules.nextToSend(files.queue(), isPassed);
+      // A photo that is most likely refused again takes long, and a form may be waiting for its job.
+      const ahead = this.photosHeldUp()
+        ? rules.nextToSend(files.queue(), isPassedOrPhoto)
+        : undefined;
+      const entry = ahead ?? rules.nextToSend(files.queue(), isPassed);
       if (entry === undefined) {
-        return [...failures.keys()].some(isPassed) ? 0 : undefined;
+        return [...failures.keys()].some(hasFailed) ? 0 : undefined;
       }
       this.sending.set(entry.id);
       const step = this.attempt(stay, files, entry);
@@ -550,6 +574,12 @@ export class PhoneOutbox implements Outbox {
       if (typeof verdict === 'number') {
         letFormsGo(stay);
         return verdict;
+      }
+      if (entry.kind === 'photo' && this.isHere(stay)) {
+        this.photosHeldUp.set(verdict === 'no-photos');
+        if (verdict !== 'no-photos') {
+          this.photoPauses = 0;
+        }
       }
       if (verdict === 'later') {
         failures.set(entry.id, Infinity);
@@ -581,7 +611,7 @@ export class PhoneOutbox implements Outbox {
       if (!(error instanceof HttpErrorResponse)) {
         throw error;
       }
-      return this.isHere(stay) ? await this.refuse(stay, files, id, error) : undefined;
+      return this.isHere(stay) ? await this.refuse(stay, files, entry, error) : undefined;
     } finally {
       // It has stopped, or has gone into another one, so there will be no answer.
       const left = rules.find(files.queue(), id);
@@ -640,7 +670,7 @@ export class PhoneOutbox implements Outbox {
   private async refuse(
     stay: Stay,
     files: OutboxFiles,
-    id: string,
+    { id, state }: Entry,
     error: HttpErrorResponse,
   ): Promise<rules.Verdict | number> {
     const problem = toProblem(error);
@@ -648,6 +678,12 @@ export class PhoneOutbox implements Outbox {
     switch (verdict) {
       case 'not-now':
         return problem.retryAfterSeconds ?? 0;
+      case 'no-photos':
+        this.restPhotos();
+        await this.apply(stay, files, (queue) =>
+          rules.heldUp(queue, id, state === 'waits'),
+        ).finally(() => stay.forms().get(id)?.settle('waits'));
+        break;
       case 'later':
         stay.forms().get(id)?.settle('waits');
         await this.apply(stay, files, (queue) =>
@@ -680,9 +716,26 @@ export class PhoneOutbox implements Outbox {
 
   private pause(seconds: number): void {
     clearTimeout(this.timer);
-    const pause = Math.max(seconds, PAUSES_S[Math.min(this.pauses, PAUSES_S.length - 1)]);
-    this.pauses++;
+    const pause = Math.max(seconds, pauseAfter(this.pauses++));
     this.timer = setTimeout(() => void this.run(), pause * 1000);
+  }
+
+  /** They have pauses of their own, which do not begin again with each job that is saved meanwhile. */
+  private restPhotos(): void {
+    clearTimeout(this.photoTimer);
+    this.photoTimer = setTimeout(
+      () => {
+        this.photoTimer = undefined;
+        void this.run();
+      },
+      pauseAfter(this.photoPauses++) * 1000,
+    );
+  }
+
+  private letPhotosTry(): void {
+    clearTimeout(this.photoTimer);
+    this.photoTimer = undefined;
+    this.photoPauses = 0;
   }
 
   // Small things
@@ -756,12 +809,17 @@ export class PhoneOutbox implements Outbox {
       text: entry.kind === 'photo' ? entry.fileName : entry.shown.description,
       state: !isGoing ? 'stopped' : this.sending() === id ? 'sending' : 'queued',
       editable: state !== 'sent' && state !== 'unclear',
+      isHeldUp: kind === 'photo' && isGoing && this.photosHeldUp(),
       lines:
         entry.kind === 'change' && entry.theirs !== undefined
           ? { mine: entry.changes.lines ?? [], theirs: workOf(entry.theirs).lines ?? [] }
           : undefined,
     };
   }
+}
+
+function pauseAfter(pauses: number): number {
+  return PAUSES_S[Math.min(pauses, PAUSES_S.length - 1)];
 }
 
 function formOf(

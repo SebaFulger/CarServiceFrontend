@@ -53,6 +53,15 @@ describe('OutboxPage', () => {
     expect(screen.getByText('Salvată pe telefon. Pleacă singură când ai semnal.')).toBeTruthy();
   });
 
+  it('does not speak of a signal when photos cannot be sent although there is one', async () => {
+    await open([NEW_JOB, { ...WAITING_PHOTO, isHeldUp: true }]);
+
+    expect(
+      screen.getByText(/^Pe telefon\. Acum nu se pot trimite poze și documente\./),
+    ).toBeTruthy();
+    expect(screen.getAllByText(/când ai semnal/)).toHaveLength(1);
+  });
+
   it.each<[ProblemCode, Role, RegExp, string[]]>([
     [
       'MILEAGE_CONFLICT',

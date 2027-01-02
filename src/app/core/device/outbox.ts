@@ -20,6 +20,8 @@ export interface Waiting {
   readonly state: 'queued' | 'sending' | 'stopped';
   /** False once it was tried and nobody knows whether it has arrived. */
   readonly editable: boolean;
+  /** It does not wait for a signal: the server takes no photos at the moment. */
+  readonly isHeldUp?: boolean;
   /** Why it has stopped. */
   readonly problem?: Problem;
   /** Set if it has stopped because someone else has changed the lines too. */
