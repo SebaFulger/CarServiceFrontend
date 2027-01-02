@@ -29,6 +29,26 @@ describe('Register', () => {
     expect(textOf(document.body)).not.toContain('Există deja');
   });
 
+  it('says at once that no new shops are taken, before anybody types', async () => {
+    await openApp('/register');
+    (await nextRequest('GET', '/api/v1/features')).flush({ registration: false, uploads: true });
+
+    expect(
+      await screen.findByText('Nu primim service-uri noi acum. Revino mai târziu.'),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Intră în cont' })).toBeTruthy();
+  });
+
+  it('says so too when that has changed while somebody was typing', async () => {
+    const user = await openApp('/register');
+    await send(user);
+    refuse(await nextRequest('POST', REGISTER), 403, 'REGISTRATION_CLOSED');
+
+    expect(textOf(await screen.findByRole('alert'))).toContain('Nu primim service-uri noi acum.');
+    expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('ioana@atelier-nord.test');
+  });
+
   it('asks for the email in the language on the screen', async () => {
     const user = await openApp('/register', { language: 'en' });
     await user.type(await screen.findByLabelText('Email'), 'ioana@atelier-nord.test');

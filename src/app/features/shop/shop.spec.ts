@@ -89,6 +89,15 @@ describe('ShopLogo', () => {
     return user;
   }
 
+  it('can be deleted but not replaced while uploads are switched off', async () => {
+    await openShop(LOGO);
+    (await nextRequest('GET', '/api/v1/features')).flush({ registration: true, uploads: false });
+
+    expect(await screen.findByText(/^Acum nu se poate pune altă siglă/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Schimbă sigla' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Șterge sigla' })).toBeTruthy();
+  });
+
   function choose(file: File): void {
     const picker = document.querySelector<HTMLInputElement>('input[type=file]');
     Object.defineProperty(picker, 'files', { value: { item: () => file }, configurable: true });

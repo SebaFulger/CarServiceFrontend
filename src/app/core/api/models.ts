@@ -14,6 +14,11 @@ export type Role = Schemas['Role'];
 export type ApiLanguage = Schemas['Language'];
 export type SortDirection = Schemas['SortDirection'];
 
+export type LegalDocument = Schemas['LegalDocument'];
+export type LegalDocumentKind = Schemas['LegalDocumentKind'];
+export type AcceptTermsRequest = Schemas['AcceptTermsRequest'];
+export type Features = Schemas['Features'];
+
 export type RegisterRequest = Schemas['RegisterRequest'];
 export type RegistrationPreview = Schemas['RegistrationPreview'];
 export type ConfirmRegistrationRequest = Schemas['ConfirmRegistrationRequest'];
@@ -170,6 +175,9 @@ export type AdminShopQuery = Query<'listShops'>;
 export type AdminShopSort = Schemas['AdminShopSort'];
 export type ChangeShopStateRequest = Schemas['ChangeShopStateRequest'];
 export type ShopState = Schemas['ShopState'];
+export type Feature = Schemas['Feature'];
+export type FeatureState = Schemas['FeatureState'];
+export type SwitchFeatureRequest = Schemas['SwitchFeatureRequest'];
 
 /** What is said about a file when it is sent. */
 export type NewAttachment = Query<'uploadAttachment'>;

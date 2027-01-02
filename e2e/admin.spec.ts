@@ -1,16 +1,16 @@
 import { Page, Request } from '@playwright/test';
-import { Admin } from './support/admin';
-import { fillSignIn, open, openFromMenu, reasonFor, reopen, signIn } from './support/steps';
+import {
+  enterAsAdmin,
+  fillSignIn,
+  open,
+  openFromMenu,
+  reasonFor,
+  reopen,
+  signIn,
+} from './support/steps';
 import { expect, test } from './support/test';
 
 const CAR = { licensePlate: 'CJ 01 LUA', brand: 'Dacia', model: 'Logan' };
-
-async function enterAsAdmin(page: Page, { email, password }: Admin): Promise<void> {
-  await page.goto('/admin');
-  await fillSignIn(page, email, password);
-  await page.getByRole('button', { name: 'Intră în cont' }).click();
-  await expect(page.getByRole('heading', { name: 'Service-uri' })).toBeVisible();
-}
 
 async function openShopOf(page: Page, name: string): Promise<void> {
   await page.getByRole('searchbox').fill(name);

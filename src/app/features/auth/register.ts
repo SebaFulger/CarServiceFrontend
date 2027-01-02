@@ -3,6 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthApi } from '../../core/api/auth-api';
+import { Available } from '../../core/api/available';
 import { Language } from '../../core/i18n/language';
 import { Texts } from '../../core/i18n/texts';
 import { PageHeading } from '../../core/layout/page-heading';
@@ -40,6 +41,7 @@ export class Register {
   protected readonly t = inject(Texts).t;
   private readonly authApi = inject(AuthApi);
   private readonly language = inject(Language);
+  protected readonly available = inject(Available);
 
   protected readonly emailMessages: FieldMessages = { INVALID_FORMAT: 'field.email' };
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -48,6 +50,10 @@ export class Register {
 
   /** Set once an email is on its way. The form keeps what was typed, to send it again or to correct it. */
   protected readonly sentTo = signal<string | undefined>(undefined);
+
+  constructor() {
+    this.available.ask();
+  }
 
   protected readonly register = async (): Promise<void> => {
     const email = toLine(this.form.getRawValue().email);

@@ -1,4 +1,6 @@
-<app-page [heading]="t('admin.shops')" [searchable]="false">
+<app-page [heading]="t('admin.platform')" [searchable]="false">
+  <app-feature-list />
+  <h2>{{ t('admin.shops') }}</h2>
   <div class="tools">
     <app-search-field [label]="t('admin.search')" [value]="q()" (searched)="searchFor($event)" />
     <app-segmented

@@ -10,6 +10,7 @@ import { timeoutInterceptor } from '../../core/api/timeout-interceptor';
 import { AppRestart } from '../../core/layout/app-restart';
 import { Session } from '../../core/session/session';
 import { AdminArea } from './admin-area';
+import { FeaturePage } from './feature-page';
 import { ShopList } from './shop-list';
 import { ShopPage } from './shop-page';
 
@@ -43,6 +44,7 @@ export const adminRoutes: Routes = [
     ],
     children: [
       { path: '', component: ShopList },
+      { path: 'features/:feature', component: FeaturePage },
       { path: 'shops/:id', component: ShopPage },
     ],
   },

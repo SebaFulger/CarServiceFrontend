@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Available } from '../../core/api/available';
 import { Formats } from '../../core/i18n/formats';
 import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
@@ -55,10 +56,15 @@ const BENEFITS = [
 export class Landing {
   protected readonly t = inject(Texts).t;
   protected readonly formats = inject(Formats);
+  protected readonly available = inject(Available);
 
   protected readonly car = CAR;
   protected readonly history = computed(() =>
     HISTORY.map(({ work, ...entry }) => ({ ...entry, description: this.t(work) })),
   );
   protected readonly benefits = BENEFITS;
+
+  constructor() {
+    this.available.ask();
+  }
 }

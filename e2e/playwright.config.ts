@@ -12,7 +12,7 @@ const MOVES_THE_CLOCK = process.env['E2E_CLOCK'] !== undefined;
 /** These measure time, so nothing may run next to them. A phone is what they ask about, and only Chromium can be slowed down. */
 const MEASURES = SLOWDOWN > 0;
 /** For each browser, because a list of its own replaces the one for all. */
-const NOT_NOW = MOVES_THE_CLOCK || MEASURES ? [] : ['**/week/**', '**/speed/**'];
+const NOT_NOW = MOVES_THE_CLOCK || MEASURES ? [] : ['**/week/**', '**/speed/**', '**/alone/**'];
 
 const PROJECTS = [
   { name: 'chromium', use: devices['Desktop Chrome'], testIgnore: NOT_NOW },
@@ -29,6 +29,24 @@ const PROJECTS = [
     testIgnore: [...ONCE_FOR_EACH_SIZE, ...NOT_NOW],
   },
 ];
+
+const RUNNING = PROJECTS.filter(({ name }) => {
+  if (MEASURES) {
+    return name === 'chromium-phone';
+  }
+  const inWebKit = name.startsWith('webkit');
+  return WEBKIT === undefined ? !inWebKit || platform !== 'darwin' : inWebKit;
+});
+/** What these switch off is off for every shop, so they begin when all others are over. */
+const AFTERWARDS = {
+  name: 'alone',
+  use: devices['Desktop Chrome'],
+  testMatch: '**/alone/**',
+  dependencies: RUNNING.map(({ name }) => name),
+  fullyParallel: false,
+  workers: 1,
+};
+const IS_USUAL = WEBKIT === undefined && !MOVES_THE_CLOCK && !MEASURES;
 
 export default defineConfig({
   testDir: MOVES_THE_CLOCK ? 'week' : MEASURES ? 'speed' : '.',
@@ -47,11 +65,5 @@ export default defineConfig({
     connectOptions:
       WEBKIT === undefined ? undefined : { wsEndpoint: WEBKIT, exposeNetwork: '<loopback>' },
   },
-  projects: PROJECTS.filter(({ name }) => {
-    if (MEASURES) {
-      return name === 'chromium-phone';
-    }
-    const inWebKit = name.startsWith('webkit');
-    return WEBKIT === undefined ? !inWebKit || platform !== 'darwin' : inWebKit;
-  }),
+  projects: IS_USUAL ? [...RUNNING, AFTERWARDS] : RUNNING,
 });

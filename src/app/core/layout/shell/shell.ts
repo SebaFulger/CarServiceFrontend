@@ -20,6 +20,7 @@ import { withoutSearch } from '../../session/return-url';
 import { Session } from '../../session/session';
 import { UnsentFiles } from '../../../shared/attachments/unsent-files';
 import { KeptJobNotice } from '../../../shared/kept-job/kept-job';
+import { TermsBar } from '../../../shared/legal/terms-bar';
 import { SearchEverything } from '../../../shared/search-everything/search-everything';
 import { Menu } from '../menu';
 import { Viewport } from '../viewport';
@@ -34,6 +35,7 @@ import { Viewport } from '../viewport';
     RouterOutlet,
     KeptJobNotice,
     SearchEverything,
+    TermsBar,
     UnsentFiles,
   ],
   templateUrl: './shell.html',

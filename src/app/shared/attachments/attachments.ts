@@ -24,11 +24,12 @@ import {
 } from 'ionicons/icons';
 import { filter, firstValueFrom, fromEvent, interval, map, merge } from 'rxjs';
 import { Attempt } from '../../core/api/attempt';
+import { Available } from '../../core/api/available';
 import { FilesApi } from '../../core/api/files-api';
 import { loader } from '../../core/api/loader';
 import { Attachment, AttachmentKind, AttachmentPage, AttachmentQuery } from '../../core/api/models';
 import { isOutcomeUnknown } from '../../core/api/problem';
-import { hasIdOfPhone } from '../../core/device/outbox';
+import { hasIdOfPhone, OUTBOX } from '../../core/device/outbox';
 import { Formats } from '../../core/i18n/formats';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { Texts } from '../../core/i18n/texts';
@@ -129,10 +130,17 @@ export class Attachments {
   protected readonly broken = signal<ReadonlySet<string>>(new Set());
 
   protected readonly waiting = computed(() => this.uploads.of(this.place()));
+  private readonly available = inject(Available);
+  /** A phone keeps what is added until it can be sent, so there nothing changes. */
+  private readonly phoneKeeps = inject(OUTBOX) !== null;
   /** Without a storage nothing can be added either, and the list has already said so. */
-  protected readonly canAdd = computed(
+  private readonly mayAdd = computed(
     () => this.session.canEdit() && this.files.problem()?.code !== 'UPLOADS_UNAVAILABLE',
   );
+  protected readonly canAdd = computed(
+    () => this.mayAdd() && (this.phoneKeeps || this.available.uploads()),
+  );
+  protected readonly switchedOff = computed(() => this.mayAdd() && !this.canAdd());
   protected readonly lost = computed(
     () => this.note.lostPages().filter((page) => page === this.place().address).length,
   );
@@ -165,6 +173,9 @@ export class Attachments {
       imageOutline,
       trashOutline,
     });
+    if (!this.phoneKeeps && this.session.canEdit()) {
+      this.available.ask();
+    }
     this.uploads.saved.pipe(takeUntilDestroyed()).subscribe((file) => {
       this.show(file);
     });

@@ -56,6 +56,8 @@
     />
     <p class="hint">{{ t('files.hint') }}</p>
   </div>
+} @else if (switchedOff()) {
+  <p class="hint">{{ t('files.off') }}</p>
 }
 
 @if (obstacle(); as obstacle) {

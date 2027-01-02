@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { apiUrl } from './api-url';
 import {
+  AcceptTermsRequest,
   ApiShopSettings,
   CloseShopRequest,
   Shop,
@@ -30,6 +31,10 @@ export class ShopApi {
 
   updateSettings(body: UpdateShopSettingsRequest): Observable<ApiShopSettings> {
     return this.http.put<ApiShopSettings>(apiUrl('/shop/settings'), body);
+  }
+
+  acceptTerms(body: AcceptTermsRequest): Observable<void> {
+    return this.http.put<void>(apiUrl('/shop/terms'), body);
   }
 
   /** Ends every session of the shop, this one too. */

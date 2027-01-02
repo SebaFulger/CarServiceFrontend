@@ -22,6 +22,7 @@ import { PAGE_MEMORY } from '../../core/device/page-memory';
 
 const FILES = '/api/v1/attachments';
 const UPLOAD = '/api/v1/uploads/attachments';
+const FEATURES = '/api/v1/features';
 const JOB = '/api/v1/service-records/record-oil';
 const REFRESH = '/api/v1/auth/refresh';
 
@@ -134,6 +135,21 @@ describe('Attachments', () => {
       ).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Alege fișiere' })).toBeNull();
       expect(screen.getByText('Schimb ulei și filtre')).toBeTruthy();
+    });
+
+    it('that nothing can be added while uploads are switched off, and what is there', async () => {
+      await openJob([PHOTO]);
+      (await nextRequest('GET', FEATURES)).flush({ registration: true, uploads: false });
+
+      expect(await screen.findByText(/^Acum nu se pot adăuga poze și documente/)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Alege fișiere' })).toBeNull();
+      expect(screen.getByRole('link', { name: /^Poza 1/ })).toBeTruthy();
+    });
+
+    it('nothing about switches to somebody who may not add anything', async () => {
+      await openJob([PHOTO], 'READ_ONLY');
+
+      await noRequest(FEATURES);
     });
 
     it('everything of a vehicle, and which job a photo is from', async () => {

@@ -1,4 +1,4 @@
-<app-public-page>
+<app-public-page [hasForm]="true">
   @if (link.state() !== 'ready') {
     <app-link-outcome kind="email" />
   } @else if (account(); as account) {

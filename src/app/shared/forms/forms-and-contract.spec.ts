@@ -237,6 +237,7 @@ const FORMS = {
       fullName: text('Numele tău', 120),
       password: newPassword('Parolă'),
       language: { sent: 'RO' },
+      acceptedTerms: { sent: undefined },
     },
   } satisfies Form<ConfirmRegistrationRequest>,
   PasswordResetRequest: {

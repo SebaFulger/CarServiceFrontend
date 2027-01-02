@@ -183,13 +183,14 @@ describe('what a customer hears of an appointment', () => {
 
   it.each<[MessageBarrier, string]>([
     ['BLOCKED_BY_PLATFORM', 'administratorul platformei a oprit mesajele service-ului'],
+    ['PAUSED', 'mesajele sunt oprite o vreme pentru toate service-urile'],
     ['PREMIUM_NUMBER', 'telefonul service-ului începe cu 090'],
     ['ARCHIVED', 'este în arhivă'],
     ['SWITCHED_OFF', 'cele despre programări sunt oprite'],
     ['STOPPED', 'le-a oprit chiar el'],
     ['ADDRESS_REFUSED', 'adresa sau numărul lui nu funcționează'],
     ['NO_MOBILE_NUMBER', 'a acceptat numai SMS, iar numărul nu este de mobil din România'],
-    ['SMS_OFF', 'a acceptat numai SMS, iar SMS-urile nu sunt pornite pe acest server'],
+    ['SMS_OFF', 'a acceptat numai SMS, iar SMS-urile nu sunt pornite acum'],
     ['NO_ADDRESS', 'lipsește emailul sau numărul pentru ce a acceptat'],
     ['LIMIT', 's-a atins limita de mesaje'],
   ])('says for %s why nothing comes, and that somebody has to call', async (barrier, why) => {

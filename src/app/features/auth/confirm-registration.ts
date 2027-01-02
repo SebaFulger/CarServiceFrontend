@@ -1,16 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject, linkedSignal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AuthApi } from '../../core/api/auth-api';
 import { RegistrationPreview } from '../../core/api/models';
 import { Language } from '../../core/i18n/language';
 import { Texts } from '../../core/i18n/texts';
 import { PageHeading } from '../../core/layout/page-heading';
 import { EmailLink } from '../../core/session/email-link';
-import { Field } from '../../shared/forms/field';
+import { Field, FieldMessages } from '../../shared/forms/field';
 import { FieldControl } from '../../shared/forms/field-control';
 import { FormActions } from '../../shared/forms/form-actions';
 import { SaveForm } from '../../shared/forms/save-form';
 import { maxLength, newPassword, required, toLine } from '../../shared/forms/validators';
+import { LegalLinks } from '../../shared/legal/legal-links';
 import { PublicPage } from '../../shared/public-page/public-page';
 import { LinkOutcome } from './link-outcome';
 import { NewAccountFields } from './new-account-fields';
@@ -25,6 +26,7 @@ import { NewAccountFields } from './new-account-fields';
     Field,
     FieldControl,
     FormActions,
+    LegalLinks,
     LinkOutcome,
     NewAccountFields,
     PageHeading,
@@ -54,7 +56,15 @@ export class ConfirmRegistration {
     shopName: ['', [required, maxLength(120)]],
     fullName: ['', [required, maxLength(120)]],
     password: ['', [required, newPassword]],
+    acceptedTerms: [
+      false,
+      // While the texts are a draft there is no version, and nothing to tick.
+      ({ value }: AbstractControl<boolean>) =>
+        value || this.registration()?.termsVersion === undefined ? null : { REQUIRED: true },
+    ],
   });
+  protected readonly termsMessages: FieldMessages = { REQUIRED: 'legal.acceptFirst' };
+  protected readonly documents = ['TERMS', 'DATA_PROCESSING'] as const;
 
   constructor() {
     this.link.open();
@@ -67,7 +77,7 @@ export class ConfirmRegistration {
   };
 
   protected readonly create = async (): Promise<void> => {
-    const { shopName, fullName, password } = this.form.getRawValue();
+    const { shopName, fullName, password, acceptedTerms } = this.form.getRawValue();
     await this.link.send((token) =>
       this.authApi.confirmRegistration({
         token,
@@ -75,6 +85,7 @@ export class ConfirmRegistration {
         fullName: toLine(fullName),
         password,
         language: this.language.forApi(),
+        acceptedTerms: acceptedTerms ? this.registration()?.termsVersion : undefined,
       }),
     );
     await this.link.finish('account');

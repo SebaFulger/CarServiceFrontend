@@ -16,6 +16,7 @@ import { EmailLink } from '../../core/session/email-link';
 import { Download } from '../../shared/download/download';
 import { byYear } from '../../shared/history-entry/by-year';
 import { LanguageSwitch } from '../../shared/language-switch/language-switch';
+import { LegalFoot } from '../../shared/legal/legal-foot';
 import { Message } from '../../shared/message/message';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { PhoneLink } from '../../shared/phone-link/phone-link';
@@ -29,7 +30,16 @@ import { ReportSettings } from './report-settings';
  */
 @Component({
   selector: 'app-shared-report',
-  imports: [Download, LanguageSwitch, Message, PageHeading, PhoneLink, Plate, ProblemMessage],
+  imports: [
+    Download,
+    LanguageSwitch,
+    LegalFoot,
+    Message,
+    PageHeading,
+    PhoneLink,
+    Plate,
+    ProblemMessage,
+  ],
   templateUrl: './shared-report.html',
   styleUrl: './shared-report.css',
   providers: [ReportSettings, { provide: ShopSettings, useExisting: ReportSettings }, Formats],

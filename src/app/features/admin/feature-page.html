@@ -1,0 +1,63 @@
+<app-page [heading]="heading()" [back]="back()">
+  @if (all.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="all.reload()" />
+  } @else if (state(); as state) {
+    <div class="feature">
+      <form [formGroup]="form" [appSaveForm]="save">
+        <fieldset>
+          <legend>{{ t(state.enabled ? 'admin.switchOff' : 'admin.switchOn') }}</legend>
+          @if (renewed()) {
+            <app-notice kind="info">
+              {{ t('admin.renewed', { state: t(state.enabled ? 'admin.on' : 'admin.off') }) }}
+            </app-notice>
+          }
+          @if (state.enabled && texts(); as texts) {
+            <p>{{ t(texts.off) }}</p>
+          }
+          <p>{{ t('admin.within') }}</p>
+          <app-field [label]="t('admin.reason')" [hint]="t('admin.switchReasonHint')">
+            <textarea class="control" formControlName="reason" appControl></textarea>
+          </app-field>
+        </fieldset>
+        <app-form-actions
+          [docked]="false"
+          [destructive]="state.enabled"
+          [label]="t(state.enabled ? 'admin.switchOff' : 'admin.switchOn')"
+          [cancel]="back().address"
+          [answerLost]="t('admin.maybeDone')"
+        >
+          <button class="link" type="button" (click)="reload()">{{ t('admin.look') }}</button>
+        </app-form-actions>
+      </form>
+      <section>
+        <h2>{{ t('admin.changes') }}</h2>
+        @if (state.changes.length > 0) {
+          <ol>
+            @for (change of state.changes; track $index) {
+              <li>
+                <p class="numeric">
+                  <strong>{{ t(change.enabled ? 'admin.on' : 'admin.off') }}</strong>
+                  <time [attr.datetime]="change.changedAt">
+                    {{ formats.moment(change.changedAt) }}
+                  </time>
+                </p>
+                <p>{{ change.reason }}</p>
+                <p class="who">{{ change.changedBy ?? t('admin.formerAdmin') }}</p>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="who">{{ t('admin.noChanges') }}</p>
+        }
+      </section>
+    </div>
+  } @else if (all.data()) {
+    <app-message [text]="t('problem.notFound')" />
+  } @else {
+    <p class="visually-hidden" role="status">{{ t('action.loading') }}</p>
+    <div class="waiting" aria-hidden="true">
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+    </div>
+  }
+</app-page>

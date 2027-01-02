@@ -1,4 +1,5 @@
 import { Download, Locator, Page } from '@playwright/test';
+import { Admin } from './admin';
 import { Photo } from './photos';
 import { expect, Person } from './test';
 
@@ -12,6 +13,13 @@ export async function signIn(page: Page, { email, password }: Person): Promise<v
   await fillSignIn(page, email, password);
   await page.getByRole('button', { name: 'Intră în cont' }).click();
   await expect(page).toHaveURL('/today');
+}
+
+export async function enterAsAdmin(page: Page, { email, password }: Admin): Promise<void> {
+  await page.goto('/admin');
+  await fillSignIn(page, email, password);
+  await page.getByRole('button', { name: 'Intră în cont' }).click();
+  await expect(page.getByRole('heading', { name: 'Service-uri' })).toBeVisible();
 }
 
 /** What can be done with a record stands next to its heading on a desktop, and in a menu on a phone. */

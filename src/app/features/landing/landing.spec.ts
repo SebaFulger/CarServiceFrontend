@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/dom';
-import { address, openApp, textOf } from '../../../testing/open-app';
+import { loseConnection, nextRequest } from '../../../testing/api';
+import { address, drawn, openApp, textOf } from '../../../testing/open-app';
 
 describe('Landing', () => {
   it('says what the product does and offers both ways in', async () => {
@@ -34,6 +35,41 @@ describe('Landing', () => {
     expect(textOf(example)).toContain('Timing belt and water pump');
     expect(textOf(example)).toContain('3 Nov 2025');
     expect(textOf(example)).toContain('RON 1,980.00');
+  });
+
+  it('offers no account while new shops are switched off, and still the way in', async () => {
+    await openApp('/');
+    (await nextRequest('GET', '/api/v1/features')).flush({ registration: false, uploads: true });
+
+    expect(
+      await screen.findByText('Nu primim service-uri noi acum. Revino mai târziu.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Creează cont pentru service' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Intră în cont' })).toHaveLength(2);
+  });
+
+  it('offers everything if nobody can say what is switched off', async () => {
+    await openApp('/');
+    loseConnection(await nextRequest('GET', '/api/v1/features'));
+    await drawn();
+
+    expect(screen.getByRole('link', { name: 'Creează cont pentru service' })).toBeTruthy();
+  });
+
+  it('leads to the legal texts', async () => {
+    await openApp('/');
+
+    const links = await screen.findByRole('navigation', { name: 'Termeni și date personale' });
+    expect(
+      within(links)
+        .getAllByRole('link')
+        .map((link) => [textOf(link), link.getAttribute('href')]),
+    ).toEqual([
+      ['Termeni de utilizare', '/terms'],
+      ['Confidențialitate', '/privacy'],
+      ['Prelucrarea datelor', '/data-processing'],
+      ['Cookie-uri', '/cookies'],
+    ]);
   });
 
   it('takes someone who is signed in straight to their day', async () => {

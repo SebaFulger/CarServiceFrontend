@@ -8,7 +8,10 @@ import {
   AdminShopPage,
   AdminShopQuery,
   ChangeShopStateRequest,
+  Feature,
+  FeatureState,
   LoginRequest,
+  SwitchFeatureRequest,
 } from '../../core/api/models';
 
 /**
@@ -33,7 +36,7 @@ export class AdminClient implements OnDestroy {
   readonly expired = signal(false);
   /** What was searched for. Not in the address, as in every other list. */
   readonly search = signal('');
-  /** Reasons that were typed and not sent yet, by shop and by what they are for. They outlast a session that ends in between. */
+  /** Reasons that were typed and not sent yet, by what they are for. They outlast a session that ends in between. */
   readonly reasons = new Map<string, string>();
 
   ngOnDestroy(): void {
@@ -90,6 +93,14 @@ export class AdminClient implements OnDestroy {
     return this.send<AdminShop>('POST', `/admin/shops/${encodeURIComponent(id)}/messages/allow`, {
       body,
     });
+  }
+
+  features(): Observable<FeatureState[]> {
+    return this.send<FeatureState[]>('GET', '/admin/features');
+  }
+
+  switchFeature(feature: Feature, body: SwitchFeatureRequest): Observable<FeatureState> {
+    return this.send<FeatureState>('PUT', `/admin/features/${feature}`, { body });
   }
 
   private send<Answer>(
