@@ -126,7 +126,9 @@ export class Account {
       sent = await outbox.sendAll();
     });
     if (!sent && this.signingOut.problem() === undefined) {
-      const isOnlyHeldUp = outbox.entries().every(({ isHeldUp }) => isHeldUp);
+      const left = outbox.entries();
+      // None are left if the phone cannot read them, which is no reason to speak of photos.
+      const isOnlyHeldUp = left.length > 0 && left.every(({ isHeldUp }) => isHeldUp);
       this.notSent.set(isOnlyHeldUp ? 'outbox.signOutHeldUp' : 'outbox.signOutFailed');
     }
     return sent;

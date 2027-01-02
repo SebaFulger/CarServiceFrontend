@@ -239,6 +239,19 @@ describe('a phone with something to send', () => {
       expect(address()).toBe('/account');
     });
 
+    it('speaks of no photos when the phone cannot read what is left', async () => {
+      outbox.entries.set([NEW_JOB]);
+      outbox.sendAll.mockImplementation(() => {
+        outbox.entries.set([]);
+        return Promise.resolve(false);
+      });
+      const user = await leave();
+
+      await user.click(await screen.findByRole('button', { name: 'Trimite acum' }));
+
+      expect(textOf(await screen.findByRole('alert'))).toMatch(/^Nu a plecat tot/);
+    });
+
     it('leaves without the rest only if they say so', async () => {
       outbox.entries.set([NEW_JOB]);
       const user = await leave();

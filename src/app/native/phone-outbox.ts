@@ -10,7 +10,7 @@ import {
   ServiceRecord,
   VehicleSummary,
 } from '../core/api/models';
-import { toProblem } from '../core/api/problem';
+import { isConnectionProblem, toProblem } from '../core/api/problem';
 import { Work, workOf } from '../core/api/work';
 import { Outbox, Waiting } from '../core/device/outbox';
 import { NoRoom, OutboxFiles, OutboxFolders } from './outbox-files';
@@ -102,9 +102,15 @@ export class PhoneOutbox implements Outbox {
   private timer?: ReturnType<typeof setTimeout>;
   /** The server takes no photos at the moment, and everything else. That may last for days (ADR 0030). */
   private readonly photosHeldUp = signal(false);
+  /** The last round has not reached the server, so everything waits for a signal, and photos too. */
+  private readonly isCutOff = signal(false);
   private photoPauses = 0;
   /** As long as it runs no photo is tried, or each job that is saved would send the same one in vain again. */
   private photoTimer?: ReturnType<typeof setTimeout>;
+
+  private readonly waitsForSignal = computed(
+    () => this.isCutOff() || this.copy.asOf() !== undefined,
+  );
 
   /** Not while a form still waits for the answer: nobody has left it to the queue yet. */
   readonly entries = computed(() =>
@@ -160,6 +166,7 @@ export class PhoneOutbox implements Outbox {
     clearTimeout(this.timer);
     this.letPhotosTry();
     this.photosHeldUp.set(false);
+    this.isCutOff.set(false);
     const stay = this.stay();
     this.stay.set(undefined);
     this.sending.set(undefined);
@@ -551,8 +558,10 @@ export class PhoneOutbox implements Outbox {
     if (isUnsure && !(await this.requests.isServerThere(stay.sitting))) {
       // What was never sent can still be changed, so nothing is tried in vain.
       letFormsGo(stay);
+      this.isCutOff.set(true);
       return 0;
     }
+    this.isCutOff.set(false);
     const failures = new Map<string, number>();
     const hasFailed = (id: string) => (failures.get(id) ?? 0) > MOST_JOINS;
     const isPassed = ({ id, kind }: Entry) =>
@@ -575,11 +584,10 @@ export class PhoneOutbox implements Outbox {
         letFormsGo(stay);
         return verdict;
       }
-      if (entry.kind === 'photo' && this.isHere(stay)) {
-        this.photosHeldUp.set(verdict === 'no-photos');
-        if (verdict !== 'no-photos') {
-          this.photoPauses = 0;
-        }
+      if (entry.kind === 'photo' && verdict !== 'no-photos' && this.isHere(stay)) {
+        // Taken, or refused for another reason.
+        this.photosHeldUp.set(false);
+        this.photoPauses = 0;
       }
       if (verdict === 'later') {
         failures.set(entry.id, Infinity);
@@ -677,8 +685,11 @@ export class PhoneOutbox implements Outbox {
     const verdict = rules.verdictOn(error);
     switch (verdict) {
       case 'not-now':
+        this.isCutOff.set(isConnectionProblem(problem));
         return problem.retryAfterSeconds ?? 0;
       case 'no-photos':
+        // Before the page hears that the photo waits here.
+        this.photosHeldUp.set(true);
         this.restPhotos();
         await this.apply(stay, files, (queue) =>
           rules.heldUp(queue, id, state === 'waits'),
@@ -809,7 +820,7 @@ export class PhoneOutbox implements Outbox {
       text: entry.kind === 'photo' ? entry.fileName : entry.shown.description,
       state: !isGoing ? 'stopped' : this.sending() === id ? 'sending' : 'queued',
       editable: state !== 'sent' && state !== 'unclear',
-      isHeldUp: kind === 'photo' && isGoing && this.photosHeldUp(),
+      isHeldUp: kind === 'photo' && isGoing && this.photosHeldUp() && !this.waitsForSignal(),
       lines:
         entry.kind === 'change' && entry.theirs !== undefined
           ? { mine: entry.changes.lines ?? [], theirs: workOf(entry.theirs).lines ?? [] }

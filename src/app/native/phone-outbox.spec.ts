@@ -395,6 +395,26 @@ describe('PhoneOutbox', () => {
       ]);
     });
 
+    it.each(['and the phone has noticed', 'and nobody has noticed yet'])(
+      'says no longer that photos are what is missing once the signal is gone, %s',
+      async (how) => {
+        const app = await appOf(VLAD);
+        await photo(app.outbox);
+        expect(app.outbox.entries()).toMatchObject([{ isHeldUp: true }]);
+        if (how === 'and the phone has noticed') {
+          await app.goToCellar();
+        } else {
+          server.reachable = false;
+        }
+        expect(await app.outbox.sendAll()).toBe(false);
+        expect(app.outbox.entries()).toMatchObject([{ isHeldUp: false }]);
+
+        app.comeBack();
+        await app.outbox.sendAll();
+        expect(app.outbox.entries()).toMatchObject([{ isHeldUp: true }]);
+      },
+    );
+
     it('lets one of them be given up alone, because nothing of it has arrived', async () => {
       const { outbox } = await appOf(VLAD);
       await photo(outbox);
