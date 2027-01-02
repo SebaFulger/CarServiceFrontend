@@ -1,7 +1,3 @@
-:host(:has(p)) {
-  padding-top: var(--inset-top);
-}
-
 p {
   display: flex;
   flex-wrap: wrap;

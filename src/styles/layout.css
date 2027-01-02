@@ -6,6 +6,27 @@ app-shell main > router-outlet + * {
   min-width: 0;
 }
 
+/* What is said above every page, below the clock of the phone. */
+app-shell .bars:has(p) {
+  padding-top: var(--inset-top);
+  background: var(--color-accent-soft);
+}
+
+/*
+ * The head of a page keeps room for the clock, because it stays at the top when the page is scrolled. Until then the bars
+ * lie over that room, or it would be an empty strip.
+ */
+@media (max-width: 59.99rem) {
+  app-shell .bars:has(p) {
+    position: relative;
+    z-index: var(--layer-popup);
+  }
+
+  app-shell .bars:has(p) ~ router-outlet + * {
+    margin-top: calc(-1 * var(--inset-top));
+  }
+}
+
 /*
  * The bar at the bottom of a phone with the one thing people came to do, within reach of the thumb.
  * On a desktop the same buttons stand in the page.

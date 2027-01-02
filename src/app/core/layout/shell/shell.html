@@ -36,8 +36,10 @@
 </nav>
 
 <main #content tabindex="-1">
-  <app-terms-bar />
-  <app-kept-job />
-  <app-unsent-files />
+  <div class="bars">
+    <app-terms-bar />
+    <app-kept-job />
+    <app-unsent-files />
+  </div>
   <router-outlet />
 </main>
