@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { websiteUrl } from '../../core/api/api-url';
 import { LegalDocumentKind } from '../../core/api/models';
+import { Language } from '../../core/i18n/language';
 import { Texts } from '../../core/i18n/texts';
 import { LEGAL_DOCUMENTS, LEGAL_PAGES } from './legal-pages';
 
@@ -33,10 +34,11 @@ export class LegalLinks {
   readonly apart = input(false);
 
   protected readonly t = inject(Texts).t;
+  private readonly language = inject(Language);
   protected readonly pages = computed(() =>
     this.documents().map((document) => {
       const page = LEGAL_PAGES[document];
-      return { ...page, website: websiteUrl(page.address) };
+      return { ...page, website: websiteUrl(page.address, this.language.current()) };
     }),
   );
 }

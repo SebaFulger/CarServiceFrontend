@@ -100,8 +100,8 @@
       </section>
 
       <section class="leave">
-        @if (notSent()) {
-          <app-notice>{{ t('outbox.signOutFailed') }}</app-notice>
+        @if (notSent(); as reason) {
+          <app-notice>{{ t(reason) }}</app-notice>
         }
         @if (signingOut.problem(); as problem) {
           <app-notice>

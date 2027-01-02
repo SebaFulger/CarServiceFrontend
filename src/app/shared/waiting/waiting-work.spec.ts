@@ -227,6 +227,18 @@ describe('a phone with something to send', () => {
       expect(address()).toBe('/account');
     });
 
+    it('stays if only photos are left that cannot be sent now, and says what leaving means', async () => {
+      outbox.entries.set([{ ...WAITING_PHOTO, isHeldUp: true }]);
+      outbox.sendAll.mockResolvedValue(false);
+      const user = await leave();
+
+      await user.click(await screen.findByRole('button', { name: 'Trimite acum' }));
+
+      const reason = textOf(await screen.findByRole('alert'));
+      expect(reason).toMatch(/nu se pot trimite acum, deși ai semnal.*Dacă ieși, se șterg/);
+      expect(address()).toBe('/account');
+    });
+
     it('leaves without the rest only if they say so', async () => {
       outbox.entries.set([NEW_JOB]);
       const user = await leave();

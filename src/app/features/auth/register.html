@@ -1,4 +1,4 @@
-<app-public-page>
+<app-public-page [hasForm]="true">
   @if (sentTo(); as email) {
     <section>
       <h1 appPageHeading>{{ t('emailSent.title') }}</h1>

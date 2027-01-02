@@ -838,15 +838,18 @@ class Day {
     server.reachable = this.chance(0.65);
     const [losing, refusing, holding] = [0, 0, 0].map(() => (this.chance(0.4) ? 0.4 : 0));
     server.loses = () => this.chance(losing);
-    server.refuses = () =>
-      this.chance(refusing)
-        ? this.pick([
-            { status: 500, code: 'INTERNAL_ERROR' },
-            { status: 429, code: 'RATE_LIMITED', retryAfterSeconds: 60 },
-            { status: 503 },
-            { status: 403 },
-          ])
-        : undefined;
+    const takesNoPhotos = this.chance(0.3);
+    server.refuses = ({ url }) =>
+      takesNoPhotos && url.includes('/uploads/')
+        ? { status: 503, code: 'UPLOADS_UNAVAILABLE' }
+        : this.chance(refusing)
+          ? this.pick([
+              { status: 500, code: 'INTERNAL_ERROR' },
+              { status: 429, code: 'RATE_LIMITED', retryAfterSeconds: 60 },
+              { status: 503 },
+              { status: 403 },
+            ])
+          : undefined;
     server.delays = () =>
       this.chance(holding) ? new Promise((resolve) => this.held.push(resolve)) : undefined;
     if (server.reachable) {

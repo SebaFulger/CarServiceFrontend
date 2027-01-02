@@ -209,13 +209,41 @@ describe('the rules of the queue', () => {
     });
   });
 
+  describe('when the server takes no photos', () => {
+    const onCar: WaitingPhoto = { ...photo, recordId: undefined };
+
+    it('one that was never tried waits as before, however long it takes', () => {
+      const queue = rules.heldUp(inState('sent', onCar), 'photo', true);
+
+      expect(statesOf(queue)).toEqual(['photo waits']);
+      expect(statesOf(rules.send(queue, 'photo', NOW + 60 * DAY))).toEqual(['photo sent']);
+    });
+
+    it('one whose answer got lost before may be there, and after four weeks a person looks', () => {
+      const queue = rules.heldUp(inState('sent', onCar), 'photo', false);
+
+      expect(statesOf(rules.send(queue, 'photo', NOW + 27 * DAY))).toEqual(['photo sent']);
+      expect(statesOf(rules.send(queue, 'photo', NOW + 29 * DAY))).toEqual(['photo unclear']);
+    });
+
+    it('those days do not count as days on which it has failed at one', () => {
+      const error: Problem = { code: 'INTERNAL_ERROR', fieldErrors: [] };
+      const failing = rules.failed(inState('sent', onCar), 'photo', error, NOW);
+      const held = rules.heldUp(failing, 'photo', false);
+
+      const later = NOW + 3 * DAY;
+      expect(statesOf(rules.failed(held, 'photo', error, later))).toEqual(['photo sent']);
+      expect(statesOf(rules.failed(failing, 'photo', error, later))).toEqual(['photo unclear']);
+    });
+  });
+
   it.each([
     [0, undefined, 'not-now'],
     [200, undefined, 'not-now'],
     [429, 'RATE_LIMITED', 'not-now'],
     [426, 'CLIENT_TOO_OLD', 'not-now'],
     [401, 'SESSION_ENDED', 'not-now'],
-    [503, 'UPLOADS_UNAVAILABLE', 'not-now'],
+    [503, 'UPLOADS_UNAVAILABLE', 'no-photos'],
     [500, 'INTERNAL_ERROR', 'later'],
     [502, undefined, 'later'],
     [507, 'STORAGE_FULL', 'refused'],

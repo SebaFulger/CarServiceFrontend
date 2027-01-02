@@ -21,7 +21,7 @@ import { LegalFoot } from '../legal/legal-foot';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicPage {
-  /** What is typed here would be lost with the page, and its link does not open again. */
+  /** What is typed here would be lost with the page, so the links below it open apart. */
   readonly hasForm = input(false);
 
   protected readonly t = inject(Texts).t;

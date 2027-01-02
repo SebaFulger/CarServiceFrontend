@@ -26,16 +26,12 @@ const FEATURES = Object.keys(FEATURE_TEXTS);
               @if (state.enabled) {
                 <span>{{ t('admin.on') }}</span>
               } @else {
+                <!-- It is on until somebody switches it off, so there is a change. -->
+                @let change = state.changes[0];
                 <span class="off numeric">
-                  {{
-                    state.changes.length > 0
-                      ? t('admin.offSince', { moment: formats.moment(state.changes[0].changedAt) })
-                      : t('admin.off')
-                  }}
+                  {{ t('admin.offSince', { moment: formats.moment(change.changedAt) }) }}
                 </span>
-                @if (state.changes.length > 0) {
-                  <span class="why">{{ state.changes[0].reason }}</span>
-                }
+                <span class="why">{{ change.reason }}</span>
               }
             </a>
           </li>

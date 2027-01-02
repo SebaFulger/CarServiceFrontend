@@ -501,6 +501,14 @@ describe('the admin area', () => {
       });
     });
 
+    it('says before messages are switched off whom shops have to call, and what nobody hears later', async () => {
+      await openFeature('CUSTOMER_MESSAGES');
+
+      const meaning = textOf(await screen.findByText(/^Niciun service nu mai trimite/));
+      expect(meaning).toContain('pe cei cu programare, în calendar');
+      expect(meaning).toContain('mutate sau anulate cât timp e oprit nu se mai anunță');
+    });
+
     it('is switched on again, and says who did what before', async () => {
       const user = await openFeature('SMS', WITHOUT_SMS);
       expect(textOf(await screen.findByRole('listitem'))).toMatch(

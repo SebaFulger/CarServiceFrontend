@@ -9,6 +9,7 @@ import { APP_NOTIFICATIONS } from '../../core/device/app-notifications';
 import { OUTBOX, Outbox } from '../../core/device/outbox';
 import { ProblemTexts } from '../../core/i18n/problem-texts';
 import { ROLE_TEXTS } from '../../core/i18n/role-texts';
+import { TextKey } from '../../core/i18n/text-key';
 import { Texts } from '../../core/i18n/texts';
 import { Menu } from '../../core/layout/menu';
 import { Viewport } from '../../core/layout/viewport';
@@ -61,8 +62,8 @@ export class Account {
   protected readonly signingOut = new Attempt();
   protected readonly lock = inject(APP_LOCK);
   protected readonly notifications = inject(APP_NOTIFICATIONS);
-  /** What was to be sent before leaving is still here. */
-  protected readonly notSent = signal(false);
+  /** What was to be sent before leaving is still here, and why. */
+  protected readonly notSent = signal<TextKey | undefined>(undefined);
 
   constructor() {
     addIcons({ cloudUploadOutline, trashOutline });
@@ -78,7 +79,7 @@ export class Account {
   }
 
   protected async signOut(): Promise<void> {
-    this.notSent.set(false);
+    this.notSent.set(undefined);
     if (this.outbox !== null && !(await this.emptied(this.outbox))) {
       return;
     }
@@ -124,7 +125,10 @@ export class Account {
     await this.signingOut.run(async () => {
       sent = await outbox.sendAll();
     });
-    this.notSent.set(!sent && this.signingOut.problem() === undefined);
+    if (!sent && this.signingOut.problem() === undefined) {
+      const isOnlyHeldUp = outbox.entries().every(({ isHeldUp }) => isHeldUp);
+      this.notSent.set(isOnlyHeldUp ? 'outbox.signOutHeldUp' : 'outbox.signOutFailed');
+    }
     return sent;
   }
 }

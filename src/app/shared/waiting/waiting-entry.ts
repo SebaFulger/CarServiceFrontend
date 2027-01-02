@@ -37,9 +37,12 @@ export class WaitingEntry {
   private readonly overlays = inject(Overlays);
 
   protected readonly state = computed(() => {
-    const { kind, state } = this.entry();
+    const { kind, state, isHeldUp } = this.entry();
     if (state === 'sending') {
       return this.t('outbox.sending');
+    }
+    if (isHeldUp) {
+      return this.t('outbox.photoHeldUp');
     }
     return this.t(
       kind === 'photo'

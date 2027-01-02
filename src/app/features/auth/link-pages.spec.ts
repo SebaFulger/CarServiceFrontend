@@ -263,7 +263,7 @@ describe('ConfirmRegistration', () => {
     // What is typed here would be gone with the page.
     for (const terms of screen.getAllByRole('link', { name: /^Termeni de utilizare/ })) {
       expect(terms.getAttribute('target')).toBe('_blank');
-      expect(terms.getAttribute('href')).toBe(`${location.origin}/terms`);
+      expect(terms.getAttribute('href')).toBe(`${location.origin}/terms?lang=ro`);
     }
   });
 

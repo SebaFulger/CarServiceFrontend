@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, RedirectCommand, Router } from '@angular/router';
 import { Role } from '../api/models';
+import { Language } from '../i18n/language';
 import { FIRST_PAGE } from '../layout/first-page';
 import { withoutSearch } from './return-url';
 import { Session } from './session';
@@ -27,6 +28,12 @@ export const signedOutGuard: CanActivateFn = async () => {
 /** For pages that are open to everyone, but have to know whether someone is signed in. */
 export const settledGuard: CanActivateFn = async () => {
   await inject(Session).settled;
+  return true;
+};
+
+/** For pages that an app opens in the browser of a phone. Before they are there, or their text would come twice. */
+export const languageGuard: CanActivateFn = async ({ queryParamMap }) => {
+  await inject(Language).follow(queryParamMap);
   return true;
 };
 

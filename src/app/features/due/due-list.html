@@ -105,7 +105,9 @@
       @if (shown() === 'all') {
         <app-message [heading]="t('due.allEmptyTitle')" [text]="t('due.allEmptyText')" />
       } @else {
-        <app-message [heading]="t('due.emptyTitle')" [text]="t('due.emptyText')" />
+        <app-message [heading]="t('due.emptyTitle')" [text]="t('due.emptyText')">
+          <a class="link" routerLink="/calendar">{{ t('notices.toCalendar') }}</a>
+        </app-message>
       }
     }
   } @else {

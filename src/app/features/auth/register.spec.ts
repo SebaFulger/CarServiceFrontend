@@ -49,6 +49,17 @@ describe('Register', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('ioana@atelier-nord.test');
   });
 
+  it.each(['/register', '/sign-in', '/forgot-password'])(
+    'keeps what is typed at %s for somebody who reads the terms, and their language',
+    async (page) => {
+      await openApp(page, { language: 'en' });
+
+      const terms = await screen.findByRole('link', { name: /^Terms of use/ });
+      expect(terms.getAttribute('target')).toBe('_blank');
+      expect(terms.getAttribute('href')).toBe(`${location.origin}/terms?lang=en`);
+    },
+  );
+
   it('asks for the email in the language on the screen', async () => {
     const user = await openApp('/register', { language: 'en' });
     await user.type(await screen.findByLabelText('Email'), 'ioana@atelier-nord.test');

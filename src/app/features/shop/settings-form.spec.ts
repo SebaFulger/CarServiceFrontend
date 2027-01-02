@@ -247,6 +247,11 @@ describe('the settings of the shop', () => {
       expect(screen.getByRole('link', { name: 'Vezi pe cine suni' }).getAttribute('href')).toBe(
         '/due',
       );
+      // Appointments are not in that list.
+      expect(textOf(group())).toContain('și pe cei cu programare în zilele astea');
+      expect(screen.getByRole('link', { name: 'Vezi calendarul' }).getAttribute('href')).toBe(
+        '/calendar',
+      );
     });
 
     it('counts the SMS until the day that the server says, also on a server that sends none', async () => {
