@@ -51,7 +51,7 @@ export class PhoneCopy implements OfflineCopy {
   private userId?: string;
   private person?: Person;
   private answers?: Promise<OfflineAnswers | undefined>;
-  private fetching?: { readonly sitting: AbortSignal; readonly end: Promise<void> };
+  private fetching?: { readonly sitting: AbortSignal; user: CurrentUser; end: Promise<void> };
   private silentUntil = 0;
   /** Goes up with everybody who leaves, so that nothing goes on for them. */
   private departures = 0;
@@ -59,6 +59,11 @@ export class PhoneCopy implements OfflineCopy {
   private news = 0;
   /** One after the other, so that nothing is written again after it was deleted. */
   private lastStep: Promise<unknown> = Promise.resolve();
+
+  /** The phone may have no room for it. */
+  private readonly report = (error: unknown): void => {
+    this.errors.handleError(error);
+  };
 
   private readonly whole = signal(true);
   private readonly confirmed = signal(0);
@@ -94,11 +99,9 @@ export class PhoneCopy implements OfflineCopy {
     if (this.fetching?.sitting !== sitting) {
       const fetching = {
         sitting,
+        user,
         end: this.fetch(user, sitting)
-          .catch((error: unknown) => {
-            // The phone may have no room for it.
-            this.errors.handleError(error);
-          })
+          .catch(this.report)
           .finally(() => {
             if (this.fetching === fetching) {
               this.fetching = undefined;
@@ -106,6 +109,12 @@ export class PhoneCopy implements OfflineCopy {
           }),
       };
       this.fetching = fetching;
+    } else if (this.fetching.user !== user) {
+      // They have changed while it was under way, such as an owner who has just accepted the terms.
+      this.fetching.user = user;
+      this.fetching.end = this.fetching.end
+        .then(() => this.correct(user, sitting))
+        .catch(this.report);
     }
     return this.fetching.end;
   }
@@ -255,6 +264,16 @@ export class PhoneCopy implements OfflineCopy {
     const now = Date.now();
     const person = { user, etag, heardAt: this.clock.now(), notedAt: now, seenAt: now };
     return this.note(folder, person, isOver);
+  }
+
+  private async correct(user: CurrentUser, sitting: AbortSignal): Promise<void> {
+    const { departures } = this;
+    const isOver = () => sitting.aborted || departures !== this.departures;
+    const folder = isOver() ? undefined : await this.folders.of(user.id);
+    const { person } = this;
+    if (folder !== undefined && person !== undefined) {
+      await this.note(folder, { ...person, user }, isOver);
+    }
   }
 
   private note(folder: PersonFolder, person: Person, isOver: () => boolean): Promise<void> {
