@@ -119,6 +119,8 @@ test('pauses the messages of every shop, and says whom to call meanwhile', async
     page.getByText('Mesajele către clienți sunt oprite o vreme, pentru toate service-urile.'),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Vezi pe cine suni' })).toBeVisible();
+  await page.getByRole('link', { name: 'Vezi calendarul' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible();
 
   await switchOn(office, 'Mesaje către clienți');
   await open(page, '/shop/settings');
