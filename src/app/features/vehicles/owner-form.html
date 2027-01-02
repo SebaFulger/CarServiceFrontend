@@ -1,0 +1,66 @@
+<app-page [heading]="heading()" [back]="back()">
+  @if (vehicle.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="vehicle.reload()" />
+  } @else if (vehicle.data(); as car) {
+    <div class="car">
+      <p>
+        <app-plate [number]="car.licensePlate" />
+        <strong>{{ car.brand }} {{ car.model }}</strong>
+      </p>
+      @if (car.customer; as customer) {
+        <p>{{ t('owner.now', { name: customer.name }) }}</p>
+      }
+    </div>
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      @if (car.customer; as customer) {
+        <fieldset>
+          <app-field [label]="t('owner.what')" [group]="true" [messages]="modeMessages">
+            <div class="options" appControlGroup>
+              @for (mode of modes; track mode.value) {
+                <label class="option">
+                  <input type="radio" formControlName="mode" [value]="mode.value" />
+                  <span>
+                    <strong>{{ t(mode.text) }}</strong>
+                    <span>{{ t(mode.about, { name: customer.name }) }}</span>
+                  </span>
+                </label>
+              }
+            </div>
+          </app-field>
+        </fieldset>
+      }
+
+      <fieldset>
+        @if (choice.kind() !== 'none') {
+          <app-customer-fields [choice]="choice" [label]="label()" />
+        }
+        @if (car.customer) {
+          <label class="option">
+            <input type="checkbox" formControlName="unknown" />
+            <span>
+              <strong>{{ t('owner.unknown') }}</strong>
+              <span>{{ t('owner.unknownAbout') }}</span>
+            </span>
+          </label>
+        } @else {
+          <p class="hint">{{ t('owner.firstHint') }}</p>
+        }
+      </fieldset>
+
+      <app-form-actions
+        [label]="car.customer ? t('owner.save') : t('owner.firstSave')"
+        [cancel]="back().address"
+        [answerLost]="t('owner.maybeSaved')"
+        [explained]="explained()"
+        (reload)="vehicle.reload()"
+      >
+        <!-- In a new tab, because leaving this page would lose what was typed. -->
+        <a class="link" target="_blank" [routerLink]="['/vehicles', car.id]">
+          {{ t('workForm.openVehicle') }}
+        </a>
+      </app-form-actions>
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

@@ -1,0 +1,32 @@
+.car {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.car p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* Beside the plate as long as a name has room to be read, below it with enlarged text. */
+.car strong {
+  flex: 1 1 6rem;
+  font-weight: var(--weight-strong);
+}
+
+.options {
+  border-top: var(--rule);
+}
+
+.hint {
+  color: var(--color-text-muted);
+}
+
+app-form-actions .link {
+  display: block;
+  min-height: var(--size-touch);
+}

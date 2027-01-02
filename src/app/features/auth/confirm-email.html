@@ -1,0 +1,50 @@
+<app-public-page [hasForm]="true">
+  @if (link.state() !== 'ready') {
+    <app-link-outcome kind="email" />
+  } @else if (account(); as account) {
+    <form [formGroup]="form" [appSaveForm]="confirm">
+      <h1 appPageHeading>{{ t('link.confirmEmail') }}</h1>
+      <dl class="facts">
+        <div>
+          <dt>{{ t('emailChange.shop') }}</dt>
+          <dd>{{ account.shopName }}</dd>
+        </div>
+      </dl>
+      <p>{{ t('emailChange.warning') }}</p>
+      <fieldset>
+        <legend class="visually-hidden">{{ t('link.confirmEmail') }}</legend>
+        <app-field
+          [label]="t('emailChange.password')"
+          [messages]="messages"
+          [hint]="t('link.confirmEmailText')"
+        >
+          <app-revealable>
+            <input
+              class="control"
+              type="password"
+              formControlName="password"
+              appControl
+              autocomplete="current-password"
+            />
+          </app-revealable>
+        </app-field>
+      </fieldset>
+      <app-form-actions
+        [docked]="false"
+        [label]="t('link.confirmEmailButton')"
+        [busyLabel]="t('link.confirming')"
+        [answerLost]="t('link.maybeDone')"
+      />
+    </form>
+  } @else {
+    <form [formGroup]="opening" [appSaveForm]="open">
+      <h1 appPageHeading>{{ t('link.confirmEmail') }}</h1>
+      <p class="about">{{ t('emailChange.text') }}</p>
+      <app-form-actions
+        [docked]="false"
+        [label]="t('link.confirmAccountButton')"
+        [busyLabel]="t('action.loading')"
+      />
+    </form>
+  }
+</app-public-page>

@@ -1,0 +1,16 @@
+:host {
+  display: block;
+  max-width: var(--width-text);
+}
+
+.label {
+  width: 8rem;
+  margin-bottom: var(--space-2);
+}
+
+.control {
+  width: 100%;
+  height: var(--size-control);
+  margin-bottom: var(--space-4);
+  border: 0;
+}

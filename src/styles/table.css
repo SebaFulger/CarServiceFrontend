@@ -1,0 +1,90 @@
+/* Tables for the desktop. On a phone the same data is a list. */
+.table {
+  width: 100%;
+  border: var(--rule);
+  border-collapse: collapse;
+  background: var(--color-surface);
+}
+
+.table th {
+  height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--color-line-strong);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--weight-label);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.table td {
+  height: var(--size-row);
+  padding: var(--space-1) var(--space-4);
+  border-bottom: var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .end {
+  text-align: end;
+}
+
+.table .fixed {
+  white-space: nowrap;
+}
+
+.table tr[appRowLink]:hover {
+  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-surface));
+  cursor: pointer;
+}
+
+/*
+ * What is shown is still the answer before, while the next one is on its way. A line above it says so. The text keeps its
+ * contrast, because with a weak signal people read and use it meanwhile.
+ */
+[aria-busy='true']:is(:has(> .table, > .rows), [role='listbox'], .report) {
+  position: relative;
+}
+
+[aria-busy='true']:is(:has(> .table, > .rows), [role='listbox'], .report)::before {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  border-top: 2px solid var(--color-accent);
+  content: '';
+  animation: appear 150ms 200ms both;
+}
+
+/* Most answers are quick. A skeleton that comes and goes at once would only flicker. */
+.waiting {
+  animation: appear 150ms 200ms both;
+}
+
+.skeleton {
+  display: block;
+  width: 70%;
+  height: 0.875rem;
+  border-radius: var(--radius);
+  background: var(--color-surface-sunken);
+  animation: skeleton 1.2s ease-in-out infinite alternate;
+}
+
+.skeleton-plate {
+  width: 7rem;
+  height: var(--size-plate);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes skeleton {
+  to {
+    opacity: 0.5;
+  }
+}

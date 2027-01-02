@@ -1,0 +1,124 @@
+.view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* The date changes its length, so the arrows stand before it and stay under the finger. */
+.move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block: var(--space-2) var(--space-3);
+}
+
+.move .icon-button:first-child {
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+
+h2 {
+  flex: 1 1 9rem;
+  min-width: 0;
+  font-size: var(--font-size-section);
+  overflow-wrap: anywhere;
+}
+
+/* The language writes them small, and here they stand alone. */
+h2::first-letter {
+  text-transform: uppercase;
+}
+
+app-notice,
+.closed,
+label {
+  margin-bottom: var(--space-3);
+}
+
+.closed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  min-height: var(--size-touch);
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-surface-sunken);
+  overflow-wrap: anywhere;
+}
+
+label > span:first-child {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: var(--weight-label);
+}
+
+.none {
+  padding-block: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+section {
+  margin-top: var(--space-6);
+}
+
+section h3 {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-section);
+  font-size: var(--font-size-section);
+}
+
+section li {
+  border-bottom: var(--rule);
+}
+
+.waiting {
+  display: grid;
+  gap: var(--space-8);
+  padding-block: var(--space-6);
+}
+
+@media (min-width: 60rem) {
+  /* One line: the day on the left, and on the right how much of it to show. */
+  .head {
+    display: flex;
+    flex-direction: row-reverse;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-6);
+    margin-bottom: var(--space-3);
+  }
+
+  .view {
+    flex-direction: row-reverse;
+    gap: var(--space-5);
+  }
+
+  .move {
+    margin: 0;
+  }
+
+  h2 {
+    flex: none;
+    margin-inline-end: var(--space-3);
+    font-size: var(--font-size-lead);
+  }
+
+  section {
+    max-width: 45rem;
+  }
+}

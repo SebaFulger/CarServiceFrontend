@@ -1,0 +1,142 @@
+<ng-template #addWork>
+  <div class="start">
+    <a
+      class="button button-quiet"
+      routerLink="/appointments/new"
+      [queryParams]="{ vehicleId: id() }"
+    >
+      <ion-icon name="calendar-outline" aria-hidden="true" />
+      <span>{{ t('calendar.book') }}</span>
+    </a>
+    <a class="button" [routerLink]="['/vehicles', id(), 'service-records', 'new']">
+      <ion-icon name="add-outline" aria-hidden="true" />{{ t('vehicle.addWork') }}
+    </a>
+  </div>
+</ng-template>
+
+<app-page
+  [heading]="t('vehicle.title')"
+  [back]="back()"
+  [action]="session.canEdit() && !vehicle.problem() ? addWork : undefined"
+>
+  @if (vehicle.data(); as vehicle) {
+    <app-item-actions
+      pageActions
+      [heading]="plate()"
+      [subjectId]="vehicle.id"
+      [edit]="{ text: t('vehicle.edit'), address: '/vehicles/' + vehicle.id + '/edit' }"
+      [deleteText]="t('vehicle.delete')"
+      [busy]="deletion.busy()"
+      (delete)="delete(vehicle)"
+    />
+  }
+
+  @if (deletion.problem(); as problem) {
+    <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+  }
+
+  @if (vehicle.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="vehicle.reload()" />
+  } @else {
+    <div class="sheet">
+      @if (vehicle.data(); as vehicle) {
+        <section class="car">
+          <app-plate [number]="vehicle.licensePlate" [large]="true" />
+          <h2>{{ vehicle.brand }} {{ vehicle.model }}</h2>
+          @if (vehicle.customer; as customer) {
+            <dl class="numeric">
+              <div>
+                <dt>{{ t('vehicle.customer') }}</dt>
+                <dd>
+                  <a class="link" [routerLink]="['/customers', customer.id]">{{ customer.name }}</a>
+                </dd>
+              </div>
+              @if (customer.phone; as phone) {
+                <div>
+                  <dt>{{ t('vehicle.phone') }}</dt>
+                  <dd><app-phone-link [phone]="phone" /></dd>
+                </div>
+              }
+            </dl>
+          }
+          @if (session.canEdit()) {
+            <a class="link owner" [routerLink]="['/vehicles', vehicle.id, 'owner']">
+              {{ vehicle.customer ? t('owner.title') : t('owner.firstTitle') }}
+            </a>
+          }
+          @if (factsOf(vehicle); as facts) {
+            <dl class="details numeric">
+              @for (fact of facts; track fact.text) {
+                <div>
+                  <dt>{{ t(fact.text) }}</dt>
+                  <dd>{{ fact.value }}</dd>
+                </div>
+              }
+            </dl>
+          }
+          @if (vehicle.notes; as notes) {
+            <dl>
+              <div class="notes">
+                <dt>{{ t('vehicle.notes') }}</dt>
+                <dd>{{ notes }}</dd>
+              </div>
+            </dl>
+          }
+        </section>
+      } @else {
+        <section class="car" aria-hidden="true">
+          <span class="skeleton skeleton-plate-large"></span>
+          <span class="skeleton"></span>
+          <span class="skeleton"></span>
+        </section>
+      }
+
+      @if (vehicle.data(); as vehicle) {
+        <app-upcoming-work [vehicle]="vehicle" />
+      }
+
+      <section class="history">
+        <header>
+          <h2>{{ t('vehicle.history') }}</h2>
+          <app-result-count [results]="history" noun="count.jobs" />
+        </header>
+        @if (history.problem(); as problem) {
+          <app-problem-message [problem]="problem" (retry)="history.reload()" />
+        } @else if (history.data(); as page) {
+          @for (part of years(); track part.year) {
+            <h3 class="numeric">{{ part.year }}</h3>
+            <ol>
+              @for (record of part.jobs; track record.id) {
+                <li>
+                  <app-history-entry
+                    [item]="record"
+                    [waiting]="waitingWork.of(record.id) !== undefined"
+                    [link]="'/service-records/' + record.id"
+                  />
+                </li>
+              }
+            </ol>
+          }
+          @if (page.totalItems === 0) {
+            <p class="none">{{ t('vehicle.noWork') }}</p>
+          } @else if (page.totalItems > page.items.length) {
+            <app-pager [page]="page" noun="count.jobs" />
+          }
+        } @else {
+          <div class="waiting" aria-hidden="true">
+            <span class="skeleton"></span>
+            <span class="skeleton"></span>
+            <span class="skeleton"></span>
+          </div>
+        }
+      </section>
+
+      @if (place(); as place) {
+        <div class="more">
+          <app-share-links [vehicleId]="place.vehicleId" [plate]="place.plate" />
+          <app-attachments [place]="place" />
+        </div>
+      }
+    </div>
+  }
+</app-page>

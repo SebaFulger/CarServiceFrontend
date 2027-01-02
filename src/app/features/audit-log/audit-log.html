@@ -1,0 +1,122 @@
+<ng-template #what let-entry>
+  @if (linkTo(entry); as address) {
+    <a class="deed" [routerLink]="address">{{ words.deed(entry) }}</a>
+  } @else {
+    <span class="deed">{{ words.deed(entry) }}</span>
+  }
+</ng-template>
+
+<ng-template #details let-entry>
+  <ul class="details">
+    @for (detail of words.details(entry, nameOf); track $index) {
+      <li>{{ detail }}</li>
+    }
+    @if (entry.reason; as reason) {
+      <li>{{ t('log.reason', { reason }) }}</li>
+    }
+  </ul>
+</ng-template>
+
+<app-page [heading]="t('log.title')" [back]="back()">
+  <app-filters
+    [period]="days()"
+    [count]="filterCount()"
+    (periodChosen)="listAddress.show({ from: $event.from, to: $event.to })"
+  >
+    <app-select-filter
+      [label]="t('log.who')"
+      [everything]="t('log.anyone')"
+      [options]="people()"
+      [value]="userId()"
+      (chosen)="listAddress.show({ userId: $event })"
+    />
+    <app-select-filter
+      [label]="t('log.what')"
+      [everything]="t('log.anything')"
+      [options]="kinds()"
+      [value]="kind()"
+      (chosen)="listAddress.show({ action: $event })"
+    />
+    @if (team.problem()) {
+      <p class="whole">
+        {{ t('work.teamFailed') }}
+        <button class="link" type="button" (click)="team.reload()">{{ t('action.retry') }}</button>
+      </p>
+    }
+  </app-filters>
+  @if (subjectId()) {
+    <p class="single">
+      {{ t('log.oneSubject') }}
+      <button class="link" type="button" (click)="showAll()">{{ t('log.showAll') }}</button>
+    </p>
+  }
+  <app-result-count class="visually-hidden" [results]="entries" noun="count.entries" />
+
+  @if (entries.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="entries.reload()" />
+  } @else if (entries.data(); as page) {
+    @if (page.totalItems > 0) {
+      <div [attr.aria-busy]="entries.loading()">
+        @if (wide()) {
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('log.when') }}</th>
+                <th scope="col">{{ t('log.who') }}</th>
+                <th class="what" scope="col">{{ t('log.what') }}</th>
+              </tr>
+            </thead>
+            <tbody class="numeric">
+              @for (entry of page.items; track entry.id) {
+                <tr>
+                  <td class="fixed">
+                    <time [attr.datetime]="entry.occurredAt">
+                      {{ formats.moment(entry.occurredAt) }}
+                    </time>
+                  </td>
+                  <td>{{ words.who(entry) }}</td>
+                  <td>
+                    <ng-container *ngTemplateOutlet="what; context: { $implicit: entry }" />
+                    <ng-container *ngTemplateOutlet="details; context: { $implicit: entry }" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <ul class="rows numeric">
+            @for (entry of page.items; track entry.id) {
+              <li>
+                <time [attr.datetime]="entry.occurredAt">
+                  {{ formats.moment(entry.occurredAt) }}
+                </time>
+                <p>
+                  <strong>{{ words.who(entry) }}</strong
+                  >&ngsp;
+                  <ng-container *ngTemplateOutlet="what; context: { $implicit: entry }" />
+                </p>
+                <ng-container *ngTemplateOutlet="details; context: { $implicit: entry }" />
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <app-pager [page]="page" noun="count.entries" />
+      <p class="about">{{ t('log.about') }}</p>
+    } @else if (narrowed()) {
+      <app-message [heading]="t('log.noMatchTitle')" [text]="t('log.noMatchText')">
+        <button class="button button-quiet" type="button" (click)="showAll()">
+          {{ t('log.showAll') }}
+        </button>
+      </app-message>
+    } @else {
+      <app-message [heading]="t('log.emptyTitle')" [text]="t('log.emptyText')" />
+    }
+  } @else {
+    <ul class="rows waiting" aria-hidden="true">
+      @for (row of skeletonRows; track row) {
+        <li><span class="skeleton"></span><span class="skeleton"></span></li>
+      }
+    </ul>
+  }
+</app-page>

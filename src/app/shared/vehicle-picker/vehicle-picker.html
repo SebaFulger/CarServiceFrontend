@@ -1,0 +1,58 @@
+@if (chosen(); as vehicle) {
+  <div class="chosen">
+    <output [id]="field.id">
+      <app-plate [number]="vehicle.licensePlate" />
+      <span>{{ vehicle.brand }} {{ vehicle.model }}</span>
+    </output>
+    <button #changeButton class="link" type="button" (click)="change()">
+      {{ t('picker.change') }}
+    </button>
+  </div>
+} @else {
+  <input
+    #box
+    appControl
+    class="control"
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    autocapitalize="none"
+    spellcheck="false"
+    aria-autocomplete="list"
+    [placeholder]="t('vehiclePicker.placeholder')"
+    [maxLength]="maxLength"
+    [attr.aria-controls]="listId"
+    [attr.aria-expanded]="open() && optionCount() > 0"
+    [attr.aria-activedescendant]="active() === undefined ? null : optionId(active() ?? 0)"
+    [value]="text()"
+    (input)="type(box.value)"
+    (click)="show()"
+    (keydown)="press($event)"
+    (blur)="close(); left()"
+  />
+  <!-- Pressing an option must not take the focus from the input, or the list would close first. -->
+  <div class="popup" [hidden]="!open()" (mousedown)="$event.preventDefault()">
+    <ul role="listbox" [id]="listId" [attr.aria-label]="field.label()">
+      @for (vehicle of items(); track vehicle.id; let index = $index) {
+        <!-- The input keeps the focus and handles the keys, as the combobox pattern asks. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+        <li
+          role="option"
+          [id]="optionId(index)"
+          [attr.aria-selected]="index === active()"
+          (click)="choose(vehicle)"
+        >
+          <app-plate [number]="vehicle.licensePlate" />
+          <span>
+            {{ vehicle.brand }} {{ vehicle.model }}
+            <span class="meta">{{ vehicle.customer?.name }}</span>
+          </span>
+        </li>
+      }
+    </ul>
+    @if (optionCount() === 0) {
+      <p aria-hidden="true">{{ status() }}</p>
+    }
+  </div>
+  <p class="visually-hidden" role="status">{{ status() }}</p>
+}

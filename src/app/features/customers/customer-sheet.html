@@ -1,0 +1,155 @@
+<ng-template #addVehicle>
+  <a class="button" routerLink="/vehicles/new" [queryParams]="{ customerId: id() }">
+    <ion-icon name="add-outline" aria-hidden="true" />{{ t('vehicles.add') }}
+  </a>
+</ng-template>
+
+<app-page
+  [heading]="t('customer.title')"
+  [back]="back()"
+  [action]="session.canEdit() && active() ? addVehicle : undefined"
+>
+  @if (customer.data(); as customer) {
+    <app-item-actions
+      pageActions
+      [heading]="customer.name"
+      [subjectId]="customer.id"
+      [edit]="{ text: t('customer.edit'), address: '/customers/' + customer.id + '/edit' }"
+      [other]="
+        customer.archivedAt ? undefined : { text: t('customer.archive'), icon: 'archive-outline' }
+      "
+      [busy]="change.busy()"
+      (otherChosen)="archive(customer)"
+    />
+  }
+
+  @if (change.problem(); as problem) {
+    <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+  }
+
+  @if (customer.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="customer.reload()" />
+  } @else if (customer.data(); as customer) {
+    @if (customer.archivedAt; as since) {
+      <app-notice kind="info">
+        {{ t('customer.archivedSince', { day: formats.dayOf(since) }) }}
+        @if (session.canEdit()) {
+          <button
+            class="link"
+            type="button"
+            [attr.aria-disabled]="change.busy() || null"
+            (click)="restore(customer)"
+          >
+            {{ t('customer.restore') }}
+          </button>
+        }
+      </app-notice>
+    }
+    <div class="sheet">
+      <section class="person">
+        <h2>{{ customer.name }}</h2>
+        <dl class="facts numeric">
+          @if (customer.phone; as phone) {
+            <div>
+              <dt>{{ t('customer.phone') }}</dt>
+              <dd><app-phone-link [phone]="phone" /></dd>
+            </div>
+          }
+          @if (customer.email; as email) {
+            <div>
+              <dt>{{ t('customer.email') }}</dt>
+              <dd>
+                <a class="link email" [href]="'mailto:' + email">{{ email }}</a>
+              </dd>
+            </div>
+          }
+          @if (customer.preferredChannel; as channel) {
+            <div>
+              <dt>{{ t('customer.channel') }}</dt>
+              <dd>{{ t(channelTexts[channel]) }}</dd>
+            </div>
+          }
+          @if (customer.address; as address) {
+            <div>
+              <dt>{{ t('customer.address') }}</dt>
+              <dd>{{ address }}</dd>
+            </div>
+          }
+          <div>
+            <dt>{{ t('customer.consents') }}</dt>
+            <dd>
+              @for (consent of consentsOf(customer); track consent) {
+                <p>{{ consent }}</p>
+              } @empty {
+                {{ t('customer.noConsents') }}
+              }
+              @if (customer.messagesStoppedAt; as since) {
+                <p class="unreached">
+                  {{ t('customer.stopped', { day: formats.dayOf(since) }) }}
+                </p>
+              }
+              @if (addressStopped(); as text) {
+                <p class="unreached">{{ text }}</p>
+              }
+              @if (notMobile()) {
+                <p class="unreached">{{ t('customer.notMobile') }}</p>
+              }
+              @if (unreached(); as text) {
+                <p class="unreached">{{ text }}</p>
+              }
+            </dd>
+          </div>
+          @if (customer.notes; as notes) {
+            <div class="notes">
+              <dt>{{ t('customer.notes') }}</dt>
+              <dd>{{ notes }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section class="vehicles">
+        <header>
+          <h2>{{ t('customer.vehicles') }}</h2>
+          <app-result-count [results]="vehicles" noun="count.vehicles" />
+        </header>
+        @if (vehicles.problem(); as problem) {
+          <app-problem-message [problem]="problem" (retry)="vehicles.reload()" />
+        } @else if (vehicles.data(); as page) {
+          <app-vehicle-rows [vehicles]="page.items" />
+          @if (page.totalItems === 0) {
+            <p class="none">{{ t('customer.noVehicles') }}</p>
+          } @else if (page.totalItems > page.items.length) {
+            <app-pager [page]="page" noun="count.vehicles" />
+          }
+        } @else {
+          <div class="waiting" aria-hidden="true">
+            <span class="skeleton"></span>
+            <span class="skeleton"></span>
+          </div>
+        }
+      </section>
+
+      <app-customer-messages [customerId]="customer.id" [fate]="fate()" />
+
+      @if (session.isOwner()) {
+        <section class="privacy">
+          <h2>{{ t('customer.privacy') }}</h2>
+          <p>{{ t('customer.privacyAbout') }}</p>
+          <app-customer-download [id]="customer.id" />
+          <a class="button button-danger" [routerLink]="['/customers', customer.id, 'erase']">
+            {{ t('erase.title') }}
+          </a>
+        </section>
+      }
+    </div>
+  } @else {
+    <div class="waiting" aria-hidden="true">
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+    </div>
+    <p class="visually-hidden" role="status">{{ t('action.loading') }}</p>
+  }
+</app-page>

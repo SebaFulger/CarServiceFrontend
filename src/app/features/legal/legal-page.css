@@ -1,0 +1,84 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+article {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 48rem;
+  margin: var(--space-5) auto 0;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: var(--font-size-title);
+}
+
+h2 {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-section);
+}
+
+/* Nobody may take it for the text that counts. */
+.draft {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-warn);
+  border-inline-start-width: 4px;
+  color: var(--color-warn);
+  font-weight: var(--weight-strong);
+}
+
+.version {
+  color: var(--color-text-muted);
+}
+
+section,
+.waiting {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+section > p,
+.list {
+  max-width: var(--width-text);
+  font-size: var(--font-size-control);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-5);
+  list-style: disc;
+}
+
+/* Whole sentences stand in these cells, and not one value as in a list of cars. */
+.table th {
+  white-space: normal;
+}
+
+.table td {
+  padding-block: var(--space-3);
+  vertical-align: top;
+}
+
+.rows {
+  border-top: var(--rule-section);
+}
+
+.rows li {
+  padding-block: var(--space-3);
+  border-bottom: var(--rule);
+}
+
+dl {
+  display: grid;
+  gap: var(--space-2);
+}
+
+dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}

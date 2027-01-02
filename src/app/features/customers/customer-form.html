@@ -1,0 +1,118 @@
+<app-page
+  [heading]="id() === undefined ? t('customerForm.createTitle') : t('customerForm.editTitle')"
+  [back]="back()"
+>
+  @if (customer.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="customer.reload()" />
+  } @else if (id() === undefined || customer.data()) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset>
+        <legend>{{ t('customerForm.contact') }}</legend>
+        <app-field [label]="t('customerForm.name')">
+          <input
+            class="control"
+            type="text"
+            formControlName="name"
+            appControl
+            autocomplete="off"
+            autocapitalize="words"
+          />
+        </app-field>
+        <app-field
+          [label]="t('customer.phone')"
+          [optional]="true"
+          [messages]="phoneMessages"
+          [hint]="phoneHint()"
+        >
+          <input
+            class="control numeric"
+            type="tel"
+            formControlName="phone"
+            appControl
+            autocomplete="off"
+            (change)="phoneTyped()"
+          />
+        </app-field>
+        <app-field [label]="t('customer.email')" [optional]="true" [messages]="emailMessages">
+          <input
+            class="control"
+            type="text"
+            inputmode="email"
+            formControlName="email"
+            appControl
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            (change)="emailTyped()"
+          />
+        </app-field>
+        <app-field [label]="t('customerForm.channel')" [optional]="true">
+          <span class="select">
+            <select class="control" formControlName="preferredChannel" appControl>
+              <option value="">{{ t('customerForm.noChannel') }}</option>
+              @for (channel of channels; track channel) {
+                <option [value]="channel">{{ t(channelTexts[channel]) }}</option>
+              }
+            </select>
+          </span>
+        </app-field>
+        <app-field [label]="t('customer.address')" [optional]="true">
+          <input
+            class="control"
+            type="text"
+            formControlName="address"
+            appControl
+            autocomplete="off"
+          />
+        </app-field>
+      </fieldset>
+
+      <fieldset aria-describedby="consent-hint">
+        <legend>{{ t('customerForm.consents') }}</legend>
+        <div id="consent-hint" class="hint">
+          <p>{{ t('customerForm.consentsHint') }}</p>
+          @if (customer.data()?.messagesStoppedAt; as since) {
+            <p class="stopped">
+              {{ t('customerForm.stopped', { day: formats.dayOf(since) }) }}
+            </p>
+          }
+          <div role="status">
+            @for (text of asksAgain(); track text) {
+              <p class="stopped">{{ text }}</p>
+            }
+          </div>
+        </div>
+        <div class="consents">
+          @for (consent of consents; track consent.name) {
+            <label class="option">
+              <input type="checkbox" [formControlName]="consent.name" />
+              <span>
+                <strong>{{ t(consent.text) }}</strong>
+                <span>{{ t(consent.about) }}</span>
+              </span>
+            </label>
+          }
+        </div>
+        <app-field
+          [label]="t('customer.notes')"
+          [optional]="true"
+          [hint]="t('customerForm.notesHint')"
+        >
+          <textarea class="control" rows="3" formControlName="notes" appControl></textarea>
+        </app-field>
+      </fieldset>
+
+      <app-form-actions
+        [label]="t('customerForm.save')"
+        [cancel]="back().address"
+        [answerLost]="id() === undefined ? t('customerForm.maybeSaved') : undefined"
+        (reload)="customer.reload()"
+      >
+        <!-- In a new tab, because leaving this page would lose what was typed. -->
+        <a class="link" target="_blank" routerLink="/customers">{{ t('customerForm.openList') }}</a>
+      </app-form-actions>
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

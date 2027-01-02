@@ -1,0 +1,180 @@
+<app-page
+  [heading]="id() === undefined ? t('workForm.createTitle') : t('workForm.editTitle')"
+  [back]="back()"
+>
+  @if (subject().problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="subject().reload()" />
+  } @else if (locked()) {
+    <app-message [heading]="t('workForm.lockedTitle')" [text]="t('work.locked')" />
+  } @else if (ready()) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save" [refused]="refused()">
+      @if (reason(); as reason) {
+        <app-notice class="refused">{{ reason }}</app-notice>
+      }
+      <fieldset>
+        <legend [class.visually-hidden]="!wide()">{{ t('workForm.when') }}</legend>
+        @if (plan(); as plan) {
+          <div class="plan">
+            <p>{{ plan.text }}</p>
+            @if (plan.toDo; as toDo) {
+              <p>{{ toDo }}</p>
+            }
+          </div>
+        }
+        @if (fixedVehicle(); as vehicle) {
+          <p class="vehicle">
+            <app-plate [number]="vehicle.licensePlate" />
+            <span>{{ vehicle.brand }} {{ vehicle.model }}</span>
+          </p>
+        } @else {
+          <app-field [label]="t('workForm.vehicle')" [messages]="vehicleMessages">
+            <app-vehicle-picker formControlName="vehicle" />
+          </app-field>
+        }
+        <div class="pair">
+          <app-field [label]="t('workForm.date')" [hint]="dayInWords()" [messages]="dateMessages">
+            <input
+              class="control numeric"
+              type="date"
+              formControlName="serviceDate"
+              appControl
+              [min]="firstDay"
+              [max]="formats.today()"
+            />
+          </app-field>
+          <app-field
+            [label]="t('workForm.mileage')"
+            [hint]="mileage.known()"
+            [messages]="mileageMessages()"
+          >
+            <input
+              class="control numeric amount"
+              type="text"
+              inputmode="numeric"
+              formControlName="mileageKm"
+              appControl
+              autocomplete="off"
+              (blur)="mileageTyped()"
+            />
+          </app-field>
+        </div>
+        <p class="conflict" role="status">{{ mileage.warning() }}</p>
+        @if (mileage.reasonOffered()) {
+          <app-field
+            [label]="t('mileage.reason')"
+            [optional]="!mileage.reasonRequired()"
+            [hint]="t('mileage.reasonHint')"
+            [messages]="reasonMessages"
+          >
+            <input
+              class="control"
+              type="text"
+              formControlName="mileageOverrideReason"
+              appControl
+              autocomplete="off"
+            />
+          </app-field>
+        }
+        @if (session.isOwner()) {
+          <div>
+            <app-field [label]="t('workForm.who')">
+              <span class="select">
+                <select class="control" formControlName="mechanicId" appControl>
+                  @for (colleague of colleagues(); track colleague.id) {
+                    <option [value]="colleague.id">{{ colleague.name }}</option>
+                  }
+                </select>
+              </span>
+            </app-field>
+            @if (team.problem()) {
+              <p class="note" role="status">
+                {{ t('work.teamFailed') }}
+                <button class="link" type="button" (click)="team.reload()">
+                  {{ t('action.retry') }}
+                </button>
+              </p>
+            }
+          </div>
+        }
+        <app-segmented
+          [legend]="t('work.status')"
+          [options]="statuses()"
+          [value]="status()"
+          (chosen)="choose($event)"
+        />
+      </fieldset>
+
+      <fieldset>
+        <legend [class.visually-hidden]="!wide()">{{ t('workForm.what') }}</legend>
+        <app-template-picker [templates]="types.templates" (picked)="usualJob.fillIn($event)" />
+        <div class="filled" role="status">
+          @if (usualJob.filled(); as filled) {
+            <p>
+              {{ filled.text }}
+              <button class="link" type="button" (click)="usualJob.takeOut(filled)">
+                {{ t('workForm.takeOut') }}
+              </button>
+            </p>
+          } @else if (usualJob.tooMany()) {
+            <p>{{ t('workForm.noRoom') }}</p>
+          }
+        </div>
+        <app-field [label]="t('workForm.done')">
+          <textarea class="control" rows="4" formControlName="description" appControl></textarea>
+        </app-field>
+        <app-field
+          [label]="t('work.warranty')"
+          [optional]="true"
+          [hint]="t('workForm.warrantyHint')"
+        >
+          <input
+            class="control"
+            type="text"
+            formControlName="warrantyNote"
+            appControl
+            autocomplete="off"
+            autocapitalize="sentences"
+          />
+        </app-field>
+      </fieldset>
+
+      <fieldset class="lines">
+        <legend>{{ t('lines.title') }}</legend>
+        <p class="note">{{ session.shop()?.labourRate ? t('lines.hintRate') : t('lines.hint') }}</p>
+        <app-work-lines [editor]="lines" />
+        <div class="total">
+          <strong>{{ t('work.total') }}</strong>
+          <p>
+            @if (addedUp(); as record) {
+              <span class="numeric">{{
+                t('workForm.totalBefore', { total: formats.money(record.total) })
+              }}</span>
+            }
+            {{ t('workForm.totalLater') }}
+          </p>
+        </div>
+      </fieldset>
+
+      <app-work-done [types]="types" />
+
+      <app-form-actions
+        [label]="t('workForm.save')"
+        [cancel]="back().address"
+        [answerLost]="answerLost()"
+        (reload)="record.reload()"
+      >
+        @if (car(); as car) {
+          <!-- In a new tab, because leaving this page would lose what was typed. -->
+          <a class="link" target="_blank" [routerLink]="['/vehicles', car.id]">
+            {{ t('workForm.openVehicle') }}
+          </a>
+        }
+      </app-form-actions>
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+  @if (stranded(); as job) {
+    <app-kept-job-text [job]="job" />
+  }
+</app-page>

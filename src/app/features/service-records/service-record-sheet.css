@@ -1,0 +1,132 @@
+app-notice {
+  margin-bottom: var(--space-4);
+}
+
+.vehicle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: start;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--size-touch);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-size: var(--font-size-section);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+/* Beside the plate as long as a name has room to be read, below it with enlarged text. */
+.vehicle span {
+  flex: 1 1 6rem;
+}
+
+.vehicle:hover {
+  text-decoration: underline;
+}
+
+.note {
+  margin-block: var(--space-2) var(--space-4);
+}
+
+.facts {
+  margin-top: var(--space-3);
+}
+
+.facts .link {
+  display: inline-flex;
+  align-items: center;
+  /* The target is larger than the line, which stays as high as the ones around it. */
+  min-height: var(--size-touch);
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}
+
+/* The note is the longest part, so it gets the whole width and keeps the lines it was written in. */
+.facts > .done {
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.facts .done dd {
+  font-size: var(--font-size-control);
+  text-align: start;
+  white-space: pre-line;
+}
+
+.lines {
+  max-width: 45rem;
+  margin-top: var(--space-6);
+  container-type: inline-size;
+}
+
+.lines h2 {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-section);
+  font-size: var(--font-size-section);
+}
+
+.lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.how {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+app-attachments,
+app-share-links {
+  margin-top: var(--space-6);
+}
+
+.table {
+  border-top: 0;
+}
+
+.table .what {
+  width: 45%;
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  padding-block: var(--space-3);
+}
+
+.total strong {
+  margin-inline-start: auto;
+  font-size: var(--font-size-search);
+}
+
+/* Enlarged text leaves no room for an amount beside a name. */
+@container (max-width: 13rem) {
+  .lines li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.waiting {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 45rem;
+}
+
+@media (min-width: 60rem) {
+  .facts > .done {
+    gap: var(--space-5);
+  }
+
+  .total {
+    padding-inline: var(--space-4);
+  }
+}

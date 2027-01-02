@@ -1,0 +1,170 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  /* A phone on its side has the notch there. */
+  padding-inline: var(--inset-left) var(--inset-right);
+}
+
+.skip {
+  position: fixed;
+  top: calc(var(--space-2) + var(--inset-top));
+  left: calc(var(--space-2) + var(--inset-left));
+  z-index: var(--layer-skip);
+}
+
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The navigation comes first in the document and stands at the bottom of a phone. */
+.tabs {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--layer-bar);
+  order: 1;
+  min-height: var(--size-tabs);
+  padding-bottom: var(--inset-bottom);
+  border-top: var(--rule);
+  background: var(--color-surface);
+  /* As in the dock. */
+  box-shadow: 0 var(--space-1) var(--color-surface);
+}
+
+ul {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--size-tabs);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-tab);
+  font-weight: var(--weight-label);
+  text-align: center;
+  text-decoration: none;
+  /* Five words side by side need this as soon as someone enlarges the text. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+a:focus-visible {
+  outline-offset: -2px;
+}
+
+a[aria-current] {
+  color: var(--color-accent);
+}
+
+ion-icon {
+  flex: none;
+  font-size: var(--font-size-icon);
+}
+
+@media (min-width: 60rem) {
+  :host {
+    flex-direction: row;
+  }
+
+  .tabs {
+    top: 0;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    order: 0;
+    width: var(--size-side);
+    height: 100dvh;
+    padding: max(var(--space-5), var(--inset-top)) var(--space-3)
+      max(var(--space-3), var(--inset-bottom));
+    overflow-y: auto;
+    border: 0;
+    border-inline-end: var(--rule);
+    box-shadow: none;
+  }
+
+  .shop {
+    padding: 0 var(--space-3) var(--space-4);
+    overflow-wrap: anywhere;
+  }
+
+  .shop strong {
+    display: block;
+    font-size: var(--font-size-control);
+    font-weight: var(--weight-heading);
+    line-height: var(--leading-tight);
+  }
+
+  .shop span,
+  small {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-regular);
+  }
+
+  ul {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    min-height: var(--size-touch);
+    text-align: start;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius);
+    color: var(--color-text);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-medium);
+  }
+
+  a:hover {
+    background: var(--color-surface-sunken);
+  }
+
+  a[aria-current] {
+    background: var(--color-accent-soft);
+    font-weight: var(--weight-strong);
+  }
+
+  a:not([aria-current]) ion-icon {
+    color: var(--color-text-muted);
+  }
+
+  .me {
+    margin-top: auto;
+    padding-top: var(--space-3);
+    border-top: var(--rule);
+  }
+
+  .me a {
+    padding-block: var(--space-2);
+  }
+
+  .who {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-tight);
+  }
+
+  small {
+    display: block;
+    margin-top: var(--space-1);
+  }
+}

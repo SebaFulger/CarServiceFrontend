@@ -1,0 +1,22 @@
+output span {
+  flex: 1 1 6rem;
+}
+
+li {
+  display: grid;
+  grid-template-columns: minmax(7.75rem, auto) 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Enlarged text on a phone leaves no room for a column beside the plate. */
+@container (max-width: 16rem) {
+  li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}
+
+li app-plate {
+  justify-self: start;
+}

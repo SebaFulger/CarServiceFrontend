@@ -1,0 +1,77 @@
+.about {
+  max-width: var(--width-text);
+  margin-bottom: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.button {
+  align-self: start;
+}
+
+section {
+  margin-top: var(--space-6);
+}
+
+h2 {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-section);
+  font-size: var(--font-size-section);
+}
+
+li {
+  padding-block: var(--space-3) var(--space-4);
+  border-bottom: var(--rule);
+}
+
+a {
+  display: flex;
+  margin-bottom: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--size-row);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* Beside the plate as long as a sentence has room to be read, below it with enlarged text. */
+.what {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.text {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+a:hover .text {
+  text-decoration: underline;
+}
+
+app-others-waiting {
+  margin-top: var(--space-8);
+}
+
+@media (min-width: 60rem) {
+  a {
+    margin-bottom: 0;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--space-3) var(--space-8);
+    align-items: start;
+  }
+}

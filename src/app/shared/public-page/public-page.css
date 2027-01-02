@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  max-width: var(--width-page);
+  margin-inline: auto;
+  padding: var(--inset-top) calc(var(--space-4) + var(--inset-right)) var(--space-14)
+    calc(var(--space-4) + var(--inset-left));
+}
+
+/* With enlarged text there is no room for everything beside the name. */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 var(--space-4);
+  min-height: var(--size-tabs);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  margin-inline-end: auto;
+  color: var(--color-text);
+  font-size: var(--font-size-lead);
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+  text-decoration: none;
+}
+
+@media (min-width: 60rem) {
+  :host {
+    padding-inline: max(var(--space-8), var(--inset-left)) max(var(--space-8), var(--inset-right));
+  }
+
+  header {
+    gap: var(--space-5);
+    min-height: var(--space-18);
+  }
+}

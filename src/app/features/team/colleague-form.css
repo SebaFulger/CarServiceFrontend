@@ -1,0 +1,16 @@
+app-notice {
+  margin-bottom: var(--space-4);
+}
+
+dt,
+.own {
+  color: var(--color-text-muted);
+}
+
+dt {
+  font-size: var(--font-size-meta);
+}
+
+dd {
+  overflow-wrap: anywhere;
+}

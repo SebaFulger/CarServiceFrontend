@@ -1,0 +1,53 @@
+<app-page [heading]="t('deletion.title')" [back]="back()">
+  <div class="consequences">
+    <div>
+      <section>
+        <p>{{ t('deletion.about') }}</p>
+        @if (session.isOwner()) {
+          <p>{{ t('deletion.owner') }}</p>
+        }
+        @if (unsent(); as count) {
+          <p>
+            <strong>{{ t('deletion.unsent', { count }) }}</strong>
+          </p>
+        }
+      </section>
+      <app-deletion-facts />
+    </div>
+
+    <div>
+      <section>
+        <form [formGroup]="form" [appSaveForm]="delete">
+          <fieldset>
+            <legend>{{ t('closing.confirm') }}</legend>
+            <!-- Tells a password manager whose password this is. -->
+            <input type="text" autocomplete="username" [value]="session.user()?.email" hidden />
+            <app-field [label]="t('password.current')">
+              <app-revealable>
+                <input
+                  class="control"
+                  type="password"
+                  formControlName="currentPassword"
+                  appControl
+                  autocomplete="current-password"
+                />
+              </app-revealable>
+            </app-field>
+          </fieldset>
+          <app-form-actions
+            [docked]="false"
+            [destructive]="true"
+            [label]="t('deletion.button')"
+            [busyLabel]="t('deletion.busy')"
+            [cancel]="back().address"
+            [answerLost]="t('deletion.maybeDone')"
+            [explained]="{ LAST_OWNER: t('deletion.lastOwner') }"
+          />
+          @if (lastOwner()) {
+            <a class="button button-large" routerLink="/shop/close">{{ t('closing.title') }}</a>
+          }
+        </form>
+      </section>
+    </div>
+  </div>
+</app-page>

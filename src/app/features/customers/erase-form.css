@@ -1,0 +1,15 @@
+/* A name may be one long word. */
+.consequences .who {
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-subject);
+}
+
+/* Easy to hit with a thumb, without pushing the lines of the text apart. */
+.inline {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}

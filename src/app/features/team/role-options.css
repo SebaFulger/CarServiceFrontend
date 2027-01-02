@@ -1,0 +1,12 @@
+:host {
+  display: block;
+  border-top: var(--rule);
+}
+
+@media (min-width: 60rem) {
+  /* The heading above it already ends in a line. */
+  :host {
+    margin-top: calc(-1 * var(--space-4));
+    border-top: 0;
+  }
+}

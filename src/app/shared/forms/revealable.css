@@ -1,0 +1,11 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.icon-button {
+  position: absolute;
+  top: calc((var(--size-control) - var(--size-touch)) / 2);
+  inset-inline-end: var(--space-1);
+  color: var(--color-text-muted);
+}

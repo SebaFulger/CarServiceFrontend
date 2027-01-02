@@ -1,0 +1,8 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  /* The target is larger than the line, which stays as high as the ones around it. */
+  margin-block: calc((1lh - var(--size-touch)) / 2);
+}

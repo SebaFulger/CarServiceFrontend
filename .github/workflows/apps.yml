@@ -1,0 +1,109 @@
+# Builds the phone apps without a signature, to see that they still build. The apps for the stores come from the workflow
+# Apps in the API's repository, out of a release (ADR 0015, 0020).
+name: Apps
+
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Nothing answers there. These builds are never installed.
+  API_ORIGIN: https://carservice.example
+  FILES_ORIGIN: https://files.example
+
+jobs:
+  android:
+    name: Android
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - &checkout
+        name: Check out the web app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: car-service-frontend l
+          persist-credentials: false
+      - &set-up-node
+        name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: car-service-frontend l/package-lock.json
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            car-service-frontend l/android/**/*.gradle
+            car-service-frontend l/android/gradle/wrapper/gradle-wrapper.properties
+      - &install
+        name: Install
+        working-directory: car-service-frontend l
+        run: corepack enable npm && npm ci
+      - name: Build
+        run: '"car-service-frontend l/ci/build-android.sh"'
+      - name: Keep the app for a phone
+        # 50 MB each, and the free plan keeps 500 MB for both repositories together.
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-debug
+          path: car-service-frontend l/dist/android/CarService-debug.apk
+          retention-days: 7
+
+  # A minute of macOS costs ten times as much as one of Linux, and the free plan has about 190 of them a month. So this
+  # does not run for a pull request, and every week only if something has changed.
+  changed:
+    name: Look for changes
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.look.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Look at the last week
+        id: look
+        run: |
+          build=yes
+          if [[ $GITHUB_EVENT_NAME == schedule && -z $(git log --since='8 days ago' --format=%h) ]]; then
+            build=no
+            echo "Nothing has changed for a week." >>"$GITHUB_STEP_SUMMARY"
+          fi
+          echo "build=$build" >>"$GITHUB_OUTPUT"
+
+  ios:
+    name: iOS
+    needs: changed
+    if: needs.changed.outputs.build == 'yes'
+    # macos-latest has no Xcode 27.
+    runs-on: xcode-27
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app
+    steps:
+      - *checkout
+      - *set-up-node
+      - *install
+      - name: Build
+        run: '"car-service-frontend l/ci/build-ios.sh"'

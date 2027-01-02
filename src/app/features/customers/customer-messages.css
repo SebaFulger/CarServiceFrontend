@@ -1,0 +1,41 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-section);
+}
+
+h2 {
+  font-size: var(--font-size-section);
+}
+
+app-result-count {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.none {
+  padding-block: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.link {
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.waiting {
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-4);
+}

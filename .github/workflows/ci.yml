@@ -1,0 +1,149 @@
+# Checks the web app, alone and together with the API. Releases come from the API's repository (ADR 0007).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # New vulnerabilities turn up without a change on our side.
+  schedule:
+    - cron: '47 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Every other job takes this commit, also when only some of them run again. If each of them took main, a merge in the
+  # API's repository could make them test different versions.
+  api-commit:
+    name: Choose the API commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.choose.outputs.sha }}
+    steps:
+      - name: Require the key of the API repository
+        env:
+          KEY: ${{ secrets.API_REPO_KEY }}
+        run: |
+          if [[ -z $KEY ]]; then
+            echo "::error title=Missing secret::API_REPO_KEY is not set, see docs/runbook.md in the repository of the API. Dependabot has its own list of secrets."
+            exit 1
+          fi
+      - name: Check out the API
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/CarServiceBackend
+          ref: main
+          ssh-key: ${{ secrets.API_REPO_KEY }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Take the branch of the same name, or main
+        id: choose
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          sha=$(git rev-parse --verify --quiet "refs/remotes/origin/$BRANCH" || git rev-parse --verify refs/remotes/origin/main)
+          echo "The API is at $sha."
+          echo "sha=$sha" >>"$GITHUB_OUTPUT"
+
+  web:
+    name: Web app
+    needs: api-commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - &checkout-web
+        name: Check out the web app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: car-service-frontend l
+          fetch-depth: 0
+          persist-credentials: false
+      - &checkout-api
+        name: Check out the API
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/CarServiceBackend
+          ref: ${{ needs.api-commit.outputs.sha }}
+          ssh-key: ${{ secrets.API_REPO_KEY }}
+          path: CarService l
+          fetch-depth: 0
+          persist-credentials: false
+      - &set-up-node
+        name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: car-service-frontend l/package-lock.json
+      - name: Install
+        working-directory: car-service-frontend l
+        run: corepack enable npm && npm ci
+      - name: Check
+        run: '"car-service-frontend l/ci/verify.sh"'
+
+  scan:
+    name: Scan
+    needs: api-commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout-web
+      - *checkout-api
+      - name: Scan the web app
+        run: '"CarService l/ci/scan.sh" source "car-service-frontend l"'
+
+  stack:
+    name: Full stack
+    needs: api-commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - *checkout-web
+      - *checkout-api
+      - *set-up-node
+      - &install-browser-tests
+        name: Install the browser tests
+        working-directory: car-service-frontend l
+        run: |
+          corepack enable npm && npm ci --ignore-scripts
+          npx playwright install --with-deps --only-shell chromium webkit
+      - name: Build and check
+        run: '"CarService l/ci/check.sh" stack'
+      - &keep-what-the-browsers-saw
+        name: Keep what the browsers saw
+        # Pages and requests of shops that the check has made up and removed.
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-tests-${{ github.job }}-${{ github.run_attempt }}
+          path: car-service-frontend l/e2e/results
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Scan the image
+        run: '"CarService l/ci/scan.sh" image carservice-check-web'
+
+  # Next to the other, because it takes twelve minutes.
+  week:
+    name: Months in two shops
+    needs: api-commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - *checkout-web
+      - *checkout-api
+      - *set-up-node
+      - *install-browser-tests
+      - name: Build, and let the months pass
+        run: '"CarService l/ci/check.sh" week'
+      - *keep-what-the-browsers-saw

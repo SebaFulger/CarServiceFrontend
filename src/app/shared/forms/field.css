@@ -1,0 +1,27 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+label,
+.label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: var(--weight-label);
+}
+
+label span,
+p:not(.label) {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+}
+
+p:not(.label) {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-meta);
+}
+
+p.error:not(.label) {
+  color: var(--color-danger);
+  font-weight: var(--weight-label);
+}

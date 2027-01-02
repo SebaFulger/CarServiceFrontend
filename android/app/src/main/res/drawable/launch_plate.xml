@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_plate with an edge, because the page behind it is white in the light theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.076"
+        android:scaleY="2.076"
+        android:translateX="20.78"
+        android:translateY="20.78">
+        <path
+            android:fillColor="#FDFDFB"
+            android:pathData="M5,8h22a2,2 0 0 1 2,2v12a2,2 0 0 1 -2,2H5a2,2 0 0 1 -2,-2V10a2,2 0 0 1 2,-2z" />
+        <path
+            android:fillColor="#12449B"
+            android:pathData="M7,8v16H5a2,2 0 0 1 -2,-2V10a2,2 0 0 1 2,-2z" />
+        <path
+            android:fillColor="#14181A"
+            android:pathData="M11,13h14v2.5H11zM11,18h9v2.5h-9z" />
+        <path
+            android:pathData="M5,8.2h22a1.8,1.8 0 0 1 1.8,1.8v12a1.8,1.8 0 0 1 -1.8,1.8H5a1.8,1.8 0 0 1 -1.8,-1.8V10a1.8,1.8 0 0 1 1.8,-1.8z"
+            android:strokeWidth="0.45"
+            android:strokeColor="#14181A" />
+    </group>
+</vector>

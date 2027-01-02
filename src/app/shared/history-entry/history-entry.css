@@ -1,0 +1,157 @@
+:host {
+  display: block;
+  border-bottom: var(--rule);
+  container-type: inline-size;
+}
+
+.entry {
+  position: relative;
+  display: grid;
+  grid-template:
+    'when work'
+    'when end' / 5.75rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.with-vehicle {
+  grid-template:
+    'vehicle vehicle'
+    'when work'
+    'when end' / 5.75rem minmax(0, 1fr);
+}
+
+.vehicle {
+  grid-area: vehicle;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-bottom: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.when {
+  grid-area: when;
+}
+
+time {
+  display: block;
+  font-weight: var(--weight-strong);
+}
+
+.when span,
+.who {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.work {
+  grid-area: work;
+  min-width: 0;
+}
+
+.warranty {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+  overflow-wrap: anywhere;
+}
+
+app-work-status,
+app-waiting-tag {
+  margin-top: var(--space-1);
+}
+
+/* Long notes are cut here and shown in full on the page of the work itself. */
+.work p {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.work a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.work a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.work a:focus-visible {
+  outline: none;
+}
+
+.work a:focus-visible::after {
+  border-radius: var(--radius);
+  outline: 2px solid var(--color-focus);
+}
+
+.entry:has(a:hover) {
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+}
+
+/* Side by side as long as a name has room to be read. A large total then goes below it. */
+.end {
+  grid-area: end;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+
+.who {
+  flex: 1 1 5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.total {
+  margin-inline-start: auto;
+  font-weight: var(--weight-strong);
+  text-align: end;
+}
+
+@container (min-width: 36rem) {
+  .entry {
+    grid-template: 'when work who total' / 6.25rem 1fr 8rem 7rem;
+    gap: var(--space-5);
+  }
+
+  .end {
+    display: contents;
+  }
+
+  .who {
+    grid-area: who;
+  }
+
+  .total {
+    grid-area: total;
+  }
+}
+
+/* Enlarged text on a phone leaves no room for a column beside the date. */
+@container (max-width: 13rem) {
+  .entry {
+    grid-template: none / minmax(0, 1fr);
+  }
+
+  .entry > * {
+    grid-area: auto;
+  }
+
+  .vehicle {
+    flex-wrap: wrap;
+  }
+
+  .total {
+    margin-inline-start: 0;
+  }
+}

@@ -1,0 +1,49 @@
+<header>
+  <app-language-switch [short]="true" />
+</header>
+
+<main>
+  @if (link.state() !== 'ready') {
+    <h1 appPageHeading>
+      {{ link.state() === 'dead' ? t('link.deadTitle') : t('shared.missingTitle') }}
+    </h1>
+    <app-message [text]="link.state() === 'dead' ? t('stop.dead') : t('stop.missing')" />
+  } @else if (shop.problem(); as problem) {
+    <h1 appPageHeading>{{ t('stop.title') }}</h1>
+    <app-problem-message [problem]="problem" (retry)="shop.reload()" />
+  } @else if (shop.data(); as shop) {
+    <h1 appPageHeading>{{ t('stop.heading', { shop: shop.shopName }) }}</h1>
+    <!-- It is here before there is anything to say, or a screen reader would not say it. -->
+    <div role="status">
+      @if (stopped()) {
+        <p class="done">{{ t('stop.done', { shop: shop.shopName }) }}</p>
+        <p class="numeric">
+          {{
+            shop.shopPhone === undefined
+              ? t('stop.changedMindNoPhone')
+              : t('stop.changedMind', { phone: inOnePiece(shop.shopPhone) })
+          }}
+        </p>
+      }
+    </div>
+    @if (!stopped()) {
+      <p>{{ t('stop.question') }}</p>
+      @if (problem(); as text) {
+        <app-notice>{{ text }}</app-notice>
+      }
+      <button
+        class="button button-large"
+        type="button"
+        [attr.aria-disabled]="stopping.busy() || null"
+        (click)="stop()"
+      >
+        {{ stopping.busy() ? t('stop.stopping') : t('stop.button') }}
+      </button>
+    }
+  } @else {
+    <h1 appPageHeading>{{ t('stop.title') }}</h1>
+    <p role="status">{{ t('action.loading') }}</p>
+  }
+</main>
+
+<app-legal-foot />

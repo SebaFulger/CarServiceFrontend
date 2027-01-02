@@ -1,0 +1,19 @@
+# Which links open the apps. Without their variables, as before the apps are in a store, both are a 404 like any missing file.
+location = /.well-known/apple-app-site-association {
+    default_type application/json;
+    add_header Cache-Control "public, max-age=3600";
+    set $team "${WEB_APPLE_TEAM}";
+    if ($team = "") {
+        return 404;
+    }
+    return 200 '{"applinks":{"details":[{"appIDs":["${WEB_APPLE_TEAM}.${WEB_APP_ID}"],"components":[{"/":"/confirm-registration"},{"/":"/accept-invitation"},{"/":"/reset-password"},{"/":"/confirm-email"},{"/":"/vehicles/*"},{"/":"/service-records/*"}]}]}}';
+}
+location = /.well-known/assetlinks.json {
+    default_type application/json;
+    add_header Cache-Control "public, max-age=3600";
+    set $certificate "${WEB_ANDROID_CERTIFICATE}";
+    if ($certificate = "") {
+        return 404;
+    }
+    return 200 '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"${WEB_APP_ID}","sha256_cert_fingerprints":["${WEB_ANDROID_CERTIFICATE}"]}}]';
+}

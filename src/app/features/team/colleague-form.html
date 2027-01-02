@@ -1,0 +1,64 @@
+<app-page [heading]="colleague.data()?.fullName ?? t('colleague.editTitle')" [back]="back()">
+  @if (removable(); as colleague) {
+    <app-item-actions
+      pageActions
+      [heading]="colleague.fullName"
+      [subjectId]="colleague.id"
+      [deleteText]="t('colleague.remove')"
+      [busy]="removal.busy()"
+      (delete)="remove(colleague)"
+    />
+  }
+
+  @if (removal.problem(); as problem) {
+    <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+  }
+
+  @if (colleague.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="colleague.reload()" />
+  } @else if (colleague.data(); as colleague) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset>
+        <legend>{{ t('colleague.person') }}</legend>
+        <app-field [label]="t('colleague.name')">
+          <input
+            class="control"
+            type="text"
+            formControlName="fullName"
+            appControl
+            autocomplete="off"
+            autocapitalize="words"
+          />
+        </app-field>
+        <dl>
+          <dt>{{ t('colleague.email') }}</dt>
+          <dd>{{ colleague.email }}</dd>
+        </dl>
+      </fieldset>
+
+      <fieldset>
+        <legend>{{ t('colleague.role') }}</legend>
+        <app-role-options [control]="form.controls.role" />
+        @if (own()) {
+          <p class="own">{{ t('colleague.own') }}</p>
+        } @else {
+          <label class="option">
+            <input type="checkbox" formControlName="active" />
+            <span>
+              <strong>{{ t('colleague.active') }}</strong>
+              <span>{{ t('colleague.activeAbout') }}</span>
+            </span>
+          </label>
+        }
+      </fieldset>
+
+      <app-form-actions
+        [label]="t('colleague.save')"
+        [cancel]="back().address"
+        (reload)="reloadColleague()"
+      />
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

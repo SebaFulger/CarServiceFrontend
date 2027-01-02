@@ -1,0 +1,31 @@
+<div class="field" (input)="forget()"><ng-content /></div>
+@if (reader(); as reader) {
+  <button
+    #button
+    class="button button-quiet"
+    type="button"
+    [attr.aria-label]="reading() ? null : name()"
+    [attr.aria-disabled]="reading() || null"
+    (click)="scan(reader, what() ?? 'plate')"
+  >
+    <ion-icon name="scan-outline" aria-hidden="true" />
+    {{ reading() ? t('scan.reading') : t('scan.scan') }}
+  </button>
+  <p role="status">{{ said() }}</p>
+  @if (candidates().length > 0) {
+    <div class="candidates">
+      @for (candidate of candidates(); track candidate) {
+        <button class="candidate" type="button" (click)="choose(candidate)">
+          @if (what() === 'plate') {
+            <app-plate [number]="candidate" />
+          } @else {
+            <span class="numeric">{{ candidate }}</span>
+          }
+        </button>
+      }
+      <button class="button button-quiet" type="button" (click)="choose()">
+        {{ t('scan.none') }}
+      </button>
+    </div>
+  }
+}

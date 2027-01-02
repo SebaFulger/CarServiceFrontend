@@ -1,0 +1,214 @@
+<header>
+  <h2 #heading tabindex="-1">{{ t('files.title') }}</h2>
+  @if (page(); as page) {
+    @if (page.totalItems > 0) {
+      <span class="numeric">{{ count('count.files', page.totalItems) }}</span>
+    }
+  }
+</header>
+
+@if (lost(); as lost) {
+  <app-notice kind="info">
+    {{ t('files.lost', { files: count('count.files', lost) }) }}
+    <button class="link" type="button" (click)="note.dismiss(place().address)">
+      {{ t('files.lostSeen') }}
+    </button>
+  </app-notice>
+}
+
+@if (canAdd()) {
+  <div class="add">
+    @if (place().serviceRecordId) {
+      <app-segmented
+        [legend]="t('files.kind')"
+        [options]="kinds()"
+        [value]="kind()"
+        (chosen)="kind.set($event)"
+      />
+    }
+    <div class="ways">
+      @if (!wide()) {
+        <button class="button button-quiet" type="button" (click)="takePhoto(camera)">
+          <ion-icon name="camera-outline" aria-hidden="true" />{{ t('files.takePhoto') }}
+        </button>
+      }
+      <button class="button button-quiet" type="button" (click)="picker.click()">
+        <ion-icon name="attach-outline" aria-hidden="true" />{{ t('files.choose') }}
+      </button>
+    </div>
+    <!-- Safari turns the photos of an iPhone into JPEG for a page that asks for JPEG and not for all images. -->
+    <input
+      #picker
+      type="file"
+      hidden
+      multiple
+      accept="image/jpeg,image/png,image/webp,application/pdf"
+      (change)="choose(picker)"
+    />
+    <input
+      #camera
+      type="file"
+      hidden
+      accept="image/*"
+      capture="environment"
+      (change)="choose(camera)"
+      (cancel)="note.expectPhoto()"
+    />
+    <p class="hint">{{ t('files.hint') }}</p>
+  </div>
+} @else if (switchedOff()) {
+  <p class="hint">{{ t('files.off') }}</p>
+}
+
+@if (obstacle(); as obstacle) {
+  <app-notice kind="info">
+    {{ obstacle }}
+    <button class="link" type="button" (click)="uploads.retry()">{{ t('files.tryNow') }}</button>
+  </app-notice>
+}
+@if (waiting().length > 0) {
+  <ul class="queue" [attr.aria-label]="t('files.notSaved')">
+    @for (upload of waiting(); track upload.id) {
+      <li>
+        @if (upload.preview; as preview) {
+          <canvas [appPicture]="preview" aria-hidden="true"></canvas>
+        } @else {
+          <span class="blank">
+            <ion-icon
+              [name]="upload.step === 'preparing' ? 'image-outline' : 'document-text-outline'"
+              aria-hidden="true"
+            />
+          </span>
+        }
+        <div class="what">
+          <strong>{{ t('files.nth', { number: upload.number, name: upload.fileName }) }}</strong>
+          <span class="numeric" [class.failed]="upload.step === 'failed'">
+            {{ stateOf(upload) }}
+          </span>
+          @if (upload.step === 'sending' || upload.step === 'checking') {
+            <progress
+              max="100"
+              [value]="upload.progress"
+              [attr.aria-label]="upload.fileName"
+            ></progress>
+          }
+          @if (upload.problem) {
+            <button class="link" type="button" (click)="uploads.retry(upload.id)">
+              {{ t('action.retry') }}
+            </button>
+          }
+        </div>
+        <button
+          class="icon-button"
+          type="button"
+          [attr.aria-label]="t('files.giveUpNamed', { number: upload.number })"
+          (click)="giveUp(upload)"
+        >
+          <ion-icon name="close-outline" aria-hidden="true" />
+        </button>
+      </li>
+    }
+  </ul>
+}
+<p class="progress numeric" role="status">{{ progress() }}</p>
+
+@if (deletion.problem(); as problem) {
+  <app-notice>{{ problemTexts.describe(problem) }}</app-notice>
+}
+
+@if (files.problem(); as problem) {
+  <app-problem-message [problem]="problem" (retry)="files.reload()" />
+} @else if (page(); as page) {
+  @if (page.items.length > 0) {
+    <ul class="files numeric" [attr.aria-busy]="files.loading()">
+      @for (file of page.items; track file.id; let index = $index) {
+        @let name = describe(file, page.page * page.size + index);
+        <li>
+          <a
+            class="view"
+            target="_blank"
+            rel="noopener"
+            [href]="file.url"
+            [class.document]="!isPhoto(file)"
+            (click)="open($event, file)"
+          >
+            @if (!isPhoto(file)) {
+              <ion-icon name="document-text-outline" aria-hidden="true" />
+              <span>{{ name }}</span>
+            } @else if (broken().has(file.id)) {
+              <ion-icon name="image-outline" aria-hidden="true" />
+              <span class="visually-hidden">{{ name }}</span>
+              <span>{{ t('files.notShown') }}</span>
+            } @else {
+              <img
+                loading="lazy"
+                decoding="async"
+                [src]="sources()[file.id] ?? file.url"
+                [alt]="name"
+                (error)="photoFailed(file)"
+              />
+            }
+          </a>
+          <div class="about">
+            <p>
+              @if (onPhone(file.id)) {
+                <app-waiting-tag />
+              }
+              @if (file.kind !== 'OTHER') {
+                <strong>{{ t(kindTexts[file.kind]) }}</strong>
+              }
+              <time [attr.datetime]="file.createdAt">{{ formats.dayOf(file.createdAt) }}</time>
+              <span>{{ file.uploadedBy.fullName }}</span>
+              @if (!isPhoto(file)) {
+                <span>{{ formats.fileSize(file.sizeBytes) }}</span>
+              }
+            </p>
+            @if (mayDelete(file)) {
+              <button
+                class="icon-button"
+                type="button"
+                [attr.aria-label]="t('files.deleteNamed', { name })"
+                [attr.aria-disabled]="deletion.busy() || null"
+                (click)="delete(file, name)"
+              >
+                <ion-icon name="trash-outline" aria-hidden="true" />
+              </button>
+            }
+          </div>
+          @if (file.serviceRecordId && !place().serviceRecordId) {
+            <a class="link" [routerLink]="['/service-records', file.serviceRecordId]">
+              {{ t('files.fromWork') }}
+            </a>
+          }
+        </li>
+      }
+    </ul>
+    @if (page.totalPages > 1) {
+      <div class="pages">
+        <button
+          class="button button-quiet"
+          type="button"
+          [attr.aria-disabled]="page.page === 0 || null"
+          (click)="turnTo(-1)"
+        >
+          {{ t('files.newer') }}
+        </button>
+        <button
+          class="button button-quiet"
+          type="button"
+          [attr.aria-disabled]="page.page + 1 >= page.totalPages || null"
+          (click)="turnTo(1)"
+        >
+          {{ t('files.older') }}
+        </button>
+      </div>
+    }
+  } @else if (waiting().length === 0) {
+    <p class="none">{{ t('files.none') }}</p>
+  }
+} @else {
+  <div class="files waiting" aria-hidden="true">
+    <span class="skeleton"></span>
+    <span class="skeleton"></span>
+  </div>
+}

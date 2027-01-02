@@ -1,0 +1,22 @@
+/* The room around it belongs to the note, because mostly there is none. */
+app-notice {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin-block: var(--space-2) var(--space-4);
+}
+
+dl {
+  display: grid;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+dd {
+  white-space: pre-line;
+}

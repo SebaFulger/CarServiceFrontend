@@ -1,0 +1,175 @@
+<app-page [heading]="t('settings.title')" [back]="back()">
+  @if (known.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="known.reload()" />
+  } @else if (known.data(); as known) {
+    <form class="form" [formGroup]="form" [appSaveForm]="save">
+      <fieldset formArrayName="openingHours">
+        <legend>{{ t('hours.title') }}</legend>
+        <p class="note">{{ t('hours.about') }}</p>
+        <div>
+          @for (line of days.controls; track line; let index = $index) {
+            <div class="day" [formGroupName]="index">
+              <label>
+                <input
+                  #box
+                  type="checkbox"
+                  [checked]="open()[index]"
+                  (change)="turn(index, box.checked)"
+                />
+                <strong>{{ names()[index] }}</strong>
+              </label>
+              @if (open()[index]) {
+                <div class="times">
+                  <app-field
+                    [label]="t('hours.from', { day: names()[index] })"
+                    [labelHidden]="true"
+                    [messages]="opensMessages"
+                  >
+                    <input
+                      class="control numeric"
+                      type="time"
+                      formControlName="opens"
+                      appControl
+                      appTime
+                      (change)="opensTyped(index)"
+                    />
+                  </app-field>
+                  <div class="until">
+                    <span aria-hidden="true">–</span>
+                    <app-field
+                      [label]="t('hours.to', { day: names()[index] })"
+                      [labelHidden]="true"
+                      [messages]="closesMessages"
+                    >
+                      <input
+                        class="control numeric"
+                        type="time"
+                        formControlName="closes"
+                        appControl
+                        appTime
+                      />
+                    </app-field>
+                  </div>
+                </div>
+              } @else {
+                <p>{{ t('hours.closed') }}</p>
+              }
+            </div>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset formGroupName="notices">
+        <legend>{{ t('notices.title') }}</legend>
+        <div class="about">
+          <p>{{ t('notices.about') }}</p>
+          <a class="link" routerLink="/customers">{{ t('notices.toCustomers') }}</a>
+          @if (known.settings.barrier === 'BLOCKED_BY_PLATFORM') {
+            <app-notice>
+              {{ t('notices.blocked') }}
+              <a class="link" routerLink="/audit-log">{{ t('notices.toLog') }}</a>
+            </app-notice>
+          } @else if (known.settings.barrier === 'PREMIUM_NUMBER') {
+            <app-notice>
+              {{ t('notices.premium') }}
+              <a class="link" routerLink="/shop/edit">{{ t('notices.changePhone') }}</a>
+            </app-notice>
+          } @else if (known.settings.barrier === 'PAUSED') {
+            <app-notice kind="info">
+              {{ t('notices.paused') }}
+              <a class="link" routerLink="/due">{{ t('notices.toCalls') }}</a>
+              <a class="link" routerLink="/calendar">{{ t('notices.toCalendar') }}</a>
+            </app-notice>
+          }
+          @if (known.shop.phone === undefined) {
+            <a class="link" routerLink="/shop/edit">{{ t('notices.phoneFirst') }}</a>
+          }
+          <p>{{ t('notices.daytime') }}</p>
+          @if (usage(); as usage) {
+            <p class="numeric">
+              <strong>{{ t('notices.smsUsed', usage) }}</strong>
+              @if (smsUsedUp()) {
+                {{ t('notices.smsLimit') }}
+              } @else if (known.settings.sms.available) {
+                {{ t('notices.smsParts') }}
+              }
+            </p>
+          }
+          @if (!known.settings.sms.available) {
+            <p>
+              <strong>{{ t('notices.smsOff') }}</strong> {{ t('notices.smsOffMeaning') }}
+            </p>
+          }
+        </div>
+        @if (examples.problem()) {
+          <app-notice kind="info">
+            {{ t('notices.examplesFailed') }}
+            <button class="link" type="button" (click)="examples.reload()">
+              {{ t('action.retry') }}
+            </button>
+          </app-notice>
+        }
+        <div class="kinds">
+          @for (kind of kinds(); track kind.id) {
+            <div class="kind">
+              <label [for]="kind.id">
+                <input
+                  type="checkbox"
+                  [id]="kind.id"
+                  [formControlName]="kind.id"
+                  [attr.aria-describedby]="kind.id + '-about'"
+                />
+                <strong>{{ t(kind.name) }}</strong>
+              </label>
+              <div [id]="kind.id + '-about'">
+                <p>{{ t(kind.when) }}</p>
+                @for (message of kind.messages; track $index) {
+                  <blockquote class="numeric" [lang]="language()">{{ message.subject }}</blockquote>
+                }
+              </div>
+              @if (kind.messages.length > 0) {
+                <details>
+                  <!-- Its name says of what, where several are read out one after the other. -->
+                  <summary [attr.aria-label]="t('notices.asSms') + ', ' + t(kind.name)">
+                    {{ t('notices.asSms') }}
+                  </summary>
+                  @for (message of kind.messages; track $index) {
+                    <blockquote class="numeric" [lang]="language()">{{ message.sms }}</blockquote>
+                  }
+                </details>
+              }
+            </div>
+          }
+        </div>
+        @if (email(); as email) {
+          <details>
+            <summary>{{ t('notices.wholeEmail') }}</summary>
+            <dl class="numeric">
+              <div>
+                <dt>{{ t('notices.from') }}</dt>
+                <dd [lang]="language()">{{ examples.data()?.senderName }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('notices.replies') }}</dt>
+                <dd>{{ known.shop.email ?? t('notices.noReplies') }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('notices.subject') }}</dt>
+                <dd [lang]="language()">{{ email.subject }}</dd>
+              </div>
+            </dl>
+            <p class="mail numeric" [lang]="language()">{{ email.email }}</p>
+          </details>
+        }
+      </fieldset>
+      <app-form-actions
+        [label]="t('settings.save')"
+        [cancel]="back().address"
+        [explained]="explained()"
+        (reload)="reload()"
+      />
+    </form>
+  } @else {
+    <app-form-skeleton />
+  }
+</app-page>

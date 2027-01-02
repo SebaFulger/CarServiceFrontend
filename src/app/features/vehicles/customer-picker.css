@@ -1,0 +1,17 @@
+/* Always in sight, however many were found: most who come for the first time are not among them. */
+.new {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-top: var(--rule);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-weight: var(--weight-strong);
+}
+
+.new ion-icon {
+  flex: none;
+  font-size: var(--font-size-icon);
+}

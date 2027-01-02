@@ -1,0 +1,130 @@
+<header>
+  @if (report.data(); as report) {
+    <div class="shop">
+      @if (report.shop.logoUrl; as logo) {
+        <!-- The name stands right beside it. -->
+        <img #image alt="" [src]="logo" (error)="image.hidden = true" />
+      }
+      <strong>{{ report.shop.name }}</strong>
+    </div>
+  } @else {
+    <strong class="shop">{{ t('app.name') }}</strong>
+  }
+  <app-language-switch [short]="true" />
+</header>
+
+<main>
+  @if (link.state() !== 'ready') {
+    <h1 appPageHeading>
+      {{ link.state() === 'dead' ? t('link.deadTitle') : t('shared.missingTitle') }}
+    </h1>
+    <app-message [text]="link.state() === 'dead' ? t('shared.dead') : t('shared.missing')" />
+  } @else {
+    <h1 appPageHeading>{{ t('shared.title') }}</h1>
+    @if (report.problem(); as problem) {
+      <app-problem-message [problem]="problem" (retry)="report.reload()" />
+    } @else if (report.data(); as report) {
+      <div class="car">
+        <app-plate [number]="report.vehicle.licensePlate" [large]="true" />
+        <p>{{ report.vehicle.brand }} {{ report.vehicle.model }}</p>
+      </div>
+      <div class="columns">
+        <div class="about">
+          <dl class="facts numeric">
+            @for (fact of factsOf(report); track fact.text) {
+              <div>
+                <dt>{{ t(fact.text) }}</dt>
+                <dd>{{ fact.value }}</dd>
+              </div>
+            }
+          </dl>
+          @if (report.jobs.length > 0) {
+            <app-download [label]="t('share.download')" [fileName]="fileName()" [file]="file" />
+          }
+          <section>
+            <h2>{{ report.shop.name }}</h2>
+            <ul>
+              @if (report.shop.phone; as phone) {
+                <li><app-phone-link [phone]="phone" /></li>
+              }
+              @if (report.shop.email; as email) {
+                <li>
+                  <a class="link" [href]="'mailto:' + email">{{ email }}</a>
+                </li>
+              }
+              @if (report.shop.website; as website) {
+                <li>
+                  <a class="link" target="_blank" rel="noopener noreferrer" [href]="website">
+                    {{ website }}
+                  </a>
+                </li>
+              }
+              @if (placeOf(report.shop); as place) {
+                <li>{{ place }}</li>
+              }
+            </ul>
+          </section>
+          <p class="note">
+            {{ t('shared.about') }}
+            {{ t('shared.until', { day: formats.dayOf(report.expiresAt) }) }}
+          </p>
+        </div>
+        <div class="jobs">
+          @for (part of years(); track part.year) {
+            <h2 class="numeric">{{ part.year }}</h2>
+            <ol>
+              @for (job of part.jobs; track $index) {
+                <li class="job">
+                  <p class="when numeric">
+                    <time [attr.datetime]="job.serviceDate">{{
+                      formats.day(job.serviceDate)
+                    }}</time>
+                    <span>{{ formats.kilometres(job.mileageKm) }}</span>
+                  </p>
+                  <div class="what">
+                    <p class="done">{{ job.description }}</p>
+                    @if (job.lines.length > 0) {
+                      <ul class="lines numeric">
+                        @for (line of job.lines; track $index) {
+                          <li>
+                            <span>
+                              {{ line.description }}
+                              <small>
+                                {{ t(kindTexts[line.kind]) }},
+                                {{ formats.quantity(line.quantity) }} ×
+                                {{ formats.money(line.unitPrice) }}
+                              </small>
+                            </span>
+                            <span>{{ formats.money(line.lineTotal) }}</span>
+                          </li>
+                        }
+                      </ul>
+                    }
+                    @if (job.warrantyNote; as warranty) {
+                      <p class="warranty">{{ t('work.warranty') }}: {{ warranty }}</p>
+                    }
+                    <p class="total numeric">
+                      <span>{{ t('work.total') }}</span>
+                      <strong>{{ formats.money(job.total) }}</strong>
+                    </p>
+                  </div>
+                </li>
+              }
+            </ol>
+          } @empty {
+            <app-message [text]="t('shared.none')" />
+          }
+        </div>
+      </div>
+    } @else {
+      <p role="status">{{ t('action.loading') }}</p>
+      <div class="waiting" aria-hidden="true">
+        <span class="skeleton skeleton-plate"></span>
+        <span class="skeleton"></span>
+        <span class="skeleton"></span>
+      </div>
+    }
+  }
+</main>
+
+<app-legal-foot />

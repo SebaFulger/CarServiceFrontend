@@ -1,0 +1,53 @@
+apply plugin: 'com.android.application'
+
+// ci/build-app.sh writes it together with the page, so that both name the same version and server.
+def built = new Properties()
+def builtFile = rootProject.file('app.properties')
+if (builtFile.exists()) {
+    builtFile.withInputStream { built.load(it) }
+}
+def version = built.getProperty('version', '1.0.0')
+def (major, minor, patch) = version.tokenize('.')*.toInteger()
+
+android {
+    namespace = "ro.carservice.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId = "ro.carservice.app" + built.getProperty('idSuffix', '')
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode = major * 10000 + minor * 100 + patch
+        versionName = version
+        // Whose links open the app. The site is served from the same host as its API.
+        manifestPlaceholders = [linkHost: built.getProperty('linkHost', 'app.carservice.example')]
+        aaptOptions {
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    dependenciesInfo {
+        // An encrypted list of libraries that only Google Play can read.
+        includeInApk = false
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    // With its model inside, so that the first scan needs no signal.
+    implementation "com.google.mlkit:text-recognition:$mlkitTextRecognitionVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+// The owner's Firebase project. Without it the app is the same, but never asks for notifications (ADR 0019).
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}

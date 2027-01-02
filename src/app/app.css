@@ -1,3 +1,22 @@
-button {
-  margin: 10px;
+main {
+  max-width: var(--width-text);
+  margin: 20vh auto 0;
+  padding-inline: var(--space-4);
+}
+
+h1 {
+  font-size: var(--font-size-title);
+}
+
+/* Most starts are quick. The text appears only when this one is not. */
+p[role='status'] {
+  color: var(--color-text-muted);
+  text-align: center;
+  animation: appear 200ms 600ms both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }

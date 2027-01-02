@@ -1,0 +1,20 @@
+/* What is said goes below the button, so that nothing beside it moves away from under a finger. */
+:host {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* A sentence, wherever the button stands. */
+app-notice {
+  white-space: normal;
+}
+
+span:empty {
+  display: none;
+}
+
+@media (min-width: 60rem) {
+  :host {
+    justify-items: start;
+  }
+}

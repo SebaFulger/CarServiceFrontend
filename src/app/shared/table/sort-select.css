@@ -1,0 +1,29 @@
+:host {
+  display: flex;
+  /* With enlarged text the button goes below, rather than cut off what the list is sorted by. */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+label {
+  display: flex;
+  flex: 1 1 min-content;
+  max-width: 100%;
+  /* The smallest phones have no room for the words beside a long name. */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-meta);
+}
+
+.control {
+  width: auto;
+  max-width: 100%;
+  min-height: var(--size-touch);
+  border-color: transparent;
+  background: none;
+  color: var(--color-text);
+}

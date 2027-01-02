@@ -1,0 +1,142 @@
+<ng-template #add>
+  <a class="button" routerLink="/service-records/new">
+    <ion-icon name="add-outline" aria-hidden="true" />{{ t('work.add') }}
+  </a>
+</ng-template>
+
+<app-page [heading]="t('work.title')" [action]="session.canEdit() ? add : undefined">
+  <app-search-field [label]="t('work.search')" [value]="q()" (searched)="search($event)" />
+  <app-filters
+    [period]="days()"
+    [count]="filterCount()"
+    (periodChosen)="listAddress.show({ from: $event.from, to: $event.to })"
+  >
+    @if (!wide()) {
+      <app-sort-select
+        besideFilters
+        [options]="sorts"
+        [current]="sorting()"
+        [labelHidden]="true"
+        (sorted)="sortBy($event)"
+      />
+    }
+    <app-select-filter
+      [label]="t('work.status')"
+      [everything]="t('work.anyStatus')"
+      [options]="statuses()"
+      [value]="chosenStatus()"
+      (chosen)="listAddress.show({ status: $event })"
+    />
+    @if (people().length > 0) {
+      <app-select-filter
+        [label]="t('work.who')"
+        [everything]="t('work.everyone')"
+        [options]="people()"
+        [value]="mechanicId()"
+        (chosen)="listAddress.show({ mechanicId: $event })"
+      />
+    }
+    @if (team.problem()) {
+      <p class="whole">
+        {{ t('work.teamFailed') }}
+        <button class="link" type="button" (click)="team.reload()">{{ t('action.retry') }}</button>
+      </p>
+    }
+  </app-filters>
+  <app-result-count class="visually-hidden" [results]="records" noun="count.jobs" />
+
+  @if (records.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="records.reload()" />
+  } @else if (records.data(); as page) {
+    @if (page.totalItems > 0) {
+      <div [attr.aria-busy]="records.loading()">
+        @if (wide()) {
+          <table class="table">
+            <thead>
+              <tr>
+                <th appSortHeader="SERVICE_DATE" [current]="sorting()" (sorted)="sortBy($event)">
+                  {{ t('work.date') }}
+                </th>
+                <th scope="col">{{ t('work.plate') }}</th>
+                <th class="car" scope="col">{{ t('work.car') }}</th>
+                <th class="work" scope="col">{{ t('work.done') }}</th>
+                <th scope="col">{{ t('work.status') }}</th>
+                <th class="mechanic" scope="col">{{ t('work.who') }}</th>
+                <th
+                  class="end"
+                  appSortHeader="MILEAGE_KM"
+                  [current]="sorting()"
+                  (sorted)="sortBy($event)"
+                >
+                  {{ t('work.mileage') }}
+                </th>
+                <th
+                  class="end"
+                  appSortHeader="TOTAL"
+                  [current]="sorting()"
+                  (sorted)="sortBy($event)"
+                >
+                  {{ t('work.total') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="numeric">
+              @for (record of page.items; track record.id) {
+                <tr appRowLink>
+                  <td class="fixed">{{ formats.day(record.serviceDate) }}</td>
+                  <td class="fixed"><app-plate [number]="record.vehicle.licensePlate" /></td>
+                  <td class="car">{{ record.vehicle.brand }} {{ record.vehicle.model }}</td>
+                  <td>
+                    <a class="done" [routerLink]="['/service-records', record.id]">{{
+                      record.description
+                    }}</a>
+                  </td>
+                  <td class="fixed"><app-work-status [status]="record.status" /></td>
+                  <td>{{ record.mechanic.fullName }}</td>
+                  <td class="end fixed">{{ formats.kilometres(record.mileageKm) }}</td>
+                  <td class="end fixed">
+                    @if (waitingWork.of(record.id)) {
+                      <app-waiting-tag />
+                    } @else {
+                      {{ formats.money(record.total) }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <ul class="rows">
+            @for (record of page.items; track record.id) {
+              <li>
+                <app-history-entry
+                  [item]="record"
+                  [vehicle]="record.vehicle"
+                  [waiting]="waitingWork.of(record.id) !== undefined"
+                  [link]="'/service-records/' + record.id"
+                />
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <app-pager [page]="page" noun="count.jobs" />
+      <app-short-copy-note [page]="page" />
+    } @else if (narrowed()) {
+      <app-message [heading]="t('work.noMatchTitle')" [text]="t('work.noMatchText')">
+        <button class="button button-quiet" type="button" (click)="showAll()">
+          {{ t('work.clear') }}
+        </button>
+      </app-message>
+      <app-short-copy-note />
+    } @else {
+      <app-message [heading]="t('work.emptyTitle')" [text]="t('work.emptyText')" />
+    }
+  } @else {
+    <ul class="rows waiting" aria-hidden="true">
+      @for (row of skeletonRows; track row) {
+        <li><span class="skeleton skeleton-plate"></span><span class="skeleton"></span></li>
+      }
+    </ul>
+  }
+</app-page>

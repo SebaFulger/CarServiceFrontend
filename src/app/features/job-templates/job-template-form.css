@@ -1,0 +1,18 @@
+app-notice {
+  margin-bottom: var(--space-4);
+}
+
+.note {
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 60rem) {
+  /* What is said about the job stands beside its name. */
+  .job {
+    grid-row: 1 / span 2;
+  }
+
+  .lines {
+    grid-column: 1 / -1;
+  }
+}

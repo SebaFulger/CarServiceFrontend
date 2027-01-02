@@ -1,0 +1,143 @@
+<ng-template #main>
+  @if (appointment.data(); as appointment) {
+    @if (appointment.serviceRecordId; as recordId) {
+      <a class="button" [routerLink]="['/service-records', recordId]">
+        {{ t('appointment.seeWork') }}
+      </a>
+    } @else if (session.canEdit()) {
+      @if (isOpen()) {
+        <button
+          class="button"
+          type="button"
+          [attr.aria-disabled]="change.busy() || null"
+          (click)="set('CONFIRMED', appointment)"
+        >
+          {{ t('appointment.confirm') }}
+        </button>
+      } @else {
+        <a
+          class="button"
+          [routerLink]="workAddressOf(appointment)"
+          [queryParams]="{ appointmentId: appointment.id }"
+        >
+          {{ t('appointment.start') }}
+        </a>
+      }
+    }
+  }
+</ng-template>
+
+<app-page
+  [heading]="t('appointment.title')"
+  [back]="back()"
+  [action]="hasMain() ? main : undefined"
+>
+  @if (!wide() && deeds().length > 0) {
+    <button
+      pageActions
+      class="icon-button"
+      type="button"
+      aria-haspopup="dialog"
+      [attr.aria-label]="t('action.more')"
+      (click)="openMenu()"
+    >
+      <ion-icon name="ellipsis-vertical-outline" aria-hidden="true" />
+    </button>
+  }
+
+  @if (problem(); as text) {
+    <app-notice>{{ text }}</app-notice>
+  }
+  @if (signalMissing() && session.canEdit() && appointment.data() !== undefined) {
+    <app-notice kind="info">{{ t('appointment.needsSignal') }}</app-notice>
+  }
+  @if (appointment.problem(); as problem) {
+    <app-problem-message [problem]="problem" (retry)="appointment.reload()" />
+  } @else if (appointment.data(); as appointment) {
+    <div class="when numeric">
+      <h2>
+        <span>{{ formats.longDay(appointment.day) }}</span>
+        <strong>{{ appointment.startTime }}–{{ appointment.endTime }}</strong>
+      </h2>
+      <p role="status"><app-appointment-state [status]="appointment.status" /></p>
+    </div>
+    @if (appointment.vehicle; as vehicle) {
+      <a class="vehicle" [routerLink]="['/vehicles', vehicle.id]">
+        <app-plate [number]="vehicle.licensePlate" [large]="true" />
+        <span>{{ vehicle.brand }} {{ vehicle.model }}</span>
+      </a>
+    } @else {
+      <p class="vehicle">
+        {{ t('calendar.unknownVehicle') }}
+        @if (session.canEdit()) {
+          <a class="link" [routerLink]="['/appointments', appointment.id, 'edit']">
+            {{ t('appointment.chooseVehicle') }}
+          </a>
+        }
+      </p>
+    }
+    <dl class="facts numeric">
+      @if (appointment.customer; as customer) {
+        <div>
+          <dt>{{ t('appointment.customer') }}</dt>
+          <dd>
+            <a class="link" [routerLink]="['/customers', customer.id]">{{ customer.name }}</a>
+          </dd>
+        </div>
+      } @else if (appointment.contactName; as name) {
+        <div>
+          <dt>{{ t('appointment.customer') }}</dt>
+          <dd>{{ name }}</dd>
+        </div>
+      }
+      @if (appointment.customer?.phone ?? appointment.contactPhone; as phone) {
+        <div>
+          <dt>{{ t('appointment.phone') }}</dt>
+          <dd><app-phone-link [phone]="phone" /></dd>
+        </div>
+      }
+      <div>
+        <dt>{{ t('appointment.mechanic') }}</dt>
+        <dd>{{ appointment.mechanic?.fullName ?? t('calendar.nobody') }}</dd>
+      </div>
+      @if (appointment.notes; as notes) {
+        <div class="notes">
+          <dt>{{ t('appointment.notes') }}</dt>
+          <dd>{{ notes }}</dd>
+        </div>
+      }
+    </dl>
+    @if (!signalMissing()) {
+      <app-appointment-messages [appointment]="appointment" />
+    }
+    @if (wide() && deeds().length > 0) {
+      <div class="deeds">
+        @for (deed of deeds(); track deed) {
+          <button
+            class="button"
+            type="button"
+            [class.button-quiet]="deed !== 'CANCELLED'"
+            [class.button-danger]="deed === 'CANCELLED'"
+            [attr.aria-disabled]="change.busy() || null"
+            (click)="do(deed, appointment)"
+          >
+            {{ t(deedTexts[deed].text) }}
+          </button>
+        }
+        @if (session.isOwner()) {
+          <button class="link" type="button" (click)="do('log', appointment)">
+            {{ t('log.ofThis') }}
+          </button>
+        }
+      </div>
+    }
+  } @else {
+    <div class="waiting" aria-hidden="true">
+      <span class="skeleton"></span>
+      <span class="skeleton skeleton-plate"></span>
+      <span class="skeleton"></span>
+      <span class="skeleton"></span>
+    </div>
+    <p class="visually-hidden" role="status">{{ t('action.loading') }}</p>
+  }
+</app-page>

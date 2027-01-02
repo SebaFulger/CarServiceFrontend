@@ -1,0 +1,44 @@
+<app-public-page [hasForm]="true">
+  @if (link.state() !== 'ready') {
+    <app-link-outcome kind="invitation" />
+  } @else if (invitation(); as invitation) {
+    <form [formGroup]="form" [appSaveForm]="accept">
+      <h1 appPageHeading>{{ t('invitation.join', { shop: invitation.shopName }) }}</h1>
+      <dl class="facts">
+        <div>
+          <dt>{{ t('auth.email') }}</dt>
+          <dd>{{ invitation.email }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('colleague.role') }}</dt>
+          <dd>{{ t(roleTexts[invitation.role]) }}</dd>
+        </div>
+      </dl>
+      <fieldset>
+        <legend class="visually-hidden">{{ t('account.person') }}</legend>
+        <app-new-account-fields
+          [email]="invitation.email"
+          [fullName]="form.controls.fullName"
+          [password]="form.controls.password"
+        />
+        <app-legal-links [documents]="documents" [apart]="true" />
+      </fieldset>
+      <app-form-actions
+        [docked]="false"
+        [label]="t('auth.register')"
+        [busyLabel]="t('auth.registering')"
+        [answerLost]="t('link.maybeDone')"
+      />
+    </form>
+  } @else {
+    <form [formGroup]="opening" [appSaveForm]="open">
+      <h1 appPageHeading>{{ t('invitation.title') }}</h1>
+      <p class="about">{{ t('invitation.text') }}</p>
+      <app-form-actions
+        [docked]="false"
+        [label]="t('invitation.open')"
+        [busyLabel]="t('action.loading')"
+      />
+    </form>
+  }
+</app-public-page>
