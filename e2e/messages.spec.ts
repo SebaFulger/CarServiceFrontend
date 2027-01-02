@@ -260,7 +260,7 @@ test('says after booking what the customer hears, and before cancelling', async 
   await page.getByRole('checkbox', { name: 'Email despre mașină' }).uncheck();
   await page.getByRole('button', { name: 'Salvează clientul' }).click();
   await expect(main).toContainText('Nimic încă');
-  await expect(main).toContainText(/Programare, .*Pleacă în câteva minute\./s);
+  await expect(main).toContainText(/Programare, .*Nu pleacă acum\./s);
 
   await open(page, appointment);
   await expect(page.getByRole('heading', { name: 'Programare', exact: true })).toBeVisible();
