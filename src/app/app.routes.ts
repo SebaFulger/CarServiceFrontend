@@ -5,7 +5,13 @@ import { TextKey } from './core/i18n/text-key';
 import { ON_DEMAND } from './core/layout/preload-when-signed-in';
 import { unsavedChangesGuard } from './core/layout/unsaved-changes';
 import { LEGAL_DOCUMENTS, LEGAL_PAGES } from './shared/legal/legal-pages';
-import { roleGuard, settledGuard, signedInGuard, signedOutGuard } from './core/session/guards';
+import {
+  languageGuard,
+  roleGuard,
+  settledGuard,
+  signedInGuard,
+  signedOutGuard,
+} from './core/session/guards';
 
 export const routes: Routes = [
   {
@@ -68,7 +74,7 @@ export const routes: Routes = [
   ...LEGAL_DOCUMENTS.map((document) => ({
     path: LEGAL_PAGES[document].address.slice(1),
     title: LEGAL_PAGES[document].name,
-    canActivate: [settledGuard],
+    canActivate: [settledGuard, languageGuard],
     data: { document, [ON_DEMAND]: true },
     loadComponent: async () => (await import('./features/legal/legal-page')).LegalPage,
   })),

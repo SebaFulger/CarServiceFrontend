@@ -1,4 +1,4 @@
-<app-public-page>
+<app-public-page [hasForm]="true">
   <form [formGroup]="form" [appSaveForm]="signIn">
     <h1 appPageHeading>{{ t('auth.signIn') }}</h1>
 

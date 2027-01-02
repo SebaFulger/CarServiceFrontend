@@ -1,4 +1,5 @@
 import { computed, DOCUMENT, inject, Injectable, signal } from '@angular/core';
+import { ParamMap } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { ApiLanguage } from '../api/models';
@@ -6,6 +7,8 @@ import { DeviceStorage } from '../storage/device-storage';
 
 export const LANGUAGES = ['ro', 'en'] as const;
 export type LanguageCode = (typeof LANGUAGES)[number];
+/** The parameter of an address that says in which language it was opened. */
+export const LANGUAGE_OF_LINK = 'lang';
 
 /** British conventions for English: day before month, and a comma between thousands. */
 export const LANGUAGE_LOCALES: Record<LanguageCode, string> = { ro: 'ro-RO', en: 'en-GB' };
@@ -48,6 +51,14 @@ export class Language {
   /** For a page that belongs to a shop and not to this device. What was chosen here is not forgotten. */
   async show(language: ApiLanguage): Promise<void> {
     await this.use(codeOf(language));
+  }
+
+  /** As above, for an address that names a language. Without one, or in an emergency, everything stays as it is. */
+  async follow(address: ParamMap): Promise<void> {
+    const named = address.get(LANGUAGE_OF_LINK) ?? undefined;
+    if (isLanguage(named)) {
+      await this.use(named).catch(() => undefined);
+    }
   }
 
   private async use(language: LanguageCode): Promise<void> {

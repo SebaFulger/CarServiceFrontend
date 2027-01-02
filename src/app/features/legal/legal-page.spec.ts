@@ -82,6 +82,22 @@ describe('LegalPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Privacy policy' })).toBeTruthy();
   });
 
+  it('speaks the language of an app that has opened it, and does not keep that for good', async () => {
+    await openApp('/privacy?lang=ro', { language: 'en' });
+
+    const request = await nextRequest('GET', PATH);
+    expect(queryOf(request)).toEqual({ language: 'RO' });
+    request.flush(PRIVACY);
+    expect(await screen.findByText('Valabil din 1 feb. 2027')).toBeTruthy();
+    expect(localStorage.getItem('carservice.language')).toBe('en');
+  });
+
+  it('stays in the language of the visitor if the address names one that nobody here speaks', async () => {
+    await openApp('/privacy?lang=xx', { language: 'en' });
+
+    expect(queryOf(await nextRequest('GET', PATH))).toEqual({ language: 'EN' });
+  });
+
   it('has a name before the text is there, and can be asked for again', async () => {
     const user = await openApp('/privacy');
     loseConnection(await nextRequest('GET', PATH));
