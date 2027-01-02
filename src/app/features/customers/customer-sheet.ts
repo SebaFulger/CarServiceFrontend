@@ -107,6 +107,7 @@ export class CustomerSheet {
       ? undefined
       : this.t('customer.unreached', { why: this.t(BARRIER_TEXTS[barrier]) });
   });
+  protected readonly paused = computed(() => this.reach.data()?.barrier === 'PAUSED');
   /** Somebody who is noted as another customer has the same address, and wants no messages. */
   protected readonly addressStopped = computed(() => {
     const { smsConsentAt, emailConsentAt } = this.customer.data() ?? {};

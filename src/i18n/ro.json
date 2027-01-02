@@ -699,6 +699,7 @@
     "calledBy": "{{ name }} a vorbit cu clientul pe {{ moment }}",
     "waiting": "Pleacă pe {{ moment }}, dacă nu se schimbă nimic până atunci.",
     "waitingSoon": "Pleacă în câteva minute.",
+    "waitingPaused": "Așteaptă: mesajele sunt oprite o vreme. Pleacă după ce pornesc din nou, dacă mai este nevoie.",
     "unknown": "Nu știm dacă a ajuns. Sună clientul.",
     "addressRefused": "Adresa nu primește mesaje. Verific-o și sună clientul.",
     "numberRefused": "Numărul nu primește SMS-uri. Verifică-l și sună clientul.",

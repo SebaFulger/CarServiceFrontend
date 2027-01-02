@@ -33,7 +33,7 @@ const MOST = 100;
       @if (page.totalItems === 0) {
         <p class="none">{{ t('messages.empty') }}</p>
       } @else {
-        <app-message-rows [messages]="page.items" [withVehicle]="true" />
+        <app-message-rows [messages]="page.items" [withVehicle]="true" [paused]="paused()" />
         @if (page.totalItems > page.items.length) {
           @if (isAll()) {
             <p class="none">{{ t('messages.newest') }}</p>
@@ -54,6 +54,8 @@ const MOST = 100;
 })
 export class CustomerMessages {
   readonly customerId = input.required<string>();
+  /** See `MessageRows`. */
+  readonly paused = input(false);
 
   protected readonly t = inject(Texts).t;
   private readonly messagesApi = inject(MessagesApi);

@@ -130,7 +130,7 @@
         }
       </section>
 
-      <app-customer-messages [customerId]="customer.id" />
+      <app-customer-messages [customerId]="customer.id" [paused]="paused()" />
 
       @if (session.isOwner()) {
         <section class="privacy">

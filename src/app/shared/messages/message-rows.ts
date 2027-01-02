@@ -20,7 +20,7 @@ import { MessageWords, needsCall } from './message-words';
               }
             }
           </p>
-          <p [class.call]="needsCall(message)">{{ words.state(message) }}</p>
+          <p [class.call]="needsCall(message)">{{ words.state(message, paused()) }}</p>
           @if (detailOf(message); as detail) {
             <p class="detail">{{ detail }}</p>
           }
@@ -35,6 +35,9 @@ export class MessageRows {
   readonly messages = input.required<readonly CustomerMessage[]>();
   /** Where it is not clear which car they are about. */
   readonly withVehicle = input(false);
+
+  /** Messages are off for all shops, so what waits goes on waiting. */
+  readonly paused = input(false);
 
   protected readonly words = inject(MessageWords);
   protected readonly needsCall = needsCall;

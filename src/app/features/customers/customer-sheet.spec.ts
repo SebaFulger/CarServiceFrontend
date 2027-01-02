@@ -295,6 +295,15 @@ describe('CustomerSheet', () => {
       });
     });
 
+    it('does not promise a message in a few minutes while all of them are paused', async () => {
+      await open('MECHANIC');
+      (await nextRequest('GET', `${CUSTOMER_URL}/reach`)).flush({ barrier: 'PAUSED' });
+      await answer([{ ...MESSAGE, status: 'WAITING', dueAt: undefined, sentAt: undefined }]);
+
+      expect(await screen.findByText(/^Așteaptă: mesajele sunt oprite o vreme/)).toBeTruthy();
+      expect(screen.queryByText('Pleacă în câteva minute.')).toBeNull();
+    });
+
     it('does not guess why, as long as there is no answer', async () => {
       await open('MECHANIC');
       loseConnection(await nextRequest('GET', `${CUSTOMER_URL}/reach`));

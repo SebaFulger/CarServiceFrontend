@@ -69,10 +69,20 @@ export class MessageWords {
     });
   }
 
-  /** What became of it, and what is left to do. */
-  state({ status, channel, reason, by, createdAt, dueAt, sentAt }: CustomerMessage): string {
+  /**
+   * What became of it, and what is left to do.
+   *
+   * @param isPaused No message leaves at the moment, for any shop.
+   */
+  state(
+    { status, channel, reason, by, createdAt, dueAt, sentAt }: CustomerMessage,
+    isPaused = false,
+  ): string {
     switch (status) {
       case 'WAITING':
+        if (isPaused) {
+          return this.t('messages.waitingPaused');
+        }
         return dueAt === undefined || this.isSoon(dueAt)
           ? this.t('messages.waitingSoon')
           : this.t('messages.waiting', { moment: this.formats.moment(dueAt) });
