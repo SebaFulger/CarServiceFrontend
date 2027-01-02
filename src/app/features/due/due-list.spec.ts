@@ -142,7 +142,13 @@ describe('whom to call', () => {
     await open([]);
 
     expect(await screen.findByRole('heading', { name: 'Nimeni de sunat' })).toBeTruthy();
-    expect(screen.getByText('Clienții care au vrut mesaje au fost anunțați.')).toBeTruthy();
+    // Nobody may take the list for all who have to be called.
+    expect(
+      screen.getByText(/despre acte și lucrări a fost anunțat\. Programările nu sunt aici/),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Vezi calendarul' }).getAttribute('href')).toBe(
+      '/calendar',
+    );
   });
 
   it('shows everything that is due on request, also what the customers know', async () => {
@@ -187,7 +193,7 @@ describe('whom to call', () => {
     (await nextRequest('GET', REMINDERS)).flush(pageOf([]));
 
     expect(await screen.findByRole('heading', { name: 'Nicio mașină' })).toBeTruthy();
-    expect(screen.queryByText(/au fost anunțați/)).toBeNull();
+    expect(screen.queryByText(/a fost anunțat/)).toBeNull();
   });
 
   it('can be tried again', async () => {
