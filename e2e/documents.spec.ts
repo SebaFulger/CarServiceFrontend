@@ -57,7 +57,10 @@ test('gives a customer the history with a link, until the shop stops it', async 
   ]) {
     await expect(shown).not.toContainText(secret);
   }
-  await expect(otherDevice.getByRole('navigation')).toHaveCount(0);
+  // The links to the legal texts, and nothing of the app itself.
+  await expect(otherDevice.getByRole('navigation')).toHaveAccessibleName(
+    'Termeni și date personale',
+  );
 
   // The link is a key. It must not lie around on the device, nor reach anyone but the API.
   const traces = await otherDevice.evaluate(async () => {
