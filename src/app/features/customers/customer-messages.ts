@@ -12,6 +12,7 @@ import { Texts } from '../../core/i18n/texts';
 import { onReturn } from '../../core/layout/on-return';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { MessageRows } from '../../shared/messages/message-rows';
+import { WaitingFate } from '../../shared/messages/message-words';
 import { ResultCount } from '../../shared/pager/result-count';
 
 const FIRST = 5;
@@ -33,7 +34,7 @@ const MOST = 100;
       @if (page.totalItems === 0) {
         <p class="none">{{ t('messages.empty') }}</p>
       } @else {
-        <app-message-rows [messages]="page.items" [withVehicle]="true" [paused]="paused()" />
+        <app-message-rows [messages]="page.items" [withVehicle]="true" [fate]="fate()" />
         @if (page.totalItems > page.items.length) {
           @if (isAll()) {
             <p class="none">{{ t('messages.newest') }}</p>
@@ -54,8 +55,8 @@ const MOST = 100;
 })
 export class CustomerMessages {
   readonly customerId = input.required<string>();
-  /** See `MessageRows`. */
-  readonly paused = input(false);
+  /** Of those that wait. */
+  readonly fate = input.required<WaitingFate>();
 
   protected readonly t = inject(Texts).t;
   private readonly messagesApi = inject(MessagesApi);

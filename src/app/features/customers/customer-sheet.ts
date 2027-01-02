@@ -23,6 +23,7 @@ import { hasMobileNumber } from '../../shared/forms/phone-number';
 import { ItemActions } from '../../shared/item-actions/item-actions';
 import { ProblemMessage } from '../../shared/message/problem-message';
 import { BARRIER_TEXTS } from '../../shared/messages/barrier-texts';
+import { WaitingFate } from '../../shared/messages/message-words';
 import { Notice } from '../../shared/notice/notice';
 import { Page } from '../../shared/page/page';
 import { Pager } from '../../shared/pager/pager';
@@ -107,7 +108,14 @@ export class CustomerSheet {
       ? undefined
       : this.t('customer.unreached', { why: this.t(BARRIER_TEXTS[barrier]) });
   });
-  protected readonly paused = computed(() => this.reach.data()?.barrier === 'PAUSED');
+  /** A message may be planned already. Whether it leaves depends on the same barrier, so without an answer nobody knows. */
+  protected readonly fate = computed((): WaitingFate => {
+    const reach = this.reach.data();
+    if (reach === undefined) {
+      return 'unknown';
+    }
+    return reach.barrier === undefined ? 'goes' : reach.barrier === 'PAUSED' ? 'paused' : 'barred';
+  });
   /** Somebody who is noted as another customer has the same address, and wants no messages. */
   protected readonly addressStopped = computed(() => {
     const { smsConsentAt, emailConsentAt } = this.customer.data() ?? {};

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { CustomerMessage } from '../../core/api/models';
 import { Formats } from '../../core/i18n/formats';
 import { Plate } from '../plate/plate';
-import { MessageWords, needsCall } from './message-words';
+import { MessageWords, needsCall, WaitingFate } from './message-words';
 
 /** What a customer was told or will be, line by line, each with what became of it in words. */
 @Component({
@@ -20,7 +20,7 @@ import { MessageWords, needsCall } from './message-words';
               }
             }
           </p>
-          <p [class.call]="needsCall(message)">{{ words.state(message, paused()) }}</p>
+          <p [class.call]="needsCall(message)">{{ words.state(message, fate()) }}</p>
           @if (detailOf(message); as detail) {
             <p class="detail">{{ detail }}</p>
           }
@@ -36,8 +36,8 @@ export class MessageRows {
   /** Where it is not clear which car they are about. */
   readonly withVehicle = input(false);
 
-  /** Messages are off for all shops, so what waits goes on waiting. */
-  readonly paused = input(false);
+  /** Of those that wait. */
+  readonly fate = input<WaitingFate>('goes');
 
   protected readonly words = inject(MessageWords);
   protected readonly needsCall = needsCall;

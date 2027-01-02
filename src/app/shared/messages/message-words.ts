@@ -43,6 +43,15 @@ const SMS_REASONS: typeof REASONS = {
   SHOP_LIMIT: 'messages.smsLimit',
 };
 
+/** What becomes of messages that wait for a customer, as far as anybody can say. */
+export type WaitingFate = 'goes' | 'paused' | 'barred' | 'unknown';
+
+const NOT_GOING: Record<Exclude<WaitingFate, 'goes'>, TextKey> = {
+  paused: 'messages.waitingPaused',
+  barred: 'messages.waitingBarred',
+  unknown: 'messages.waitingUnknown',
+};
+
 /** An appointment that was changed is announced after five minutes, so that people can correct themselves. */
 const SOON_MS = 10 * 60_000;
 
@@ -69,19 +78,15 @@ export class MessageWords {
     });
   }
 
-  /**
-   * What became of it, and what is left to do.
-   *
-   * @param isPaused No message leaves at the moment, for any shop.
-   */
+  /** What became of it, and what is left to do. */
   state(
     { status, channel, reason, by, createdAt, dueAt, sentAt }: CustomerMessage,
-    isPaused = false,
+    fate: WaitingFate = 'goes',
   ): string {
     switch (status) {
       case 'WAITING':
-        if (isPaused) {
-          return this.t('messages.waitingPaused');
+        if (fate !== 'goes') {
+          return this.t(NOT_GOING[fate]);
         }
         return dueAt === undefined || this.isSoon(dueAt)
           ? this.t('messages.waitingSoon')

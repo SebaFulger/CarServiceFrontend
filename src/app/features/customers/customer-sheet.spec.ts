@@ -304,6 +304,25 @@ describe('CustomerSheet', () => {
       expect(screen.queryByText('Pleacă în câteva minute.')).toBeNull();
     });
 
+    it.each<[string, CustomerReach | undefined, string]>([
+      ['that leaves', { channel: 'EMAIL' }, 'Pleacă în câteva minute.'],
+      ['of a shop that is blocked', { barrier: 'BLOCKED_BY_PLATFORM' }, 'Nu pleacă acum.'],
+      ['of a shop with a premium number', { barrier: 'PREMIUM_NUMBER' }, 'Nu pleacă acum.'],
+      ['of which nobody can say whether it leaves', undefined, 'Așteaptă să plece.'],
+    ])('says of a message %s only what is true', async (_what, reach, text) => {
+      await open('MECHANIC');
+      const question = await nextRequest('GET', `${CUSTOMER_URL}/reach`);
+      if (reach === undefined) {
+        loseConnection(question);
+      } else {
+        question.flush(reach);
+      }
+      await answer([{ ...MESSAGE, status: 'WAITING', dueAt: undefined, sentAt: undefined }]);
+
+      expect(await screen.findByText(text)).toBeTruthy();
+      expect(screen.queryAllByText(/^Pleacă/)).toHaveLength(reach?.channel === undefined ? 0 : 1);
+    });
+
     it('does not guess why, as long as there is no answer', async () => {
       await open('MECHANIC');
       loseConnection(await nextRequest('GET', `${CUSTOMER_URL}/reach`));
