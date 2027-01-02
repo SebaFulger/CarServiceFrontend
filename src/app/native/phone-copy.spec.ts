@@ -289,6 +289,30 @@ describe('the copy for places without a signal', () => {
       expect(await remembered(NOW + 71 * HOUR)).toMatchObject({ user: currentUser() });
     });
 
+    it('knows what the person has changed while the copy was still on its way', async () => {
+      await start();
+      const copy = await nextRequest('GET', COPY_ADDRESS);
+      const session = TestBed.inject(Session);
+      const changed = session.reloadUser();
+      (await nextRequest('GET', '/api/v1/users/me')).flush({
+        ...currentUser(),
+        fullName: 'Ioana Nouă',
+      });
+      await changed;
+      TestBed.tick();
+      copy.flush(COPY, { headers: { ETag: '"one"' } });
+      await eventually(() => {
+        // First with what the copy was asked for, then with the change.
+        expect(filesOf('person').join()).toMatch(/person\.2$/);
+      });
+
+      TestBed.resetTestingModule();
+      await openPhoneApp();
+      expect(await TestBed.inject(SessionKeeper).remembered()).toMatchObject({
+        user: { fullName: 'Ioana Nouă' },
+      });
+    });
+
     it.each([
       ['after three days', NOW + 73 * HOUR],
       ['when the clock was moved back by a year', NOW - 365 * 24 * HOUR],
